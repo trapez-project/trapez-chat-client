@@ -1,0 +1,37 @@
+# Steuerzentrale für SovChat
+
+# Startet die komplette Entwicklungsumgebung (Backend + Frontend)
+up:
+	docker compose up -d
+
+# Stoppt alle Container
+down:
+	docker compose down
+
+# Zeigt die Live-Logs des Frontends an
+logs-fe:
+	docker compose logs -f frontend
+
+# Installiert ein neues NPM-Paket IM Container (z.B.: just npm-install lucide-react)
+npm-install package:
+	docker compose exec frontend npm install {{package}}
+
+# Führt einen interaktiven Shell-Befehl im Node-Container aus
+shell:
+	docker compose exec -it frontend sh
+
+# Löscht die Synapse-Datenbank (alle Rooms, User, Messages) für einen Neustart in der Entwicklung
+wipe-db:
+	docker compose down
+	rm -f ./synapse-config/*.db ./synapse-config/*.db-shm ./synapse-config/*.db-wal
+	docker compose up -d
+
+# Generiert die Synapse-Konfiguration und aktiviert offene Registrierung (einmalig)
+generate-config:
+	docker run --rm --volume ./synapse-config:/data \
+		-e SYNAPSE_SERVER_NAME=localhost \
+		-e SYNAPSE_REPORT_STATS=no \
+		matrixdotorg/synapse:latest generate
+	docker run --rm --volume ./synapse-config:/data \
+		--entrypoint sh matrixdotorg/synapse:latest \
+		-c 'printf "\nenable_registration: true\nenable_registration_without_verification: true\n" >> /data/homeserver.yaml'

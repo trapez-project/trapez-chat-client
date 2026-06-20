@@ -1,0 +1,3 @@
+# Dev-only: open registration without email verification
+enable_registration: true
+enable_registration_without_verification: true

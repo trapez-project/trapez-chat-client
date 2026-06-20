@@ -1,0 +1,511 @@
+import { FormEvent, useEffect, useState } from 'react'
+import { useMatrix } from '../hooks/useMatrix'
+import type { MatrixRoom, PresenceStatus, PublicRoom } from '../types/matrix'
+
+function SectionHeader({ label, onAdd }: { label: string; onAdd?: () => void }) {
+  return (
+    <div className="mt-4 mb-1 flex items-center justify-between px-3">
+      <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">{label}</span>
+      {onAdd && (
+        <button
+          onClick={onAdd}
+          title={`New ${label}`}
+          className="flex h-4 w-4 items-center justify-center rounded text-gray-500 hover:bg-gray-700 hover:text-gray-300 transition-colors text-sm leading-none"
+        >
+          +
+        </button>
+      )}
+    </div>
+  )
+}
+
+function ChannelItem({ room, selected, onClick }: {
+  room: MatrixRoom
+  selected: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`flex w-full items-center gap-2 rounded-md px-3 py-1 text-left text-sm transition-colors ${
+        selected
+          ? 'bg-gray-600 text-white font-medium'
+          : 'text-gray-400 hover:bg-gray-700 hover:text-gray-200'
+      }`}
+    >
+      <span className="text-gray-500">#</span>
+      <span className="truncate">{room.name}</span>
+    </button>
+  )
+}
+
+function DmItem({ room, selected, presenceStatus, onClick }: {
+  room: MatrixRoom
+  selected: boolean
+  presenceStatus: PresenceStatus | undefined
+  onClick: () => void
+}) {
+  const dotColor =
+    presenceStatus === 'online' ? 'bg-green-500' :
+    presenceStatus === 'unavailable' ? 'bg-red-400' :
+    'bg-gray-500'
+  const dotTitle =
+    presenceStatus === 'online' ? 'Online' :
+    presenceStatus === 'unavailable' ? 'Away' :
+    'Offline'
+
+  return (
+    <button
+      onClick={onClick}
+      className={`flex w-full items-center gap-2 rounded-md px-3 py-1 text-left text-sm transition-colors ${
+        selected
+          ? 'bg-gray-600 text-white font-medium'
+          : 'text-gray-400 hover:bg-gray-700 hover:text-gray-200'
+      }`}
+    >
+      <span className={`inline-block h-2 w-2 flex-shrink-0 rounded-full ${dotColor}`} title={dotTitle} />
+      <span className="truncate">{room.name}</span>
+    </button>
+  )
+}
+
+function NewDmForm({ onClose, onCreate }: {
+  onClose: () => void
+  onCreate: (input: string) => Promise<void>
+}) {
+  const [value, setValue] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    const input = value.trim()
+    if (!input || loading) return
+    setError('')
+    setLoading(true)
+    try {
+      await onCreate(input)
+      onClose()
+    } catch (err: unknown) {
+      setError((err as { message?: string })?.message ?? 'User not found')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="mx-3 my-1">
+      <form onSubmit={handleSubmit} className="flex gap-1">
+        <input
+          autoFocus
+          value={value}
+          onChange={(e) => { setValue(e.target.value); setError('') }}
+          onKeyDown={(e) => { if (e.key === 'Escape') onClose() }}
+          placeholder="username or @user:server"
+          disabled={loading}
+          className="min-w-0 flex-1 rounded bg-gray-700 px-2 py-1 text-xs text-white placeholder-gray-500 outline-none ring-1 ring-gray-600 focus:ring-purple-500 disabled:opacity-50"
+        />
+        <button
+          type="submit"
+          disabled={!value.trim() || loading}
+          className="flex-shrink-0 rounded bg-purple-600 px-2 py-1 text-xs text-white hover:bg-purple-500 disabled:opacity-40 transition-colors"
+        >
+          {loading ? '…' : '→'}
+        </button>
+      </form>
+      {error && <p className="mt-1 text-xs text-red-400">{error}</p>}
+    </div>
+  )
+}
+
+function Toggle({ on, onChange }: { on: boolean; onChange: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onChange}
+      className={`relative inline-flex h-6 w-11 flex-shrink-0 rounded-full border-2 border-transparent transition-colors focus:outline-none ${
+        on ? 'bg-purple-600' : 'bg-gray-600'
+      }`}
+    >
+      <span
+        className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+          on ? 'translate-x-5' : 'translate-x-0'
+        }`}
+      />
+    </button>
+  )
+}
+
+function JoinOrCreateModal({ onClose, onCreate, onJoin, fetchPublicRooms }: {
+  onClose: () => void
+  onCreate: (name: string, topic: string | undefined, isPublic: boolean, federate: boolean) => Promise<void>
+  onJoin: (roomId: string) => Promise<void>
+  fetchPublicRooms: () => Promise<PublicRoom[]>
+}) {
+  const [tab, setTab] = useState<'browse' | 'create'>('browse')
+
+  // Browse state
+  const [publicRooms, setPublicRooms] = useState<PublicRoom[]>([])
+  const [loadingRooms, setLoadingRooms] = useState(true)
+  const [roomsError, setRoomsError] = useState('')
+  const [joiningId, setJoiningId] = useState<string | null>(null)
+
+  // Create state
+  const [channelName, setChannelName] = useState('')
+  const [topic, setTopic] = useState('')
+  const [isPublic, setIsPublic] = useState(false)
+  const [federate, setFederate] = useState(true)
+  const [createError, setCreateError] = useState('')
+  const [creating, setCreating] = useState(false)
+
+  useEffect(() => {
+    function onKey(e: globalThis.KeyboardEvent) {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  function loadRooms() {
+    setLoadingRooms(true)
+    setRoomsError('')
+    fetchPublicRooms()
+      .then(setPublicRooms)
+      .catch((err: unknown) =>
+        setRoomsError((err as { message?: string })?.message ?? 'Failed to load channels'),
+      )
+      .finally(() => setLoadingRooms(false))
+  }
+
+  useEffect(() => { loadRooms() }, [fetchPublicRooms]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const nameTrimmed = channelName.trim().replace(/^#+/, '')
+  // Compute the alias the server would assign (mirrors createChannel logic in MatrixContext)
+  const computedAlias = nameTrimmed.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9_-]/g, '')
+  const duplicate = nameTrimmed
+    ? publicRooms.find((r) => {
+        if (r.name.toLowerCase() === nameTrimmed.toLowerCase()) return true
+        // Also match against the stored alias localpart (e.g. "#general:localhost" → "general")
+        const storedAlias = r.alias?.split(':')[0].replace(/^#/, '')
+        return !!storedAlias && storedAlias === computedAlias
+      })
+    : undefined
+
+  async function handleJoin(roomId: string) {
+    setJoiningId(roomId)
+    try {
+      await onJoin(roomId)
+      onClose()
+    } catch (err: unknown) {
+      console.error('Join failed:', err)
+      setJoiningId(null)
+    }
+  }
+
+  async function handleCreate(e: FormEvent) {
+    e.preventDefault()
+    if (!nameTrimmed || creating || duplicate) return
+    setCreateError('')
+    setCreating(true)
+    try {
+      await onCreate(nameTrimmed, topic.trim() || undefined, isPublic, federate)
+      onClose()
+    } catch (err: unknown) {
+      setCreateError((err as { message?: string })?.message ?? 'Failed to create channel')
+      setCreating(false)
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
+      onClick={onClose}
+    >
+      <div
+        className="flex w-[28rem] flex-col rounded-xl bg-gray-800 shadow-2xl ring-1 ring-gray-700"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Tab bar */}
+        <div className="flex border-b border-gray-700">
+          {(['browse', 'create'] as const).map((t) => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={`flex-1 py-3 text-sm font-medium transition-colors ${
+                tab === t
+                  ? 'border-b-2 border-purple-500 text-white'
+                  : 'text-gray-400 hover:text-gray-200'
+              }`}
+            >
+              {t === 'browse' ? 'Browse Channels' : 'Create Channel'}
+            </button>
+          ))}
+        </div>
+
+        {/* Browse tab */}
+        {tab === 'browse' && (
+          <div className="flex flex-col">
+            {loadingRooms ? (
+              <div className="flex items-center justify-center py-12 text-sm text-gray-400 animate-pulse">
+                Loading channels…
+              </div>
+            ) : roomsError ? (
+              <p className="px-6 py-4 text-sm text-red-400">{roomsError}</p>
+            ) : publicRooms.length === 0 ? (
+              <p className="px-6 py-6 text-sm text-gray-500">No public channels found.</p>
+            ) : (
+              <ul className="max-h-80 divide-y divide-gray-700/50 overflow-y-auto">
+                {publicRooms.map((room) => (
+                  <li key={room.roomId} className="flex items-center gap-3 px-4 py-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-white"># {room.name}</p>
+                      {room.topic && (
+                        <p className="truncate text-xs text-gray-400">{room.topic}</p>
+                      )}
+                      <p className="text-xs text-gray-600">
+                        {room.memberCount} member{room.memberCount !== 1 ? 's' : ''}
+                      </p>
+                    </div>
+                    {room.alreadyJoined ? (
+                      <span className="flex-shrink-0 rounded-full bg-gray-700 px-2.5 py-1 text-xs text-gray-400">
+                        Joined
+                      </span>
+                    ) : (
+                      <button
+                        onClick={() => handleJoin(room.roomId)}
+                        disabled={joiningId !== null}
+                        className="flex-shrink-0 rounded-md bg-purple-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-purple-500 disabled:opacity-50 transition-colors"
+                      >
+                        {joiningId === room.roomId ? '…' : 'Join'}
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="flex items-center justify-between border-t border-gray-700/50 px-4 py-3">
+              <button
+                onClick={loadRooms}
+                disabled={loadingRooms}
+                className="rounded-md px-3 py-1.5 text-xs text-gray-400 hover:bg-gray-700 hover:text-gray-200 transition-colors disabled:opacity-40"
+              >
+                {loadingRooms ? 'Refreshing…' : '↻ Refresh'}
+              </button>
+              <button
+                onClick={onClose}
+                className="rounded-md px-4 py-2 text-sm text-gray-400 hover:bg-gray-700 hover:text-gray-200 transition-colors"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Create tab */}
+        {tab === 'create' && (
+          <form onSubmit={handleCreate} className="space-y-4 p-6">
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-gray-400">
+                Channel name
+              </label>
+              <div
+                className={`flex items-center rounded-md bg-gray-700 px-3 ring-1 transition-colors ${
+                  duplicate
+                    ? 'ring-red-500'
+                    : 'ring-gray-600 focus-within:ring-purple-500'
+                }`}
+              >
+                <span className="mr-1 text-sm text-gray-500">#</span>
+                <input
+                  autoFocus
+                  value={channelName}
+                  onChange={(e) => { setChannelName(e.target.value); setCreateError('') }}
+                  placeholder="general"
+                  disabled={creating}
+                  className="flex-1 bg-transparent py-2 text-sm text-white placeholder-gray-500 outline-none disabled:opacity-50"
+                />
+              </div>
+              {duplicate && (
+                <p className="mt-1 text-xs text-red-400">
+                  {duplicate.alreadyJoined
+                    ? <>A channel &ldquo;#{duplicate.name}&rdquo; already exists and you&rsquo;re a member — switch to it in the sidebar.</>
+                    : <>A channel &ldquo;#{duplicate.name}&rdquo; already exists — use Browse Channels to join it.</>}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-gray-400">
+                Topic <span className="text-gray-600">(optional)</span>
+              </label>
+              <input
+                value={topic}
+                onChange={(e) => setTopic(e.target.value)}
+                placeholder="What's this channel about?"
+                disabled={creating}
+                className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-none ring-1 ring-gray-600 focus:ring-purple-500 transition-colors disabled:opacity-50"
+              />
+            </div>
+
+            <div className="flex items-center justify-between rounded-md bg-gray-700/50 px-3 py-2.5">
+              <div>
+                <p className="text-sm font-medium text-white">Public channel</p>
+                <p className="text-xs text-gray-500">
+                  {isPublic ? 'Anyone on this server can join' : 'Currently private — invite-only'}
+                </p>
+              </div>
+              <Toggle on={isPublic} onChange={() => setIsPublic((v) => !v)} />
+            </div>
+
+            <div className="flex items-center justify-between rounded-md bg-gray-700/50 px-3 py-2.5">
+              <div>
+                <p className="text-sm font-medium text-white">Federated</p>
+                <p className="text-xs text-gray-500">
+                  {federate ? 'Visible to other Matrix servers' : 'Restricted to this server only'}
+                </p>
+              </div>
+              <Toggle on={federate} onChange={() => setFederate((v) => !v)} />
+            </div>
+
+            {createError && <p className="text-xs text-red-400">{createError}</p>}
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={creating}
+                className="rounded-md px-4 py-2 text-sm text-gray-400 hover:bg-gray-700 hover:text-gray-200 transition-colors disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={!nameTrimmed || !!duplicate || creating}
+                className="rounded-md bg-purple-600 px-4 py-2 text-sm font-medium text-white hover:bg-purple-500 disabled:opacity-40 transition-colors"
+              >
+                {creating ? 'Creating…' : 'Create Channel'}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export default function ChannelSidebar() {
+  const {
+    rooms, dmRooms, spaces,
+    currentRoomId, selectedSpaceId,
+    currentUserId,
+    selectRoom, createDm, createChannel, fetchPublicRooms, joinChannel,
+    presence, federatedInvites, acceptInvite, declineInvite,
+  } = useMatrix()
+
+  const [showDmForm, setShowDmForm] = useState(false)
+  const [showJoinOrCreate, setShowJoinOrCreate] = useState(false)
+
+  const workspaceName =
+    selectedSpaceId
+      ? (spaces.find((s) => s.roomId === selectedSpaceId)?.name ?? 'Workspace')
+      : 'SovChat'
+
+  const userDisplayName = currentUserId?.split(':')[0].replace('@', '') ?? 'you'
+
+  return (
+    <>
+      <aside className="flex h-full w-60 flex-shrink-0 flex-col bg-gray-800 sidebar-scroll overflow-y-auto">
+        {/* Workspace header */}
+        <div className="flex h-12 flex-shrink-0 items-center border-b border-gray-700 px-4">
+          <span className="truncate font-semibold text-white">{workspaceName}</span>
+        </div>
+
+        <div className="flex-1 overflow-y-auto sidebar-scroll py-2">
+          {federatedInvites.length > 0 && (
+            <>
+              <SectionHeader label="Invitations" />
+              {federatedInvites.map((invite) => (
+                <div key={invite.roomId} className="mx-3 my-1 rounded-lg bg-gray-700 p-2 text-xs">
+                  <p className="truncate font-medium text-white">{invite.roomName}</p>
+                  <p className="truncate text-gray-400">from {invite.inviterId}</p>
+                  <div className="mt-2 flex gap-1">
+                    <button
+                      onClick={() => acceptInvite(invite.roomId)}
+                      className="flex-1 rounded bg-purple-600 py-1 text-white hover:bg-purple-500 transition-colors"
+                    >
+                      Accept
+                    </button>
+                    <button
+                      onClick={() => declineInvite(invite.roomId)}
+                      className="flex-1 rounded bg-gray-600 py-1 text-gray-300 hover:bg-gray-500 transition-colors"
+                    >
+                      Decline
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </>
+          )}
+
+          <SectionHeader label="Channels" onAdd={() => setShowJoinOrCreate(true)} />
+
+          {rooms.length === 0 ? (
+            <p className="px-3 py-2 text-xs text-gray-600">No channels yet</p>
+          ) : (
+            rooms.map((room) => (
+              <ChannelItem
+                key={room.roomId}
+                room={room}
+                selected={room.roomId === currentRoomId}
+                onClick={() => selectRoom(room.roomId)}
+              />
+            ))
+          )}
+
+          <SectionHeader
+            label="Direct messages"
+            onAdd={() => setShowDmForm((v) => !v)}
+          />
+
+          {showDmForm && (
+            <NewDmForm
+              onClose={() => setShowDmForm(false)}
+              onCreate={createDm}
+            />
+          )}
+
+          {dmRooms.map((room) => (
+            <DmItem
+              key={room.roomId}
+              room={room}
+              selected={room.roomId === currentRoomId}
+              presenceStatus={room.dmPeerUserId ? presence[room.dmPeerUserId] : undefined}
+              onClick={() => { selectRoom(room.roomId); setShowDmForm(false) }}
+            />
+          ))}
+
+          {/* Current user (self-note) */}
+          <button
+            className="flex w-full items-center gap-2 rounded-md px-3 py-1 text-left text-sm text-gray-500 hover:bg-gray-700 hover:text-gray-300 transition-colors"
+            onClick={() => setShowDmForm(false)}
+          >
+            <span className="relative inline-flex h-2 w-2 flex-shrink-0">
+              <span className="inline-block h-2 w-2 rounded-full bg-green-500" />
+            </span>
+            <span className="truncate">{userDisplayName}</span>
+            <span className="ml-auto flex-shrink-0 text-xs text-gray-600">you</span>
+          </button>
+        </div>
+      </aside>
+
+      {showJoinOrCreate && (
+        <JoinOrCreateModal
+          onClose={() => setShowJoinOrCreate(false)}
+          onCreate={createChannel}
+          onJoin={joinChannel}
+          fetchPublicRooms={fetchPublicRooms}
+        />
+      )}
+    </>
+  )
+}

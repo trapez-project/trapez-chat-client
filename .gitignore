@@ -1,0 +1,43 @@
+# Dependencies
+frontend/node_modules/
+node_modules/
+
+# Build output
+frontend/dist/
+frontend/.vite/
+
+# Vite temp files
+vite.config.ts.timestamp-*
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Synapse runtime & secret files (DO NOT commit)
+synapse-config/*.key
+synapse-config/*.db
+synapse-config/*.db-shm
+synapse-config/*.db-wal
+synapse-config/homeserver.pid
+synapse-config/media_store/
+synapse-config/uploads/
+synapse-config/secrets.yaml
+# Tracked: homeserver.yaml, secrets.yaml.example, localhost.log.config, conf.d/
+
+# TypeScript
+*.tsbuildinfo

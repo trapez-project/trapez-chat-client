@@ -1,0 +1,598 @@
+import React, {
+  createContext,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
+import {
+  ClientEvent,
+  createClient,
+  Preset,
+  RoomEvent,
+  SyncState,
+  Visibility,
+} from 'matrix-js-sdk'
+import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk'
+import type { FederatedInvite, LoginState, MatrixMessage, MatrixRoom, PresenceStatus, PublicRoom, RoomMember } from '../types/matrix'
+
+const SK = {
+  userId: 'sc_user_id',
+  token: 'sc_access_token',
+  device: 'sc_device_id',
+  homeserver: 'sc_homeserver',
+} as const
+
+export interface MatrixContextValue {
+  loginState: LoginState
+  currentUserId: string | null
+  rooms: MatrixRoom[]
+  dmRooms: MatrixRoom[]
+  spaces: MatrixRoom[]
+  currentRoomId: string | null
+  selectedSpaceId: string | null
+  messages: MatrixMessage[]
+  threadEventId: string | null
+  threadMessages: MatrixMessage[]
+  login: (homeserver: string, user: string, password: string) => Promise<void>
+  register: (homeserver: string, user: string, password: string) => Promise<void>
+  logout: () => void
+  selectRoom: (roomId: string | null) => void
+  selectSpace: (spaceId: string | null) => void
+  sendMessage: (body: string, threadRootId?: string, alsoInChannel?: boolean) => Promise<void>
+  openThread: (eventId: string) => void
+  closeThread: () => void
+  createDm: (userInput: string) => Promise<void>
+  createChannel: (name: string, topic: string | undefined, isPublic: boolean, federate: boolean) => Promise<void>
+  fetchPublicRooms: () => Promise<PublicRoom[]>
+  joinChannel: (roomId: string) => Promise<void>
+  presence: Record<string, PresenceStatus>
+  federatedInvites: FederatedInvite[]
+  acceptInvite: (roomId: string) => Promise<void>
+  declineInvite: (roomId: string) => Promise<void>
+  getRoomMembers: (roomId: string) => RoomMember[]
+}
+
+export const Ctx = createContext<MatrixContextValue | null>(null)
+
+function getDmRoomIds(client: MatrixClient): Set<string> {
+  const data = (client.getAccountData('m.direct')?.getContent() ?? {}) as Record<string, string[]>
+  const ids = new Set<string>()
+  for (const roomIds of Object.values(data)) {
+    for (const rid of roomIds) ids.add(rid)
+  }
+  return ids
+}
+
+function getDmPeerByRoom(client: MatrixClient): Record<string, string> {
+  const data = (client.getAccountData('m.direct')?.getContent() ?? {}) as Record<string, string[]>
+  const map: Record<string, string> = {}
+  for (const [userId, roomIds] of Object.entries(data)) {
+    for (const rid of roomIds) map[rid] = userId
+  }
+  return map
+}
+
+function mapRoom(room: Room): MatrixRoom {
+  return {
+    roomId: room.roomId,
+    name: room.name,
+    topic: room.currentState
+      .getStateEvents('m.room.topic', '')
+      ?.getContent()?.topic as string | undefined,
+    isSpace: room.isSpaceRoom(),
+    memberCount: room.getJoinedMemberCount(),
+  }
+}
+
+function buildMessages(room: Room): MatrixMessage[] {
+  const events = room.getLiveTimeline().getEvents()
+  const threadCounts: Record<string, number> = {}
+
+  for (const e of events) {
+    const rel = e.getContent()?.['m.relates_to']
+    if (e.getType() === 'm.room.message' && rel?.rel_type === 'm.thread' && rel.event_id) {
+      threadCounts[rel.event_id] = (threadCounts[rel.event_id] ?? 0) + 1
+    }
+  }
+
+  return events
+    .filter((e) => {
+      if (e.getType() !== 'm.room.message') return false
+      const rel = e.getContent()?.['m.relates_to']
+      if (!rel || rel.rel_type !== 'm.thread') return true  // regular message — always show
+      // Thread reply: only show in main timeline if it was sent with "also in channel"
+      return !!rel['m.in_reply_to']
+    })
+    .map((e) => {
+      const rel = e.getContent()?.['m.relates_to']
+      const threadRootEventId =
+        rel?.rel_type === 'm.thread' && rel?.event_id ? (rel.event_id as string) : undefined
+      const member = room.getMember(e.getSender() ?? '')
+      return {
+        eventId: e.getId() ?? '',
+        roomId: room.roomId,
+        sender: e.getSender() ?? '',
+        senderDisplayName: member?.name ?? e.getSender() ?? '',
+        body: e.getContent()?.body ?? '',
+        msgtype: e.getContent()?.msgtype ?? 'm.text',
+        timestamp: e.getTs(),
+        threadRootEventId,
+        replyCount: threadCounts[e.getId() ?? ''] ?? 0,
+      }
+    })
+}
+
+function buildThreadMessages(room: Room, rootEventId: string): MatrixMessage[] {
+  return room
+    .getLiveTimeline()
+    .getEvents()
+    .filter((e) => {
+      const rel = e.getContent()?.['m.relates_to']
+      return (
+        e.getType() === 'm.room.message' &&
+        rel?.rel_type === 'm.thread' &&
+        rel?.event_id === rootEventId
+      )
+    })
+    .map((e) => {
+      const member = room.getMember(e.getSender() ?? '')
+      return {
+        eventId: e.getId() ?? '',
+        roomId: room.roomId,
+        sender: e.getSender() ?? '',
+        senderDisplayName: member?.name ?? e.getSender() ?? '',
+        body: e.getContent()?.body ?? '',
+        msgtype: e.getContent()?.msgtype ?? 'm.text',
+        timestamp: e.getTs(),
+        replyCount: 0,
+      }
+    })
+}
+
+export function MatrixProvider({ children }: { children: React.ReactNode }) {
+  const clientRef = useRef<MatrixClient | null>(null)
+  const currentRoomIdRef = useRef<string | null>(null)
+  const threadEventIdRef = useRef<string | null>(null)
+  const federatedInvitesRef = useRef<FederatedInvite[]>([])
+
+  const [loginState, setLoginState] = useState<LoginState>('loading')
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null)
+  const [rooms, setRooms] = useState<MatrixRoom[]>([])
+  const [dmRooms, setDmRooms] = useState<MatrixRoom[]>([])
+  const [spaces, setSpaces] = useState<MatrixRoom[]>([])
+  const [currentRoomId, setCurrentRoomId] = useState<string | null>(null)
+  const [selectedSpaceId, setSelectedSpaceId] = useState<string | null>(null)
+  const [messages, setMessages] = useState<MatrixMessage[]>([])
+  const [threadEventId, setThreadEventId] = useState<string | null>(null)
+  const [threadMessages, setThreadMessages] = useState<MatrixMessage[]>([])
+  const [federatedInvites, setFederatedInvites] = useState<FederatedInvite[]>([])
+  const [presence, setPresence] = useState<Record<string, PresenceStatus>>({})
+
+  // keep refs in sync with state (for use inside stable callbacks)
+  useEffect(() => { currentRoomIdRef.current = currentRoomId }, [currentRoomId])
+  useEffect(() => { threadEventIdRef.current = threadEventId }, [threadEventId])
+  useEffect(() => { federatedInvitesRef.current = federatedInvites }, [federatedInvites])
+
+  const refreshRooms = useCallback(() => {
+    if (!clientRef.current) return
+    const dmIds = getDmRoomIds(clientRef.current)
+    const dmPeerByRoom = getDmPeerByRoom(clientRef.current)
+    const allRooms = clientRef.current.getRooms()
+    setSpaces(allRooms.filter((r) => r.isSpaceRoom()).map(mapRoom))
+    setRooms(allRooms.filter((r) => !r.isSpaceRoom() && !dmIds.has(r.roomId)).map(mapRoom))
+    setDmRooms(
+      allRooms
+        .filter((r) => dmIds.has(r.roomId))
+        .map((r) => ({ ...mapRoom(r), dmPeerUserId: dmPeerByRoom[r.roomId] })),
+    )
+  }, [])
+
+  const refreshCurrentRoom = useCallback(() => {
+    const rid = currentRoomIdRef.current
+    if (!rid || !clientRef.current) return
+    const room = clientRef.current.getRoom(rid)
+    if (!room) return
+    setMessages(buildMessages(room))
+    const tid = threadEventIdRef.current
+    if (tid) setThreadMessages(buildThreadMessages(room, tid))
+  }, [])
+
+  const initClient = useCallback(
+    async (homeserver: string, userId: string, accessToken: string, deviceId: string) => {
+      clientRef.current?.stopClient()
+
+      const client = createClient({ baseUrl: homeserver, userId, accessToken, deviceId })
+      clientRef.current = client
+
+      client.on(ClientEvent.Sync, (state) => {
+        if (state === SyncState.Prepared || state === SyncState.Syncing) {
+          refreshRooms()
+          if (loginState !== 'logged_in') setLoginState('logged_in')
+        }
+      })
+
+      // matrix-js-sdk re-emits UserEvent.Presence on the client but the TypeScript
+      // event-map doesn't include it — cast to reach it without disabling all types.
+      type PresenceHandler = (event: unknown, user: { userId: string; presence?: string }) => void
+      ;(client as unknown as { on: (e: string, fn: PresenceHandler) => void })
+        .on('User.presence', (_event, user) => {
+          if (!user?.userId || !user.presence) return
+          setPresence((prev) => ({ ...prev, [user.userId]: user.presence as PresenceStatus }))
+        })
+
+      client.on(
+        RoomEvent.Timeline,
+        (_event: MatrixEvent, room: Room | undefined, toStart: boolean | undefined) => {
+          if (toStart || !room) return
+          if (room.roomId === currentRoomIdRef.current) refreshCurrentRoom()
+          refreshRooms()
+        },
+      )
+
+      // Invitation handler: auto-join same-server invites; prompt for federated ones
+      client.on(RoomEvent.MyMembership, async (room, membership) => {
+        if (membership !== 'invite') return
+
+        const myMember  = room.getMember(userId)
+        const isDirect  = myMember?.events?.member?.getContent()?.is_direct === true
+        const inviterId = myMember?.events?.member?.getSender() ?? ''
+
+        const myServer      = userId.split(':').slice(1).join(':')
+        const inviterServer = inviterId.split(':').slice(1).join(':')
+        const isFederated   = inviterServer !== myServer
+
+        if (isFederated) {
+          // Queue for explicit user approval — do NOT auto-join across server boundaries
+          setFederatedInvites(prev => [
+            ...prev.filter(i => i.roomId !== room.roomId),
+            { roomId: room.roomId, roomName: room.name || room.roomId, inviterId, isDirect },
+          ])
+          return
+        }
+
+        // Same server → auto-join and update m.direct if needed
+        try {
+          await client.joinRoom(room.roomId)
+          if (isDirect && inviterId) {
+            const dmData = (client.getAccountData('m.direct')?.getContent() ?? {}) as Record<string, string[]>
+            await client.setAccountData('m.direct', {
+              ...dmData,
+              [inviterId]: [...(dmData[inviterId] ?? []), room.roomId],
+            })
+          }
+          refreshRooms()
+        } catch (err) {
+          console.error('Auto-join failed:', err)
+        }
+      })
+
+      await client.startClient({ initialSyncLimit: 30 })
+      setCurrentUserId(userId)
+      setLoginState('logged_in')
+    },
+    [loginState, refreshRooms, refreshCurrentRoom],
+  )
+
+  // Restore session from localStorage on mount
+  useEffect(() => {
+    const uid = localStorage.getItem(SK.userId)
+    const tok = localStorage.getItem(SK.token)
+    const dev = localStorage.getItem(SK.device)
+    const hs = localStorage.getItem(SK.homeserver)
+
+    if (uid && tok && dev && hs) {
+      initClient(hs, uid, tok, dev).catch(() => {
+        Object.values(SK).forEach((k) => localStorage.removeItem(k))
+        setLoginState('logged_out')
+      })
+    } else {
+      setLoginState('logged_out')
+    }
+    // Only on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Reload messages when room selection changes
+  useEffect(() => {
+    if (!currentRoomId || !clientRef.current) {
+      setMessages([])
+      return
+    }
+    const room = clientRef.current.getRoom(currentRoomId)
+    if (room) setMessages(buildMessages(room))
+  }, [currentRoomId])
+
+  const login = useCallback(
+    async (homeserver: string, user: string, password: string) => {
+      const tmp = createClient({ baseUrl: homeserver })
+      const res = await tmp.login('m.login.password', {
+        identifier: { type: 'm.id.user', user },
+        password,
+      })
+      localStorage.setItem(SK.userId, res.user_id)
+      localStorage.setItem(SK.token, res.access_token)
+      localStorage.setItem(SK.device, res.device_id)
+      localStorage.setItem(SK.homeserver, homeserver)
+      await initClient(homeserver, res.user_id, res.access_token, res.device_id)
+    },
+    [initClient],
+  )
+
+  const register = useCallback(
+    async (homeserver: string, user: string, password: string) => {
+      const tmp = createClient({ baseUrl: homeserver })
+      let res: { user_id: string; access_token: string; device_id: string }
+      try {
+        res = (await tmp.register(user, password, null, { type: 'm.login.dummy' })) as typeof res
+      } catch (err: unknown) {
+        const data = (err as { data?: { session?: string } })?.data
+        if (data?.session) {
+          res = (await tmp.register(user, password, data.session, {
+            type: 'm.login.dummy',
+            session: data.session,
+          })) as typeof res
+        } else {
+          throw err
+        }
+      }
+      localStorage.setItem(SK.userId, res.user_id)
+      localStorage.setItem(SK.token, res.access_token)
+      localStorage.setItem(SK.device, res.device_id)
+      localStorage.setItem(SK.homeserver, homeserver)
+      await initClient(homeserver, res.user_id, res.access_token, res.device_id)
+    },
+    [initClient],
+  )
+
+  const createDm = useCallback(async (userInput: string) => {
+    if (!clientRef.current || !currentUserId) return
+    const serverName = currentUserId.split(':').slice(1).join(':')
+    const targetUserId = userInput.startsWith('@') ? userInput : `@${userInput}:${serverName}`
+
+    // Navigate to existing DM if one already exists
+    const dmData = (clientRef.current.getAccountData('m.direct')?.getContent() ?? {}) as Record<string, string[]>
+    const existing = dmData[targetUserId]
+    if (existing?.length) {
+      setCurrentRoomId(existing[existing.length - 1])
+      setThreadEventId(null)
+      setThreadMessages([])
+      return
+    }
+
+    const { room_id } = await clientRef.current.createRoom({
+      invite: [targetUserId],
+      is_direct: true,
+      preset: Preset.TrustedPrivateChat,
+      visibility: Visibility.Private,
+    })
+
+    await clientRef.current.setAccountData('m.direct', {
+      ...dmData,
+      [targetUserId]: [room_id],
+    })
+
+    refreshRooms()
+    setCurrentRoomId(room_id)
+    setThreadEventId(null)
+    setThreadMessages([])
+  }, [currentUserId, refreshRooms])
+
+  const logout = useCallback(() => {
+    const client = clientRef.current
+    clientRef.current = null
+    if (client) {
+      // Tell Synapse we're offline immediately so other clients see the status change at once.
+      // Fire-and-forget: stopClient() will cancel in-flight requests, so we don't await this.
+      client.setPresence({ presence: 'offline' } as never).catch(() => {})
+      client.stopClient()
+      client.logout().catch(() => {})
+    }
+    Object.values(SK).forEach((k) => localStorage.removeItem(k))
+    setLoginState('logged_out')
+    setCurrentUserId(null)
+    setRooms([])
+    setDmRooms([])
+    setSpaces([])
+    setCurrentRoomId(null)
+    setSelectedSpaceId(null)
+    setMessages([])
+    setThreadEventId(null)
+    setThreadMessages([])
+    setFederatedInvites([])
+    setPresence({})
+  }, [])
+
+  const selectRoom = useCallback((roomId: string | null) => {
+    setCurrentRoomId(roomId)
+    setThreadEventId(null)
+    setThreadMessages([])
+  }, [])
+
+  const selectSpace = useCallback((spaceId: string | null) => {
+    setSelectedSpaceId(spaceId)
+    setCurrentRoomId(null)
+    setMessages([])
+  }, [])
+
+  const sendMessage = useCallback(async (body: string, threadRootId?: string, alsoInChannel = true) => {
+    if (!clientRef.current || !currentRoomIdRef.current) return
+    const content: Record<string, unknown> = { msgtype: 'm.text', body }
+    if (threadRootId) {
+      content['m.relates_to'] = {
+        rel_type: 'm.thread',
+        event_id: threadRootId,
+        is_falling_back: false,
+        // m.in_reply_to tells Synapse to emit the event into the main timeline as well
+        ...(alsoInChannel ? { 'm.in_reply_to': { event_id: threadRootId } } : {}),
+      }
+    }
+    await clientRef.current.sendEvent(currentRoomIdRef.current, 'm.room.message' as never, content as never)
+  }, [])
+
+  const openThread = useCallback((eventId: string) => {
+    setThreadEventId(eventId)
+    const rid = currentRoomIdRef.current
+    if (!rid || !clientRef.current) return
+    const room = clientRef.current.getRoom(rid)
+    if (room) setThreadMessages(buildThreadMessages(room, eventId))
+  }, [])
+
+  const closeThread = useCallback(() => {
+    setThreadEventId(null)
+    setThreadMessages([])
+  }, [])
+
+  const createChannel = useCallback(async (name: string, topic: string | undefined, isPublic: boolean, federate: boolean) => {
+    if (!clientRef.current) return
+    // Derive a server-unique alias from the channel name (lowercase, hyphens, strip special chars).
+    // Synapse enforces alias uniqueness, so a second "general" will be rejected at the API level.
+    const aliasName = name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9_-]/g, '')
+    const { room_id } = await clientRef.current.createRoom({
+      name,
+      ...(aliasName ? { room_alias_name: aliasName } : {}),
+      topic: topic || undefined,
+      visibility: isPublic ? Visibility.Public : Visibility.Private,
+      preset: isPublic ? Preset.PublicChat : Preset.PrivateChat,
+      creation_content: { 'm.federate': federate },
+    })
+    // Attempt to explicitly publish to directory (may fail if user isn't server admin)
+    if (isPublic) {
+      try {
+        await clientRef.current.setRoomDirectoryVisibility(room_id, Visibility.Public)
+      } catch (err) {
+        console.warn('[createChannel] setRoomDirectoryVisibility failed (server admin may be required):', err)
+      }
+    }
+    refreshRooms()
+    setCurrentRoomId(room_id)
+    setThreadEventId(null)
+    setThreadMessages([])
+  }, [refreshRooms])
+
+  const fetchPublicRooms = useCallback(async (): Promise<PublicRoom[]> => {
+    if (!clientRef.current) return []
+    const client = clientRef.current
+    const dmIds = getDmRoomIds(client)
+
+    // Rooms from the server's public directory (no options = plain GET)
+    const res = await client.publicRooms()
+    console.debug('[fetchPublicRooms] raw response:', JSON.stringify(res))
+    const directoryRoomIds = new Set<string>()
+    const rooms: PublicRoom[] = (res.chunk ?? []).map((r) => {
+      directoryRoomIds.add(r.room_id)
+      return {
+        roomId: r.room_id,
+        name: r.name ?? r.canonical_alias ?? r.room_id,
+        topic: r.topic,
+        memberCount: r.num_joined_members,
+        alias: r.canonical_alias,
+        alreadyJoined: true, // will be overwritten below
+      }
+    })
+
+    // Build a joined-id set from the client's room list
+    const joinedIds = new Set(client.getRooms().map((r) => r.roomId))
+
+    // Mark directory rooms as joined/not-joined
+    for (const room of rooms) {
+      room.alreadyJoined = joinedIds.has(room.roomId)
+    }
+
+    // Also surface joined private channels not in the directory (so they're always visible)
+    for (const room of client.getRooms()) {
+      if (room.isSpaceRoom() || dmIds.has(room.roomId) || directoryRoomIds.has(room.roomId)) continue
+      const topic = room.currentState
+        .getStateEvents('m.room.topic', '')
+        ?.getContent()?.topic as string | undefined
+      rooms.push({
+        roomId: room.roomId,
+        name: room.name || room.roomId,
+        topic,
+        memberCount: room.getJoinedMemberCount(),
+        alias: undefined,
+        alreadyJoined: true,
+      })
+    }
+
+    return rooms
+  }, [])
+
+  const joinChannel = useCallback(async (roomId: string) => {
+    if (!clientRef.current) return
+    await clientRef.current.joinRoom(roomId)
+    refreshRooms()
+    setCurrentRoomId(roomId)
+    setThreadEventId(null)
+    setThreadMessages([])
+  }, [refreshRooms])
+
+  const acceptInvite = useCallback(async (roomId: string) => {
+    if (!clientRef.current || !currentUserId) return
+    const invite = federatedInvitesRef.current.find(i => i.roomId === roomId)
+    await clientRef.current.joinRoom(roomId)
+    if (invite?.isDirect && invite.inviterId) {
+      const dmData = (clientRef.current.getAccountData('m.direct')?.getContent() ?? {}) as Record<string, string[]>
+      await clientRef.current.setAccountData('m.direct', {
+        ...dmData,
+        [invite.inviterId]: [...(dmData[invite.inviterId] ?? []), roomId],
+      })
+    }
+    setFederatedInvites(prev => prev.filter(i => i.roomId !== roomId))
+    refreshRooms()
+  }, [currentUserId, refreshRooms])
+
+  const declineInvite = useCallback(async (roomId: string) => {
+    if (!clientRef.current) return
+    await clientRef.current.leave(roomId)
+    setFederatedInvites(prev => prev.filter(i => i.roomId !== roomId))
+  }, [])
+
+  const getRoomMembers = useCallback((roomId: string): RoomMember[] => {
+    if (!clientRef.current) return []
+    const room = clientRef.current.getRoom(roomId)
+    if (!room) return []
+    return room.getJoinedMembers().map((m) => ({
+      userId: m.userId,
+      displayName: m.name || m.userId,
+    }))
+  }, [])
+
+  return (
+    <Ctx.Provider
+      value={{
+        loginState,
+        currentUserId,
+        rooms,
+        dmRooms,
+        spaces,
+        currentRoomId,
+        selectedSpaceId,
+        messages,
+        threadEventId,
+        threadMessages,
+        login,
+        register,
+        logout,
+        selectRoom,
+        selectSpace,
+        sendMessage,
+        openThread,
+        closeThread,
+        createDm,
+        createChannel,
+        fetchPublicRooms,
+        joinChannel,
+        presence,
+        federatedInvites,
+        acceptInvite,
+        declineInvite,
+        getRoomMembers,
+      }}
+    >
+      {children}
+    </Ctx.Provider>
+  )
+}
+
+// useMatrix hook lives in src/hooks/useMatrix.ts (Fast Refresh requires single-type exports)

@@ -1,0 +1,150 @@
+import { FormEvent, useState } from 'react'
+import { useMatrix } from '../hooks/useMatrix'
+
+const DEFAULT_HS = 'http://localhost:8008'
+
+export default function LoginView() {
+  const { login, register } = useMatrix()
+  const [tab, setTab] = useState<'login' | 'register'>('login')
+  const [homeserver, setHomeserver] = useState(DEFAULT_HS)
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    setError('')
+
+    if (tab === 'register' && password !== confirm) {
+      setError('Passwords do not match.')
+      return
+    }
+
+    setLoading(true)
+    try {
+      if (tab === 'login') {
+        await login(homeserver, username, password)
+      } else {
+        await register(homeserver, username, password)
+      }
+    } catch (err: unknown) {
+      const msg = (err as { message?: string })?.message ?? 'Unknown error'
+      setError(msg)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="flex h-full items-center justify-center bg-gray-900">
+      <div className="w-full max-w-sm">
+        {/* Logo / Brand */}
+        <div className="mb-8 text-center">
+          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-purple-600 text-2xl font-bold text-white">
+            S
+          </div>
+          <h1 className="text-2xl font-bold text-white">SovChat</h1>
+          <p className="mt-1 text-sm text-gray-400">Federated enterprise chat — self-hosted</p>
+        </div>
+
+        {/* Card */}
+        <div className="rounded-xl bg-gray-800 p-8 shadow-xl">
+          {/* Tabs */}
+          <div className="mb-6 flex rounded-lg bg-gray-700 p-1">
+            {(['login', 'register'] as const).map((t) => (
+              <button
+                key={t}
+                onClick={() => { setTab(t); setError('') }}
+                className={`flex-1 rounded-md py-1.5 text-sm font-medium transition-colors ${
+                  tab === t
+                    ? 'bg-white text-gray-900 shadow-sm'
+                    : 'text-gray-400 hover:text-gray-200'
+                }`}
+              >
+                {t === 'login' ? 'Sign in' : 'Register'}
+              </button>
+            ))}
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-gray-300">
+                Homeserver
+              </label>
+              <input
+                type="url"
+                value={homeserver}
+                onChange={(e) => setHomeserver(e.target.value)}
+                className="w-full rounded-lg bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-none ring-1 ring-gray-600 focus:ring-purple-500"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-gray-300">
+                Username
+              </label>
+              <input
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="alice"
+                autoComplete="username"
+                className="w-full rounded-lg bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-none ring-1 ring-gray-600 focus:ring-purple-500"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-gray-300">
+                Password
+              </label>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete={tab === 'login' ? 'current-password' : 'new-password'}
+                className="w-full rounded-lg bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-none ring-1 ring-gray-600 focus:ring-purple-500"
+                required
+              />
+            </div>
+
+            {tab === 'register' && (
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-gray-300">
+                  Confirm password
+                </label>
+                <input
+                  type="password"
+                  value={confirm}
+                  onChange={(e) => setConfirm(e.target.value)}
+                  autoComplete="new-password"
+                  className="w-full rounded-lg bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-none ring-1 ring-gray-600 focus:ring-purple-500"
+                  required
+                />
+              </div>
+            )}
+
+            {error && (
+              <p className="rounded-lg bg-red-900/40 px-3 py-2 text-xs text-red-300">{error}</p>
+            )}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-lg bg-purple-600 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-purple-500 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {loading ? 'Please wait…' : tab === 'login' ? 'Sign in' : 'Create account'}
+            </button>
+          </form>
+        </div>
+
+        <p className="mt-4 text-center text-xs text-gray-600">
+          100% open-source · GDPR compliant · Matrix protocol
+        </p>
+      </div>
+    </div>
+  )
+}
