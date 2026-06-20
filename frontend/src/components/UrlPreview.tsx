@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useMatrix } from '../hooks/useMatrix'
 import type { UrlPreviewResult } from '../types/matrix'
 import AuthImg from './AuthImg'
+import { getAppConfig } from '../appConfig'
 
 // Module-level cache — persists for the session, avoids re-fetching
 const cache = new Map<string, UrlPreviewResult | null>()
@@ -9,8 +10,14 @@ const cache = new Map<string, UrlPreviewResult | null>()
 export default function UrlPreview({ url }: { url: string }) {
   const { fetchUrlPreview } = useMatrix()
   const [preview, setPreview] = useState<UrlPreviewResult | null | 'loading'>('loading')
+  const [enabled, setEnabled] = useState<boolean | null>(null)
 
   useEffect(() => {
+    getAppConfig().then((cfg) => setEnabled(cfg.urlPreview.enabled))
+  }, [])
+
+  useEffect(() => {
+    if (enabled !== true) return
     if (cache.has(url)) {
       setPreview(cache.get(url) ?? null)
       return
@@ -19,9 +26,9 @@ export default function UrlPreview({ url }: { url: string }) {
       cache.set(url, result)
       setPreview(result)
     })
-  }, [url, fetchUrlPreview])
+  }, [url, fetchUrlPreview, enabled])
 
-  if (preview === 'loading' || !preview?.title) return null
+  if (enabled !== true || preview === 'loading' || !preview?.title) return null
 
   let domain = url
   try { domain = new URL(url).hostname } catch { /* keep full url */ }
