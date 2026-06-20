@@ -1,0 +1,174 @@
+# Formatting Messages
+
+SovChat supports Markdown formatting in all messages and threads. Use the toolbar buttons or type the syntax directly — both work.
+
+---
+
+## Toolbar
+
+The formatting toolbar appears above the message input. Click any button to apply formatting to selected text, or place your cursor and click to insert a placeholder.
+
+| Button | What it does |
+|--------|--------------|
+| **B** | Bold |
+| *I* | Italic |
+| ~~S~~ | Strikethrough |
+| `</>` | Inline code |
+| `{}` | Code block |
+| ❝ | Blockquote |
+| •— | Bulleted list |
+| 1. | Numbered list |
+
+**Keyboard shortcuts:** `Ctrl+B` for bold, `Ctrl+I` for italic.
+
+---
+
+## Text Emphasis
+
+| Syntax | Result |
+|--------|--------|
+| `**bold**` or `__bold__` | **bold** |
+| `*italic*` or `_italic_` | *italic* |
+| `~~strikethrough~~` | ~~strikethrough~~ |
+
+---
+
+## Headings
+
+```
+# Heading 1
+## Heading 2
+### Heading 3
+#### Heading 4
+```
+
+---
+
+## Lists
+
+**Unordered:**
+```
+- First item
+- Second item
+  - Nested item
+```
+
+**Ordered:**
+```
+1. First item
+2. Second item
+3. Third item
+```
+
+---
+
+## Links
+
+```
+[Link text](https://example.com)
+[Link with title](https://example.com "Hover title")
+```
+
+Plain `https://` URLs are also detected automatically and show a link preview card with title, description, and thumbnail.
+
+---
+
+## Code
+
+**Inline code** — wrap with backticks:
+
+```
+Use `git status` to check the working tree.
+```
+
+**Fenced code block** — wrap with triple backticks. Add a language name for syntax highlighting:
+
+````
+```python
+def greet(name):
+    return f"Hello, {name}!"
+```
+````
+
+Supported languages include Python, JavaScript, TypeScript, Go, Rust, Java, C, C++, SQL, YAML, JSON, Bash, Dockerfile, and [many more](https://highlightjs.org/download/).
+
+**Indented code block** — indent with 4 spaces:
+
+```
+    function hello() {
+        console.log("hi")
+    }
+```
+
+---
+
+## Blockquotes
+
+```
+> This is a quoted line.
+> It can span multiple lines.
+```
+
+---
+
+## Tables
+
+```
+| Column A | Column B | Column C |
+|----------|----------|----------|
+| Cell 1   | Cell 2   | Cell 3   |
+| Cell 4   | Cell 5   | Cell 6   |
+```
+
+---
+
+## Horizontal Rule
+
+Three or more hyphens on their own line:
+
+```
+---
+```
+
+---
+
+## Emoji
+
+Use emoji shortcodes surrounded by colons:
+
+| Shortcode | Emoji |
+|-----------|-------|
+| `:smile:` | 😄 |
+| `:+1:` | 👍 |
+| `:heart:` | ❤️ |
+| `:rocket:` | 🚀 |
+| `:tada:` | 🎉 |
+| `:sheep:` | 🐑 |
+| `:warning:` | ⚠️ |
+| `:check:` | ✔️ |
+
+The full list of supported shortcodes can be found at [emoji-cheat-sheet.com](https://www.webfx.com/tools/emoji-cheat-sheet/).
+
+---
+
+## File Attachments
+
+Click the **paperclip icon** (📎) next to the input to attach a file.
+
+| File type | Behaviour |
+|-----------|-----------|
+| Image (JPG, PNG, GIF, WebP, …) | Displayed inline in the chat |
+| Video (MP4, WebM, …) | Inline video player |
+| Audio (MP3, OGG, WAV, …) | Inline audio player |
+| PDF | Download button; opens in a browser tab on click |
+| Any other file | Download card with file name and size |
+
+All files are stored securely on the server and require authentication to access.
+
+---
+
+## Tips
+
+- Press **Enter** to send, **Shift+Enter** to add a new line inside the message.
+- Select text before clicking a toolbar button to wrap the selection. Click without a selection to insert a placeholder you can type over.
+- You can combine formatting: `**_bold italic_**`, `` **`bold code`** ``, etc.
