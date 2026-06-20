@@ -1,4 +1,21 @@
 services:
+  # ---------------------------------------------------------------------------
+  # PostgreSQL — uncomment for production use.
+  # Also uncomment the `depends_on` entry in matrix-backend and switch the
+  # database block in synapse-config/homeserver.yaml (see README).
+  # ---------------------------------------------------------------------------
+  # db:
+  #   image: postgres:16-alpine
+  #   container_name: sovchat_db
+  #   environment:
+  #     POSTGRES_DB: synapse
+  #     POSTGRES_USER: synapse
+  #     POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"   # set in .env
+  #     POSTGRES_INITDB_ARGS: "--lc-collate=C --lc-ctype=C --encoding=UTF8"
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   restart: unless-stopped
+
   matrix-backend:
     image: matrixdotorg/synapse:latest
     container_name: matrix_synapse_dev
@@ -8,6 +25,8 @@ services:
       - "8008:8008"
     restart: unless-stopped
     command: ["run", "--config-path=/data/homeserver.yaml", "--config-path=/data/secrets.yaml"]
+    # depends_on:           # uncomment when using PostgreSQL
+    #   - db
 
   frontend:
     image: node:22-alpine
@@ -20,3 +39,6 @@ services:
     command: sh -c "npm install && npm run dev -- --host"
     depends_on:
       - matrix-backend
+
+# volumes:                  # uncomment when using PostgreSQL
+#   postgres_data:

@@ -21,10 +21,32 @@ listeners:
     tls: false
     type: http
     x_forwarded: true
+
+# ---------------------------------------------------------------------------
+# Database
+# ---------------------------------------------------------------------------
+# DEV default: SQLite — zero configuration, single file, fine for local work.
 database:
   name: sqlite3
   args:
     database: /data/homeserver.db
+
+# PRODUCTION alternative: PostgreSQL (psycopg2).
+# Uncomment the block below and comment out the sqlite3 block above.
+# Credentials must match the `db` service in docker-compose.yml (see README).
+#
+# database:
+#   name: psycopg2
+#   txn_limit: 10000
+#   args:
+#     host: db
+#     port: 5432
+#     database: synapse
+#     user: synapse
+#     password: "${POSTGRES_PASSWORD}"   # set in .env or secrets.yaml
+#     cp_min: 5
+#     cp_max: 10
+
 log_config: "/data/localhost.log.config"
 media_store_path: /data/media_store
 report_stats: false
