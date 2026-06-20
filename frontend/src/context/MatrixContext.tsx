@@ -51,6 +51,11 @@ export interface MatrixContextValue {
   acceptInvite: (roomId: string) => Promise<void>
   declineInvite: (roomId: string) => Promise<void>
   getRoomMembers: (roomId: string) => RoomMember[]
+  displayName: string | null
+  avatarUrl: string | null
+  updateProfile: (newDisplayName: string, avatarFile?: File) => Promise<void>
+  mxcToHttp: (mxcUrl: string, width?: number, height?: number) => string | null
+  getAccessToken: () => string | null
 }
 
 export const Ctx = createContext<MatrixContextValue | null>(null)
@@ -109,11 +114,14 @@ function buildMessages(room: Room): MatrixMessage[] {
       const threadRootEventId =
         rel?.rel_type === 'm.thread' && rel?.event_id ? (rel.event_id as string) : undefined
       const member = room.getMember(e.getSender() ?? '')
+      const senderAvatarUrl =
+        (member?.events?.member?.getContent()?.avatar_url as string | undefined) ?? undefined
       return {
         eventId: e.getId() ?? '',
         roomId: room.roomId,
         sender: e.getSender() ?? '',
         senderDisplayName: member?.name ?? e.getSender() ?? '',
+        senderAvatarUrl,
         body: e.getContent()?.body ?? '',
         msgtype: e.getContent()?.msgtype ?? 'm.text',
         timestamp: e.getTs(),
@@ -168,6 +176,8 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
   const [threadMessages, setThreadMessages] = useState<MatrixMessage[]>([])
   const [federatedInvites, setFederatedInvites] = useState<FederatedInvite[]>([])
   const [presence, setPresence] = useState<Record<string, PresenceStatus>>({})
+  const [displayName, setDisplayName] = useState<string | null>(null)
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
 
   // keep refs in sync with state (for use inside stable callbacks)
   useEffect(() => { currentRoomIdRef.current = currentRoomId }, [currentRoomId])
@@ -270,6 +280,12 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
       await client.startClient({ initialSyncLimit: 30 })
       setCurrentUserId(userId)
       setLoginState('logged_in')
+
+      // Load the user's own profile (display name + avatar)
+      client.getProfileInfo(userId).then((profile) => {
+        setDisplayName((profile as { displayname?: string }).displayname ?? null)
+        setAvatarUrl((profile as { avatar_url?: string }).avatar_url ?? null)
+      }).catch(() => {/* no profile yet */})
     },
     [loginState, refreshRooms, refreshCurrentRoom],
   )
@@ -401,6 +417,8 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
     setThreadMessages([])
     setFederatedInvites([])
     setPresence({})
+    setDisplayName(null)
+    setAvatarUrl(null)
   }, [])
 
   const selectRoom = useCallback((roomId: string | null) => {
@@ -558,6 +576,39 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
     }))
   }, [])
 
+  const mxcToHttp = useCallback((mxcUrl: string, width?: number, height?: number): string | null => {
+    if (!clientRef.current || !mxcUrl) return null
+    // useAuthentication: true → /_matrix/client/v1/media/ (required for Synapse ≥1.118
+    // where the old /_matrix/media/v3/ endpoints are removed entirely).
+    // The actual Bearer token is supplied by AuthImg via fetch() + Authorization header.
+    return clientRef.current.mxcUrlToHttp(
+      mxcUrl,
+      width,
+      height,
+      width && height ? 'crop' : undefined,
+      false,
+      undefined,
+      true,
+    ) ?? null
+  }, [])
+
+  const getAccessToken = useCallback((): string | null => {
+    return clientRef.current?.getAccessToken() ?? null
+  }, [])
+
+  const updateProfile = useCallback(async (newDisplayName: string, avatarFile?: File) => {
+    if (!clientRef.current) return
+    await clientRef.current.setDisplayName(newDisplayName)
+    setDisplayName(newDisplayName)
+    if (avatarFile) {
+      const response = (await clientRef.current.uploadContent(avatarFile)) as { content_uri: string }
+      const mxcUrl = response.content_uri
+      await clientRef.current.setAvatarUrl(mxcUrl)
+      setAvatarUrl(mxcUrl)
+    }
+    refreshCurrentRoom()
+  }, [refreshCurrentRoom])
+
   return (
     <Ctx.Provider
       value={{
@@ -588,6 +639,11 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         acceptInvite,
         declineInvite,
         getRoomMembers,
+        displayName,
+        avatarUrl,
+        updateProfile,
+        mxcToHttp,
+        getAccessToken,
       }}
     >
       {children}

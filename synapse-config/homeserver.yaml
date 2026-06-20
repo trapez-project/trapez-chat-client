@@ -63,3 +63,4 @@ enable_registration_without_verification: true
 # Allow room admins (not just server admins) to publish rooms to the public directory
 room_list_publication_rules:
   - action: allow
+

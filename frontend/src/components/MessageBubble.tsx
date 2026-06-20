@@ -1,5 +1,6 @@
 import type { MatrixMessage } from '../types/matrix'
 import { useMatrix } from '../hooks/useMatrix'
+import AuthImg from './AuthImg'
 
 function initials(name: string) {
   return name
@@ -31,9 +32,14 @@ export default function MessageBubble({ message, isThread = false }: Props) {
 
   return (
     <div className="group flex gap-3 px-4 py-1.5 hover:bg-gray-50 rounded-lg">
-      {/* Avatar */}
-      <div className="mt-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-purple-600 text-xs font-bold text-white">
+      {/* Avatar — initials as fallback, AuthImg overlays once blob loads */}
+      <div className="relative mt-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-purple-600 text-xs font-bold text-white">
         {initials(message.senderDisplayName)}
+        {message.senderAvatarUrl && (
+          <div className="absolute inset-0">
+            <AuthImg mxcUrl={message.senderAvatarUrl} size={64} className="h-full w-full object-cover" alt={message.senderDisplayName} />
+          </div>
+        )}
       </div>
 
       {/* Content — grey left border sits right of the avatar for thread replies */}

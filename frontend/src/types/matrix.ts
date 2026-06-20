@@ -3,6 +3,7 @@ export interface MatrixMessage {
   roomId: string
   sender: string
   senderDisplayName: string
+  senderAvatarUrl?: string
   body: string
   msgtype: string
   timestamp: number

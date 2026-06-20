@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { useMatrix } from '../hooks/useMatrix'
 import type { MatrixRoom, PresenceStatus, PublicRoom } from '../types/matrix'
+import ProfileModal from './ProfileModal'
 
 function SectionHeader({ label, onAdd }: { label: string; onAdd?: () => void }) {
   return (
@@ -400,17 +401,20 @@ export default function ChannelSidebar() {
     currentUserId,
     selectRoom, createDm, createChannel, fetchPublicRooms, joinChannel,
     presence, federatedInvites, acceptInvite, declineInvite,
+    displayName,
   } = useMatrix()
 
   const [showDmForm, setShowDmForm] = useState(false)
   const [showJoinOrCreate, setShowJoinOrCreate] = useState(false)
+  const [showProfile, setShowProfile] = useState(false)
 
   const workspaceName =
     selectedSpaceId
       ? (spaces.find((s) => s.roomId === selectedSpaceId)?.name ?? 'Workspace')
       : 'SovChat'
 
-  const userDisplayName = currentUserId?.split(':')[0].replace('@', '') ?? 'you'
+  const userDisplayName =
+    displayName ?? currentUserId?.split(':')[0].replace('@', '') ?? 'you'
 
   return (
     <>
@@ -484,17 +488,21 @@ export default function ChannelSidebar() {
             />
           ))}
 
-          {/* Current user (self-note) */}
-          <button
-            className="flex w-full items-center gap-2 rounded-md px-3 py-1 text-left text-sm text-gray-500 hover:bg-gray-700 hover:text-gray-300 transition-colors"
-            onClick={() => setShowDmForm(false)}
-          >
-            <span className="relative inline-flex h-2 w-2 flex-shrink-0">
-              <span className="inline-block h-2 w-2 rounded-full bg-green-500" />
-            </span>
-            <span className="truncate">{userDisplayName}</span>
-            <span className="ml-auto flex-shrink-0 text-xs text-gray-600">you</span>
-          </button>
+          {/* Current user footer — mirrors DM entry layout */}
+          <div className="flex items-center gap-2 border-t border-gray-700/60 px-3 py-1">
+            <span className="inline-block h-2 w-2 flex-shrink-0 rounded-full bg-green-500" title="Online" />
+            <span className="min-w-0 flex-1 truncate text-sm text-gray-400">{userDisplayName}</span>
+            <button
+              onClick={() => setShowProfile(true)}
+              title="Profile Settings"
+              className="flex-shrink-0 rounded-md p-1.5 text-gray-600 transition-colors hover:bg-gray-700 hover:text-gray-300"
+            >
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -506,6 +514,8 @@ export default function ChannelSidebar() {
           fetchPublicRooms={fetchPublicRooms}
         />
       )}
+
+      {showProfile && <ProfileModal onClose={() => setShowProfile(false)} />}
     </>
   )
 }
