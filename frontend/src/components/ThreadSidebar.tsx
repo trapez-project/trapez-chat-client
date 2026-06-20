@@ -4,7 +4,7 @@ import MessageBubble from './MessageBubble'
 import MessageInput from './MessageInput'
 
 export default function ThreadSidebar() {
-  const { threadEventId, threadMessages, messages, currentRoomId, rooms, sendMessage, closeThread } =
+  const { threadEventId, threadMessages, messages, currentRoomId, rooms, sendMessage, sendFile, closeThread } =
     useMatrix()
 
   const bottomRef = useRef<HTMLDivElement>(null)
@@ -73,6 +73,7 @@ export default function ThreadSidebar() {
         <MessageInput
           placeholder="Reply in thread…"
           onSend={(body) => sendMessage(body, threadEventId ?? undefined, alsoInChannel)}
+          onFile={(file) => sendFile(file, threadEventId ?? undefined, alsoInChannel)}
         />
         <label className="flex cursor-pointer items-center gap-2 px-3 pb-2.5 pt-0">
           <input

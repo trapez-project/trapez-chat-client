@@ -14,7 +14,8 @@ import {
   Visibility,
 } from 'matrix-js-sdk'
 import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk'
-import type { FederatedInvite, LoginState, MatrixMessage, MatrixRoom, PresenceStatus, PublicRoom, RoomMember } from '../types/matrix'
+import type { FederatedInvite, LoginState, MatrixMessage, MatrixRoom, PresenceStatus, PublicRoom, RoomMember, UrlPreviewResult } from '../types/matrix'
+import { toHtml, sanitizeHtml } from '../utils/markdown'
 
 const SK = {
   userId: 'sc_user_id',
@@ -40,6 +41,7 @@ export interface MatrixContextValue {
   selectRoom: (roomId: string | null) => void
   selectSpace: (spaceId: string | null) => void
   sendMessage: (body: string, threadRootId?: string, alsoInChannel?: boolean) => Promise<void>
+  sendFile: (file: File, threadRootId?: string, alsoInChannel?: boolean) => Promise<void>
   openThread: (eventId: string) => void
   closeThread: () => void
   createDm: (userInput: string) => Promise<void>
@@ -56,6 +58,7 @@ export interface MatrixContextValue {
   updateProfile: (newDisplayName: string, avatarFile?: File) => Promise<void>
   mxcToHttp: (mxcUrl: string, width?: number, height?: number) => string | null
   getAccessToken: () => string | null
+  fetchUrlPreview: (url: string) => Promise<UrlPreviewResult | null>
 }
 
 export const Ctx = createContext<MatrixContextValue | null>(null)
@@ -110,23 +113,41 @@ function buildMessages(room: Room): MatrixMessage[] {
       return !!rel['m.in_reply_to']
     })
     .map((e) => {
-      const rel = e.getContent()?.['m.relates_to']
+      const content = e.getContent() ?? {}
+      const rel = content['m.relates_to']
       const threadRootEventId =
         rel?.rel_type === 'm.thread' && rel?.event_id ? (rel.event_id as string) : undefined
       const member = room.getMember(e.getSender() ?? '')
       const senderAvatarUrl =
         (member?.events?.member?.getContent()?.avatar_url as string | undefined) ?? undefined
+
+      // Formatted body: sanitize incoming HTML (could be from any Matrix client)
+      const rawFormatted = content.formatted_body as string | undefined
+      const formattedBody = rawFormatted && content.format === 'org.matrix.custom.html'
+        ? sanitizeHtml(rawFormatted)
+        : undefined
+
+      // File info for non-text message types
+      const info = content.info as { mimetype?: string; size?: number; w?: number; h?: number } | undefined
+
       return {
         eventId: e.getId() ?? '',
         roomId: room.roomId,
         sender: e.getSender() ?? '',
         senderDisplayName: member?.name ?? e.getSender() ?? '',
         senderAvatarUrl,
-        body: e.getContent()?.body ?? '',
-        msgtype: e.getContent()?.msgtype ?? 'm.text',
+        body: content.body ?? '',
+        formattedBody,
+        msgtype: content.msgtype ?? 'm.text',
         timestamp: e.getTs(),
         threadRootEventId,
         replyCount: threadCounts[e.getId() ?? ''] ?? 0,
+        fileUrl: content.url as string | undefined,
+        fileName: (content.filename as string | undefined) ?? (content.body as string | undefined),
+        mimeType: info?.mimetype,
+        fileSize: info?.size,
+        imageWidth: info?.w,
+        imageHeight: info?.h,
       }
     })
 }
@@ -144,16 +165,32 @@ function buildThreadMessages(room: Room, rootEventId: string): MatrixMessage[] {
       )
     })
     .map((e) => {
+      const content = e.getContent() ?? {}
       const member = room.getMember(e.getSender() ?? '')
+      const senderAvatarUrl =
+        (member?.events?.member?.getContent()?.avatar_url as string | undefined) ?? undefined
+      const rawFormatted = content.formatted_body as string | undefined
+      const formattedBody = rawFormatted && content.format === 'org.matrix.custom.html'
+        ? sanitizeHtml(rawFormatted)
+        : undefined
+      const info = content.info as { mimetype?: string; size?: number; w?: number; h?: number } | undefined
       return {
         eventId: e.getId() ?? '',
         roomId: room.roomId,
         sender: e.getSender() ?? '',
         senderDisplayName: member?.name ?? e.getSender() ?? '',
-        body: e.getContent()?.body ?? '',
-        msgtype: e.getContent()?.msgtype ?? 'm.text',
+        senderAvatarUrl,
+        body: content.body ?? '',
+        formattedBody,
+        msgtype: content.msgtype ?? 'm.text',
         timestamp: e.getTs(),
         replyCount: 0,
+        fileUrl: content.url as string | undefined,
+        fileName: (content.filename as string | undefined) ?? (content.body as string | undefined),
+        mimeType: info?.mimetype,
+        fileSize: info?.size,
+        imageWidth: info?.w,
+        imageHeight: info?.h,
       }
     })
 }
@@ -435,17 +472,63 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
 
   const sendMessage = useCallback(async (body: string, threadRootId?: string, alsoInChannel = true) => {
     if (!clientRef.current || !currentRoomIdRef.current) return
-    const content: Record<string, unknown> = { msgtype: 'm.text', body }
+    const content: Record<string, unknown> = {
+      msgtype: 'm.text',
+      body,
+      format: 'org.matrix.custom.html',
+      formatted_body: toHtml(body),
+    }
     if (threadRootId) {
       content['m.relates_to'] = {
         rel_type: 'm.thread',
         event_id: threadRootId,
         is_falling_back: false,
-        // m.in_reply_to tells Synapse to emit the event into the main timeline as well
         ...(alsoInChannel ? { 'm.in_reply_to': { event_id: threadRootId } } : {}),
       }
     }
     await clientRef.current.sendEvent(currentRoomIdRef.current, 'm.room.message' as never, content as never)
+  }, [])
+
+  const sendFile = useCallback(async (file: File, threadRootId?: string, alsoInChannel = true) => {
+    if (!clientRef.current || !currentRoomIdRef.current) return
+    const { content_uri: mxcUrl } = (await clientRef.current.uploadContent(file)) as { content_uri: string }
+    const msgtype = file.type.startsWith('image/') ? 'm.image'
+      : file.type.startsWith('video/') ? 'm.video'
+      : file.type.startsWith('audio/') ? 'm.audio'
+      : 'm.file'
+    const content: Record<string, unknown> = {
+      msgtype,
+      body: file.name,
+      url: mxcUrl,
+      info: { mimetype: file.type, size: file.size },
+    }
+    if (msgtype === 'm.file') content.filename = file.name
+    if (threadRootId) {
+      content['m.relates_to'] = {
+        rel_type: 'm.thread',
+        event_id: threadRootId,
+        is_falling_back: false,
+        ...(alsoInChannel ? { 'm.in_reply_to': { event_id: threadRootId } } : {}),
+      }
+    }
+    await clientRef.current.sendEvent(currentRoomIdRef.current, 'm.room.message' as never, content as never)
+  }, [])
+
+  const fetchUrlPreview = useCallback(async (url: string): Promise<UrlPreviewResult | null> => {
+    if (!clientRef.current) return null
+    try {
+      const p = await clientRef.current.getUrlPreview(url, Date.now()) as Record<string, unknown>
+      const title = p['og:title'] as string | undefined
+      if (!title) return null
+      return {
+        title,
+        description: p['og:description'] as string | undefined,
+        imageUrl: p['og:image'] as string | undefined,
+        canonicalUrl: (p['og:url'] as string | undefined) ?? url,
+      }
+    } catch {
+      return null
+    }
   }, [])
 
   const openThread = useCallback((eventId: string) => {
@@ -628,6 +711,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         selectRoom,
         selectSpace,
         sendMessage,
+        sendFile,
         openThread,
         closeThread,
         createDm,
@@ -644,6 +728,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         updateProfile,
         mxcToHttp,
         getAccessToken,
+        fetchUrlPreview,
       }}
     >
       {children}

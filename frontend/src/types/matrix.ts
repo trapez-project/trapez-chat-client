@@ -5,10 +5,25 @@ export interface MatrixMessage {
   senderDisplayName: string
   senderAvatarUrl?: string
   body: string
+  formattedBody?: string  // sanitized HTML for rendering
   msgtype: string
   timestamp: number
   threadRootEventId?: string
   replyCount: number
+  // non-text messages (m.image / m.file / m.video / m.audio)
+  fileUrl?: string
+  fileName?: string
+  mimeType?: string
+  fileSize?: number
+  imageWidth?: number
+  imageHeight?: number
+}
+
+export interface UrlPreviewResult {
+  title?: string
+  description?: string
+  imageUrl?: string   // mxc:// URL stored by Synapse
+  canonicalUrl?: string
 }
 
 export interface MatrixRoom {

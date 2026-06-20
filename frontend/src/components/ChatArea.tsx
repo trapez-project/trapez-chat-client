@@ -158,6 +158,7 @@ export default function ChatArea() {
     currentRoomId,
     rooms,
     sendMessage,
+    sendFile,
     presence,
     getRoomMembers,
     currentUserId,
@@ -283,6 +284,7 @@ export default function ChatArea() {
           <MessageInput
             placeholder={room ? `Message #${room.name}` : 'Send a message…'}
             onSend={(body) => sendMessage(body)}
+            onFile={(file) => sendFile(file)}
           />
         </div>
       )}

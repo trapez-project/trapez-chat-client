@@ -24,6 +24,24 @@ html, body, #root {
   border-radius: 2px;
 }
 
+/* Markdown message body */
+.prose-msg p { margin: 0 0 0.25rem 0; }
+.prose-msg p:last-child { margin-bottom: 0; }
+.prose-msg strong { font-weight: 600; }
+.prose-msg em { font-style: italic; }
+.prose-msg del { text-decoration: line-through; color: #6b7280; }
+.prose-msg code { font-family: ui-monospace, monospace; font-size: 0.8em; background: #f3f0ff; color: #7c3aed; padding: 0.1em 0.35em; border-radius: 3px; }
+.prose-msg pre { background: #f3f4f6; border-radius: 6px; padding: 0.6rem 0.8rem; overflow-x: auto; margin: 0.25rem 0; }
+.prose-msg pre code { background: none; padding: 0; color: inherit; font-size: 0.8em; }
+.prose-msg blockquote { border-left: 3px solid #d1d5db; margin: 0.25rem 0; padding-left: 0.6rem; color: #6b7280; }
+.prose-msg a { color: #7c3aed; text-decoration: underline; }
+.prose-msg ul { list-style: disc; padding-left: 1.25rem; margin: 0.25rem 0; }
+.prose-msg ol { list-style: decimal; padding-left: 1.25rem; margin: 0.25rem 0; }
+.prose-msg h1, .prose-msg h2, .prose-msg h3 { font-weight: 600; margin: 0.25rem 0; }
+.prose-msg h1 { font-size: 1.2em; }
+.prose-msg h2 { font-size: 1.1em; }
+.prose-msg h3 { font-size: 1em; }
+
 /* Chat area scrollbar */
 .chat-scroll::-webkit-scrollbar {
   width: 6px;

@@ -64,3 +64,11 @@ enable_registration_without_verification: true
 room_list_publication_rules:
   - action: allow
 
+
+# Enable server-side URL previews (fetched by Synapse, not the browser)
+url_preview_enabled: true
+url_preview_ip_range_blacklist:
+  - "127.0.0.0/8"
+  - "10.0.0.0/8"
+  - "172.16.0.0/12"
+  - "192.168.0.0/16"
