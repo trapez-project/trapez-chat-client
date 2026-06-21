@@ -33,6 +33,8 @@ export interface MatrixRoom {
   isSpace: boolean
   memberCount: number
   dmPeerUserId?: string
+  isGroupDm?: boolean
+  isPrivate?: boolean
 }
 
 export type PresenceStatus = 'online' | 'offline' | 'unavailable'
@@ -53,6 +55,7 @@ export interface PublicRoom {
   memberCount: number
   alias?: string
   alreadyJoined: boolean
+  isPrivate?: boolean
 }
 
 export interface RoomMember {

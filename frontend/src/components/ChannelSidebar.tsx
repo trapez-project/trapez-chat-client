@@ -34,16 +34,24 @@ function ChannelItem({ room, selected, onClick }: {
           : 'text-gray-400 hover:bg-gray-700 hover:text-gray-200'
       }`}
     >
-      <span className="text-gray-500">#</span>
+      {room.isPrivate ? (
+        <svg className="h-3.5 w-3.5 flex-shrink-0 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+      ) : (
+        <span className="flex-shrink-0 text-gray-500">#</span>
+      )}
       <span className="truncate">{room.name}</span>
     </button>
   )
 }
 
-function DmItem({ room, selected, presenceStatus, onClick }: {
+function DmItem({ room, selected, presenceStatus, onAddUser, onConvert, onClick }: {
   room: MatrixRoom
   selected: boolean
   presenceStatus: PresenceStatus | undefined
+  onAddUser?: () => void
+  onConvert?: () => void
   onClick: () => void
 }) {
   const dotColor =
@@ -56,36 +64,68 @@ function DmItem({ room, selected, presenceStatus, onClick }: {
     'Offline'
 
   return (
-    <button
-      onClick={onClick}
-      className={`flex w-full items-center gap-2 rounded-md px-3 py-1 text-left text-sm transition-colors ${
-        selected
-          ? 'bg-gray-600 text-white font-medium'
-          : 'text-gray-400 hover:bg-gray-700 hover:text-gray-200'
-      }`}
-    >
-      <span className={`inline-block h-2 w-2 flex-shrink-0 rounded-full ${dotColor}`} title={dotTitle} />
-      <span className="truncate">{room.name}</span>
-    </button>
+    <div className={`group flex w-full items-center gap-1.5 rounded-md px-3 py-1 text-sm transition-colors ${
+      selected ? 'bg-gray-600 text-white font-medium' : 'text-gray-400 hover:bg-gray-700 hover:text-gray-200'
+    }`}>
+      <button onClick={onClick} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+        {room.isGroupDm ? (
+          <svg className="h-3 w-3 flex-shrink-0 text-gray-500" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v1h8v-1zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-1a4 4 0 00-.777-2.338A5.985 5.985 0 0118 15v1h-2zM4.777 14.662A4 4 0 004 17v1H2v-1a5.985 5.985 0 012.777-2.338z" />
+          </svg>
+        ) : (
+          <span className={`inline-block h-2 w-2 flex-shrink-0 rounded-full ${dotColor}`} title={dotTitle} />
+        )}
+        <span className="truncate">{room.name}</span>
+      </button>
+      {room.isGroupDm && (
+        <div className="flex flex-shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+          <button
+            onClick={onAddUser}
+            title="Add user (creates a new conversation to preserve history)"
+            className="rounded p-0.5 text-gray-500 hover:bg-gray-600 hover:text-gray-200"
+          >
+            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+            </svg>
+          </button>
+          <button
+            onClick={onConvert}
+            title="Convert to named channel"
+            className="rounded p-0.5 text-gray-500 hover:bg-gray-600 hover:text-gray-200"
+          >
+            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14" />
+            </svg>
+          </button>
+        </div>
+      )}
+    </div>
   )
 }
 
-function NewDmForm({ onClose, onCreate }: {
+function NewDmForm({ onClose, onCreate, onCreateGroup }: {
   onClose: () => void
   onCreate: (input: string) => Promise<void>
+  onCreateGroup: (inputs: string[]) => Promise<void>
 }) {
   const [value, setValue] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
+  const names = value.split(',').map((s) => s.trim()).filter(Boolean)
+  const isGroup = names.length > 1
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    const input = value.trim()
-    if (!input || loading) return
+    if (!names.length || loading) return
     setError('')
     setLoading(true)
     try {
-      await onCreate(input)
+      if (isGroup) {
+        await onCreateGroup(names)
+      } else {
+        await onCreate(names[0])
+      }
       onClose()
     } catch (err: unknown) {
       setError((err as { message?: string })?.message ?? 'User not found')
@@ -102,18 +142,21 @@ function NewDmForm({ onClose, onCreate }: {
           value={value}
           onChange={(e) => { setValue(e.target.value); setError('') }}
           onKeyDown={(e) => { if (e.key === 'Escape') onClose() }}
-          placeholder="username or @user:server"
+          placeholder="alice  or  alice, karl"
           disabled={loading}
           className="min-w-0 flex-1 rounded bg-gray-700 px-2 py-1 text-xs text-white placeholder-gray-500 outline-none ring-1 ring-gray-600 focus:ring-purple-500 disabled:opacity-50"
         />
         <button
           type="submit"
-          disabled={!value.trim() || loading}
+          disabled={!names.length || loading}
           className="flex-shrink-0 rounded bg-purple-600 px-2 py-1 text-xs text-white hover:bg-purple-500 disabled:opacity-40 transition-colors"
         >
           {loading ? '…' : '→'}
         </button>
       </form>
+      {isGroup && !error && (
+        <p className="mt-1 text-xs text-gray-500">Group conversation with {names.length} people</p>
+      )}
       {error && <p className="mt-1 text-xs text-red-400">{error}</p>}
     </div>
   )
@@ -259,12 +302,22 @@ function JoinOrCreateModal({ onClose, onCreate, onJoin, fetchPublicRooms }: {
                 {publicRooms.map((room) => (
                   <li key={room.roomId} className="flex items-center gap-3 px-4 py-3">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-white"># {room.name}</p>
+                      <p className="flex items-center gap-1.5 truncate text-sm font-medium text-white">
+                        {room.isPrivate ? (
+                          <svg className="h-3.5 w-3.5 flex-shrink-0 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                          </svg>
+                        ) : (
+                          <span className="text-gray-500">#</span>
+                        )}
+                        <span className="truncate">{room.name}</span>
+                      </p>
                       {room.topic && (
                         <p className="truncate text-xs text-gray-400">{room.topic}</p>
                       )}
                       <p className="text-xs text-gray-600">
                         {room.memberCount} member{room.memberCount !== 1 ? 's' : ''}
+                        {room.isPrivate && <span className="ml-1 text-gray-700">· private</span>}
                       </p>
                     </div>
                     {room.alreadyJoined ? (
@@ -394,12 +447,146 @@ function JoinOrCreateModal({ onClose, onCreate, onJoin, fetchPublicRooms }: {
   )
 }
 
+function AddUserToGroupDmModal({ roomName, onClose, onAdd }: {
+  roomName: string
+  onClose: () => void
+  onAdd: (userInput: string) => Promise<void>
+}) {
+  const [value, setValue] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    function onKey(e: globalThis.KeyboardEvent) { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    const input = value.trim()
+    if (!input || loading) return
+    setError('')
+    setLoading(true)
+    try {
+      await onAdd(input)
+      onClose()
+    } catch (err: unknown) {
+      setError((err as { message?: string })?.message ?? 'Failed to add user')
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={onClose}>
+      <div className="w-80 rounded-xl bg-gray-800 p-5 shadow-2xl ring-1 ring-gray-700" onClick={(e) => e.stopPropagation()}>
+        <h3 className="mb-1 text-sm font-semibold text-white">Add someone to this conversation</h3>
+        <p className="mb-3 text-xs text-gray-400">
+          Adding a user creates a <strong className="text-gray-300">new conversation</strong> with everyone. The original conversation with <span className="text-gray-300">{roomName}</span> stays intact so no one loses access to past messages.
+        </p>
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <input
+            autoFocus
+            value={value}
+            onChange={(e) => { setValue(e.target.value); setError('') }}
+            placeholder="username or @user:server"
+            disabled={loading}
+            className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-none ring-1 ring-gray-600 focus:ring-purple-500 disabled:opacity-50"
+          />
+          {error && <p className="text-xs text-red-400">{error}</p>}
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={onClose} className="rounded-md px-3 py-1.5 text-sm text-gray-400 hover:bg-gray-700 hover:text-gray-200 transition-colors">
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={!value.trim() || loading}
+              className="rounded-md bg-purple-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-purple-500 disabled:opacity-40 transition-colors"
+            >
+              {loading ? 'Creating…' : 'Start new conversation'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
+function ConvertGroupDmModal({ roomName, onClose, onConvert }: {
+  roomName: string
+  onClose: () => void
+  onConvert: (name: string) => Promise<void>
+}) {
+  const [value, setValue] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    function onKey(e: globalThis.KeyboardEvent) { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    const name = value.trim()
+    if (!name || loading) return
+    setError('')
+    setLoading(true)
+    try {
+      await onConvert(name)
+      onClose()
+    } catch (err: unknown) {
+      setError((err as { message?: string })?.message ?? 'Failed to convert')
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={onClose}>
+      <div className="w-80 rounded-xl bg-gray-800 p-5 shadow-2xl ring-1 ring-gray-700" onClick={(e) => e.stopPropagation()}>
+        <h3 className="mb-1 text-sm font-semibold text-white">Convert to a named channel</h3>
+        <p className="mb-3 text-xs text-gray-400">
+          Give this group conversation (<span className="text-gray-300">{roomName}</span>) a permanent name. It will move to your channels list.
+        </p>
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <div className="flex items-center rounded-md bg-gray-700 px-3 ring-1 ring-gray-600 focus-within:ring-purple-500">
+            <span className="mr-1 text-sm text-gray-500">#</span>
+            <input
+              autoFocus
+              value={value}
+              onChange={(e) => { setValue(e.target.value); setError('') }}
+              placeholder="channel-name"
+              disabled={loading}
+              className="flex-1 bg-transparent py-2 text-sm text-white placeholder-gray-500 outline-none disabled:opacity-50"
+            />
+          </div>
+          {error && <p className="text-xs text-red-400">{error}</p>}
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={onClose} className="rounded-md px-3 py-1.5 text-sm text-gray-400 hover:bg-gray-700 hover:text-gray-200 transition-colors">
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={!value.trim() || loading}
+              className="rounded-md bg-purple-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-purple-500 disabled:opacity-40 transition-colors"
+            >
+              {loading ? 'Converting…' : 'Create channel'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
 export default function ChannelSidebar() {
   const {
     rooms, dmRooms, spaces,
     currentRoomId, selectedSpaceId,
     currentUserId,
-    selectRoom, createDm, createChannel, fetchPublicRooms, joinChannel,
+    selectRoom, createDm, createGroupDm, addUserToGroupDm, convertGroupDmToChannel,
+    createChannel, fetchPublicRooms, joinChannel,
     presence, federatedInvites, acceptInvite, declineInvite,
     displayName,
   } = useMatrix()
@@ -407,6 +594,8 @@ export default function ChannelSidebar() {
   const [showDmForm, setShowDmForm] = useState(false)
   const [showJoinOrCreate, setShowJoinOrCreate] = useState(false)
   const [showProfile, setShowProfile] = useState(false)
+  const [addUserRoom, setAddUserRoom] = useState<MatrixRoom | null>(null)
+  const [convertRoom, setConvertRoom] = useState<MatrixRoom | null>(null)
 
   const workspaceName =
     selectedSpaceId
@@ -475,6 +664,7 @@ export default function ChannelSidebar() {
             <NewDmForm
               onClose={() => setShowDmForm(false)}
               onCreate={createDm}
+              onCreateGroup={createGroupDm}
             />
           )}
 
@@ -484,6 +674,8 @@ export default function ChannelSidebar() {
               room={room}
               selected={room.roomId === currentRoomId}
               presenceStatus={room.dmPeerUserId ? presence[room.dmPeerUserId] : undefined}
+              onAddUser={room.isGroupDm ? () => setAddUserRoom(room) : undefined}
+              onConvert={room.isGroupDm ? () => setConvertRoom(room) : undefined}
               onClick={() => { selectRoom(room.roomId); setShowDmForm(false) }}
             />
           ))}
@@ -516,6 +708,22 @@ export default function ChannelSidebar() {
       )}
 
       {showProfile && <ProfileModal onClose={() => setShowProfile(false)} />}
+
+      {addUserRoom && (
+        <AddUserToGroupDmModal
+          roomName={addUserRoom.name}
+          onClose={() => setAddUserRoom(null)}
+          onAdd={(input) => addUserToGroupDm(addUserRoom.roomId, input)}
+        />
+      )}
+
+      {convertRoom && (
+        <ConvertGroupDmModal
+          roomName={convertRoom.name}
+          onClose={() => setConvertRoom(null)}
+          onConvert={(name) => convertGroupDmToChannel(convertRoom.roomId, name)}
+        />
+      )}
     </>
   )
 }

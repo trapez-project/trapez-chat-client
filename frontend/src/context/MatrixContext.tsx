@@ -52,7 +52,11 @@ export interface MatrixContextValue {
   federatedInvites: FederatedInvite[]
   acceptInvite: (roomId: string) => Promise<void>
   declineInvite: (roomId: string) => Promise<void>
+  inviteToRoom: (roomId: string, userInput: string) => Promise<void>
   getRoomMembers: (roomId: string) => RoomMember[]
+  createGroupDm: (userInputs: string[]) => Promise<void>
+  addUserToGroupDm: (roomId: string, userInput: string) => Promise<void>
+  convertGroupDmToChannel: (roomId: string, name: string) => Promise<void>
   displayName: string | null
   avatarUrl: string | null
   updateProfile: (newDisplayName: string, avatarFile?: File) => Promise<void>
@@ -82,6 +86,9 @@ function getDmPeerByRoom(client: MatrixClient): Record<string, string> {
 }
 
 function mapRoom(room: Room): MatrixRoom {
+  const joinRule = room.currentState
+    .getStateEvents('m.room.join_rules', '')
+    ?.getContent()?.join_rule as string | undefined
   return {
     roomId: room.roomId,
     name: room.name,
@@ -90,6 +97,7 @@ function mapRoom(room: Room): MatrixRoom {
       ?.getContent()?.topic as string | undefined,
     isSpace: room.isSpaceRoom(),
     memberCount: room.getJoinedMemberCount(),
+    isPrivate: joinRule === 'invite',
   }
 }
 
@@ -223,16 +231,44 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
 
   const refreshRooms = useCallback(() => {
     if (!clientRef.current) return
-    const dmIds = getDmRoomIds(clientRef.current)
-    const dmPeerByRoom = getDmPeerByRoom(clientRef.current)
-    const allRooms = clientRef.current.getRooms()
-    setSpaces(allRooms.filter((r) => r.isSpaceRoom()).map(mapRoom))
-    setRooms(allRooms.filter((r) => !r.isSpaceRoom() && !dmIds.has(r.roomId)).map(mapRoom))
-    setDmRooms(
+    const client = clientRef.current
+    const myUserId = client.getUserId() ?? ''
+    const dmIds = getDmRoomIds(client)
+    const dmPeerByRoom = getDmPeerByRoom(client)
+    const allRooms = client.getRooms()
+
+    // A room is a group DM if it carries the custom marker state event AND has no explicit name yet
+    const groupDmIds = new Set(
       allRooms
+        .filter((r) =>
+          !!r.currentState.getStateEvents('im.sovchat.group_dm', '') &&
+          !r.currentState.getStateEvents('m.room.name', '')?.getContent()?.name,
+        )
+        .map((r) => r.roomId),
+    )
+
+    setSpaces(allRooms.filter((r) => r.isSpaceRoom()).map(mapRoom))
+    setRooms(
+      allRooms
+        .filter((r) => !r.isSpaceRoom() && !dmIds.has(r.roomId) && !groupDmIds.has(r.roomId))
+        .map(mapRoom),
+    )
+    setDmRooms([
+      // Regular 1:1 DMs
+      ...allRooms
         .filter((r) => dmIds.has(r.roomId))
         .map((r) => ({ ...mapRoom(r), dmPeerUserId: dmPeerByRoom[r.roomId] })),
-    )
+      // Group DMs — compute display name from sorted member names (excluding self)
+      ...allRooms
+        .filter((r) => groupDmIds.has(r.roomId))
+        .map((r) => {
+          const peers = r.getJoinedMembers()
+            .filter((m) => m.userId !== myUserId)
+            .sort((a, b) => a.name.localeCompare(b.name))
+          const name = peers.map((m) => m.name).join(', ') || r.name
+          return { ...mapRoom(r), name, isGroupDm: true }
+        }),
+    ])
   }, [])
 
   const refreshCurrentRoom = useCallback(() => {
@@ -431,6 +467,62 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
     setThreadMessages([])
   }, [currentUserId, refreshRooms])
 
+  const inviteToRoom = useCallback(async (roomId: string, userInput: string) => {
+    if (!clientRef.current || !currentUserId) return
+    const serverName = currentUserId.split(':').slice(1).join(':')
+    const targetUserId = userInput.startsWith('@') ? userInput : `@${userInput}:${serverName}`
+    await clientRef.current.invite(roomId, targetUserId)
+  }, [currentUserId])
+
+  const createGroupDm = useCallback(async (userInputs: string[]) => {
+    if (!clientRef.current || !currentUserId) return
+    const serverName = currentUserId.split(':').slice(1).join(':')
+    const targetIds = userInputs
+      .map((u) => u.trim())
+      .filter(Boolean)
+      .map((u) => (u.startsWith('@') ? u : `@${u}:${serverName}`))
+    const { room_id } = await clientRef.current.createRoom({
+      invite: targetIds,
+      preset: Preset.TrustedPrivateChat,
+      visibility: Visibility.Private,
+      // Custom marker — visible to all members, identifies this as a group DM
+      initial_state: [{ type: 'im.sovchat.group_dm', state_key: '', content: {} }],
+    } as never)
+    refreshRooms()
+    setCurrentRoomId(room_id)
+    setThreadEventId(null)
+    setThreadMessages([])
+  }, [currentUserId, refreshRooms])
+
+  const addUserToGroupDm = useCallback(async (roomId: string, userInput: string) => {
+    if (!clientRef.current || !currentUserId) return
+    const serverName = currentUserId.split(':').slice(1).join(':')
+    const newUserId = userInput.startsWith('@') ? userInput : `@${userInput}:${serverName}`
+    const room = clientRef.current.getRoom(roomId)
+    if (!room) return
+    // Get all current members except self; new room preserves history isolation
+    const currentPeers = room.getJoinedMembers()
+      .map((m) => m.userId)
+      .filter((id) => id !== currentUserId)
+    const { room_id } = await clientRef.current.createRoom({
+      invite: [...currentPeers, newUserId],
+      preset: Preset.TrustedPrivateChat,
+      visibility: Visibility.Private,
+      initial_state: [{ type: 'im.sovchat.group_dm', state_key: '', content: {} }],
+    } as never)
+    refreshRooms()
+    setCurrentRoomId(room_id)
+    setThreadEventId(null)
+    setThreadMessages([])
+  }, [currentUserId, refreshRooms])
+
+  const convertGroupDmToChannel = useCallback(async (roomId: string, name: string) => {
+    if (!clientRef.current) return
+    await clientRef.current.setRoomName(roomId, name)
+    // The presence of m.room.name now causes refreshRooms to reclassify this room as a channel
+    refreshRooms()
+  }, [refreshRooms])
+
   const logout = useCallback(() => {
     const client = clientRef.current
     clientRef.current = null
@@ -600,12 +692,21 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
       room.alreadyJoined = joinedIds.has(room.roomId)
     }
 
-    // Also surface joined private channels not in the directory (so they're always visible)
+    // Also surface joined private channels not in the directory (so they're always visible).
+    // Unconverted group DMs are excluded — they are private conversations, not browsable channels.
+    // A converted group DM (has the marker AND has an explicit m.room.name) is treated as a regular
+    // private channel and does appear here, with isPrivate: true.
     for (const room of client.getRooms()) {
-      if (room.isSpaceRoom() || dmIds.has(room.roomId) || directoryRoomIds.has(room.roomId)) continue
+      const hasGroupDmMarker = !!room.currentState.getStateEvents('im.sovchat.group_dm', '')
+      const hasExplicitName = !!(room.currentState.getStateEvents('m.room.name', '')?.getContent()?.name)
+      const isUnconvertedGroupDm = hasGroupDmMarker && !hasExplicitName
+      if (room.isSpaceRoom() || dmIds.has(room.roomId) || directoryRoomIds.has(room.roomId) || isUnconvertedGroupDm) continue
       const topic = room.currentState
         .getStateEvents('m.room.topic', '')
         ?.getContent()?.topic as string | undefined
+      const joinRule = room.currentState
+        .getStateEvents('m.room.join_rules', '')
+        ?.getContent()?.join_rule as string | undefined
       rooms.push({
         roomId: room.roomId,
         name: room.name || room.roomId,
@@ -613,6 +714,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         memberCount: room.getJoinedMemberCount(),
         alias: undefined,
         alreadyJoined: true,
+        isPrivate: joinRule === 'invite',
       })
     }
 
@@ -722,7 +824,11 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         federatedInvites,
         acceptInvite,
         declineInvite,
+        inviteToRoom,
         getRoomMembers,
+        createGroupDm,
+        addUserToGroupDm,
+        convertGroupDmToChannel,
         displayName,
         avatarUrl,
         updateProfile,
