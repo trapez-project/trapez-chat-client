@@ -68,7 +68,7 @@ const PURIFY: any = {
     'div', 'span',
     'input',
   ],
-  ALLOWED_ATTR: ['href', 'target', 'rel', 'title', 'class', 'type', 'checked', 'disabled'],
+  ALLOWED_ATTR: ['href', 'target', 'rel', 'title', 'class', 'type', 'checked'],
 }
 
 export function toHtml(markdown: string): string {
@@ -77,4 +77,14 @@ export function toHtml(markdown: string): string {
 
 export function sanitizeHtml(html: string): string {
   return String(DOMPurify.sanitize(html, PURIFY))
+}
+
+export function toggleCheckbox(markdown: string, index: number): string {
+  let count = 0
+  return markdown.replace(/^([ \t]*[-*+] \[)([xX ]?)(\])/gm, (_m, pre, state, post) => {
+    if (count++ === index) {
+      return `${pre}${state.trim() ? ' ' : 'x'}${post}`
+    }
+    return pre + state + post
+  })
 }

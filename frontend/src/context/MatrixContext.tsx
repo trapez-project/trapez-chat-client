@@ -63,6 +63,7 @@ export interface MatrixContextValue {
   mxcToHttp: (mxcUrl: string, width?: number, height?: number) => string | null
   getAccessToken: () => string | null
   fetchUrlPreview: (url: string) => Promise<UrlPreviewResult | null>
+  sendEdit: (roomId: string, eventId: string, newBody: string) => Promise<void>
 }
 
 export const Ctx = createContext<MatrixContextValue | null>(null)
@@ -127,6 +128,7 @@ function buildMessages(room: Room): MatrixMessage[] {
     .filter((e) => {
       if (e.getType() !== 'm.room.message') return false
       const rel = e.getContent()?.['m.relates_to']
+      if (rel?.rel_type === 'm.replace') return false  // edit events — folded into original
       if (!rel || rel.rel_type !== 'm.thread') return true  // regular message — always show
       // Thread reply: only show in main timeline if it was sent with "also in channel"
       return !!rel['m.in_reply_to']
@@ -591,6 +593,27 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
     await clientRef.current.sendEvent(currentRoomIdRef.current, 'm.room.message' as never, content as never)
   }, [])
 
+  const sendEdit = useCallback(async (roomId: string, eventId: string, newBody: string) => {
+    if (!clientRef.current) return
+    const newHtml = toHtml(newBody)
+    await clientRef.current.sendEvent(roomId, 'm.room.message' as never, {
+      msgtype: 'm.text',
+      body: `* ${newBody}`,
+      format: 'org.matrix.custom.html',
+      formatted_body: `* ${newHtml}`,
+      'm.new_content': {
+        msgtype: 'm.text',
+        body: newBody,
+        format: 'org.matrix.custom.html',
+        formatted_body: newHtml,
+      },
+      'm.relates_to': {
+        rel_type: 'm.replace',
+        event_id: eventId,
+      },
+    } as never)
+  }, [])
+
   const sendFile = useCallback(async (file: File, threadRootId?: string, alsoInChannel = true) => {
     if (!clientRef.current || !currentRoomIdRef.current) return
     const { content_uri: mxcUrl } = (await clientRef.current.uploadContent(file)) as { content_uri: string }
@@ -823,6 +846,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         selectRoom,
         selectSpace,
         sendMessage,
+        sendEdit,
         sendFile,
         openThread,
         closeThread,

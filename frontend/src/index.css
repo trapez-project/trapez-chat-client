@@ -59,7 +59,7 @@ html, body, #root {
 /* Task lists */
 .prose-msg ul:has(> li > input[type="checkbox"]) { list-style: none; padding-left: 0.25rem; }
 .prose-msg li:has(> input[type="checkbox"]) { display: flex; align-items: baseline; gap: 0.4rem; }
-.prose-msg li > input[type="checkbox"] { flex-shrink: 0; accent-color: #7c3aed; width: 0.85em; height: 0.85em; cursor: default; }
+.prose-msg li > input[type="checkbox"] { flex-shrink: 0; accent-color: #7c3aed; width: 0.85em; height: 0.85em; cursor: pointer; }
 
 /* Chat area scrollbar */
 .chat-scroll::-webkit-scrollbar {

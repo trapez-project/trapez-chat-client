@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { MatrixMessage } from '../types/matrix'
 import { useMatrix } from '../hooks/useMatrix'
+import { toggleCheckbox } from '../utils/markdown'
 import AuthImg from './AuthImg'
 import UrlPreview from './UrlPreview'
 
@@ -174,7 +175,19 @@ interface Props {
 }
 
 export default function MessageBubble({ message, isThread = false }: Props) {
-  const { openThread, messages } = useMatrix()
+  const { openThread, messages, sendEdit } = useMatrix()
+
+  function handleProseClick(e: React.MouseEvent<HTMLDivElement>) {
+    const target = e.target as HTMLElement
+    if (target.tagName !== 'INPUT' || (target as HTMLInputElement).type !== 'checkbox') return
+    e.preventDefault()
+    const container = e.currentTarget
+    const checkboxes = Array.from(container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'))
+    const idx = checkboxes.indexOf(target as HTMLInputElement)
+    if (idx === -1) return
+    const newBody = toggleCheckbox(message.body, idx)
+    sendEdit(message.roomId, message.eventId, newBody).catch(console.error)
+  }
 
   const rootMsg = !isThread && message.threadRootEventId
     ? messages.find((m) => m.eventId === message.threadRootEventId)
@@ -237,6 +250,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
               <div
                 className="prose-msg text-sm text-gray-800 break-words"
                 dangerouslySetInnerHTML={{ __html: message.formattedBody }}
+                onClick={handleProseClick}
               />
             )
             : <p className="text-sm text-gray-800 break-words whitespace-pre-wrap">{message.body}</p>
