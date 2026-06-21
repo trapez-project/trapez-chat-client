@@ -85,6 +85,17 @@ function getDmPeerByRoom(client: MatrixClient): Record<string, string> {
   return map
 }
 
+// Matrix localparts must be lowercase; normalise whatever the user typed.
+function normalizeUserId(input: string, serverName: string): string {
+  const raw = input.trim()
+  if (raw.startsWith('@') && raw.includes(':')) {
+    const localpart = raw.slice(1, raw.indexOf(':')).toLowerCase()
+    const server = raw.slice(raw.indexOf(':') + 1)
+    return `@${localpart}:${server}`
+  }
+  return `@${raw.toLowerCase()}:${serverName}`
+}
+
 function mapRoom(room: Room): MatrixRoom {
   const joinRule = room.currentState
     .getStateEvents('m.room.join_rules', '')
@@ -437,7 +448,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
   const createDm = useCallback(async (userInput: string) => {
     if (!clientRef.current || !currentUserId) return
     const serverName = currentUserId.split(':').slice(1).join(':')
-    const targetUserId = userInput.startsWith('@') ? userInput : `@${userInput}:${serverName}`
+    const targetUserId = normalizeUserId(userInput, serverName)
 
     // Navigate to existing DM if one already exists
     const dmData = (clientRef.current.getAccountData('m.direct')?.getContent() ?? {}) as Record<string, string[]>
@@ -470,8 +481,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
   const inviteToRoom = useCallback(async (roomId: string, userInput: string) => {
     if (!clientRef.current || !currentUserId) return
     const serverName = currentUserId.split(':').slice(1).join(':')
-    const targetUserId = userInput.startsWith('@') ? userInput : `@${userInput}:${serverName}`
-    await clientRef.current.invite(roomId, targetUserId)
+    await clientRef.current.invite(roomId, normalizeUserId(userInput, serverName))
   }, [currentUserId])
 
   const createGroupDm = useCallback(async (userInputs: string[]) => {
@@ -480,7 +490,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
     const targetIds = userInputs
       .map((u) => u.trim())
       .filter(Boolean)
-      .map((u) => (u.startsWith('@') ? u : `@${u}:${serverName}`))
+      .map((u) => normalizeUserId(u, serverName))
     const { room_id } = await clientRef.current.createRoom({
       invite: targetIds,
       preset: Preset.TrustedPrivateChat,
@@ -497,7 +507,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
   const addUserToGroupDm = useCallback(async (roomId: string, userInput: string) => {
     if (!clientRef.current || !currentUserId) return
     const serverName = currentUserId.split(':').slice(1).join(':')
-    const newUserId = userInput.startsWith('@') ? userInput : `@${userInput}:${serverName}`
+    const newUserId = normalizeUserId(userInput, serverName)
     const room = clientRef.current.getRoom(roomId)
     if (!room) return
     // Get all current members except self; new room preserves history isolation

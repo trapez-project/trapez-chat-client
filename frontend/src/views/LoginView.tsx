@@ -24,10 +24,11 @@ export default function LoginView() {
 
     setLoading(true)
     try {
+      const lowerUser = username.toLowerCase().trim()
       if (tab === 'login') {
-        await login(homeserver, username, password)
+        await login(homeserver, lowerUser, password)
       } else {
-        await register(homeserver, username, password)
+        await register(homeserver, lowerUser, password)
       }
     } catch (err: unknown) {
       const msg = (err as { message?: string })?.message ?? 'Unknown error'
@@ -92,6 +93,9 @@ export default function LoginView() {
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="alice"
                 autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 className="w-full rounded-lg bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-none ring-1 ring-gray-600 focus:ring-purple-500"
                 required
               />

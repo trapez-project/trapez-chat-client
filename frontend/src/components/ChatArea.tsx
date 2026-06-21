@@ -195,6 +195,9 @@ function InviteModal({ onClose, onInvite }: {
             value={value}
             onChange={(e) => { setValue(e.target.value); setStatus('idle') }}
             placeholder="username or @user:server"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             disabled={status === 'loading'}
             className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-none ring-1 ring-gray-600 focus:ring-purple-500 disabled:opacity-50"
           />
@@ -218,7 +221,7 @@ function InviteModal({ onClose, onInvite }: {
   )
 }
 
-export default function ChatArea() {
+export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }) {
   const {
     messages,
     currentRoomId,
@@ -282,7 +285,19 @@ export default function ChatArea() {
   return (
     <div className="flex flex-1 flex-col overflow-hidden bg-white">
       {/* Header */}
-      <div className="flex h-12 flex-shrink-0 items-center gap-2 border-b border-gray-200 px-4">
+      <div className="flex h-12 flex-shrink-0 items-center gap-2 border-b border-gray-200 px-3 sm:px-4">
+        {/* Back button — mobile only */}
+        {onMobileBack && (
+          <button
+            onClick={onMobileBack}
+            className="sm:hidden flex-shrink-0 rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors"
+            aria-label="Back to channels"
+          >
+            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+        )}
         {room ? (
           <>
             {room.isPrivate ? (

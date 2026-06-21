@@ -60,6 +60,15 @@ The formatting toolbar appears above the message input. Click any button to appl
 3. Third item
 ```
 
+**Task list:**
+```
+- [ ] Unchecked item
+- [x] Checked item
+- [ ] Another open item
+```
+
+Renders as a list with interactive-looking checkboxes. Checked items use `[x]` (lowercase x).
+
 ---
 
 ## Links

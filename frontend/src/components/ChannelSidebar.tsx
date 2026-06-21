@@ -143,6 +143,9 @@ function NewDmForm({ onClose, onCreate, onCreateGroup }: {
           onChange={(e) => { setValue(e.target.value); setError('') }}
           onKeyDown={(e) => { if (e.key === 'Escape') onClose() }}
           placeholder="alice  or  alice, karl"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           disabled={loading}
           className="min-w-0 flex-1 rounded bg-gray-700 px-2 py-1 text-xs text-white placeholder-gray-500 outline-none ring-1 ring-gray-600 focus:ring-purple-500 disabled:opacity-50"
         />
@@ -490,6 +493,9 @@ function AddUserToGroupDmModal({ roomName, onClose, onAdd }: {
             value={value}
             onChange={(e) => { setValue(e.target.value); setError('') }}
             placeholder="username or @user:server"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             disabled={loading}
             className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-none ring-1 ring-gray-600 focus:ring-purple-500 disabled:opacity-50"
           />
@@ -580,7 +586,7 @@ function ConvertGroupDmModal({ roomName, onClose, onConvert }: {
   )
 }
 
-export default function ChannelSidebar() {
+export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRoomSelect?: () => void; onOpenWorkspace?: () => void }) {
   const {
     rooms, dmRooms, spaces,
     currentRoomId, selectedSpaceId,
@@ -607,9 +613,19 @@ export default function ChannelSidebar() {
 
   return (
     <>
-      <aside className="flex h-full w-60 flex-shrink-0 flex-col bg-gray-800 sidebar-scroll overflow-y-auto">
+      <aside className="flex h-full w-full flex-col bg-gray-800 sidebar-scroll overflow-y-auto">
         {/* Workspace header */}
-        <div className="flex h-12 flex-shrink-0 items-center border-b border-gray-700 px-4">
+        <div className="flex h-12 flex-shrink-0 items-center gap-2 border-b border-gray-700 px-3">
+          {/* Apps/grid button — opens workspace drawer on small screens */}
+          <button
+            onClick={onOpenWorkspace}
+            title="Workspaces"
+            className="lg:hidden flex-shrink-0 rounded-md p-1.5 text-gray-400 transition-colors hover:bg-gray-700 hover:text-gray-200"
+          >
+            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
           <span className="truncate font-semibold text-white">{workspaceName}</span>
         </div>
 
@@ -650,7 +666,7 @@ export default function ChannelSidebar() {
                 key={room.roomId}
                 room={room}
                 selected={room.roomId === currentRoomId}
-                onClick={() => selectRoom(room.roomId)}
+                onClick={() => { selectRoom(room.roomId); onRoomSelect?.() }}
               />
             ))
           )}
@@ -676,7 +692,7 @@ export default function ChannelSidebar() {
               presenceStatus={room.dmPeerUserId ? presence[room.dmPeerUserId] : undefined}
               onAddUser={room.isGroupDm ? () => setAddUserRoom(room) : undefined}
               onConvert={room.isGroupDm ? () => setConvertRoom(room) : undefined}
-              onClick={() => { selectRoom(room.roomId); setShowDmForm(false) }}
+              onClick={() => { selectRoom(room.roomId); setShowDmForm(false); onRoomSelect?.() }}
             />
           ))}
 

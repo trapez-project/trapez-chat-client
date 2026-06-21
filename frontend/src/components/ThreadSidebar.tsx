@@ -18,7 +18,7 @@ export default function ThreadSidebar() {
   }, [threadMessages])
 
   return (
-    <aside className="flex h-full w-80 flex-shrink-0 flex-col border-l border-gray-200 bg-gray-50">
+    <aside className="absolute inset-0 z-10 flex flex-col border-l border-gray-200 bg-gray-50 sm:relative sm:inset-auto sm:w-80 sm:flex-shrink-0">
       {/* Header */}
       <div className="flex h-12 flex-shrink-0 items-center justify-between border-b border-gray-200 px-4">
         <div className="flex items-center gap-2">

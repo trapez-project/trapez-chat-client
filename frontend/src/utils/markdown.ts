@@ -66,8 +66,9 @@ const PURIFY: any = {
     'hr',
     'table', 'thead', 'tbody', 'tr', 'th', 'td',
     'div', 'span',
+    'input',
   ],
-  ALLOWED_ATTR: ['href', 'target', 'rel', 'title', 'class'],
+  ALLOWED_ATTR: ['href', 'target', 'rel', 'title', 'class', 'type', 'checked', 'disabled'],
 }
 
 export function toHtml(markdown: string): string {
