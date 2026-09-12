@@ -64,6 +64,7 @@ export interface MatrixContextValue {
   getAccessToken: () => string | null
   fetchUrlPreview: (url: string) => Promise<UrlPreviewResult | null>
   sendEdit: (roomId: string, eventId: string, newBody: string) => Promise<void>
+  leaveRoom: (roomId: string) => Promise<void>
 }
 
 export const Ctx = createContext<MatrixContextValue | null>(null)
@@ -250,9 +251,12 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
     const dmPeerByRoom = getDmPeerByRoom(client)
     const allRooms = client.getRooms()
 
+    // Only show rooms the user is currently a member of
+    const joinedRooms = allRooms.filter((r) => r.getMyMembership() === 'join')
+
     // A room is a group DM if it carries the custom marker state event AND has no explicit name yet
     const groupDmIds = new Set(
-      allRooms
+      joinedRooms
         .filter((r) =>
           !!r.currentState.getStateEvents('im.sovchat.group_dm', '') &&
           !r.currentState.getStateEvents('m.room.name', '')?.getContent()?.name,
@@ -260,20 +264,20 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         .map((r) => r.roomId),
     )
 
-    setSpaces(allRooms.filter((r) => r.isSpaceRoom()).map(mapRoom))
+    setSpaces(joinedRooms.filter((r) => r.isSpaceRoom()).map(mapRoom))
     setRooms(
-      allRooms
+      joinedRooms
         .filter((r) => !r.isSpaceRoom() && !dmIds.has(r.roomId) && !groupDmIds.has(r.roomId))
         .map(mapRoom),
     )
     setDmRooms([
-      // Regular 1:1 DMs
-      ...allRooms
-        .filter((r) => dmIds.has(r.roomId))
+      // Regular 1:1 DMs — exclude archived (hidden) ones
+      ...joinedRooms
+        .filter((r) => dmIds.has(r.roomId) && !r.tags?.['im.sovchat.archived'])
         .map((r) => ({ ...mapRoom(r), dmPeerUserId: dmPeerByRoom[r.roomId] })),
-      // Group DMs — compute display name from sorted member names (excluding self)
-      ...allRooms
-        .filter((r) => groupDmIds.has(r.roomId))
+      // Group DMs — exclude archived ones; compute display name from sorted member names
+      ...joinedRooms
+        .filter((r) => groupDmIds.has(r.roomId) && !r.tags?.['im.sovchat.archived'])
         .map((r) => {
           const peers = r.getJoinedMembers()
             .filter((m) => m.userId !== myUserId)
@@ -319,8 +323,17 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
 
       client.on(
         RoomEvent.Timeline,
-        (_event: MatrixEvent, room: Room | undefined, toStart: boolean | undefined) => {
+        (event: MatrixEvent, room: Room | undefined, toStart: boolean | undefined) => {
           if (toStart || !room) return
+          // Auto-unarchive a hidden 1:1 DM when the other person sends a new message
+          if (
+            event.getType() === 'm.room.message' &&
+            !event.getContent()?.['m.relates_to']?.rel_type &&
+            event.getSender() !== userId &&
+            room.tags?.['im.sovchat.archived']
+          ) {
+            client.deleteRoomTag(room.roomId, 'im.sovchat.archived').catch(() => {})
+          }
           if (room.roomId === currentRoomIdRef.current) refreshCurrentRoom()
           refreshRooms()
         },
@@ -456,10 +469,27 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
     const dmData = (clientRef.current.getAccountData('m.direct')?.getContent() ?? {}) as Record<string, string[]>
     const existing = dmData[targetUserId]
     if (existing?.length) {
-      setCurrentRoomId(existing[existing.length - 1])
-      setThreadEventId(null)
-      setThreadMessages([])
-      return
+      const roomId = existing[existing.length - 1]
+      const room = clientRef.current.getRoom(roomId)
+      if (room?.getMyMembership() === 'join') {
+        // Unarchive if hidden, then navigate
+        if (room.tags?.['im.sovchat.archived']) {
+          await clientRef.current.deleteRoomTag(roomId, 'im.sovchat.archived')
+        }
+        refreshRooms()
+        setCurrentRoomId(roomId)
+        setThreadEventId(null)
+        setThreadMessages([])
+        return
+      }
+      if (room?.getMyMembership() === 'leave') {
+        // Stale entry (shouldn't happen with archive approach) — clean up and fall through
+        const cleaned = existing.filter((id) => id !== roomId)
+        await clientRef.current.setAccountData('m.direct', {
+          ...dmData,
+          ...(cleaned.length ? { [targetUserId]: cleaned } : {}),
+        })
+      }
     }
 
     const { room_id } = await clientRef.current.createRoom({
@@ -488,12 +518,42 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
 
   const createGroupDm = useCallback(async (userInputs: string[]) => {
     if (!clientRef.current || !currentUserId) return
+    const client = clientRef.current
     const serverName = currentUserId.split(':').slice(1).join(':')
     const targetIds = userInputs
       .map((u) => u.trim())
       .filter(Boolean)
       .map((u) => normalizeUserId(u, serverName))
-    const { room_id } = await clientRef.current.createRoom({
+    const expectedIds = new Set([currentUserId, ...targetIds])
+
+    // Look for an existing (possibly left) group DM with exactly the same members
+    for (const room of client.getRooms()) {
+      const hasMarker = !!room.currentState.getStateEvents('im.sovchat.group_dm', '')
+      const hasName = !!(room.currentState.getStateEvents('m.room.name', '')?.getContent()?.name)
+      if (!hasMarker || hasName) continue
+      const roomMemberIds = new Set(
+        room.getMembers()
+          .filter((m) => m.membership === 'join' || m.membership === 'invite' || m.membership === 'leave')
+          .map((m) => m.userId),
+      )
+      const isMatch =
+        roomMemberIds.size === expectedIds.size &&
+        [...expectedIds].every((id) => roomMemberIds.has(id))
+      if (isMatch) {
+        if (room.getMyMembership() === 'leave') await client.joinRoom(room.roomId)
+        if (room.tags?.['im.sovchat.archived']) {
+          await client.deleteRoomTag(room.roomId, 'im.sovchat.archived')
+        }
+        refreshRooms()
+        setCurrentRoomId(room.roomId)
+        setThreadEventId(null)
+        setThreadMessages([])
+        return
+      }
+    }
+
+    // No existing room — create a new one
+    const { room_id } = await client.createRoom({
       invite: targetIds,
       preset: Preset.TrustedPrivateChat,
       visibility: Visibility.Private,
@@ -532,6 +592,33 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
     if (!clientRef.current) return
     await clientRef.current.setRoomName(roomId, name)
     // The presence of m.room.name now causes refreshRooms to reclassify this room as a channel
+    refreshRooms()
+  }, [refreshRooms])
+
+  const leaveRoom = useCallback(async (roomId: string) => {
+    if (!clientRef.current) return
+    const client = clientRef.current
+    const room = client.getRoom(roomId)
+    if (!room) return
+
+    // DMs (1:1 and group): archive (hide) instead of leaving — history and access are preserved.
+    // Group DMs: archived member set stays intact so createGroupDm can re-find and unarchive.
+    const dmData = (client.getAccountData('m.direct')?.getContent() ?? {}) as Record<string, string[]>
+    const isGroupDm = !!room.currentState.getStateEvents('im.sovchat.group_dm', '')
+    const is1to1Dm = !isGroupDm && Object.values(dmData).some((ids) => ids.includes(roomId))
+
+    if (is1to1Dm || isGroupDm) {
+      await client.setRoomTag(roomId, 'im.sovchat.archived', {})
+    } else {
+      await client.leave(roomId)
+    }
+
+    if (currentRoomIdRef.current === roomId) {
+      setCurrentRoomId(null)
+      setMessages([])
+      setThreadEventId(null)
+      setThreadMessages([])
+    }
     refreshRooms()
   }, [refreshRooms])
 
@@ -718,7 +805,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
     })
 
     // Build a joined-id set from the client's room list
-    const joinedIds = new Set(client.getRooms().map((r) => r.roomId))
+    const joinedIds = new Set(client.getRooms().filter((r) => r.getMyMembership() === 'join').map((r) => r.roomId))
 
     // Mark directory rooms as joined/not-joined
     for (const room of rooms) {
@@ -863,6 +950,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         createGroupDm,
         addUserToGroupDm,
         convertGroupDmToChannel,
+        leaveRoom,
         displayName,
         avatarUrl,
         updateProfile,

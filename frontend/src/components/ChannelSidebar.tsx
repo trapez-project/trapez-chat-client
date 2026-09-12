@@ -20,38 +20,48 @@ function SectionHeader({ label, onAdd }: { label: string; onAdd?: () => void }) 
   )
 }
 
-function ChannelItem({ room, selected, onClick }: {
+function ChannelItem({ room, selected, onLeave, onClick }: {
   room: MatrixRoom
   selected: boolean
+  onLeave?: () => void
   onClick: () => void
 }) {
   return (
-    <button
-      onClick={onClick}
-      className={`flex w-full items-center gap-2 rounded-md px-3 py-1 text-left text-sm transition-colors ${
-        selected
-          ? 'bg-gray-600 text-white font-medium'
-          : 'text-gray-400 hover:bg-gray-700 hover:text-gray-200'
-      }`}
-    >
-      {room.isPrivate ? (
-        <svg className="h-3.5 w-3.5 flex-shrink-0 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+    <div className={`group flex w-full items-center gap-1.5 rounded-md px-3 py-1 text-sm transition-colors ${
+      selected
+        ? 'bg-gray-600 text-white font-medium'
+        : 'text-gray-400 hover:bg-gray-700 hover:text-gray-200'
+    }`}>
+      <button onClick={onClick} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+        {room.isPrivate ? (
+          <svg className="h-3.5 w-3.5 flex-shrink-0 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        ) : (
+          <span className="flex-shrink-0 text-gray-500">#</span>
+        )}
+        <span className="truncate">{room.name}</span>
+      </button>
+      <button
+        onClick={onLeave}
+        title="Leave channel"
+        className="flex-shrink-0 rounded p-0.5 text-gray-600 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-600 hover:text-gray-300"
+      >
+        <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
         </svg>
-      ) : (
-        <span className="flex-shrink-0 text-gray-500">#</span>
-      )}
-      <span className="truncate">{room.name}</span>
-    </button>
+      </button>
+    </div>
   )
 }
 
-function DmItem({ room, selected, presenceStatus, onAddUser, onConvert, onClick }: {
+function DmItem({ room, selected, presenceStatus, onAddUser, onConvert, onLeave, onClick }: {
   room: MatrixRoom
   selected: boolean
   presenceStatus: PresenceStatus | undefined
   onAddUser?: () => void
   onConvert?: () => void
+  onLeave?: () => void
   onClick: () => void
 }) {
   const dotColor =
@@ -77,28 +87,39 @@ function DmItem({ room, selected, presenceStatus, onAddUser, onConvert, onClick 
         )}
         <span className="truncate">{room.name}</span>
       </button>
-      {room.isGroupDm && (
-        <div className="flex flex-shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
-          <button
-            onClick={onAddUser}
-            title="Add user (creates a new conversation to preserve history)"
-            className="rounded p-0.5 text-gray-500 hover:bg-gray-600 hover:text-gray-200"
-          >
-            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
-            </svg>
-          </button>
-          <button
-            onClick={onConvert}
-            title="Convert to named channel"
-            className="rounded p-0.5 text-gray-500 hover:bg-gray-600 hover:text-gray-200"
-          >
-            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14" />
-            </svg>
-          </button>
-        </div>
-      )}
+      <div className="flex flex-shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+        {room.isGroupDm && (
+          <>
+            <button
+              onClick={onAddUser}
+              title="Add user (creates a new conversation to preserve history)"
+              className="rounded p-0.5 text-gray-500 hover:bg-gray-600 hover:text-gray-200"
+            >
+              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+              </svg>
+            </button>
+            <button
+              onClick={onConvert}
+              title="Convert to named channel"
+              className="rounded p-0.5 text-gray-500 hover:bg-gray-600 hover:text-gray-200"
+            >
+              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14" />
+              </svg>
+            </button>
+          </>
+        )}
+        <button
+          onClick={onLeave}
+          title="Leave conversation"
+          className="rounded p-0.5 text-gray-600 hover:bg-gray-600 hover:text-gray-300"
+        >
+          <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
     </div>
   )
 }
@@ -180,6 +201,79 @@ function Toggle({ on, onChange }: { on: boolean; onChange: () => void }) {
         }`}
       />
     </button>
+  )
+}
+
+function LeaveRoomModal({ room, memberCount, onClose, onConfirm }: {
+  room: MatrixRoom
+  memberCount: number
+  onClose: () => void
+  onConfirm: () => Promise<void>
+}) {
+  const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    function onKey(e: globalThis.KeyboardEvent) { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  async function handleLeave() {
+    setLoading(true)
+    try { await onConfirm() } finally { setLoading(false) }
+  }
+
+  const isLastMember = memberCount <= 1
+  const isGroupDm = room.isGroupDm
+  const isDm = !!room.dmPeerUserId && !isGroupDm
+  const isAnyDm = isDm || isGroupDm
+
+  let hint: string
+  if (isGroupDm) {
+    hint = 'This conversation is hidden from your sidebar — history is preserved. Starting a new group chat with the same people will bring it straight back.'
+  } else if (isDm) {
+    hint = 'This conversation is hidden from your sidebar — history is preserved. Starting a new direct message with this person will bring it straight back.'
+  } else if (room.isPrivate) {
+    hint = isLastMember
+      ? 'You are the last member. The channel will become inaccessible — nobody will be able to invite others back without server admin access.'
+      : 'You\'ll need to be re-invited by a channel member to return.'
+  } else {
+    hint = 'You can rejoin anytime from Browse Channels.'
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={onClose}>
+      <div className="w-80 rounded-xl bg-gray-800 p-5 shadow-2xl ring-1 ring-gray-700" onClick={(e) => e.stopPropagation()}>
+        <h3 className="mb-1 text-sm font-semibold text-white">
+          {isAnyDm ? 'Hide' : 'Leave'} {isGroupDm ? 'conversation' : isDm ? 'direct message' : room.isPrivate ? 'private channel' : 'channel'}?
+        </h3>
+        <p className="mb-1 text-sm text-gray-300 font-medium truncate">
+          {isGroupDm ? room.name : `#${room.name}`}
+        </p>
+        <p className="mb-4 text-xs text-gray-400">{hint}</p>
+        {isLastMember && room.isPrivate && !isAnyDm && (
+          <p className="mb-3 rounded-md bg-red-900/40 px-3 py-2 text-xs text-red-300">
+            Warning: this action cannot be undone without server admin access.
+          </p>
+        )}
+        <div className="flex justify-end gap-2">
+          <button
+            onClick={onClose}
+            disabled={loading}
+            className="rounded-md px-3 py-1.5 text-sm text-gray-400 hover:bg-gray-700 hover:text-gray-200 transition-colors disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleLeave}
+            disabled={loading}
+            className="rounded-md bg-red-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-red-500 disabled:opacity-40 transition-colors"
+          >
+            {loading ? (isAnyDm ? 'Hiding…' : 'Leaving…') : (isAnyDm ? 'Hide' : 'Leave')}
+          </button>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -594,7 +688,9 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
     selectRoom, createDm, createGroupDm, addUserToGroupDm, convertGroupDmToChannel,
     createChannel, fetchPublicRooms, joinChannel,
     presence, federatedInvites, acceptInvite, declineInvite,
+    leaveRoom,
     displayName,
+    getRoomMembers,
   } = useMatrix()
 
   const [showDmForm, setShowDmForm] = useState(false)
@@ -602,6 +698,7 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
   const [showProfile, setShowProfile] = useState(false)
   const [addUserRoom, setAddUserRoom] = useState<MatrixRoom | null>(null)
   const [convertRoom, setConvertRoom] = useState<MatrixRoom | null>(null)
+  const [roomToLeave, setRoomToLeave] = useState<MatrixRoom | null>(null)
 
   const workspaceName =
     selectedSpaceId
@@ -666,6 +763,7 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
                 key={room.roomId}
                 room={room}
                 selected={room.roomId === currentRoomId}
+                onLeave={() => setRoomToLeave(room)}
                 onClick={() => { selectRoom(room.roomId); onRoomSelect?.() }}
               />
             ))
@@ -692,6 +790,7 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
               presenceStatus={room.dmPeerUserId ? presence[room.dmPeerUserId] : undefined}
               onAddUser={room.isGroupDm ? () => setAddUserRoom(room) : undefined}
               onConvert={room.isGroupDm ? () => setConvertRoom(room) : undefined}
+              onLeave={() => setRoomToLeave(room)}
               onClick={() => { selectRoom(room.roomId); setShowDmForm(false); onRoomSelect?.() }}
             />
           ))}
@@ -724,6 +823,18 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
       )}
 
       {showProfile && <ProfileModal onClose={() => setShowProfile(false)} />}
+
+      {roomToLeave && (
+        <LeaveRoomModal
+          room={roomToLeave}
+          memberCount={getRoomMembers(roomToLeave.roomId).length}
+          onClose={() => setRoomToLeave(null)}
+          onConfirm={async () => {
+            await leaveRoom(roomToLeave.roomId)
+            setRoomToLeave(null)
+          }}
+        />
+      )}
 
       {addUserRoom && (
         <AddUserToGroupDmModal
