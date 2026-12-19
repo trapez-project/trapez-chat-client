@@ -23,7 +23,10 @@ shell:
 # Löscht die Synapse-Datenbank (alle Rooms, User, Messages) für einen Neustart in der Entwicklung
 wipe-db:
 	docker compose down
-	rm -f ./synapse-config/*.db ./synapse-config/*.db-shm ./synapse-config/*.db-wal
+	# Die DB-Dateien gehören dem Synapse-User im Container, nicht dem Host-User,
+	# daher via Container löschen statt mit rm auf dem Host.
+	docker run --rm --user root --volume ./synapse-config:/data alpine:latest \
+		sh -c 'rm -f /data/*.db /data/*.db-shm /data/*.db-wal'
 	docker compose up -d
 
 # Generiert die Synapse-Konfiguration und aktiviert offene Registrierung (einmalig)
