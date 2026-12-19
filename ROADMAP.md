@@ -30,10 +30,10 @@ depends on it.
 | | Item |
 |---|---|
 | ✅ | Honest documentation: README, `doc/`, this roadmap |
-| 🚧 | Test harness — Vitest and unit tests done; component tests and Playwright still to come |
+| 🚧 | Test harness — Vitest unit tests and the SDK smoke test (`just smoke`) done; component tests and Playwright still to come |
 | 🚧 | CI on every push and pull request — types, lint, tests, build done; accessibility gate waits for Playwright |
 | ✅ | Dependabot, `npm audit` and CodeQL |
-| 📋 | Dependency upgrade: matrix-js-sdk 34 → 45, React 18 → 19, Vite 5 → 8, Tailwind 3 → 4, TypeScript 5 → 7 |
+| ✅ | Dependency upgrade: matrix-js-sdk 34 → 45, React 18 → 19, Vite 5 → 8, Vitest 3 → 5, Tailwind 3 → 4, ESLint 9 → 10, TypeScript 5 → 6. `npm audit` went from 26 findings to none. TypeScript stops at 6 because `typescript-eslint` cannot read the TypeScript 7 compiler API yet |
 | 📋 | Split `MatrixContext.tsx` (967 lines) into domain modules |
 | 📋 | Repository split into `trapez-matrix-core`, `trapez-chat-client`, `trapez-archivar` |
 | 📋 | Release policy: semantic versioning, changelog, tagged container images |
