@@ -30,7 +30,7 @@ services:
 
   frontend:
     image: node:22-alpine
-    container_name: sovr_frontend_dev
+    container_name: trapez_frontend_dev
     working_dir: /app
     volumes:
       - ./frontend:/app

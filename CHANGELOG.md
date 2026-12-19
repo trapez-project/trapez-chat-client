@@ -12,6 +12,19 @@ is different **for the person using Trapez** — not which files moved.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Clicking a task-list checkbox could tick the wrong one, or edit a code block.**
+  The checkbox you click is identified by its position among the rendered boxes, but
+  the code that flipped it counted boxes with a regular expression over the raw
+  Markdown. The two disagreed in three cases: numbered task lists (`1. [ ] …`) rendered
+  a box the toggler could not see, a `- [ ]` line inside a fenced code block was
+  invisible to the renderer but counted by the toggler, and a task list inside a
+  blockquote was rendered but not counted. Each mismatch shifted every later index, so
+  a click landed on a different line than the one you pressed — and where the phantom
+  box sat inside a fenced block, the click silently edited the code. Found by the first
+  run of the new test suite.
+
 ### Changed
 
 - The README now separates what the client actually does from what is planned. Four
@@ -26,6 +39,10 @@ is different **for the person using Trapez** — not which files moved.
 
 ### Added
 
+- A unit test suite: Vitest, with 44 tests covering Markdown rendering, the HTML
+  sanitiser boundary, and task-list toggling. Run it with `just test`.
+  `doc/testing.md` describes the approach.
+- `just test`, `just test-watch`, `just coverage` and `just typecheck`.
 - `ROADMAP.md`, the single source of truth for what exists and what is planned. If any
   document describes a feature as present and the roadmap does not mark it **Done**, the
   other document is wrong.

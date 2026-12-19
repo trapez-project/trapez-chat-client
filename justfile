@@ -38,3 +38,19 @@ generate-config:
 	docker run --rm --volume ./synapse-config:/data \
 		--entrypoint sh matrixdotorg/synapse:latest \
 		-c 'printf "\nenable_registration: true\nenable_registration_without_verification: true\n" >> /data/homeserver.yaml'
+
+# Führt die Unit-Tests aus (im Container, wie alle npm-Aufrufe)
+test:
+	docker compose exec -T frontend npx vitest run --config vitest.config.ts
+
+# Unit-Tests im Watch-Modus für die Entwicklung
+test-watch:
+	docker compose exec frontend npx vitest --config vitest.config.ts
+
+# Testabdeckung der reinen Funktionen
+coverage:
+	docker compose exec -T frontend npx vitest run --config vitest.config.ts --coverage
+
+# Prüft die Typen, ohne zu bauen
+typecheck:
+	docker compose exec -T frontend npx tsc --noEmit

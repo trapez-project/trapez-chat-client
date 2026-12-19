@@ -79,12 +79,49 @@ export function sanitizeHtml(html: string): string {
   return String(DOMPurify.sanitize(html, PURIFY))
 }
 
+// ── Task list toggling ───────────────────────────────────────────────────────
+//
+// The index comes from the DOM: it is the position of the checkbox the user
+// clicked, counted across the rendered message. To flip the right one, this has
+// to count exactly the same boxes marked renders — no more, no less.
+//
+// Getting that wrong is not a cosmetic bug. Counting a box marked does not
+// render shifts every later index, so a click ticks someone else's line; and if
+// the extra "box" sits inside a fenced block, the click silently edits their
+// code. markdown.test.ts holds the two in step.
+
+/** Opens or closes a fenced block. Closing fences carry no info string. */
+const FENCE_LINE = /^[ \t]*(?:```|~~~)/
+
+/**
+ * A task list item, as GitHub-flavoured Markdown defines it:
+ * optional indent, any number of blockquote markers, a bullet (`-`, `*`, `+`)
+ * or an ordered marker (`1.`, `1)`), then the checkbox.
+ */
+const TASK_LINE = /^([ \t]*(?:>[ \t]*)*(?:[-*+]|\d+[.)])[ \t]+\[)([xX ]?)(\])/
+
 export function toggleCheckbox(markdown: string, index: number): string {
-  let count = 0
-  return markdown.replace(/^([ \t]*[-*+] \[)([xX ]?)(\])/gm, (_m, pre, state, post) => {
-    if (count++ === index) {
-      return `${pre}${state.trim() ? ' ' : 'x'}${post}`
+  const lines = markdown.split('\n')
+  let insideFence = false
+  let seen = 0
+
+  for (let i = 0; i < lines.length; i++) {
+    if (FENCE_LINE.test(lines[i])) {
+      insideFence = !insideFence
+      continue
     }
-    return pre + state + post
-  })
+    // Inside a fence it is code, not a task list. marked agrees, so we must too.
+    if (insideFence) continue
+
+    const match = TASK_LINE.exec(lines[i])
+    if (!match) continue
+    if (seen++ !== index) continue
+
+    const [whole, prefix, state, suffix] = match
+    const isChecked = state.trim() !== ''
+    lines[i] = prefix + (isChecked ? ' ' : 'x') + suffix + lines[i].slice(whole.length)
+    break
+  }
+
+  return lines.join('\n')
 }

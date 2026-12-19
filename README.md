@@ -133,8 +133,15 @@ Navigate to [http://localhost:5173](http://localhost:5173) and register a user.
 | `just down` | Stop all containers |
 | `just logs-fe` | Stream frontend logs |
 | `just wipe-db` | Delete Synapse database and restart (dev reset) |
+| `just test` | Run the unit tests |
+| `just test-watch` | Run the unit tests, re-running as you edit |
+| `just coverage` | Unit tests with a coverage report |
+| `just typecheck` | Type-check without building |
 | `just npm-install <pkg>` | Install an NPM package inside the frontend container |
 | `just shell` | Open a shell in the frontend container |
+
+Tests run inside the container, like every other npm command. See
+[doc/testing.md](doc/testing.md) for what is tested and how.
 
 ---
 

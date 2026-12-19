@@ -1,0 +1,120 @@
+# Testing
+
+Trapez is being developed quickly, by several people and agents working in parallel.
+The tests are what keeps that from turning into regressions. This page says what we
+test, how, and which parts are written test-first.
+
+---
+
+## Running the tests
+
+All npm commands run inside the frontend container — never on the host. The `just`
+recipes take care of that.
+
+```bash
+just test        # unit tests, once
+just test-watch  # unit tests, re-running as you edit
+just coverage    # unit tests with a coverage report
+just typecheck   # tsc --noEmit
+```
+
+The containers have to be up (`just up`).
+
+---
+
+## The three layers
+
+### 1. Unit tests — written test-first
+
+**Scope:** pure functions. No browser, no Matrix connection, no React.
+**Rule:** the test is written before the implementation. No exceptions.
+
+These are the functions that transform data: Markdown rendering, room mapping,
+timeline assembly, identifier normalisation, policy evaluation. They are cheap to test,
+they are where the subtle bugs live, and they have no excuse.
+
+```
+frontend/src/utils/markdown.test.ts    rendering and the sanitiser boundary
+```
+
+Most of these tests run in Node. A test that genuinely needs a DOM — anything touching
+DOMPurify, for instance — opts in per file:
+
+```ts
+// @vitest-environment jsdom
+```
+
+### 2. Component tests — written alongside
+
+**Scope:** a single React component against a fake Matrix client, in jsdom.
+**Rule:** test and component are written together; the test may follow the first render.
+
+Not yet set up. Arrives with the context split in M0.
+
+### 3. Browser regression tests — the safety net
+
+**Scope:** whole user journeys, in a real browser, against a real throwaway Synapse.
+**Rule:** every user-facing path has one. Two browser contexts where two people are
+involved.
+
+Not yet set up. Planned for M0 with Playwright — chosen over Selenium because two
+browser contexts in one test, scriptable microphone and screen-share permissions, fake
+media devices and an accessibility snapshot all come built in.
+
+---
+
+## What a good test looks like here
+
+**Test the property, not the string.** An early version of the sanitiser test asserted
+that the output contained the literal text `&lt;script&gt;`. It failed — not because the
+escaping was broken, but because highlight.js splits the escaped tag across `<span>`s.
+The assertion was about the shape of a string when it should have been about whether
+anything could execute:
+
+```ts
+const doc = parse(toHtml(payload))
+expect(doc.querySelector('script')).toBeNull()
+```
+
+**Test the invariant between two pieces of code, not each in isolation.** The bugs worth
+catching usually live in the gap between two components that each look correct.
+`toggleCheckbox` counted checkboxes with a regular expression; the UI counted them in
+the DOM. Both were reasonable. They disagreed in three cases, and the test that found
+them asserts the agreement directly:
+
+```ts
+const before = renderedCheckboxes(md)
+const after = renderedCheckboxes(toggleCheckbox(md, i))
+expect(after.map((v, j) => v !== before[j])).toEqual(before.map((_, j) => j === i))
+```
+
+That one test found three real bugs on its first run — ordered task lists, task lines
+inside fenced code blocks, and task lines inside blockquotes.
+
+**A failing security test is a finding, not a broken test.** The block in
+`markdown.test.ts` headed *escaping hostile input* guards the only boundary between
+messages from a federated server nobody here controls and this client's DOM. If one of
+those goes red, do not relax the expectation.
+
+---
+
+## Coverage
+
+Coverage is measured for `src/utils/` and `src/matrix/` only — the code we have decided
+to hold to a standard — with thresholds of 90% lines and 90% functions.
+
+The number is not the goal. The goal is that every pure function has tests and every
+user path has a browser test. Coverage just makes it visible when that slips.
+
+---
+
+## Current state
+
+| Layer | State |
+|---|---|
+| Unit tests | 44 tests covering `utils/markdown.ts` |
+| Component tests | Not set up — M0 |
+| Browser regression | Not set up — M0 |
+| CI | Not set up — M0 |
+
+See [ROADMAP.md](../ROADMAP.md).

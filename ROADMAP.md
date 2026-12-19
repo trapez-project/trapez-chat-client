@@ -29,8 +29,8 @@ depends on it.
 
 | | Item |
 |---|---|
-| 🚧 | Honest documentation: README, `doc/`, this roadmap |
-| 📋 | Test harness: Vitest for units and components, Playwright for browser regression |
+| ✅ | Honest documentation: README, `doc/`, this roadmap |
+| 🚧 | Test harness — Vitest and unit tests done; component tests and Playwright still to come |
 | 📋 | CI on every push and pull request, with an accessibility gate |
 | 📋 | Dependabot, `npm audit` and CodeQL |
 | 📋 | Dependency upgrade: matrix-js-sdk 34 → 45, React 18 → 19, Vite 5 → 8, Tailwind 3 → 4, TypeScript 5 → 7 |
