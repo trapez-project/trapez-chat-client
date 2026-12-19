@@ -1,5 +1,7 @@
 # Trapez – Federated Enterprise Collaboration Platform
 
+**[trapez.chat](https://trapez.chat)** · [Source on GitHub](https://github.com/trapez-project/trapez-chat-client) · [contact@trapez.chat](mailto:contact@trapez.chat)
+
 > **Work in progress — early stage.**
 > This project is under active development. Features are incomplete, APIs may change without notice, and it is not yet suitable for production use.
 
@@ -181,6 +183,16 @@ just down && just up
 ```
 
 Synapse will connect to PostgreSQL on startup. Check logs with `docker compose logs matrix-backend`.
+
+---
+
+## Contact
+
+- **Website:** [trapez.chat](https://trapez.chat)
+- **E-mail:** [contact@trapez.chat](mailto:contact@trapez.chat) — general enquiries and security reports
+- **Bugs and feature requests:** please open an [issue](https://github.com/trapez-project/trapez-chat-client/issues) rather than sending mail, so the discussion stays public and searchable
+
+Please report security issues by e-mail only, never in a public issue.
 
 ---
 
