@@ -95,7 +95,7 @@ function ImageAttachment({ message }: { message: MatrixMessage }) {
       </div>
       <div className="flex items-center justify-between px-2 py-1 text-xs text-gray-500">
         <span className="truncate">{message.fileName}</span>
-        {message.fileSize != null && <span className="ml-2 flex-shrink-0">{formatSize(message.fileSize)}</span>}
+        {message.fileSize != null && <span className="ml-2 shrink-0">{formatSize(message.fileSize)}</span>}
       </div>
     </div>
   )
@@ -150,7 +150,7 @@ function FileAttachment({ message }: { message: MatrixMessage }) {
       className="mt-1.5 flex max-w-xs items-center gap-2.5 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-left transition-colors hover:bg-gray-100 disabled:opacity-60"
     >
       {/* File icon */}
-      <svg className="h-8 w-8 flex-shrink-0 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+      <svg className="h-8 w-8 shrink-0 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
       </svg>
       <div className="min-w-0 flex-1">
@@ -160,7 +160,7 @@ function FileAttachment({ message }: { message: MatrixMessage }) {
           {message.fileSize != null && ` · ${formatSize(message.fileSize)}`}
         </p>
       </div>
-      <span className="flex-shrink-0 text-xs text-purple-600">
+      <span className="shrink-0 text-xs text-purple-600">
         {downloading ? '…' : isPdf ? 'Open' : 'Download'}
       </span>
     </button>
@@ -202,7 +202,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
   return (
     <div className="group flex gap-3 px-4 py-1.5 hover:bg-gray-50 rounded-lg">
       {/* Avatar */}
-      <div className="relative mt-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-purple-600 text-xs font-bold text-white">
+      <div className="relative mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-purple-600 text-xs font-bold text-white">
         {initials(message.senderDisplayName)}
         {message.senderAvatarUrl && (
           <div className="absolute inset-0">
@@ -219,7 +219,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
             onClick={() => openThread(message.threadRootEventId!)}
             className="mb-1 flex w-full items-center gap-1.5 text-left"
           >
-            <svg className="h-3 w-3 flex-shrink-0 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <svg className="h-3 w-3 shrink-0 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
             </svg>
             <span className="truncate text-xs text-gray-400">
@@ -248,12 +248,12 @@ export default function MessageBubble({ message, isThread = false }: Props) {
           message.formattedBody
             ? (
               <div
-                className="prose-msg text-sm text-gray-800 break-words"
+                className="prose-msg text-sm text-gray-800 wrap-break-word"
                 dangerouslySetInnerHTML={{ __html: message.formattedBody }}
                 onClick={handleProseClick}
               />
             )
-            : <p className="text-sm text-gray-800 break-words whitespace-pre-wrap">{message.body}</p>
+            : <p className="text-sm text-gray-800 wrap-break-word whitespace-pre-wrap">{message.body}</p>
         )}
         {message.msgtype === 'm.image' && <ImageAttachment message={message} />}
         {message.msgtype === 'm.video' && <VideoAttachment message={message} />}
@@ -279,11 +279,11 @@ export default function MessageBubble({ message, isThread = false }: Props) {
 
       {/* Hover actions */}
       {!isThread && !isChannelThreadReply && (
-        <div className="hidden group-hover:flex items-center gap-1 flex-shrink-0">
+        <div className="hidden group-hover:flex items-center gap-1 shrink-0">
           <button
             onClick={() => openThread(message.eventId)}
             title="Reply in thread"
-            className="rounded p-1 text-gray-400 hover:bg-gray-200 hover:text-gray-700 text-xs"
+            className="rounded-sm p-1 text-gray-400 hover:bg-gray-200 hover:text-gray-700 text-xs"
           >
             ↩ Thread
           </button>

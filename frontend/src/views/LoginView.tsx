@@ -60,7 +60,7 @@ export default function LoginView() {
                 onClick={() => { setTab(t); setError('') }}
                 className={`flex-1 rounded-md py-1.5 text-sm font-medium transition-colors ${
                   tab === t
-                    ? 'bg-white text-gray-900 shadow-sm'
+                    ? 'bg-white text-gray-900 shadow-xs'
                     : 'text-gray-400 hover:text-gray-200'
                 }`}
               >
@@ -78,7 +78,7 @@ export default function LoginView() {
                 type="url"
                 value={homeserver}
                 onChange={(e) => setHomeserver(e.target.value)}
-                className="w-full rounded-lg bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-none ring-1 ring-gray-600 focus:ring-purple-500"
+                className="w-full rounded-lg bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-hidden ring-1 ring-gray-600 focus:ring-purple-500"
                 required
               />
             </div>
@@ -96,7 +96,7 @@ export default function LoginView() {
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
-                className="w-full rounded-lg bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-none ring-1 ring-gray-600 focus:ring-purple-500"
+                className="w-full rounded-lg bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-hidden ring-1 ring-gray-600 focus:ring-purple-500"
                 required
               />
             </div>
@@ -110,7 +110,7 @@ export default function LoginView() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete={tab === 'login' ? 'current-password' : 'new-password'}
-                className="w-full rounded-lg bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-none ring-1 ring-gray-600 focus:ring-purple-500"
+                className="w-full rounded-lg bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-hidden ring-1 ring-gray-600 focus:ring-purple-500"
                 required
               />
             </div>
@@ -125,7 +125,7 @@ export default function LoginView() {
                   value={confirm}
                   onChange={(e) => setConfirm(e.target.value)}
                   autoComplete="new-password"
-                  className="w-full rounded-lg bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-none ring-1 ring-gray-600 focus:ring-purple-500"
+                  className="w-full rounded-lg bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-hidden ring-1 ring-gray-600 focus:ring-purple-500"
                   required
                 />
               </div>

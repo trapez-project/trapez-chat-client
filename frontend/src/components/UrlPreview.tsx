@@ -36,7 +36,7 @@ export default function UrlPreview({ url }: { url: string }) {
   return (
     <div className="mt-2 flex max-w-md gap-3 overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
       {preview.imageUrl && (
-        <div className="relative h-20 w-20 flex-shrink-0 overflow-hidden bg-gray-200">
+        <div className="relative h-20 w-20 shrink-0 overflow-hidden bg-gray-200">
           <AuthImg
             mxcUrl={preview.imageUrl}
             size={80}

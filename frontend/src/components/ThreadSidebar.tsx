@@ -18,9 +18,9 @@ export default function ThreadSidebar() {
   }, [threadMessages])
 
   return (
-    <aside className="absolute inset-0 z-10 flex flex-col border-l border-gray-200 bg-gray-50 sm:relative sm:inset-auto sm:w-80 sm:flex-shrink-0">
+    <aside className="absolute inset-0 z-10 flex flex-col border-l border-gray-200 bg-gray-50 sm:relative sm:inset-auto sm:w-80 sm:shrink-0">
       {/* Header */}
-      <div className="flex h-12 flex-shrink-0 items-center justify-between border-b border-gray-200 px-4">
+      <div className="flex h-12 shrink-0 items-center justify-between border-b border-gray-200 px-4">
         <div className="flex items-center gap-2">
           <svg className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M7 8h10M7 12h6m-6 4h10M5 20l-2 2V6a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H7l-2 2z" />
@@ -30,7 +30,7 @@ export default function ThreadSidebar() {
         </div>
         <button
           onClick={closeThread}
-          className="rounded p-1 text-gray-400 hover:bg-gray-200 hover:text-gray-700"
+          className="rounded-sm p-1 text-gray-400 hover:bg-gray-200 hover:text-gray-700"
           aria-label="Close thread"
         >
           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -69,7 +69,7 @@ export default function ThreadSidebar() {
       </div>
 
       {/* Reply input + "also post to channel" toggle */}
-      <div className="flex-shrink-0 border-t border-gray-200">
+      <div className="shrink-0 border-t border-gray-200">
         <MessageInput
           placeholder="Reply in thread…"
           onSend={(body) => sendMessage(body, threadEventId ?? undefined, alsoInChannel)}

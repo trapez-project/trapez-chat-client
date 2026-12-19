@@ -16,6 +16,8 @@ just test        # unit tests, once
 just test-watch  # unit tests, re-running as you edit
 just coverage    # unit tests with a coverage report
 just typecheck   # tsc --noEmit
+just lint        # ESLint
+just smoke       # SDK integration smoke test against the dev Synapse
 ```
 
 The containers have to be up (`just up`).
@@ -60,6 +62,29 @@ involved.
 Not yet set up. Planned for M0 with Playwright — chosen over Selenium because two
 browser contexts in one test, scriptable microphone and screen-share permissions, fake
 media devices and an accessibility snapshot all come built in.
+
+---
+
+### An extra layer: the SDK smoke test
+
+`just smoke` runs [`e2e/sdk-smoke.mjs`](../e2e/sdk-smoke.mjs) against the development
+Synapse. It registers two throwaway users and exercises every matrix-js-sdk call the
+client depends on: login, sync, room creation, invite and join, sending, receiving
+through the live timeline, `m.direct`, edits, thread replies, room tags, profile,
+presence, the public room directory and leaving. Fifteen checks, about twenty seconds.
+
+It sits outside the three layers on purpose, because it answers a question none of them
+can: **is the SDK still compatible?** A unit test mocks the SDK away. A browser test
+would catch a break, but blames the UI. This talks to a real server with the browser
+taken out of the picture, so when it fails the SDK is the suspect.
+
+It earned its place during the jump from matrix-js-sdk 34 to 45: the type checker found
+one issue, and this found none — which is the reassurance a type checker cannot give,
+because an SDK can keep its types and change its behaviour. Run it after any
+matrix-js-sdk upgrade, before trusting the upgrade.
+
+The users it leaves behind are named `probe_a_<timestamp>` and `probe_b_<timestamp>`.
+`just wipe-db` clears them.
 
 ---
 
@@ -115,6 +140,7 @@ user path has a browser test. Coverage just makes it visible when that slips.
 | Unit tests | 44 tests covering `utils/markdown.ts` |
 | Component tests | Not set up — M0 |
 | Browser regression | Not set up — M0 |
-| CI | Not set up — M0 |
+| SDK smoke test | 15 checks, `just smoke` |
+| CI | Types, lint, unit tests, build, docs and security checks on every push |
 
 See [ROADMAP.md](../ROADMAP.md).

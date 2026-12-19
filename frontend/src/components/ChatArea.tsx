@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useRef, useState } from 'react'
+import { type ReactElement, FormEvent, useEffect, useRef, useState } from 'react'
 import { useMatrix } from '../hooks/useMatrix'
 import MessageBubble from './MessageBubble'
 import MessageInput from './MessageInput'
@@ -80,11 +80,11 @@ function MemberRow({
   return (
     <div className="flex items-center gap-2.5 px-3 py-1.5">
       <span
-        className={`h-2 w-2 flex-shrink-0 rounded-full ${presenceDotClass(effectiveStatus)}`}
+        className={`h-2 w-2 shrink-0 rounded-full ${presenceDotClass(effectiveStatus)}`}
         title={isYou ? 'Online (you)' : presenceTitle(status)}
       />
       <span className="truncate text-sm text-gray-200">{member.displayName}</span>
-      {isYou && <span className="ml-auto flex-shrink-0 text-xs text-gray-600">you</span>}
+      {isYou && <span className="ml-auto shrink-0 text-xs text-gray-600">you</span>}
     </div>
   )
 }
@@ -199,7 +199,7 @@ function InviteModal({ onClose, onInvite }: {
             autoCorrect="off"
             spellCheck={false}
             disabled={status === 'loading'}
-            className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-none ring-1 ring-gray-600 focus:ring-purple-500 disabled:opacity-50"
+            className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-hidden ring-1 ring-gray-600 focus:ring-purple-500 disabled:opacity-50"
           />
           {status === 'ok' && <p className="text-xs text-green-400">Invitation sent!</p>}
           {status === 'error' && <p className="text-xs text-red-400">{errorMsg}</p>}
@@ -269,7 +269,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
 
-  const renderedMessages: JSX.Element[] = []
+  const renderedMessages: ReactElement[] = []
   let lastDateStr = ''
   for (const msg of messages) {
     const dateStr = formatDate(msg.timestamp)
@@ -285,12 +285,12 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
   return (
     <div className="flex flex-1 flex-col overflow-hidden bg-white">
       {/* Header */}
-      <div className="flex h-12 flex-shrink-0 items-center gap-2 border-b border-gray-200 px-3 sm:px-4">
+      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-gray-200 px-3 sm:px-4">
         {/* Back button — mobile only */}
         {onMobileBack && (
           <button
             onClick={onMobileBack}
-            className="sm:hidden flex-shrink-0 rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors"
+            className="sm:hidden shrink-0 rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors"
             aria-label="Back to channels"
           >
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -301,7 +301,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
         {room ? (
           <>
             {room.isPrivate ? (
-              <svg className="h-4 w-4 flex-shrink-0 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg className="h-4 w-4 shrink-0 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
               </svg>
             ) : (
@@ -380,7 +380,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
 
       {/* Input */}
       {currentRoomId && (
-        <div className="flex-shrink-0 border-t border-gray-200">
+        <div className="shrink-0 border-t border-gray-200">
           <MessageInput
             placeholder={room ? `Message #${room.name}` : 'Send a message…'}
             onSend={(body) => sendMessage(body)}

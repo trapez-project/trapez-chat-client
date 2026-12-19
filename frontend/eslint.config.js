@@ -22,6 +22,18 @@ export default tseslint.config(
       ...reactHooks.configs.recommended.rules,
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
 
+      // eslint-plugin-react-hooks 7 added this rule and it finds six real
+      // instances: reset-on-prop-change in AuthImg, a synchronous cache hit in
+      // UrlPreview, load-on-mount in ChannelSidebar, and three more. None is a
+      // bug; all are the "you might not need an effect" smell.
+      //
+      // It is a warning rather than an error because fixing it means changing
+      // how those components behave, and there are no component tests yet to
+      // prove a refactor changed nothing. Those tests arrive in W0-D; the
+      // components themselves are restructured in W0-B and W0-C. Raise this
+      // back to 'error' once both are done — see TODO.md.
+      'react-hooks/set-state-in-effect': 'warn',
+
       // An unused variable is usually a leftover. Allow the deliberate ones,
       // which by convention start with an underscore.
       '@typescript-eslint/no-unused-vars': [

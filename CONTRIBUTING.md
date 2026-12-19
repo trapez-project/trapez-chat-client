@@ -90,6 +90,28 @@ the diff already shows.
 
 ---
 
+## What `main` allows
+
+`main` carries a ruleset with three rules. All three apply to a direct push, which is
+what makes them useful right now:
+
+| Rule | Effect |
+|---|---|
+| `non_fast_forward` | No force-push. History on `main` cannot be rewritten. |
+| `deletion` | `main` cannot be deleted. |
+| `required_linear_history` | No merge commits. Merge with `--ff-only`, rebase or squash. |
+
+Deliberately **not** enabled yet: *require a pull request* and *require status checks*.
+Both block direct pushes — a status check cannot have run on a commit that has not been
+pushed — and during the current sprint wave work lands on `main` directly. They are
+switched on when parallel agents start, because from that point the pull request is how
+the work is coordinated, not paperwork around it.
+
+Until then, a green CI run before merging is a rule people follow, not one the server
+enforces. Treat it as binding anyway.
+
+---
+
 ## Security
 
 **Never open a public issue for a security problem.** Write to

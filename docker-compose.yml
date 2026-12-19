@@ -34,6 +34,11 @@ services:
     working_dir: /app
     volumes:
       - ./frontend:/app
+      # Integration tests live outside the frontend source tree, but they must
+      # resolve the very same node_modules the app uses — testing against a
+      # second copy of matrix-js-sdk would prove nothing. Mounting them inside
+      # /app is what makes Node find it. See doc/testing.md.
+      - ./e2e:/app/e2e
     ports:
       - "5173:5173"
     command: sh -c "npm install && npm run dev -- --host"

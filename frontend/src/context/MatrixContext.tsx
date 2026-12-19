@@ -8,6 +8,7 @@ import React, {
 import {
   ClientEvent,
   createClient,
+  EventType,
   Preset,
   RoomEvent,
   SyncState,
@@ -70,7 +71,7 @@ export interface MatrixContextValue {
 export const Ctx = createContext<MatrixContextValue | null>(null)
 
 function getDmRoomIds(client: MatrixClient): Set<string> {
-  const data = (client.getAccountData('m.direct')?.getContent() ?? {}) as Record<string, string[]>
+  const data = (client.getAccountData(EventType.Direct)?.getContent() ?? {}) as Record<string, string[]>
   const ids = new Set<string>()
   for (const roomIds of Object.values(data)) {
     for (const rid of roomIds) ids.add(rid)
@@ -79,7 +80,7 @@ function getDmRoomIds(client: MatrixClient): Set<string> {
 }
 
 function getDmPeerByRoom(client: MatrixClient): Record<string, string> {
-  const data = (client.getAccountData('m.direct')?.getContent() ?? {}) as Record<string, string[]>
+  const data = (client.getAccountData(EventType.Direct)?.getContent() ?? {}) as Record<string, string[]>
   const map: Record<string, string> = {}
   for (const [userId, roomIds] of Object.entries(data)) {
     for (const rid of roomIds) map[rid] = userId
@@ -364,8 +365,8 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         try {
           await client.joinRoom(room.roomId)
           if (isDirect && inviterId) {
-            const dmData = (client.getAccountData('m.direct')?.getContent() ?? {}) as Record<string, string[]>
-            await client.setAccountData('m.direct', {
+            const dmData = (client.getAccountData(EventType.Direct)?.getContent() ?? {}) as Record<string, string[]>
+            await client.setAccountData(EventType.Direct, {
               ...dmData,
               [inviterId]: [...(dmData[inviterId] ?? []), room.roomId],
             })
@@ -466,7 +467,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
     const targetUserId = normalizeUserId(userInput, serverName)
 
     // Navigate to existing DM if one already exists
-    const dmData = (clientRef.current.getAccountData('m.direct')?.getContent() ?? {}) as Record<string, string[]>
+    const dmData = (clientRef.current.getAccountData(EventType.Direct)?.getContent() ?? {}) as Record<string, string[]>
     const existing = dmData[targetUserId]
     if (existing?.length) {
       const roomId = existing[existing.length - 1]
@@ -485,7 +486,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
       if (room?.getMyMembership() === 'leave') {
         // Stale entry (shouldn't happen with archive approach) — clean up and fall through
         const cleaned = existing.filter((id) => id !== roomId)
-        await clientRef.current.setAccountData('m.direct', {
+        await clientRef.current.setAccountData(EventType.Direct, {
           ...dmData,
           ...(cleaned.length ? { [targetUserId]: cleaned } : {}),
         })
@@ -499,7 +500,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
       visibility: Visibility.Private,
     })
 
-    await clientRef.current.setAccountData('m.direct', {
+    await clientRef.current.setAccountData(EventType.Direct, {
       ...dmData,
       [targetUserId]: [room_id],
     })
@@ -603,7 +604,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
 
     // DMs (1:1 and group): archive (hide) instead of leaving — history and access are preserved.
     // Group DMs: archived member set stays intact so createGroupDm can re-find and unarchive.
-    const dmData = (client.getAccountData('m.direct')?.getContent() ?? {}) as Record<string, string[]>
+    const dmData = (client.getAccountData(EventType.Direct)?.getContent() ?? {}) as Record<string, string[]>
     const isGroupDm = !!room.currentState.getStateEvents('chat.trapez.group_dm', '')
     const is1to1Dm = !isGroupDm && Object.values(dmData).some((ids) => ids.includes(roomId))
 
@@ -855,8 +856,8 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
     const invite = federatedInvitesRef.current.find(i => i.roomId === roomId)
     await clientRef.current.joinRoom(roomId)
     if (invite?.isDirect && invite.inviterId) {
-      const dmData = (clientRef.current.getAccountData('m.direct')?.getContent() ?? {}) as Record<string, string[]>
-      await clientRef.current.setAccountData('m.direct', {
+      const dmData = (clientRef.current.getAccountData(EventType.Direct)?.getContent() ?? {}) as Record<string, string[]>
+      await clientRef.current.setAccountData(EventType.Direct, {
         ...dmData,
         [invite.inviterId]: [...(dmData[invite.inviterId] ?? []), roomId],
       })

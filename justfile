@@ -62,3 +62,11 @@ lint:
 # Behebt, was ESLint selbst beheben kann
 lint-fix:
 	docker compose exec -T frontend npx eslint . --fix
+
+# Rauchtest: prüft alle matrix-js-sdk-Aufrufe gegen die laufende Synapse
+smoke:
+	docker compose exec -T frontend node e2e/sdk-smoke.mjs
+
+# Doku prüfen: Links auflösbar, nichts Ungebautes als vorhanden beschrieben
+docs-check:
+	python3 scripts/check-docs.py

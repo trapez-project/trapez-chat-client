@@ -37,7 +37,7 @@ export default function MainView() {
       )}
 
       {/* ChannelSidebar — full-width on mobile unless chat is active */}
-      <div className={`flex-shrink-0 flex-col w-full sm:w-60 ${mobileShowChat ? 'hidden sm:flex' : 'flex'}`}>
+      <div className={`shrink-0 flex-col w-full sm:w-60 ${mobileShowChat ? 'hidden sm:flex' : 'flex'}`}>
         <ChannelSidebar
           onRoomSelect={() => setMobileShowChat(true)}
           onOpenWorkspace={() => setShowWorkspaceDrawer(true)}

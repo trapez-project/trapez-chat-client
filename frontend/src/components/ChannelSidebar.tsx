@@ -11,7 +11,7 @@ function SectionHeader({ label, onAdd }: { label: string; onAdd?: () => void }) 
         <button
           onClick={onAdd}
           title={`New ${label}`}
-          className="flex h-4 w-4 items-center justify-center rounded text-gray-500 hover:bg-gray-700 hover:text-gray-300 transition-colors text-sm leading-none"
+          className="flex h-4 w-4 items-center justify-center rounded-sm text-gray-500 hover:bg-gray-700 hover:text-gray-300 transition-colors text-sm leading-none"
         >
           +
         </button>
@@ -34,18 +34,18 @@ function ChannelItem({ room, selected, onLeave, onClick }: {
     }`}>
       <button onClick={onClick} className="flex min-w-0 flex-1 items-center gap-2 text-left">
         {room.isPrivate ? (
-          <svg className="h-3.5 w-3.5 flex-shrink-0 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <svg className="h-3.5 w-3.5 shrink-0 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
           </svg>
         ) : (
-          <span className="flex-shrink-0 text-gray-500">#</span>
+          <span className="shrink-0 text-gray-500">#</span>
         )}
         <span className="truncate">{room.name}</span>
       </button>
       <button
         onClick={onLeave}
         title="Leave channel"
-        className="flex-shrink-0 rounded p-0.5 text-gray-600 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-600 hover:text-gray-300"
+        className="shrink-0 rounded-sm p-0.5 text-gray-600 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-600 hover:text-gray-300"
       >
         <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -79,21 +79,21 @@ function DmItem({ room, selected, presenceStatus, onAddUser, onConvert, onLeave,
     }`}>
       <button onClick={onClick} className="flex min-w-0 flex-1 items-center gap-2 text-left">
         {room.isGroupDm ? (
-          <svg className="h-3 w-3 flex-shrink-0 text-gray-500" fill="currentColor" viewBox="0 0 20 20">
+          <svg className="h-3 w-3 shrink-0 text-gray-500" fill="currentColor" viewBox="0 0 20 20">
             <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v1h8v-1zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-1a4 4 0 00-.777-2.338A5.985 5.985 0 0118 15v1h-2zM4.777 14.662A4 4 0 004 17v1H2v-1a5.985 5.985 0 012.777-2.338z" />
           </svg>
         ) : (
-          <span className={`inline-block h-2 w-2 flex-shrink-0 rounded-full ${dotColor}`} title={dotTitle} />
+          <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${dotColor}`} title={dotTitle} />
         )}
         <span className="truncate">{room.name}</span>
       </button>
-      <div className="flex flex-shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+      <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
         {room.isGroupDm && (
           <>
             <button
               onClick={onAddUser}
               title="Add user (creates a new conversation to preserve history)"
-              className="rounded p-0.5 text-gray-500 hover:bg-gray-600 hover:text-gray-200"
+              className="rounded-sm p-0.5 text-gray-500 hover:bg-gray-600 hover:text-gray-200"
             >
               <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
@@ -102,7 +102,7 @@ function DmItem({ room, selected, presenceStatus, onAddUser, onConvert, onLeave,
             <button
               onClick={onConvert}
               title="Convert to named channel"
-              className="rounded p-0.5 text-gray-500 hover:bg-gray-600 hover:text-gray-200"
+              className="rounded-sm p-0.5 text-gray-500 hover:bg-gray-600 hover:text-gray-200"
             >
               <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14" />
@@ -113,7 +113,7 @@ function DmItem({ room, selected, presenceStatus, onAddUser, onConvert, onLeave,
         <button
           onClick={onLeave}
           title="Leave conversation"
-          className="rounded p-0.5 text-gray-600 hover:bg-gray-600 hover:text-gray-300"
+          className="rounded-sm p-0.5 text-gray-600 hover:bg-gray-600 hover:text-gray-300"
         >
           <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -168,12 +168,12 @@ function NewDmForm({ onClose, onCreate, onCreateGroup }: {
           autoCorrect="off"
           spellCheck={false}
           disabled={loading}
-          className="min-w-0 flex-1 rounded bg-gray-700 px-2 py-1 text-xs text-white placeholder-gray-500 outline-none ring-1 ring-gray-600 focus:ring-purple-500 disabled:opacity-50"
+          className="min-w-0 flex-1 rounded-sm bg-gray-700 px-2 py-1 text-xs text-white placeholder-gray-500 outline-hidden ring-1 ring-gray-600 focus:ring-purple-500 disabled:opacity-50"
         />
         <button
           type="submit"
           disabled={!names.length || loading}
-          className="flex-shrink-0 rounded bg-purple-600 px-2 py-1 text-xs text-white hover:bg-purple-500 disabled:opacity-40 transition-colors"
+          className="shrink-0 rounded-sm bg-purple-600 px-2 py-1 text-xs text-white hover:bg-purple-500 disabled:opacity-40 transition-colors"
         >
           {loading ? '…' : '→'}
         </button>
@@ -191,7 +191,7 @@ function Toggle({ on, onChange }: { on: boolean; onChange: () => void }) {
     <button
       type="button"
       onClick={onChange}
-      className={`relative inline-flex h-6 w-11 flex-shrink-0 rounded-full border-2 border-transparent transition-colors focus:outline-none ${
+      className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors focus:outline-hidden ${
         on ? 'bg-purple-600' : 'bg-gray-600'
       }`}
     >
@@ -363,7 +363,7 @@ function JoinOrCreateModal({ onClose, onCreate, onJoin, fetchPublicRooms }: {
       onClick={onClose}
     >
       <div
-        className="flex w-[28rem] flex-col rounded-xl bg-gray-800 shadow-2xl ring-1 ring-gray-700"
+        className="flex w-md flex-col rounded-xl bg-gray-800 shadow-2xl ring-1 ring-gray-700"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Tab bar */}
@@ -401,7 +401,7 @@ function JoinOrCreateModal({ onClose, onCreate, onJoin, fetchPublicRooms }: {
                     <div className="min-w-0 flex-1">
                       <p className="flex items-center gap-1.5 truncate text-sm font-medium text-white">
                         {room.isPrivate ? (
-                          <svg className="h-3.5 w-3.5 flex-shrink-0 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                          <svg className="h-3.5 w-3.5 shrink-0 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                           </svg>
                         ) : (
@@ -418,14 +418,14 @@ function JoinOrCreateModal({ onClose, onCreate, onJoin, fetchPublicRooms }: {
                       </p>
                     </div>
                     {room.alreadyJoined ? (
-                      <span className="flex-shrink-0 rounded-full bg-gray-700 px-2.5 py-1 text-xs text-gray-400">
+                      <span className="shrink-0 rounded-full bg-gray-700 px-2.5 py-1 text-xs text-gray-400">
                         Joined
                       </span>
                     ) : (
                       <button
                         onClick={() => handleJoin(room.roomId)}
                         disabled={joiningId !== null}
-                        className="flex-shrink-0 rounded-md bg-purple-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-purple-500 disabled:opacity-50 transition-colors"
+                        className="shrink-0 rounded-md bg-purple-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-purple-500 disabled:opacity-50 transition-colors"
                       >
                         {joiningId === room.roomId ? '…' : 'Join'}
                       </button>
@@ -473,7 +473,7 @@ function JoinOrCreateModal({ onClose, onCreate, onJoin, fetchPublicRooms }: {
                   onChange={(e) => { setChannelName(e.target.value); setCreateError('') }}
                   placeholder="general"
                   disabled={creating}
-                  className="flex-1 bg-transparent py-2 text-sm text-white placeholder-gray-500 outline-none disabled:opacity-50"
+                  className="flex-1 bg-transparent py-2 text-sm text-white placeholder-gray-500 outline-hidden disabled:opacity-50"
                 />
               </div>
               {duplicate && (
@@ -494,7 +494,7 @@ function JoinOrCreateModal({ onClose, onCreate, onJoin, fetchPublicRooms }: {
                 onChange={(e) => setTopic(e.target.value)}
                 placeholder="What's this channel about?"
                 disabled={creating}
-                className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-none ring-1 ring-gray-600 focus:ring-purple-500 transition-colors disabled:opacity-50"
+                className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-hidden ring-1 ring-gray-600 focus:ring-purple-500 transition-colors disabled:opacity-50"
               />
             </div>
 
@@ -591,7 +591,7 @@ function AddUserToGroupDmModal({ roomName, onClose, onAdd }: {
             autoCorrect="off"
             spellCheck={false}
             disabled={loading}
-            className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-none ring-1 ring-gray-600 focus:ring-purple-500 disabled:opacity-50"
+            className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-hidden ring-1 ring-gray-600 focus:ring-purple-500 disabled:opacity-50"
           />
           {error && <p className="text-xs text-red-400">{error}</p>}
           <div className="flex justify-end gap-2">
@@ -658,7 +658,7 @@ function ConvertGroupDmModal({ roomName, onClose, onConvert }: {
               onChange={(e) => { setValue(e.target.value); setError('') }}
               placeholder="channel-name"
               disabled={loading}
-              className="flex-1 bg-transparent py-2 text-sm text-white placeholder-gray-500 outline-none disabled:opacity-50"
+              className="flex-1 bg-transparent py-2 text-sm text-white placeholder-gray-500 outline-hidden disabled:opacity-50"
             />
           </div>
           {error && <p className="text-xs text-red-400">{error}</p>}
@@ -712,12 +712,12 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
     <>
       <aside className="flex h-full w-full flex-col bg-gray-800 sidebar-scroll overflow-y-auto">
         {/* Workspace header */}
-        <div className="flex h-12 flex-shrink-0 items-center gap-2 border-b border-gray-700 px-3">
+        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-gray-700 px-3">
           {/* Apps/grid button — opens workspace drawer on small screens */}
           <button
             onClick={onOpenWorkspace}
             title="Workspaces"
-            className="lg:hidden flex-shrink-0 rounded-md p-1.5 text-gray-400 transition-colors hover:bg-gray-700 hover:text-gray-200"
+            className="lg:hidden shrink-0 rounded-md p-1.5 text-gray-400 transition-colors hover:bg-gray-700 hover:text-gray-200"
           >
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
@@ -737,13 +737,13 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
                   <div className="mt-2 flex gap-1">
                     <button
                       onClick={() => acceptInvite(invite.roomId)}
-                      className="flex-1 rounded bg-purple-600 py-1 text-white hover:bg-purple-500 transition-colors"
+                      className="flex-1 rounded-sm bg-purple-600 py-1 text-white hover:bg-purple-500 transition-colors"
                     >
                       Accept
                     </button>
                     <button
                       onClick={() => declineInvite(invite.roomId)}
-                      className="flex-1 rounded bg-gray-600 py-1 text-gray-300 hover:bg-gray-500 transition-colors"
+                      className="flex-1 rounded-sm bg-gray-600 py-1 text-gray-300 hover:bg-gray-500 transition-colors"
                     >
                       Decline
                     </button>
@@ -797,12 +797,12 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
 
           {/* Current user footer — mirrors DM entry layout */}
           <div className="flex items-center gap-2 border-t border-gray-700/60 px-3 py-1">
-            <span className="inline-block h-2 w-2 flex-shrink-0 rounded-full bg-green-500" title="Online" />
+            <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-green-500" title="Online" />
             <span className="min-w-0 flex-1 truncate text-sm text-gray-400">{userDisplayName}</span>
             <button
               onClick={() => setShowProfile(true)}
               title="Profile Settings"
-              className="flex-shrink-0 rounded-md p-1.5 text-gray-600 transition-colors hover:bg-gray-700 hover:text-gray-300"
+              className="shrink-0 rounded-md p-1.5 text-gray-600 transition-colors hover:bg-gray-700 hover:text-gray-300"
             >
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />

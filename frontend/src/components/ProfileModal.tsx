@@ -89,7 +89,7 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="group relative flex-shrink-0"
+              className="group relative shrink-0"
               title="Change avatar"
             >
               <div className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-purple-600 text-xl font-bold text-white ring-2 ring-gray-700">
@@ -133,7 +133,7 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
               onChange={(e) => { setName(e.target.value); setError('') }}
               placeholder="Your name"
               disabled={saving}
-              className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-none ring-1 ring-gray-600 transition-colors focus:ring-purple-500 disabled:opacity-50"
+              className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-hidden ring-1 ring-gray-600 transition-colors focus:ring-purple-500 disabled:opacity-50"
             />
             <p className="mt-1 text-xs text-gray-600">
               Login name:{' '}

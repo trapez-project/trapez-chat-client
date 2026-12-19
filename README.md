@@ -138,6 +138,8 @@ Navigate to [http://localhost:5173](http://localhost:5173) and register a user.
 | `just coverage` | Unit tests with a coverage report |
 | `just typecheck` | Type-check without building |
 | `just lint` | Run ESLint |
+| `just smoke` | Check every matrix-js-sdk call against the running Synapse |
+| `just docs-check` | Check documentation links and claims |
 | `just npm-install <pkg>` | Install an NPM package inside the frontend container |
 | `just shell` | Open a shell in the frontend container |
 

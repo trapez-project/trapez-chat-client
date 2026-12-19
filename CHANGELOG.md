@@ -12,6 +12,21 @@ is different **for the person using Trapez** — not which files moved.
 
 ## [Unreleased]
 
+### Security
+
+- **Every dependency with a known vulnerability has been upgraded.** `npm audit` went
+  from 26 findings — 3 critical, 5 high — to none. The one that mattered most is
+  **DOMPurify**, which was two patch releases behind a set of XSS-bypass fixes. DOMPurify
+  is the boundary that decides which HTML a message may contain, so a bypass there is a
+  bypass of the only thing standing between a hostile message and your session. The other
+  criticals were in the build toolchain (Vite, Vitest, tinypool) and never reached a
+  browser, but they are gone too.
+- **`vite-plugin-node-polyfills` has been removed**, and with it 142 packages including
+  the last six advisories (`elliptic`, `crypto-browserify`, `browserify-sign` and
+  relatives). The plugin shimmed Node's `Buffer`, `process` and `global` for an older
+  matrix-js-sdk; version 45 is browser-native and needs none of them. The built bundle
+  contains no reference to any of the three.
+
 ### Fixed
 
 - **Clicking a task-list checkbox could tick the wrong one, or edit a code block.**
@@ -27,6 +42,21 @@ is different **for the person using Trapez** — not which files moved.
 
 ### Changed
 
+- **The toolchain has been brought up to date**, in stages, with the type checker, the
+  linter, the test suite and a production build run after each one:
+  matrix-js-sdk 34 → 45, React 18 → 19, Vite 5 → 8, Vitest 3 → 5, Tailwind CSS 3 → 4,
+  TypeScript 5 → 6, ESLint 9 → 10. Three changes were needed in our own code: ten
+  `'m.direct'` string literals became `EventType.Direct`, because matrix-js-sdk 45 types
+  account-data keys; `JSX.Element` became `ReactElement`, because React 19 removed the
+  global `JSX` namespace; and a `vite-env.d.ts` was added, because from TypeScript 6 on a
+  side-effect import of a CSS file needs a declaration. Tailwind's own migration tool
+  renamed the utilities it had to rename (`flex-shrink-0` → `shrink-0`,
+  `outline-none` → `outline-hidden`, `shadow-sm` → `shadow-xs`) and kept v3's default
+  border colour through a compatibility layer, so nothing should look different.
+- **TypeScript stops at 6, not 7**, even though 7 is released. TypeScript 7 is the
+  rewritten compiler, and `typescript-eslint` cannot read its API yet
+  ([#10940](https://github.com/typescript-eslint/typescript-eslint/issues/10940)).
+  Choosing 7 would mean giving up linting, which is the worse trade.
 - The README now separates what the client actually does from what is planned. Four
   things it previously listed as features do not exist: end-to-end encryption, voice and
   video calls, screen sharing, and audit trail with session recording. Each now links to

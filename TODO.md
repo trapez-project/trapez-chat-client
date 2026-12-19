@@ -66,6 +66,20 @@ Then:
   [M3](ROADMAP.md#m3--security-and-compliance).
 - **`node-emoji` shortcode tokenizer** in `utils/markdown.ts` runs on every inline `:`.
   Worth a test before anyone optimises it.
+- **`react-hooks/set-state-in-effect` is a warning, not an error.** ESLint 10 and
+  `eslint-plugin-react-hooks` 7 added this rule, and it finds six places that call
+  `setState` straight from an effect body: `AuthImg` (reset on prop change),
+  `UrlPreview` (synchronous cache hit), `ChannelSidebar` (load on mount), `ChatArea`,
+  `MatrixContext` and `MainView`. None is a bug today; all six are the "you might not
+  need an effect" pattern, and each can cause a second render pass.
+
+  It is a warning because fixing it means changing how those components behave, and
+  there are no component tests yet to show that a rewrite changed nothing. The tests
+  arrive with the Playwright and Testing Library work in
+  [M0](ROADMAP.md#m0--foundation); the components themselves are taken apart when
+  `MatrixContext.tsx` and `ChannelSidebar.tsx` are split. **Raise the rule back to
+  `error` in `frontend/eslint.config.js` once both are done** — the config says the
+  same thing at the rule.
 
 ---
 

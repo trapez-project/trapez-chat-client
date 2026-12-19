@@ -139,66 +139,8 @@ jobs:
           fi
           echo "Changelog entry present."
 
-      - name: Internal documentation links must resolve
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import re, pathlib, sys
-
-          # GitHub's anchor algorithm: lowercase, drop anything that is not a word
-          # character, space or hyphen, then replace each space with a hyphen.
-          def slug(text):
-              text = text.strip().lower()
-              text = re.sub(r'[^\w\s-]', '', text)
-              return text.replace(' ', '-')
-
-          def anchors(path):
-              out = set()
-              for line in path.read_text(encoding='utf-8').splitlines():
-                  m = re.match(r'^#{1,6}\s+(.*)$', line)
-                  if m:
-                      out.add(slug(m.group(1)))
-              return out
-
-          root = pathlib.Path('.')
-          docs = [p for p in root.rglob('*.md')
-                  if 'node_modules' not in p.parts and '.git' not in p.parts]
-
-          problems = []
-          for doc in docs:
-              text = doc.read_text(encoding='utf-8')
-              for link in re.findall(r'\]\(([^)\s]+)\)', text):
-                  if link.startswith(('http://', 'https://', 'mailto:', '#')):
-                      continue
-                  path_part, _, frag = link.partition('#')
-                  if not path_part:
-                      continue
-                  target = (doc.parent / path_part).resolve()
-                  if not target.exists():
-                      problems.append(f'{doc}: {link} → file not found')
-                      continue
-                  if frag and target.suffix == '.md' and frag not in anchors(target):
-                      problems.append(f'{doc}: {link} → no such heading')
-
-          if problems:
-              for p in problems:
-                  print(f'::error::{p}')
-              sys.exit(1)
-          print(f'Checked {len(docs)} documents, every internal link resolves.')
-          PY
-
-      - name: Nothing may be described as present unless the roadmap says so
-        run: |
-          set -euo pipefail
-          # A coarse check, and deliberately so: it cannot read intent, but it does
-          # catch the failure that made this rule necessary — a feature described in
-          # the present tense while the roadmap still lists it as planned.
-          fail=0
-          for feature in "end-to-end encryption" "screen sharing" "session recording" "video call"; do
-            if grep -rniE "(supports|provides|features|includes|offers) [^.]*${feature}" \
-                 README.md doc/ 2>/dev/null | grep -viE "planned|roadmap|will|does not|not yet"; then
-              echo "::error::'${feature}' is described as present. Mark it planned, or mark it Done in ROADMAP.md."
-              fail=1
-            fi
-          done
-          exit "${fail}"
+      - name: Documentation checks
+        # Links resolve, and nothing unbuilt is described as present. The same
+        # script runs locally as `just docs-check`, so a failure here can be
+        # reproduced without pushing.
+        run: python3 scripts/check-docs.py --github
