@@ -141,6 +141,7 @@ user path has a browser test. Coverage just makes it visible when that slips.
 | Component tests | Not set up — M0 |
 | Browser regression | Not set up — M0 |
 | SDK smoke test | 15 checks, `just smoke` |
+| Documentation | Links, feature claims and roadmap drift, `just docs-check` |
 | CI | Types, lint, unit tests, build, docs and security checks on every push |
 
 See [ROADMAP.md](../ROADMAP.md).

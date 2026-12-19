@@ -109,6 +109,99 @@ def check_claims(root: pathlib.Path) -> list[str]:
     return problems
 
 
+
+# ---------------------------------------------------------------------------
+# The roadmap must agree with package.json
+# ---------------------------------------------------------------------------
+
+# A roadmap row may say "React 18 → 19". These names are how a human writes the
+# package, mapped to how npm spells it. A name that is not here is skipped: the
+# check verifies what it can, and says nothing about the rest.
+PACKAGE_NAMES = {
+    "react": "react",
+    "vite": "vite",
+    "vitest": "vitest",
+    "tailwind": "tailwindcss",
+    "tailwindcss": "tailwindcss",
+    "typescript": "typescript",
+    "eslint": "eslint",
+    "matrix-js-sdk": "matrix-js-sdk",
+    "jsdom": "jsdom",
+    "dompurify": "dompurify",
+}
+
+UPGRADE = re.compile(r"([A-Za-z][A-Za-z0-9.-]*)\s+(\d+)\s*→\s*(\d+)")
+
+
+def installed_majors(root: pathlib.Path) -> dict[str, int]:
+    """The major version of every dependency, from the frontend manifest."""
+    manifest = root / "frontend" / "package.json"
+    if not manifest.is_file():
+        return {}
+    import json
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    spec = {**data.get("dependencies", {}), **data.get("devDependencies", {})}
+    out = {}
+    for name, version in spec.items():
+        m = re.search(r"(\d+)", version)
+        if m:
+            out[name] = int(m.group(1))
+    return out
+
+
+def check_roadmap(root: pathlib.Path) -> list[str]:
+    """Catch a roadmap that has drifted from the code.
+
+    Two ways it drifts, both seen in practice:
+
+    1. A row promises a version the project did not land on. The roadmap said
+       "TypeScript 5 → 7" while the project stopped at 6, because
+       typescript-eslint cannot read the TypeScript 7 compiler API.
+    2. A row is still marked planned after the work shipped. Every version it
+       named was already installed and the marker had not been moved.
+
+    Neither is catchable by reading the roadmap on its own, which is why both
+    survived a careful read-through.
+    """
+    roadmap = root / "ROADMAP.md"
+    if not roadmap.is_file():
+        return []
+
+    majors = installed_majors(root)
+    if not majors:
+        return []
+
+    problems = []
+    for number, line in enumerate(roadmap.read_text(encoding="utf-8").splitlines(), 1):
+        claims = []
+        for name, _old, new in UPGRADE.findall(line):
+            package = PACKAGE_NAMES.get(name.lower())
+            if package is None or package not in majors:
+                continue
+            claims.append((name, package, int(new), majors[package]))
+
+        if not claims:
+            continue
+
+        for name, package, wanted, actual in claims:
+            if wanted != actual:
+                problems.append(
+                    f"{roadmap}:{number}: roadmap says {name} → {wanted}, "
+                    f"but package.json has {package} {actual}. "
+                    f"Change the roadmap, or finish the upgrade."
+                )
+
+        # Marked planned, yet every version it names is already installed.
+        if "📋" in line and all(wanted == actual for _n, _p, wanted, actual in claims):
+            done = ", ".join(f"{n} {w}" for n, _p, w, _a in claims)
+            problems.append(
+                f"{roadmap}:{number}: row is marked 📋 planned, but package.json "
+                f"already has {done}. Mark it ✅ done, or say what is still missing."
+            )
+
+    return problems
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--github", action="store_true",
@@ -118,7 +211,7 @@ def main() -> int:
     root = pathlib.Path(__file__).resolve().parent.parent
     docs = markdown_files(root)
 
-    problems = check_links(docs) + check_claims(root)
+    problems = check_links(docs) + check_claims(root) + check_roadmap(root)
 
     for problem in problems:
         if args.github:
@@ -129,7 +222,8 @@ def main() -> int:
         return 1
 
     print(f"Checked {len(docs)} documents: every internal link resolves, "
-          f"and nothing unbuilt is described as present.")
+          f"nothing unbuilt is described as present, and the roadmap agrees "
+          f"with package.json.")
     return 0
 
 

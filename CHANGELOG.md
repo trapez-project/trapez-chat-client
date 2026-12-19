@@ -12,6 +12,15 @@ is different **for the person using Trapez** — not which files moved.
 
 ## [Unreleased]
 
+### Added
+
+- **`just docs-check`**, which also runs in CI. It checks three things: that every
+  internal link in the documentation resolves, that nothing unbuilt is described in the
+  present tense, and — new — that `ROADMAP.md` agrees with `package.json`. The third
+  check exists because the roadmap drifted twice in one change: it promised TypeScript 7
+  when the project stopped at 6, and it still said *planned* after the work had shipped.
+  Both are mechanical mistakes that a careful read-through missed and a script catches.
+
 ### Security
 
 - **Every dependency with a known vulnerability has been upgraded.** `npm audit` went
