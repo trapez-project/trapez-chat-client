@@ -1,0 +1,68 @@
+version: 2
+
+# This project fell eleven major versions behind on matrix-js-sdk without anyone
+# noticing, because nothing was watching. That is what this file is for.
+#
+# Patch and minor updates are grouped into one pull request per week — reviewing
+# twenty separate bumps is how people stop reviewing. Major updates come one at a
+# time, because each needs its own thought and its own changelog entry.
+
+updates:
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore"
+      include: scope
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+      # Everything that only runs in CI or on a developer's machine can move
+      # together; a broken test tool breaks the build, not the product.
+      dev-tooling:
+        patterns:
+          - "eslint*"
+          - "@eslint/*"
+          - "typescript-eslint"
+          - "vitest"
+          - "@vitest/*"
+          - "jsdom"
+          - "@playwright/*"
+        update-types: [major]
+    ignore:
+      # Upgraded deliberately, with the whole test suite as the check — not by a bot.
+      - dependency-name: matrix-js-sdk
+        update-types: [version-update:semver-major]
+      - dependency-name: react
+        update-types: [version-update:semver-major]
+      - dependency-name: react-dom
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    commit-message:
+      prefix: "chore"
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    commit-message:
+      prefix: "chore"

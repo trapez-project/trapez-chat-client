@@ -1,0 +1,118 @@
+# Contributing to Trapez
+
+Thank you for looking. Trapez is an early-stage project, and the most useful thing you
+can do right now is read [ROADMAP.md](ROADMAP.md) first — it says what exists, what is
+being worked on, and what has deliberately been left out.
+
+---
+
+## Getting set up
+
+You need **Docker** and **just**. Nothing else — no Node, no npm on your machine.
+
+```bash
+just generate-config   # once, creates the Synapse configuration
+cp synapse-config/secrets.yaml.example synapse-config/secrets.yaml
+just up                # Synapse on :8008, the client on :5173
+```
+
+Open <http://localhost:5173> and register a user.
+
+```bash
+just test        # unit tests
+just typecheck   # types
+just lint        # ESLint
+just down        # stop everything
+```
+
+Every npm command runs **inside the container**. There are `just` recipes for the common
+ones; for anything else use `just shell` or `just npm-install <package>`. This keeps the
+project from leaving anything behind on your machine, and it keeps everyone on the same
+Node version.
+
+CI is the exception: there the runner is the disposable container, so it runs npm
+directly.
+
+---
+
+## Definition of Done
+
+A change is finished when all five hold. The CI checks three of them; the other two are
+on you.
+
+1. **Tests exist.** Pure functions are written test-first — see below. Every user-facing
+   path gets a browser test once Playwright is in place.
+2. **CI is green.** Types, lint, unit tests, build.
+3. **Documentation is updated in the same commit.** README, `doc/`, `ROADMAP.md`.
+   Not in a follow-up.
+4. **`CHANGELOG.md` has an entry** under `[Unreleased]`, describing what is different
+   for the person using Trapez — not which files moved.
+5. **Nothing is described as present that does not exist.** If you are adding a feature
+   in stages, mark it *planned* until the last stage lands.
+
+Rule 5 exists because the project broke it badly. The README once listed end-to-end
+encryption, screen sharing and session recording as features while the client had no
+cryptography, no WebRTC and no recording code at all. For a project whose entire pitch is
+that you can trust it with regulated data, that is not a documentation bug.
+
+---
+
+## Writing tests
+
+The approach is set out in [doc/testing.md](doc/testing.md). The short version:
+
+**Pure functions are written test-first.** Anything in `src/utils/` or `src/matrix/`
+that transforms data without touching a browser or a Matrix connection. Write the test,
+watch it fail, then make it pass.
+
+**Test the property, not the string.** Assert that nothing can execute, rather than that
+the output contains a particular sequence of characters. String assertions break when a
+library changes its markup, which trains people to loosen them.
+
+**Test the invariant between two pieces of code.** The bugs worth finding usually live in
+the gap between two components that each look correct on their own. The first run of this
+project's test suite found three such bugs in one function.
+
+**A failing security test is a finding.** The *escaping hostile input* block in
+`markdown.test.ts` guards the boundary between messages from servers nobody here controls
+and this client's DOM. If one goes red, do not relax it.
+
+---
+
+## Commits
+
+[Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`,
+`test:`, `refactor:`, `chore:`, `ci:`.
+
+Write the body for someone who has to understand the change in six months without the
+context you have today. Say what was wrong and why the fix is the right one — not what
+the diff already shows.
+
+---
+
+## Security
+
+**Never open a public issue for a security problem.** Write to
+[contact@trapez.chat](mailto:contact@trapez.chat).
+
+Two commitments the project will not revisit, so you do not have to wonder:
+
+- **No key escrow, no master key, no back door** — not for operators, not for
+  administrators, not on customer request. Where content must be archived, that is done
+  by a recording member everyone in the room can see in the member list. If a requirement
+  seems to need a master key, the requirement is wrong; ask rather than build it.
+- **Single tenant by design.** No shared multi-tenant database, ever.
+
+---
+
+## Architecture rules
+
+[agents.md](agents.md) holds the full set. The ones people trip over:
+
+- **No npm on the host.** Containers only.
+- **No custom backend.** Business logic belongs in the Matrix standard or in frontend
+  state. There is no Node or Python service to add things to, and that is deliberate.
+- **Tailwind utility classes, not hand-written CSS.**
+- **Nothing React or DOM in `src/matrix/`.** That directory becomes
+  `trapez-matrix-core`, a library that also runs in Node, because the archiving service
+  uses it. ESLint enforces this.

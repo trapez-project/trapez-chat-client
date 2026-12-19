@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem
+    url: mailto:contact@trapez.chat
+    about: Never report a security problem in a public issue. Write to us instead.
+  - name: What is planned
+    url: https://github.com/trapez-project/trapez-chat-client/blob/main/ROADMAP.md
+    about: Check the roadmap first — a missing feature is probably already on it.

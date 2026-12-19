@@ -1,0 +1,204 @@
+name: CI
+
+# Every push and every pull request. A red run blocks the merge.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Only read access. Nothing in this workflow writes to the repository.
+permissions:
+  contents: read
+
+# A new push to the same branch supersedes a run that is still going; on main
+# every commit is checked, because that is the branch people deploy from.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  # Matches the node:22-alpine image the development container uses, so a green
+  # CI means the same thing as a green local run.
+  NODE_VERSION: "22"
+
+jobs:
+  # The checks that answer in seconds. They run first and alone, so an obvious
+  # mistake does not wait behind a browser test.
+  quick:
+    name: Types, lint and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # `npm ci` rather than `npm install`: it installs exactly what the lockfile
+      # says and fails if the lockfile and package.json disagree. A dependency
+      # that drifts in should fail here, not surprise somebody later.
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm run test -- --config vitest.config.ts
+
+      - name: Coverage
+        run: npm run test:coverage -- --config vitest.config.ts
+
+      - name: Keep the coverage report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: frontend/coverage/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # A build that does not compile is a broken build, whatever the tests say.
+  build:
+    name: Production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Refuse to ship anything that looks like a secret
+        run: |
+          set -euo pipefail
+          found=$(find dist -type f \( -name '.env*' -o -name '*.key' -o -name '*.pem' \) -print)
+          if [ -n "${found}" ]; then
+            echo "::error::Secret-shaped files in the build output:"
+            echo "${found}"
+            exit 1
+          fi
+          echo "Build output is clean."
+
+  # The documentation rule from agents.md, enforced rather than hoped for.
+  docs:
+    name: Documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Every change needs a changelog entry
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          base="origin/${{ github.base_ref }}"
+          changed=$(git diff --name-only "${base}"...HEAD)
+
+          # Changes that are purely administrative do not need an entry.
+          if ! echo "${changed}" | grep -qvE '^(\.github/|\.gitignore|CHANGELOG\.md)'; then
+            echo "Only repository plumbing changed — no changelog entry needed."
+            exit 0
+          fi
+
+          if ! echo "${changed}" | grep -q '^CHANGELOG\.md$'; then
+            echo "::error file=CHANGELOG.md::This change has no CHANGELOG.md entry. Add one under [Unreleased] describing what is different for the person using Trapez. See agents.md section 4."
+            exit 1
+          fi
+          echo "Changelog entry present."
+
+      - name: Internal documentation links must resolve
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re, pathlib, sys
+
+          # GitHub's anchor algorithm: lowercase, drop anything that is not a word
+          # character, space or hyphen, then replace each space with a hyphen.
+          def slug(text):
+              text = text.strip().lower()
+              text = re.sub(r'[^\w\s-]', '', text)
+              return text.replace(' ', '-')
+
+          def anchors(path):
+              out = set()
+              for line in path.read_text(encoding='utf-8').splitlines():
+                  m = re.match(r'^#{1,6}\s+(.*)$', line)
+                  if m:
+                      out.add(slug(m.group(1)))
+              return out
+
+          root = pathlib.Path('.')
+          docs = [p for p in root.rglob('*.md')
+                  if 'node_modules' not in p.parts and '.git' not in p.parts]
+
+          problems = []
+          for doc in docs:
+              text = doc.read_text(encoding='utf-8')
+              for link in re.findall(r'\]\(([^)\s]+)\)', text):
+                  if link.startswith(('http://', 'https://', 'mailto:', '#')):
+                      continue
+                  path_part, _, frag = link.partition('#')
+                  if not path_part:
+                      continue
+                  target = (doc.parent / path_part).resolve()
+                  if not target.exists():
+                      problems.append(f'{doc}: {link} → file not found')
+                      continue
+                  if frag and target.suffix == '.md' and frag not in anchors(target):
+                      problems.append(f'{doc}: {link} → no such heading')
+
+          if problems:
+              for p in problems:
+                  print(f'::error::{p}')
+              sys.exit(1)
+          print(f'Checked {len(docs)} documents, every internal link resolves.')
+          PY
+
+      - name: Nothing may be described as present unless the roadmap says so
+        run: |
+          set -euo pipefail
+          # A coarse check, and deliberately so: it cannot read intent, but it does
+          # catch the failure that made this rule necessary — a feature described in
+          # the present tense while the roadmap still lists it as planned.
+          fail=0
+          for feature in "end-to-end encryption" "screen sharing" "session recording" "video call"; do
+            if grep -rniE "(supports|provides|features|includes|offers) [^.]*${feature}" \
+                 README.md doc/ 2>/dev/null | grep -viE "planned|roadmap|will|does not|not yet"; then
+              echo "::error::'${feature}' is described as present. Mark it planned, or mark it Done in ROADMAP.md."
+              fail=1
+            fi
+          done
+          exit "${fail}"

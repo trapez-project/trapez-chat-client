@@ -1,0 +1,119 @@
+name: Security
+
+# A chat client for regulated organisations should not find out about a known
+# vulnerability in its dependencies from a customer.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Mondays, early. A vulnerability published on Saturday is seen on Monday
+    # rather than at the next release.
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      # High and critical findings fail the build. Moderate and low are reported
+      # but do not block: a build-tool advisory that cannot be reached from the
+      # shipped bundle should not stop a bug fix from being merged.
+      - name: Audit — high and critical block
+        run: npm audit --audit-level=high
+
+      - name: Audit — full report
+        if: always()
+        run: npm audit || true
+
+  codeql:
+    name: CodeQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Initialise CodeQL
+        uses: github/codeql-action/init@6c5e0c29fc5fd9142d11e4ec66d615dd8aeeb0fc # v3
+        with:
+          languages: javascript-typescript
+          queries: security-and-quality
+
+      - name: Analyse
+        uses: github/codeql-action/analyze@6c5e0c29fc5fd9142d11e4ec66d615dd8aeeb0fc # v3
+
+  secrets:
+    name: No secrets in the tree
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Narrow on purpose. A general secret scanner on a public repository is
+      # mostly false positives; these are the files this project could plausibly
+      # leak, given that Synapse keeps its signing key and shared secrets on disk.
+      - name: Files that must never be committed
+        run: |
+          set -euo pipefail
+          fail=0
+          while IFS= read -r f; do
+            case "${f}" in
+              synapse-config/secrets.yaml) ;&
+              *.signing.key) ;&
+              *.pem) ;&
+              *.key) ;&
+              .env|.env.*)
+                if [ "${f}" != "synapse-config/secrets.yaml.example" ] && [ "${f}" != ".env.example" ]; then
+                  echo "::error file=${f}::This file must not be in the repository."
+                  fail=1
+                fi
+                ;;
+            esac
+          done < <(git ls-files)
+          [ "${fail}" -eq 0 ] && echo "No secret-shaped files are tracked."
+          exit "${fail}"
+
+      - name: Synapse shared secrets must not appear in tracked files
+        run: |
+          set -euo pipefail
+          # The three keys Synapse needs. A real value next to these names in a
+          # tracked file means a secret has been committed.
+          if git grep -nE '^(registration_shared_secret|macaroon_secret_key|form_secret):[[:space:]]*["'"'"']?[A-Za-z0-9_~+/.-]{20,}' \
+               -- ':!*.example' ':!doc/*' ':!README.md'; then
+            echo "::error::A Synapse shared secret appears to be committed. Rotate it, then remove it from the history."
+            exit 1
+          fi
+          echo "No Synapse secrets found in tracked files."

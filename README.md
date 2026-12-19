@@ -137,6 +137,7 @@ Navigate to [http://localhost:5173](http://localhost:5173) and register a user.
 | `just test-watch` | Run the unit tests, re-running as you edit |
 | `just coverage` | Unit tests with a coverage report |
 | `just typecheck` | Type-check without building |
+| `just lint` | Run ESLint |
 | `just npm-install <pkg>` | Install an NPM package inside the frontend container |
 | `just shell` | Open a shell in the frontend container |
 

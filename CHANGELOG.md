@@ -39,6 +39,19 @@ is different **for the person using Trapez** — not which files moved.
 
 ### Added
 
+- Continuous integration. Every push and pull request is checked: types, lint, unit
+  tests, coverage and a production build. Two of the checks guard the documentation
+  rule — every change needs a changelog entry, every internal link has to resolve, and
+  nothing may be described as present while the roadmap still lists it as planned.
+- A weekly security workflow: dependency audit (high and critical fail the build),
+  CodeQL, and a check that no Synapse signing key or shared secret has been committed.
+- Dependabot for npm, GitHub Actions and Docker. The project fell eleven major versions
+  behind on matrix-js-sdk because nothing was watching.
+- ESLint. The code carried `eslint-disable` comments but had no linter configured, so
+  they did nothing. One real finding, now fixed. A rule keeps `src/matrix/` free of React
+  and DOM imports, so it can be extracted as a library that also runs in Node.
+- `CONTRIBUTING.md`, with the Definition of Done, and templates for pull requests and
+  issues.
 - A unit test suite: Vitest, with 44 tests covering Markdown rendering, the HTML
   sanitiser boundary, and task-list toggling. Run it with `just test`.
   `doc/testing.md` describes the approach.

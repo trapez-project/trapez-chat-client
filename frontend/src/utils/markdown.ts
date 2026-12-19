@@ -34,7 +34,7 @@ const emojiExtension = {
   },
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   tokenizer(src: string): any {
-    const m = /^:([a-z0-9_+\-]+):/.exec(src)
+    const m = /^:([a-z0-9_+-]+):/.exec(src)
     if (m) {
       const char = emojiGet(m[1])
       if (char && char !== m[0]) {

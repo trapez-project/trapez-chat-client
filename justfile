@@ -54,3 +54,11 @@ coverage:
 # Prüft die Typen, ohne zu bauen
 typecheck:
 	docker compose exec -T frontend npx tsc --noEmit
+
+# Prüft den Code mit ESLint
+lint:
+	docker compose exec -T frontend npx eslint .
+
+# Behebt, was ESLint selbst beheben kann
+lint-fix:
+	docker compose exec -T frontend npx eslint . --fix
