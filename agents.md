@@ -5,31 +5,69 @@ This project is a 100% open-source, federated enterprise chat platform named **T
 
 ### Host Isolation & Runtime Environment:
 - **Development Directive:** The host machine (macOS/Linux) MUST NOT be cluttered with local Node.js, NPM, or project-specific dependencies.
-- **Orchestrated Environment:** Both the Matrix backend (Conduit) and the TypeScript/React frontend run completely isolated inside Docker containers via `docker-compose.yml`.
+- **Orchestrated Environment:** Both the Matrix backend (Synapse) and the TypeScript/React frontend run completely isolated inside Docker containers via `docker-compose.yml`.
 - **CLI Control:** All developer interactions with the containers must be channeled through the `justfile` using the `just` command runner.
 
 ### Technical Core Components:
-- **Backend:** Pure Matrix protocol via a local **Conduit homeserver** (Port 6167). No proprietary modifications to the Matrix standard are allowed.
+- **Backend:** Pure Matrix protocol via a local **Synapse homeserver** (Port 8008). No proprietary modifications to the Matrix standard are allowed. (Conduit was evaluated first and dropped; anything still referring to Conduit or port 6167 is out of date.)
 - **Client Interface:** Official `matrix-js-sdk` for state synchronization (`/sync` endpoint).
 - **Frontend:** React (TypeScript), Vite, Tailwind CSS, running inside a `node:22-alpine` container (Port 5173). The local `./frontend` directory is mounted into the container.
-- **Real-Time Media & Remote Support:** Native browser WebRTC stack. Signaling is handled via standard Matrix events. External TURN/STUN (Coturn) handles firewall traversal.
+- **Real-Time Media & Remote Support:** *(planned — M2, see ROADMAP.md. No call code exists yet.)* **MatrixRTC** with a self-hosted LiveKit SFU and a MatrixRTC authorization service, as specified in Matrix v1.20. Coturn handles firewall traversal. The hand-rolled peer-to-peer approach was considered and dropped: it does not scale past two participants.
 
 ## 2. Architectural Guardrails (Strictly Enforced)
 1. **Single-Tenant per Design:** No centralized multi-tenant database. Every customer instance runs physically isolated. The agent must never write code that forces multi-tenancy at the backend layer.
 2. **Containerized Package Management:** Any installation of NPM packages must be executed INSIDE the running frontend container (e.g., via `docker compose exec frontend npm install ...`). Never run NPM commands directly on the host.
-3. **Cryptographic Abstraction:** Complex Matrix key management (E2EE) must run automatically in the background of the UI, keeping it completely transparent for the end-user.
-4. **Compliance-Compliant Deletion:** Message deletion must use Matrix `Redaction` events. For file attachments, the client must additionally trigger physical media deletion from the repository via the Admin API.
+3. **Cryptographic Abstraction:** *(planned — M3, see ROADMAP.md. There is currently no cryptography in the client.)* Complex Matrix key management (E2EE) must run automatically in the background of the UI, keeping it completely transparent for the end-user. Multi-device access is solved with cross-signing and Secure Secret Storage (4S), where the server holds only ciphertext.
+4. **Compliance-Compliant Deletion:** *(planned — M1, see ROADMAP.md. Deleting messages is not implemented.)* Message deletion must use Matrix `Redaction` events. For file attachments, the client must additionally trigger physical media deletion from the repository via the Admin API.
 
 ## 3. UI/UX Directives (The Delphi Bridge)
 - Follow Slack's three-column layout: Workspaces (Spaces) -> Channels (Rooms) -> Chat Timeline.
 - **Thread Handling:** Replace the confusing thread UI of Slack/Mattermost with a clean, structured, tree-like sidebar concept referencing `m.thread` relations in the event graph.
-- **Remote Support via WebRTC:**
+- **Remote Support via WebRTC:** *(planned. Tier 1 is part of M2; tiers 2 and 3, and session recording, come after M3 and each need their own threat model before any code is written.)*
   - *Tier 1 (Screen Sharing):* Uses `navigator.mediaDevices.getDisplayMedia()`.
   - *Tier 2 (Co-Browsing):* Transmits mouse coordinates as visual laser-pointers.
   - *Tier 3 (Remote Control):* Enables the `RTCDataChannel` for input injection only after explicit user approval.
   - *Audit Trail:* Every support session must be cryptographically logged as an immutable event in the Matrix room. Session recordings via the `MediaRecorder API` are saved locally and uploaded as encrypted video to the room.
 
-## 4. Anti-Patterns for the Agent
+## 4. Documentation and Honesty (Strictly Enforced)
+
+The project once described encryption, calls, screen sharing and session recording in its
+README as if they existed. None of them did. That is how trust in a security product is
+lost, so the rule is now explicit:
+
+1. **[ROADMAP.md](ROADMAP.md) is the single source of truth.** Never describe a feature as
+   present anywhere unless the roadmap marks it **Done**.
+2. **Documentation ships with the change, in the same pull request** — README, `doc/`,
+   `ROADMAP.md`. Never in a follow-up.
+3. **Every change gets a `CHANGELOG.md` entry** under `[Unreleased]`.
+4. **Anything not yet built is marked *planned*, with a link to the milestone.**
+   An aspiration written in the present tense is a defect.
+
+## 5. Testing (Strictly Enforced)
+
+- **Pure functions are written test-first.** Everything in `trapez-matrix-core` and
+  `src/utils/` — room mapping, timeline building, Markdown rendering, identifier
+  normalisation. These have no browser dependency and no excuse.
+- **Every user-facing path gets a Playwright test.** Two browser contexts where the
+  scenario involves two people.
+- **The accessibility gate is a gate.** `@axe-core/playwright` violations fail the build.
+- A change is not finished until both exist.
+
+## 6. Security Commitments (Never To Be Revisited)
+
+- **No key escrow. No master key. No back door.** Not for operators, not for
+  administrators, not on customer request, not "just for debugging". Where content must be
+  archived, that is done by a recording member visible to everyone in the room's member
+  list — `trapez-archivar`, separate software with its own threat model. If a requirement
+  seems to need a master key, it is the requirement that is wrong; ask rather than build it.
+- **Secrets never reach the repository.** Not in code, not in tests, not in fixtures.
+- **Security-relevant changes are argued in writing** in `doc/security.md`, not decided in
+  a commit message.
+
+## 7. Anti-Patterns for the Agent
 - **NEVER** call `npm` or `npx` directly on the host system.
 - **DO NOT** build a custom Node.js/Python backend for business logic. Everything belongs in the Matrix standard or the frontend state.
 - **DO NOT** write complex, manual CSS files; exclusively use Tailwind utility classes directly within the React components.
+- **DO NOT** import React, `react-dom` or DOM globals into `trapez-matrix-core`. It has to
+  run in Node as well, because `trapez-archivar` uses it.
+- **DO NOT** describe something as working because it is about to be written.

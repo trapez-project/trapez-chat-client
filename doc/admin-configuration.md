@@ -89,6 +89,13 @@ Everything Trapez serves or loads is hosted on your own infrastructure:
 
 There are no calls to external CDNs, Google Fonts, analytics services, or telemetry endpoints.
 
+> **Planned change (M3).** Once end-to-end encryption arrives, Synapse can no longer see
+> the URL in an encrypted room, so it cannot fetch the preview on the user's behalf. In
+> encrypted rooms the preview will therefore be opt-in: either a domain allowlist, or a
+> placeholder the user taps to load. Unencrypted rooms keep the server-side behaviour
+> described above, because it is the more privacy-preserving of the two.
+> See [ROADMAP.md](../ROADMAP.md).
+
 ---
 
 ## Authenticated media

@@ -2,26 +2,87 @@
 
 **[trapez.chat](https://trapez.chat)** · [Source on GitHub](https://github.com/trapez-project/trapez-chat-client) · [contact@trapez.chat](mailto:contact@trapez.chat)
 
-> **Work in progress — early stage.**
-> This project is under active development. Features are incomplete, APIs may change without notice, and it is not yet suitable for production use.
+> **Early-stage prototype — not usable in production, and not yet a product.**
+> This is a working Matrix client, but large parts of what Trapez is meant to become
+> do not exist yet. There is no encryption and there are no calls. Read
+> [What works today](#what-works-today) before you try it, and [ROADMAP.md](ROADMAP.md)
+> before you judge it.
 
-Trapez is a highly secure, 100% open-source collaboration platform designed to merge the slick user experience of modern messengers (like Slack) with the strict regulatory requirements of **DORA** and **GDPR**.
+Trapez aims to be a 100% open-source collaboration platform that brings the usability of
+a modern messenger to organisations with strict regulatory obligations — **DORA** and
+**GDPR** in particular. It is built on the Matrix protocol, so cross-company collaboration
+works through open federation rather than through somebody else's cloud.
 
-To maintain absolute system hygiene, the entire development environment is completely dockerized. Both the backend and frontend run isolated within containers—keeping your host system pristine.
+That is the goal. The list below is the state.
 
-## Key Features
+The whole development environment is dockerized: the Matrix backend and the frontend both
+run in containers, so nothing is installed on the developer's machine.
 
-- **Digital Sovereignty:** Single-tenant architecture by design. Every instance runs physically isolated for each customer.
-- **Matrix-Powered Backend:** Built on top of the decentralized, open Matrix protocol, featuring native server-to-server federation for secure cross-company collaboration.
-- **Compliance-Safe Screen Sharing:** WebRTC-based screen sharing and remote support directly in the browser—no agent installations or background daemons required on the client machine.
-- **Audit Trail & Session Recording:** Tamper-proof logging of all support sessions within the Matrix event graph, including automated video archiving via the MediaRecorder API.
-- **Host-Clean Development:** Zero local Node.js/NPM requirements on the developer's host machine.
+## What works today
+
+- **Accounts and sessions** — registration, login, and a session that survives a reload
+- **Channels, spaces, direct messages and group DMs**, including archiving a conversation
+- **Messages** with Markdown, syntax-highlighted code blocks, emoji shortcodes and task
+  lists; messages can be edited
+- **Threads** (`m.thread`), with the option to also post a reply to the channel
+- **Files** — images, audio, video and arbitrary attachments, served through authenticated
+  media endpoints
+- **Link previews**, fetched by the Synapse server rather than by the browser, so a user's
+  IP address is never exposed to the linked site
+  ([how and why](doc/admin-configuration.md))
+- **Federated invitations** — an invitation from another Matrix server asks before it
+  joins you to anything, rather than silently adding you
+- **Presence** — online, away, offline
+- **Profiles** with display name and avatar
+
+## What does not exist yet
+
+These are the things most often assumed to be present. They are not. Each links to the
+roadmap entry that says when it is meant to arrive.
+
+| | Status |
+|---|---|
+| **End-to-end encryption** | Planned — [M3](ROADMAP.md#m3--security-and-compliance). There is currently no cryptography in this client at all |
+| **Voice and video calls, screen sharing** | Planned — [M2](ROADMAP.md#m2--calls) |
+| **Audit trail and session recording** | Planned — after [M6](ROADMAP.md#after-m6). The recording service will be separate software, not part of this client |
+| **Loading older messages** | Planned — [M1](ROADMAP.md#m1--core-chat). Today only the most recent 30 events of a room are reachable. This is the most serious gap in the project |
+| **Reactions, read receipts, typing indicators, search, notifications** | Planned — [M1](ROADMAP.md#m1--core-chat) |
+| **Accessibility** | Planned — [M4](ROADMAP.md#m4--usability-and-accessibility). The client has not been tested against WCAG and is currently not usable with a screen reader |
+
+## Design commitments
+
+Two decisions that will not be revisited, so that nobody has to wonder:
+
+- **Single tenant by design.** Every customer instance runs separately. There is no shared
+  multi-tenant database, and the code is not allowed to introduce one.
+- **No key escrow, no master key** — not for operators, not for administrators, not on
+  customer request. Where content has to be archived, that is done by a recording member
+  which everyone in the room can see in the member list. A back door is not an option,
+  because a back door that exists for the right people exists for everyone.
 
 ## Tech Stack
 
 - **Frontend (Containerized):** React, TypeScript, Vite, Tailwind CSS, `matrix-js-sdk`
 - **Backend (Containerized):** Synapse (Matrix Homeserver)
 - **Orchestration & CLI:** Docker Compose & `just` (Command Runner)
+
+---
+
+## Roadmap
+
+[ROADMAP.md](ROADMAP.md) is the single source of truth for what exists and what is
+planned. If any document in this repository describes a feature as present and the
+roadmap does not mark it **Done**, the other document is wrong — please open an issue.
+
+| Milestone | Contents |
+|---|---|
+| **M0** Foundation | Tests, CI, dependency upgrades, repository split, honest documentation |
+| **M1** Core chat | Message history, reactions, read receipts, search, notifications |
+| **M2** Calls | MatrixRTC with LiveKit — voice, video and screen sharing |
+| **M3** Security | End-to-end encryption, device verification, key backup, per-room modes |
+| **M4** Accessibility | WCAG 2.2 AA, low-vision mode, read-aloud, keyboard operation |
+| **M5** Differentiators | Playbooks, polls, slash commands, webhooks, scheduled send |
+| **M6** Operations | Container images, production stack, administrator handbook |
 
 ---
 
@@ -190,7 +251,7 @@ Synapse will connect to PostgreSQL on startup. Check logs with `docker compose l
 
 - **Website:** [trapez.chat](https://trapez.chat)
 - **E-mail:** [contact@trapez.chat](mailto:contact@trapez.chat) — general enquiries and security reports
-- **Bugs and feature requests:** please open an [issue](https://github.com/trapez-project/trapez-chat-client/issues) rather than sending mail, so the discussion stays public and searchable
+- **Bugs and feature requests:** please open an [issue](https://github.com/trapez-project/trapez-chat-client/issues) rather than sending mail, so the discussion stays public and searchable. Check [ROADMAP.md](ROADMAP.md) first — a missing feature is probably already on it
 
 Please report security issues by e-mail only, never in a public issue.
 
