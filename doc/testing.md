@@ -96,6 +96,35 @@ as a single letter, and the two tabs shared a name with the submit button.
 
 ---
 
+### The accessibility gate
+
+[`e2e/specs/a11y.spec.ts`](../e2e/specs/a11y.spec.ts) runs
+[axe-core](https://github.com/dequelabs/axe-core) over five screens — the login form,
+the registration form, a channel with a conversation in it, and both tabs of the
+channel dialog — against the WCAG 2.0 A/AA and WCAG 2.1 AA rule sets.
+
+**Everything except colour contrast fails the build outright.** Contrast sits on a
+ratchet instead: [`e2e/fixtures/a11y-budget.ts`](../e2e/fixtures/a11y-budget.ts) records
+how many elements on each screen fail it today, and the test asserts the count has not
+moved. New debt fails the build. So does debt that *disappears* without the budget being
+lowered — otherwise the file quietly stops meaning anything. The palette is M4's job;
+until then the ratchet keeps it from getting worse.
+
+Two limits, both found by deliberately breaking things and watching what happened:
+
+- **axe does not replace a human.** Unlinking a `<label>` from its input did not fail
+  this gate, because the input's `placeholder` gives it a fallback accessible name. The
+  functional tests caught it — they address controls by accessible name, so a control
+  without one cannot be driven. That is the second line of defence, and it is why those
+  tests use `getByRole` and `getByLabel` rather than CSS selectors.
+- **A screen that is not scanned is not checked.** The first version of this file
+  scanned only the browse tab of the channel dialog, so the two switches on the create
+  tab — at that point unnamed buttons — were never looked at, and removing their labels
+  changed nothing. Hence the separate `creating` test. When a new screen or tab appears,
+  it needs its own scan; nothing will tell you otherwise.
+
+---
+
 ### An extra layer: the SDK smoke test
 
 `just smoke` runs [`e2e/sdk-smoke.mjs`](../e2e/sdk-smoke.mjs) against the development
@@ -170,9 +199,10 @@ user path has a browser test. Coverage just makes it visible when that slips.
 |---|---|
 | Unit tests | 44 tests covering `utils/markdown.ts` |
 | Component tests | Not set up — M0 |
-| Browser regression | 6 tests covering sign-up, sign-in and session handling |
+| Browser regression | 14 tests: sign-up and session handling, two users exchanging messages, and the accessibility gate |
 | SDK smoke test | 15 checks, `just smoke` |
 | Documentation | Links, feature claims and roadmap drift, `just docs-check` |
-| CI | Types, lint, unit tests, build, docs and security checks on every push |
+| Accessibility | axe over five screens; contrast on a recorded budget, everything else hard |
+| CI | Types, lint, unit tests, build, docs, browser suite and security checks on every push |
 
 See [ROADMAP.md](../ROADMAP.md).

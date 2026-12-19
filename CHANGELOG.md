@@ -14,6 +14,19 @@ is different **for the person using Trapez** — not which files moved.
 
 ### Added
 
+- **An accessibility gate in CI.** axe-core now runs over the login form, the
+  registration form, a channel with a conversation in it, and both tabs of the channel
+  dialog, against WCAG 2.0 A/AA and WCAG 2.1 AA. Any violation fails the build —
+  except colour contrast, which is held on a recorded budget (`e2e/fixtures/a11y-budget.ts`)
+  so the existing debt cannot grow while the palette waits for M4. The budget fails just
+  as loudly when debt *drops* without being recorded, so it cannot quietly go stale.
+
+  Its limits were measured, not assumed. Unlinking a form label did **not** trip it,
+  because a `placeholder` supplies a fallback name; the functional tests caught that
+  instead. Removing a switch's label did not trip it either, until the create tab of the
+  channel dialog was given its own scan — a screen that is never visited is never
+  checked. Both findings are written up in `doc/testing.md`.
+
 - **Browser regression tests.** `just test-e2e` starts an empty Synapse, builds the
   client, and drives a real browser through signing up, signing in, a refused password,
   a mistyped confirmation, a reload that keeps you signed in, and a logout that does not
