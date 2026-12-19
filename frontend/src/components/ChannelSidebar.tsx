@@ -703,7 +703,7 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
   const workspaceName =
     selectedSpaceId
       ? (spaces.find((s) => s.roomId === selectedSpaceId)?.name ?? 'Workspace')
-      : 'SovChat'
+      : 'Trapez'
 
   const userDisplayName =
     displayName ?? currentUserId?.split(':')[0].replace('@', '') ?? 'you'

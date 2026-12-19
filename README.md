@@ -1,9 +1,9 @@
-# SovChat – Federated Enterprise Collaboration Platform
+# Trapez – Federated Enterprise Collaboration Platform
 
 > **Work in progress — early stage.**
 > This project is under active development. Features are incomplete, APIs may change without notice, and it is not yet suitable for production use.
 
-SovChat is a highly secure, 100% open-source collaboration platform designed to merge the slick user experience of modern messengers (like Slack) with the strict regulatory requirements of **DORA** and **GDPR**.
+Trapez is a highly secure, 100% open-source collaboration platform designed to merge the slick user experience of modern messengers (like Slack) with the strict regulatory requirements of **DORA** and **GDPR**.
 
 To maintain absolute system hygiene, the entire development environment is completely dockerized. Both the backend and frontend run isolated within containers—keeping your host system pristine.
 
@@ -117,7 +117,7 @@ and the `volumes` block at the bottom of the file:
 services:
   db:
     image: postgres:16-alpine
-    container_name: sovchat_db
+    container_name: trapez_db
     environment:
       POSTGRES_DB: synapse
       POSTGRES_USER: synapse

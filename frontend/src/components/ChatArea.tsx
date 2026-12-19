@@ -362,7 +362,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
             </div>
           </>
         ) : (
-          <span className="text-sm text-gray-400">SovChat</span>
+          <span className="text-sm text-gray-400">Trapez</span>
         )}
       </div>
 

@@ -1,12 +1,12 @@
 # Admin Configuration
 
-This page covers feature flags and privacy-relevant settings for SovChat administrators.
+This page covers feature flags and privacy-relevant settings for Trapez administrators.
 
 ---
 
 ## Runtime configuration — `frontend/public/config.json`
 
-SovChat reads a JSON file at startup that lets administrators toggle features without rebuilding the frontend container. Edit the file and reload the page (no container restart required).
+Trapez reads a JSON file at startup that lets administrators toggle features without rebuilding the frontend container. Edit the file and reload the page (no container restart required).
 
 ```json
 {
@@ -22,7 +22,7 @@ If the file is missing or malformed, all features fall back to their default (en
 
 ## URL link previews
 
-When a user sends a message containing an `https://` URL, SovChat can display a preview card showing the page title, description, and thumbnail image.
+When a user sends a message containing an `https://` URL, Trapez can display a preview card showing the page title, description, and thumbnail image.
 
 ### How the data flows
 
@@ -77,7 +77,7 @@ With this setting, Synapse returns a 403 for any `preview_url` request. The fron
 
 ## Media and assets — what is self-hosted
 
-Everything SovChat serves or loads is hosted on your own infrastructure:
+Everything Trapez serves or loads is hosted on your own infrastructure:
 
 | Resource | Delivery |
 |----------|----------|

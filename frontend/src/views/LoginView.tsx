@@ -46,7 +46,7 @@ export default function LoginView() {
           <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-purple-600 text-2xl font-bold text-white">
             S
           </div>
-          <h1 className="text-2xl font-bold text-white">SovChat</h1>
+          <h1 className="text-2xl font-bold text-white">Trapez</h1>
           <p className="mt-1 text-sm text-gray-400">Federated enterprise chat — self-hosted</p>
         </div>
 

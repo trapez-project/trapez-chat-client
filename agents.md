@@ -1,7 +1,7 @@
-# Agent Context & Guardrails: Project SovChat
+# Agent Context & Guardrails: Project Trapez
 
 ## 1. System Architecture & Core Motivation
-This project is a 100% open-source, federated enterprise chat platform named **SovChat**. The primary goal is to bridge the UX gap of Slack while enforcing absolute digital sovereignty, fully compliant with **DORA** (Digital Operational Resilience Act) and **GDPR** regulations.
+This project is a 100% open-source, federated enterprise chat platform named **Trapez**. The primary goal is to bridge the UX gap of Slack while enforcing absolute digital sovereignty, fully compliant with **DORA** (Digital Operational Resilience Act) and **GDPR** regulations.
 
 ### Host Isolation & Runtime Environment:
 - **Development Directive:** The host machine (macOS/Linux) MUST NOT be cluttered with local Node.js, NPM, or project-specific dependencies.

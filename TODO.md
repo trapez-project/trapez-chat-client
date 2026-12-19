@@ -1,4 +1,4 @@
-# SovChat — Open TODOs
+# Trapez — Open TODOs
 
 ## Federation: testing the federated invite prompt
 

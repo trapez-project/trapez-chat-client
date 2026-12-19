@@ -1,6 +1,6 @@
 # Formatting Messages
 
-SovChat supports Markdown formatting in all messages and threads. Use the toolbar buttons or type the syntax directly — both work.
+Trapez supports Markdown formatting in all messages and threads. Use the toolbar buttons or type the syntax directly — both work.
 
 ---
 

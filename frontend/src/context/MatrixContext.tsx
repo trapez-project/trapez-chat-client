@@ -258,7 +258,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
     const groupDmIds = new Set(
       joinedRooms
         .filter((r) =>
-          !!r.currentState.getStateEvents('im.sovchat.group_dm', '') &&
+          !!r.currentState.getStateEvents('chat.trapez.group_dm', '') &&
           !r.currentState.getStateEvents('m.room.name', '')?.getContent()?.name,
         )
         .map((r) => r.roomId),
@@ -273,11 +273,11 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
     setDmRooms([
       // Regular 1:1 DMs — exclude archived (hidden) ones
       ...joinedRooms
-        .filter((r) => dmIds.has(r.roomId) && !r.tags?.['im.sovchat.archived'])
+        .filter((r) => dmIds.has(r.roomId) && !r.tags?.['chat.trapez.archived'])
         .map((r) => ({ ...mapRoom(r), dmPeerUserId: dmPeerByRoom[r.roomId] })),
       // Group DMs — exclude archived ones; compute display name from sorted member names
       ...joinedRooms
-        .filter((r) => groupDmIds.has(r.roomId) && !r.tags?.['im.sovchat.archived'])
+        .filter((r) => groupDmIds.has(r.roomId) && !r.tags?.['chat.trapez.archived'])
         .map((r) => {
           const peers = r.getJoinedMembers()
             .filter((m) => m.userId !== myUserId)
@@ -330,9 +330,9 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
             event.getType() === 'm.room.message' &&
             !event.getContent()?.['m.relates_to']?.rel_type &&
             event.getSender() !== userId &&
-            room.tags?.['im.sovchat.archived']
+            room.tags?.['chat.trapez.archived']
           ) {
-            client.deleteRoomTag(room.roomId, 'im.sovchat.archived').catch(() => {})
+            client.deleteRoomTag(room.roomId, 'chat.trapez.archived').catch(() => {})
           }
           if (room.roomId === currentRoomIdRef.current) refreshCurrentRoom()
           refreshRooms()
@@ -473,8 +473,8 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
       const room = clientRef.current.getRoom(roomId)
       if (room?.getMyMembership() === 'join') {
         // Unarchive if hidden, then navigate
-        if (room.tags?.['im.sovchat.archived']) {
-          await clientRef.current.deleteRoomTag(roomId, 'im.sovchat.archived')
+        if (room.tags?.['chat.trapez.archived']) {
+          await clientRef.current.deleteRoomTag(roomId, 'chat.trapez.archived')
         }
         refreshRooms()
         setCurrentRoomId(roomId)
@@ -528,7 +528,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
 
     // Look for an existing (possibly left) group DM with exactly the same members
     for (const room of client.getRooms()) {
-      const hasMarker = !!room.currentState.getStateEvents('im.sovchat.group_dm', '')
+      const hasMarker = !!room.currentState.getStateEvents('chat.trapez.group_dm', '')
       const hasName = !!(room.currentState.getStateEvents('m.room.name', '')?.getContent()?.name)
       if (!hasMarker || hasName) continue
       const roomMemberIds = new Set(
@@ -541,8 +541,8 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         [...expectedIds].every((id) => roomMemberIds.has(id))
       if (isMatch) {
         if (room.getMyMembership() === 'leave') await client.joinRoom(room.roomId)
-        if (room.tags?.['im.sovchat.archived']) {
-          await client.deleteRoomTag(room.roomId, 'im.sovchat.archived')
+        if (room.tags?.['chat.trapez.archived']) {
+          await client.deleteRoomTag(room.roomId, 'chat.trapez.archived')
         }
         refreshRooms()
         setCurrentRoomId(room.roomId)
@@ -558,7 +558,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
       preset: Preset.TrustedPrivateChat,
       visibility: Visibility.Private,
       // Custom marker — visible to all members, identifies this as a group DM
-      initial_state: [{ type: 'im.sovchat.group_dm', state_key: '', content: {} }],
+      initial_state: [{ type: 'chat.trapez.group_dm', state_key: '', content: {} }],
     } as never)
     refreshRooms()
     setCurrentRoomId(room_id)
@@ -580,7 +580,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
       invite: [...currentPeers, newUserId],
       preset: Preset.TrustedPrivateChat,
       visibility: Visibility.Private,
-      initial_state: [{ type: 'im.sovchat.group_dm', state_key: '', content: {} }],
+      initial_state: [{ type: 'chat.trapez.group_dm', state_key: '', content: {} }],
     } as never)
     refreshRooms()
     setCurrentRoomId(room_id)
@@ -604,11 +604,11 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
     // DMs (1:1 and group): archive (hide) instead of leaving — history and access are preserved.
     // Group DMs: archived member set stays intact so createGroupDm can re-find and unarchive.
     const dmData = (client.getAccountData('m.direct')?.getContent() ?? {}) as Record<string, string[]>
-    const isGroupDm = !!room.currentState.getStateEvents('im.sovchat.group_dm', '')
+    const isGroupDm = !!room.currentState.getStateEvents('chat.trapez.group_dm', '')
     const is1to1Dm = !isGroupDm && Object.values(dmData).some((ids) => ids.includes(roomId))
 
     if (is1to1Dm || isGroupDm) {
-      await client.setRoomTag(roomId, 'im.sovchat.archived', {})
+      await client.setRoomTag(roomId, 'chat.trapez.archived', {})
     } else {
       await client.leave(roomId)
     }
@@ -817,7 +817,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
     // A converted group DM (has the marker AND has an explicit m.room.name) is treated as a regular
     // private channel and does appear here, with isPrivate: true.
     for (const room of client.getRooms()) {
-      const hasGroupDmMarker = !!room.currentState.getStateEvents('im.sovchat.group_dm', '')
+      const hasGroupDmMarker = !!room.currentState.getStateEvents('chat.trapez.group_dm', '')
       const hasExplicitName = !!(room.currentState.getStateEvents('m.room.name', '')?.getContent()?.name)
       const isUnconvertedGroupDm = hasGroupDmMarker && !hasExplicitName
       if (room.isSpaceRoom() || dmIds.has(room.roomId) || directoryRoomIds.has(room.roomId) || isUnconvertedGroupDm) continue

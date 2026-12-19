@@ -1,4 +1,4 @@
-# Steuerzentrale für SovChat
+# Steuerzentrale für Trapez
 
 # Startet die komplette Entwicklungsumgebung (Backend + Frontend)
 up:
