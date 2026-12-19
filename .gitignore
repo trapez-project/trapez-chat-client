@@ -41,3 +41,12 @@ synapse-config/secrets.yaml
 
 # TypeScript
 *.tsbuildinfo
+
+# E2E: generated Synapse config, Playwright's own output and dependencies
+e2e/synapse-config/
+e2e/node_modules/
+e2e/test-results/
+e2e/playwright-report/
+
+# Mount point Docker materialises inside the frontend tree; never has content
+frontend/e2e/

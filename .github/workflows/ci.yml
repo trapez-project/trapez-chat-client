@@ -144,3 +144,60 @@ jobs:
         # script runs locally as `just docs-check`, so a failure here can be
         # reproduced without pushing.
         run: python3 scripts/check-docs.py --github
+
+  e2e:
+    name: Browser regression tests
+    runs-on: ubuntu-latest
+    # Longer than the other jobs because it pulls Synapse and the Playwright
+    # image, builds the frontend and runs a real browser against a real
+    # homeserver. Still bounded, so a hung test cannot burn an hour.
+    timeout-minutes: 20
+
+    # Only after the fast checks pass. A type error would fail here too, but
+    # it would take fifteen times as long to say so.
+    needs: quick
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Prepare the throwaway homeserver
+        run: |
+          set -euo pipefail
+          mkdir -p e2e/synapse-config
+          docker run --rm --volume ./e2e/synapse-config:/data \
+            -e SYNAPSE_SERVER_NAME=localhost -e SYNAPSE_REPORT_STATS=no \
+            matrixdotorg/synapse:latest generate
+          docker run --rm --volume ./e2e/synapse-config:/data \
+            --entrypoint sh matrixdotorg/synapse:latest -c '
+              printf "\nenable_registration: true\nenable_registration_without_verification: true\n" >> /data/homeserver.yaml
+              printf "\nrc_login:\n  address:\n    per_second: 1000\n    burst_count: 1000\n  account:\n    per_second: 1000\n    burst_count: 1000\n" >> /data/homeserver.yaml
+              printf "\nrc_registration:\n  per_second: 1000\n  burst_count: 1000\n" >> /data/homeserver.yaml
+              printf "\nrc_message:\n  per_second: 1000\n  burst_count: 1000\n" >> /data/homeserver.yaml
+            '
+
+      - name: Run the suite
+        working-directory: e2e
+        env:
+          CI: "true"
+        run: |
+          docker compose -f docker-compose.e2e.yml up \
+            --force-recreate \
+            --abort-on-container-exit --exit-code-from playwright
+
+      - name: Keep the report when something failed
+        # Traces, screenshots and video. Without these a failure that does not
+        # reproduce locally is almost impossible to work out.
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 7
+
+      - name: Tear the stack down
+        if: always()
+        working-directory: e2e
+        run: docker compose -f docker-compose.e2e.yml down -v --remove-orphans

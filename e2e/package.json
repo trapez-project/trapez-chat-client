@@ -1,0 +1,10 @@
+{
+  "name": "trapez-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Browser regression tests. Run with `just test-e2e` from the repository root.",
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1"
+  }
+}

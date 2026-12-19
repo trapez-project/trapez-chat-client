@@ -90,6 +90,11 @@ export default function WorkspaceSidebar() {
           ref={buttonRef}
           onClick={() => setShowMenu((v) => !v)}
           title={userDisplayName || currentUserId || ''}
+          // Without this the button is announced as its own initial — "A" — which
+          // tells a screen-reader user nothing about what pressing it does.
+          aria-label="Your account"
+          aria-haspopup="menu"
+          aria-expanded={showMenu}
           className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-purple-600 text-sm font-bold text-white transition-all hover:rounded-2xl"
         >
           {userInitial}

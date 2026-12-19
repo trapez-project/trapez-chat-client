@@ -1,0 +1,86 @@
+import { expect, test } from '@playwright/test'
+import { registerUser, uniqueName, SYNAPSE } from '../fixtures/synapse'
+import {
+  expectSignedIn,
+  expectSignedOut,
+  registerThroughTheForm,
+  signIn,
+} from '../fixtures/app'
+
+test.describe('Getting in and out', () => {
+  test('a new account can be created through the form', async ({ page }) => {
+    const username = uniqueName('newcomer')
+    await registerThroughTheForm(page, username, `pw-${username}`)
+
+    // The account menu shows who you are. Checking it rather than merely
+    // "the login form is gone" proves the session belongs to the right user.
+    await page.getByRole('button', { name: 'Your account' }).click()
+    await expect(page.getByText(`@${username}:`, { exact: false })).toBeVisible()
+  })
+
+  test('an existing account can sign in', async ({ page }) => {
+    const user = await registerUser('returning')
+    await signIn(page, user)
+
+    await page.getByRole('button', { name: 'Your account' }).click()
+    await expect(page.getByText(user.userId, { exact: false })).toBeVisible()
+  })
+
+  test('a wrong password is refused, and says so in words', async ({ page }) => {
+    const user = await registerUser('typo')
+
+    await page.goto('/')
+    await page.getByLabel('Homeserver').fill(SYNAPSE)
+    await page.getByLabel('Username').fill(user.username)
+    await page.getByLabel('Password', { exact: true }).fill('not-the-password')
+    await page.getByRole('button', { name: 'Sign in' }).click()
+
+    // Still on the login screen, with something readable on it. The exact
+    // wording is not asserted — that is M4's job and will change — but a
+    // raw Matrix error code reaching the user would be a bug.
+    await expectSignedOut(page)
+    const error = page.locator('p.text-red-300')
+    await expect(error).toBeVisible()
+    await expect(error).not.toContainText('M_FORBIDDEN')
+  })
+
+  test('registering refuses a mistyped confirmation', async ({ page }) => {
+    const username = uniqueName('mismatch')
+
+    await page.goto('/')
+    await page.getByRole('tab', { name: 'Register' }).click()
+    await page.getByLabel('Homeserver').fill(SYNAPSE)
+    await page.getByLabel('Username').fill(username)
+    await page.getByLabel('Password', { exact: true }).fill('one-password')
+    await page.getByLabel('Confirm password').fill('a-different-one')
+    await page.getByRole('button', { name: 'Create account' }).click()
+
+    await expect(page.locator('p.text-red-300')).toBeVisible()
+    await expectSignedOut(page)
+  })
+
+  test('the session survives a reload', async ({ page }) => {
+    const user = await registerUser('reloader')
+    await signIn(page, user)
+
+    await page.reload()
+
+    // No second sign-in: the client picks the session back up on its own.
+    await expectSignedIn(page)
+  })
+
+  test('logging out ends the session, and a reload does not bring it back',
+    async ({ page }) => {
+      const user = await registerUser('leaver')
+      await signIn(page, user)
+
+      await page.getByRole('button', { name: 'Your account' }).click()
+      await page.getByRole('button', { name: 'Log out' }).click()
+      await expectSignedOut(page)
+
+      // The point of the test. A logout that only hides the UI while leaving
+      // the token behind would pass the line above and fail here.
+      await page.reload()
+      await expectSignedOut(page)
+    })
+})

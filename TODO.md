@@ -66,6 +66,18 @@ Then:
   [M3](ROADMAP.md#m3--security-and-compliance).
 - **`node-emoji` shortcode tokenizer** in `utils/markdown.ts` runs on every inline `:`.
   Worth a test before anyone optimises it.
+- **`./e2e` is mounted inside `/app`, and both compose stacks must do it.** The SDK
+  smoke test lives outside the frontend tree but has to resolve the very same
+  `node_modules` the app uses — testing against a second copy of matrix-js-sdk would
+  prove nothing — and Node resolves from the script's own directory upward. Mounting
+  `./e2e` at `/app/e2e` is what makes that work.
+
+  The trap: if one stack mounts it and the other does not, Docker creates an empty
+  `frontend/e2e` on the host for the stack that does not, and the other container's
+  mount is left pointing at a directory that no longer holds anything. `just smoke`
+  then fails with `MODULE_NOT_FOUND` and nothing in the message hints at the cause.
+  Both compose files now mount it the same way. If it happens anyway,
+  `docker compose up -d --force-recreate frontend` fixes it.
 - **`react-hooks/set-state-in-effect` is a warning, not an error.** ESLint 10 and
   `eslint-plugin-react-hooks` 7 added this rule, and it finds six places that call
   `setState` straight from an effect body: `AuthImg` (reset on prop change),

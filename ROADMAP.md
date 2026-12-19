@@ -30,8 +30,8 @@ depends on it.
 | | Item |
 |---|---|
 | ✅ | Honest documentation: README, `doc/`, this roadmap |
-| 🚧 | Test harness — Vitest unit tests and the SDK smoke test (`just smoke`) done; component tests and Playwright still to come |
-| 🚧 | CI on every push and pull request — types, lint, tests, build done; accessibility gate waits for Playwright |
+| 🚧 | Test harness — Vitest unit tests, the SDK smoke test (`just smoke`) and the Playwright browser suite (`just test-e2e`, six tests covering sign-up, sign-in, bad credentials, reload and logout) are done; component tests and the remaining user journeys are not |
+| 🚧 | CI on every push and pull request — types, lint, unit tests, build, documentation and the browser suite all run; the axe accessibility gate is still to be written |
 | ✅ | Dependabot, `npm audit` and CodeQL |
 | ✅ | Dependency upgrade: matrix-js-sdk 34 → 45, React 18 → 19, Vite 5 → 8, Vitest 3 → 5, Tailwind 3 → 4, ESLint 9 → 10, TypeScript 5 → 6. `npm audit` went from 26 findings to none. TypeScript stops at 6 because `typescript-eslint` cannot read the TypeScript 7 compiler API yet |
 | 📋 | Split `MatrixContext.tsx` (967 lines) into domain modules |

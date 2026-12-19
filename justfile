@@ -70,3 +70,46 @@ smoke:
 # Doku prüfen: Links auflösbar, nichts Ungebautes als vorhanden beschrieben
 docs-check:
 	python3 scripts/check-docs.py
+
+# E2E-Synapse-Konfiguration erzeugen (einmalig; test-e2e ruft das selbst auf)
+e2e-config:
+	#!/usr/bin/env bash
+	set -euo pipefail
+	if [ -f e2e/synapse-config/homeserver.yaml ]; then
+	  echo "e2e/synapse-config/homeserver.yaml besteht bereits."
+	  exit 0
+	fi
+	mkdir -p e2e/synapse-config
+	docker run --rm --volume ./e2e/synapse-config:/data \
+	  -e SYNAPSE_SERVER_NAME=localhost -e SYNAPSE_REPORT_STATS=no \
+	  matrixdotorg/synapse:latest generate
+	docker run --rm --volume ./e2e/synapse-config:/data \
+	  --entrypoint sh matrixdotorg/synapse:latest -c '
+	    printf "\nenable_registration: true\nenable_registration_without_verification: true\n" >> /data/homeserver.yaml
+	    # Rate limits exist to protect a real server. Here they only make a
+	    # parallel test suite fail for reasons that are not the code under test.
+	    printf "\nrc_login:\n  address:\n    per_second: 1000\n    burst_count: 1000\n  account:\n    per_second: 1000\n    burst_count: 1000\n" >> /data/homeserver.yaml
+	    printf "\nrc_registration:\n  per_second: 1000\n  burst_count: 1000\n" >> /data/homeserver.yaml
+	    printf "\nrc_message:\n  per_second: 1000\n  burst_count: 1000\n" >> /data/homeserver.yaml
+	  '
+
+# Browser-Regressionstests gegen einen wegwerfbaren Synapse
+test-e2e: e2e-config
+	#!/usr/bin/env bash
+	set -euo pipefail
+	cd e2e
+	# Immer von einer leeren Datenbank aus, damit ein Lauf nicht vom vorigen
+	# abhängt. Die Dateien gehören dem Synapse-User im Container, nicht dem
+	# Host-User — wie bei wipe-db muss das Löschen also im Container passieren.
+	docker run --rm --user root --volume ./synapse-config:/data alpine:latest \
+	  sh -c 'rm -f /data/*.db /data/*.db-shm /data/*.db-wal'
+	trap 'docker compose -f docker-compose.e2e.yml down -v --remove-orphans' EXIT
+	# --force-recreate, damit ein Lauf nie einen Container mit der Konfiguration
+	# eines früheren Laufs wiederverwendet.
+	docker compose -f docker-compose.e2e.yml up \
+	  --force-recreate \
+	  --abort-on-container-exit --exit-code-from playwright
+
+# E2E-Stapel abräumen, falls ein Lauf hängen geblieben ist
+e2e-down:
+	cd e2e && docker compose -f docker-compose.e2e.yml down -v --remove-orphans

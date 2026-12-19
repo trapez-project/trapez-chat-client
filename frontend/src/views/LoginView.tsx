@@ -53,10 +53,24 @@ export default function LoginView() {
         {/* Card */}
         <div className="rounded-xl bg-gray-800 p-8 shadow-xl">
           {/* Tabs */}
-          <div className="mb-6 flex rounded-lg bg-gray-700 p-1">
+          {/*
+            Real tabs, not two plain buttons. A screen reader then announces
+            "Sign in, tab, 1 of 2, selected" instead of just "Sign in button",
+            which is the difference between knowing where you are and guessing.
+            It also removes a genuine ambiguity: the submit button says
+            "Sign in" too, so without distinct roles there are two controls
+            with one name and no way to tell them apart.
+          */}
+          <div role="tablist" aria-label="Sign in or create an account"
+               className="mb-6 flex rounded-lg bg-gray-700 p-1">
             {(['login', 'register'] as const).map((t) => (
               <button
                 key={t}
+                type="button"
+                role="tab"
+                id={`auth-tab-${t}`}
+                aria-selected={tab === t}
+                aria-controls="auth-panel"
                 onClick={() => { setTab(t); setError('') }}
                 className={`flex-1 rounded-md py-1.5 text-sm font-medium transition-colors ${
                   tab === t
@@ -69,12 +83,15 @@ export default function LoginView() {
             ))}
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4"
+                id="auth-panel" role="tabpanel"
+                aria-labelledby={`auth-tab-${tab}`}>
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-gray-300">
+              <label htmlFor="login-homeserver" className="mb-1.5 block text-xs font-medium text-gray-300">
                 Homeserver
               </label>
               <input
+                id="login-homeserver"
                 type="url"
                 value={homeserver}
                 onChange={(e) => setHomeserver(e.target.value)}
@@ -84,10 +101,11 @@ export default function LoginView() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-gray-300">
+              <label htmlFor="login-username" className="mb-1.5 block text-xs font-medium text-gray-300">
                 Username
               </label>
               <input
+                id="login-username"
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
@@ -102,10 +120,11 @@ export default function LoginView() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-gray-300">
+              <label htmlFor="login-password" className="mb-1.5 block text-xs font-medium text-gray-300">
                 Password
               </label>
               <input
+                id="login-password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -117,10 +136,11 @@ export default function LoginView() {
 
             {tab === 'register' && (
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-gray-300">
+                <label htmlFor="login-confirm" className="mb-1.5 block text-xs font-medium text-gray-300">
                   Confirm password
                 </label>
                 <input
+                  id="login-confirm"
                   type="password"
                   value={confirm}
                   onChange={(e) => setConfirm(e.target.value)}

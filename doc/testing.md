@@ -18,6 +18,14 @@ just coverage    # unit tests with a coverage report
 just typecheck   # tsc --noEmit
 just lint        # ESLint
 just smoke       # SDK integration smoke test against the dev Synapse
+just docs-check  # documentation links, claims and roadmap drift
+```
+
+The browser tests bring up their own stack and do not use the development one:
+
+```bash
+just test-e2e    # Playwright against a throwaway Synapse
+just e2e-down    # tear the stack down if a run was interrupted
 ```
 
 The containers have to be up (`just up`).
@@ -59,9 +67,32 @@ Not yet set up. Arrives with the context split in M0.
 **Rule:** every user-facing path has one. Two browser contexts where two people are
 involved.
 
-Not yet set up. Planned for M0 with Playwright — chosen over Selenium because two
-browser contexts in one test, scriptable microphone and screen-share permissions, fake
-media devices and an accessibility snapshot all come built in.
+Set up, with six tests covering the way in and the way out: creating an account through
+the form, signing in, a refused password, a mistyped confirmation, a reload that keeps
+the session, and a logout that ends it. Run them with `just test-e2e`.
+
+Playwright rather than Selenium, because two browser contexts in one test, scriptable
+microphone and screen-share permissions, fake media devices and an accessibility
+snapshot all come built in; with Selenium each of those is something you build.
+
+Each run creates an empty Synapse, uses it and throws it away, so a run never depends on
+what an earlier one left behind. The stack lives in
+[`e2e/docker-compose.e2e.yml`](../e2e/docker-compose.e2e.yml) and uses its own ports —
+Synapse 8018, frontend 5273 — so it can run while you are working in the development
+stack.
+
+Playwright runs in its own container: it ships no browser builds for musl, and the
+frontend container is Alpine. The image tag in the compose file has to match the
+`@playwright/test` version in `e2e/package.json`, or the runner refuses the browsers
+that are already in the image.
+
+**The tests address controls the way a screen reader does** — `getByLabel('Username')`,
+`getByRole('tab', { name: 'Sign in' })` — never by CSS class. A class changes whenever
+someone restyles a page, and a test built on one breaks for no reason. More useful
+still: a control with no accessible name cannot be addressed at all, so writing these
+tests finds accessibility bugs before anyone goes looking. Writing the first six found
+three: the login labels were not tied to their inputs, the account button was announced
+as a single letter, and the two tabs shared a name with the submit button.
 
 ---
 
@@ -139,7 +170,7 @@ user path has a browser test. Coverage just makes it visible when that slips.
 |---|---|
 | Unit tests | 44 tests covering `utils/markdown.ts` |
 | Component tests | Not set up — M0 |
-| Browser regression | Not set up — M0 |
+| Browser regression | 6 tests covering sign-up, sign-in and session handling |
 | SDK smoke test | 15 checks, `just smoke` |
 | Documentation | Links, feature claims and roadmap drift, `just docs-check` |
 | CI | Types, lint, unit tests, build, docs and security checks on every push |
