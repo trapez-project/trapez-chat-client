@@ -1,0 +1,150 @@
+# Trapez Roadmap
+
+This file is the single source of truth for what Trapez can do today and what is
+still ahead. If a feature is described anywhere else in this repository as if it
+existed, and it is not marked **Done** here, that other place is wrong — please
+open an issue.
+
+**Status key:** ✅ Done · 🚧 In progress · 📋 Planned · 💭 Under consideration
+
+Last reviewed: 2026-12-19
+
+---
+
+## Where the project stands
+
+Trapez is an early-stage prototype. It is a working Matrix client: you can register,
+create channels and DMs, send formatted messages and files, and use threads. It is
+**not** yet a product. There is no encryption, there are no calls, and until very
+recently there were no automated tests.
+
+The sections below are honest about that.
+
+---
+
+## M0 — Foundation
+
+Making the project safe to develop quickly. Nothing user-visible, everything else
+depends on it.
+
+| | Item |
+|---|---|
+| 🚧 | Honest documentation: README, `doc/`, this roadmap |
+| 📋 | Test harness: Vitest for units and components, Playwright for browser regression |
+| 📋 | CI on every push and pull request, with an accessibility gate |
+| 📋 | Dependabot, `npm audit` and CodeQL |
+| 📋 | Dependency upgrade: matrix-js-sdk 34 → 45, React 18 → 19, Vite 5 → 8, Tailwind 3 → 4, TypeScript 5 → 7 |
+| 📋 | Split `MatrixContext.tsx` (967 lines) into domain modules |
+| 📋 | Repository split into `trapez-matrix-core`, `trapez-chat-client`, `trapez-archivar` |
+| 📋 | Release policy: semantic versioning, changelog, tagged container images |
+| 📋 | Production packaging: nginx image, production compose file |
+
+---
+
+## M1 — Core chat
+
+The things whose absence stops anyone from using Trapez daily.
+
+| | Item |
+|---|---|
+| 📋 | **Loading older messages.** Today only the last 30 events of a room are reachable. This is the most serious gap in the project |
+| 📋 | Reactions (`m.reaction`) |
+| 📋 | Read receipts and unread counts, with an administrator policy switch (on / off / user decides) |
+| 📋 | Typing indicators |
+| 📋 | Search |
+| 📋 | Desktop notifications, per-room muting, mentions with autocomplete |
+| 📋 | Replies (`m.in_reply_to`) alongside threads |
+| 📋 | Deleting messages (redaction) |
+| 📋 | Pinned messages and channel bookmarks |
+
+---
+
+## M2 — Calls
+
+| | Item |
+|---|---|
+| 📋 | MatrixRTC with a self-hosted LiveKit SFU and authorization service |
+| 📋 | Voice calls: join, leave, mute, device selection |
+| 📋 | Video calls: camera, tile grid, speaker view, simulcast |
+| 📋 | **Screen sharing** |
+| 📋 | Call UI that survives switching rooms |
+| 📋 | Ringing, answering, declining, missed-call events |
+
+---
+
+## M3 — Security and compliance
+
+| | Item |
+|---|---|
+| 📋 | End-to-end encryption for DMs and private rooms |
+| 📋 | Cross-signing and device verification |
+| 📋 | Secure Secret Storage (4S) so a second device can read the history |
+| 📋 | Per-room operating modes, visibly indicated in the UI (see `doc/encryption.md`) |
+| 📋 | History visibility chosen when inviting someone: whole history, or from now on |
+| 📋 | URL previews in encrypted rooms: domain allowlist, or tap to load |
+| 📋 | Access tokens move out of `localStorage` |
+| 📋 | Room history export |
+
+---
+
+## M4 — Usability and accessibility
+
+Target: WCAG 2.2 level AA, the benchmark used by EN 301 549.
+
+| | Item |
+|---|---|
+| 📋 | Accessible names for every control; today 52 buttons share 2 `aria-label`s |
+| 📋 | Dialogs with `role="dialog"`, focus trapping and focus restoration |
+| 📋 | Landmarks, heading hierarchy, skip link |
+| 📋 | Message list as a polite live region |
+| 📋 | Contrast, focus indicators and target sizes brought to AA |
+| 📋 | Low-vision mode: high contrast, font scaling, larger targets |
+| 📋 | Read-aloud, using the browser's own speech synthesis — no cloud service |
+| 📋 | Full keyboard operation, documented |
+| 📋 | First-run onboarding, plain-language errors |
+| 📋 | Accessibility statement |
+
+---
+
+## M5 — What makes Trapez different
+
+| | Item |
+|---|---|
+| 📋 | Playbooks: guided checklists whose steps are logged as room events — the audit trail DORA asks for |
+| 📋 | Polls |
+| 📋 | Slash commands and a command palette |
+| 📋 | Incoming webhooks, so CI and alerting can post into a channel |
+| 📋 | Scheduled send and reminders |
+| 📋 | Message permalinks, code-block copy button, raw event view |
+| 📋 | Saved messages, custom status, per-channel file browser |
+| 💭 | Topic-based threads, in the spirit of Zulip, replacing the thread sidebar |
+| 💭 | Shared notes per channel |
+
+---
+
+## M6 — Packaging and operations
+
+| | Item |
+|---|---|
+| 📋 | Published container images with SBOM |
+| 📋 | Production compose stack |
+| 📋 | Administrator handbook: installation, configuration, backup and restore, monitoring, scaling, performance, storage, hardening, troubleshooting, upgrades |
+
+---
+
+## After M6
+
+| | Item |
+|---|---|
+| 📋 | `trapez-archivar`: the compliance recording service. A visible room member with its own verified device that decrypts along with everyone else and writes a write-once archive. Needs its own threat model before any code is written |
+| 📋 | Session recording, with a consent flow and a retention rule designed first |
+| 📋 | Remote control (input injection over a data channel), with its own threat model |
+
+---
+
+## Things we have decided not to do
+
+**No key escrow. No master key. Not for operators, not for administrators, not on
+customer request.** Where content must be archived, the way to do it is a recording
+member that everyone in the room can see in the member list — not a back door.
+See `doc/encryption.md` once it exists.
