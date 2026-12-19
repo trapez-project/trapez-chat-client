@@ -88,6 +88,34 @@ is different **for the person using Trapez** — not which files moved.
 
 ### Fixed
 
+- **Edits were sent but never shown.** A message edit arrives in Matrix as a separate
+  `m.replace` event carrying the new text; the original event is never rewritten. The
+  timeline filtered those events out with a comment saying they were "folded into the
+  original" — and nothing folded them in. The visible message therefore kept its first
+  wording for ever.
+
+  The one place this reached a user was task lists: ticking a checkbox sends an edit, so
+  the tick was written to the server correctly and then vanished on the next render. You
+  ticked a box, nothing happened, and nothing said why. Both the channel timeline and
+  thread replies were affected.
+
+  Found by the first browser test written for task lists, which is also why it was
+  written: the unit tests check that `toggleCheckbox` rewrites the right line, and that
+  was never the broken part.
+
+- **The README said messages can be edited.** They cannot — there is no control for it.
+  The only thing that sends an edit is ticking a task-list checkbox. The entry now says
+  that, and editing a message has been added to the roadmap as planned.
+
+- **Three further accessibility faults**, on top of the login screen (below): the add
+  button beside *Channels* and *Direct messages* was announced as "plus", because text
+  content beats `title` when a browser works out an accessible name; the public-channel
+  and federation switches were unnamed buttons with no state, so a screen reader could
+  not say whether they were on; and the message list was not a live region, so an
+  arriving message was announced to nobody. It is now `role="log"` with
+  `aria-live="polite"` — a start, not the finished job, since a burst of messages will
+  still be read one at a time until M4 summarises them.
+
 - **Three accessibility faults on the login screen**, all found by writing the browser
   tests rather than by auditing the markup:
   - The *Homeserver*, *Username*, *Password* and *Confirm password* labels were not tied

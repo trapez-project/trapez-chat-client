@@ -367,7 +367,21 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
       </div>
 
       {/* Messages */}
-      <div className="chat-scroll flex-1 overflow-y-auto py-2">
+      <div
+        className="chat-scroll flex-1 overflow-y-auto py-2"
+        // WCAG 4.1.3: a screen reader has to learn that a message arrived
+        // without the user going to look. `log` is the right role for a
+        // running conversation — it tells assistive technology that entries
+        // are added at the end and that older ones stay put. `polite` waits
+        // for a pause rather than cutting the user off mid-sentence.
+        //
+        // This is the starting point, not the finished job: a burst of
+        // messages will still be read one by one, and M4 has to summarise
+        // instead. Better that than silence.
+        role="log"
+        aria-live="polite"
+        aria-label="Messages"
+      >
         {messages.length === 0 ? (
           <EmptyState roomSelected={!!currentRoomId} />
         ) : (

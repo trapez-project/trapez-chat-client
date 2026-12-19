@@ -162,19 +162,16 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Prepare the throwaway homeserver
+        # Base configuration and signing key only. Everything test-specific
+        # lives in e2e/synapse-test.yaml, which the compose file hands to
+        # Synapse as a second --config-path — so this step and the justfile
+        # recipe cannot drift apart.
         run: |
           set -euo pipefail
           mkdir -p e2e/synapse-config
           docker run --rm --volume ./e2e/synapse-config:/data \
             -e SYNAPSE_SERVER_NAME=localhost -e SYNAPSE_REPORT_STATS=no \
             matrixdotorg/synapse:latest generate
-          docker run --rm --volume ./e2e/synapse-config:/data \
-            --entrypoint sh matrixdotorg/synapse:latest -c '
-              printf "\nenable_registration: true\nenable_registration_without_verification: true\n" >> /data/homeserver.yaml
-              printf "\nrc_login:\n  address:\n    per_second: 1000\n    burst_count: 1000\n  account:\n    per_second: 1000\n    burst_count: 1000\n" >> /data/homeserver.yaml
-              printf "\nrc_registration:\n  per_second: 1000\n  burst_count: 1000\n" >> /data/homeserver.yaml
-              printf "\nrc_message:\n  per_second: 1000\n  burst_count: 1000\n" >> /data/homeserver.yaml
-            '
 
       - name: Run the suite
         working-directory: e2e

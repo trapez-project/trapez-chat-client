@@ -80,18 +80,12 @@ e2e-config:
 	  exit 0
 	fi
 	mkdir -p e2e/synapse-config
+	# Nur die Grundkonfiguration und der Signierschlüssel. Alles Testspezifische
+	# steht in e2e/synapse-test.yaml und wird Synapse als zweiter Konfigurations-
+	# pfad gereicht — versioniert, statt hier per Skript angehängt.
 	docker run --rm --volume ./e2e/synapse-config:/data \
 	  -e SYNAPSE_SERVER_NAME=localhost -e SYNAPSE_REPORT_STATS=no \
 	  matrixdotorg/synapse:latest generate
-	docker run --rm --volume ./e2e/synapse-config:/data \
-	  --entrypoint sh matrixdotorg/synapse:latest -c '
-	    printf "\nenable_registration: true\nenable_registration_without_verification: true\n" >> /data/homeserver.yaml
-	    # Rate limits exist to protect a real server. Here they only make a
-	    # parallel test suite fail for reasons that are not the code under test.
-	    printf "\nrc_login:\n  address:\n    per_second: 1000\n    burst_count: 1000\n  account:\n    per_second: 1000\n    burst_count: 1000\n" >> /data/homeserver.yaml
-	    printf "\nrc_registration:\n  per_second: 1000\n  burst_count: 1000\n" >> /data/homeserver.yaml
-	    printf "\nrc_message:\n  per_second: 1000\n  burst_count: 1000\n" >> /data/homeserver.yaml
-	  '
 
 # Browser-Regressionstests gegen einen wegwerfbaren Synapse
 test-e2e: e2e-config

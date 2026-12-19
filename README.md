@@ -23,7 +23,8 @@ run in containers, so nothing is installed on the developer's machine.
 - **Accounts and sessions** — registration, login, and a session that survives a reload
 - **Channels, spaces, direct messages and group DMs**, including archiving a conversation
 - **Messages** with Markdown, syntax-highlighted code blocks, emoji shortcodes and task
-  lists; messages can be edited
+  lists you can tick off — ticking one rewrites the message as a Matrix edit, so it
+  stays ticked for everybody
 - **Threads** (`m.thread`), with the option to also post a reply to the channel
 - **Files** — images, audio, video and arbitrary attachments, served through authenticated
   media endpoints

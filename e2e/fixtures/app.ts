@@ -61,3 +61,111 @@ export async function expectSignedIn(page: Page): Promise<void> {
 export async function expectSignedOut(page: Page): Promise<void> {
   await expect(page.getByRole('tab', { name: 'Sign in' })).toBeVisible()
 }
+
+/**
+ * Opens the channel dialog and creates a channel, then waits until it is open.
+ *
+ * `isPublic` defaults to off in the form — a new channel is invite-only unless
+ * you say otherwise, which is the right default for a product that sells
+ * confidentiality. A test that wants a second person to find the channel in
+ * the directory has to turn it on, the way a user would.
+ */
+export async function createChannel(
+  page: Page,
+  name: string,
+  { isPublic = false }: { isPublic?: boolean } = {},
+): Promise<void> {
+  await page.getByRole('button', { name: 'New channel' }).click()
+  await page.getByRole('tab', { name: 'Create Channel' }).click()
+  await page.getByPlaceholder('general').fill(name)
+
+  if (isPublic) {
+    await page.getByRole('switch', { name: 'Public channel' }).click()
+    await expect(page.getByRole('switch', { name: 'Public channel' }))
+      .toHaveAttribute('aria-checked', 'true')
+  }
+
+  await page.getByRole('button', { name: 'Create Channel', exact: true })
+    .and(page.locator('button:not([role="tab"])'))
+    .click()
+
+  // The dialog closes and the channel becomes the open one.
+  await expect(page.getByPlaceholder(`Message #${name}`)).toBeVisible({
+    timeout: 20_000,
+  })
+}
+
+/** Joins an existing public channel through Browse Channels. */
+export async function joinChannel(page: Page, name: string): Promise<void> {
+  await page.getByRole('button', { name: 'New channel' }).click()
+  await page.getByRole('tab', { name: 'Browse Channels' }).click()
+
+  // The directory is served by Synapse and may lag a moment behind creation.
+  const entry = page.getByRole('listitem').filter({ hasText: name }).first()
+  await expect(entry).toBeVisible({ timeout: 20_000 })
+
+  // The row itself is not the control: each entry carries its own Join
+  // button, and clicking the name does nothing.
+  await entry.getByRole('button', { name: 'Join' }).click()
+
+  await expect(page.getByPlaceholder(`Message #${name}`)).toBeVisible({
+    timeout: 20_000,
+  })
+}
+
+/**
+ * The rendered conversation, and nothing else.
+ *
+ * Asserting against the whole page matches the input box too — it still holds
+ * the text while the send is in flight — which makes a passing test prove
+ * nothing and a failing one hard to read.
+ */
+export function timeline(page: Page) {
+  return page.locator('main, [role="log"]').first()
+}
+
+/**
+ * Types a message into the open channel, sends it, and waits for the server to
+ * confirm it.
+ *
+ * Waiting matters. Until Synapse answers, the message is a local echo with no
+ * real event id, and anything that refers to it — an edit, a reaction, a reply
+ * — is refused by the SDK with "refers to unsent local echo". A test that
+ * carried straight on would fail intermittently depending on how fast the
+ * homeserver answered, which is the worst kind of test to own.
+ */
+export async function sendMessage(
+  page: Page,
+  channel: string,
+  text: string,
+): Promise<void> {
+  const box = page.getByPlaceholder(`Message #${channel}`)
+  await box.fill(text)
+
+  const sent = page.waitForResponse(
+    (r) => /\/_matrix\/client\/v3\/rooms\/.*\/send\//.test(r.url()) && r.ok(),
+    { timeout: 20_000 },
+  )
+  await box.press('Enter')
+  await sent
+
+  // Note what this does *not* guarantee. The send call returning means Synapse
+  // accepted the event, but the SDK keeps its local echo — with a provisional
+  // id beginning "~" — until the event comes back through a later sync.
+  // Anything referring to it before then (an edit, a reaction, a reply) is
+  // refused with "refers to unsent local echo". A test that needs a real event
+  // id has to reload the page, which rebuilds the timeline from the server.
+}
+
+/**
+ * Selects a channel from the sidebar.
+ *
+ * Needed after a reload: the client signs back in but does not restore which
+ * channel was open, so the conversation area starts empty.
+ */
+export async function openChannel(page: Page, name: string): Promise<void> {
+  await page.getByRole('button', { name: new RegExp(name) }).first().click()
+  await expect(page.getByPlaceholder(`Message #${name}`)).toBeVisible({
+    timeout: 20_000,
+  })
+}

@@ -54,6 +54,7 @@ The things whose absence stops anyone from using Trapez daily.
 | 📋 | Search |
 | 📋 | Desktop notifications, per-room muting, mentions with autocomplete |
 | 📋 | Replies (`m.in_reply_to`) alongside threads |
+| 📋 | **Editing a message.** The machinery exists and works — `m.replace` is sent and now displayed — but nothing in the interface lets you edit a message you have written. The only thing that uses it is ticking a task-list checkbox |
 | 📋 | Deleting messages (redaction) |
 | 📋 | Pinned messages and channel bookmarks |
 

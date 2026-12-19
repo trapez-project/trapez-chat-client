@@ -115,6 +115,59 @@ function mapRoom(room: Room): MatrixRoom {
   }
 }
 
+type EventContent = ReturnType<MatrixEvent['getContent']>
+
+/**
+ * The latest edit for each message, taken from the timeline itself.
+ *
+ * matrix-js-sdk never rewrites an original event. An edit arrives as its own
+ * `m.replace` event carrying `m.new_content`, so reading `getContent()` alone
+ * shows what was first written, for ever. That is what used to happen here:
+ * the filter below dropped `m.replace` events on the grounds that they were
+ * "folded into original", and nothing folded them in. Every edit was sent and
+ * none was displayed — including the one that ticking a task-list checkbox
+ * sends, so the box sprang back on the next render and the person who ticked
+ * it saw nothing happen at all.
+ *
+ * The SDK also offers `replacingEvent()`, which is the same information after
+ * the SDK has aggregated the relation. It is not used here because whether it
+ * has aggregated yet depends on timing, and the edits are already in the
+ * array we are walking. Reading them directly gives the same answer every
+ * time.
+ *
+ * Several edits to one message are allowed, so the most recent wins.
+ */
+function latestEdits(events: MatrixEvent[]): Map<string, EventContent> {
+  const latest = new Map<string, { ts: number; content: EventContent }>()
+
+  for (const event of events) {
+    if (event.getType() !== 'm.room.message') continue
+    const rel = event.getContent()?.['m.relates_to']
+    if (rel?.rel_type !== 'm.replace') continue
+
+    const target = rel.event_id as string | undefined
+    const newContent = event.getContent()?.['m.new_content'] as EventContent | undefined
+    if (!target || !newContent) continue
+
+    const held = latest.get(target)
+    if (!held || event.getTs() > held.ts) {
+      latest.set(target, { ts: event.getTs(), content: newContent })
+    }
+  }
+
+  return new Map([...latest].map(([id, held]) => [id, held.content]))
+}
+
+/** The original content with its latest edit applied, if there is one. */
+function withEdit(
+  original: EventContent,
+  edit: EventContent | undefined,
+): EventContent {
+  // Spread over the original so a partial edit — one carrying only a new body —
+  // keeps the fields it does not mention.
+  return edit ? { ...original, ...edit } : original
+}
+
 function buildMessages(room: Room): MatrixMessage[] {
   const events = room.getLiveTimeline().getEvents()
   const threadCounts: Record<string, number> = {}
@@ -126,18 +179,21 @@ function buildMessages(room: Room): MatrixMessage[] {
     }
   }
 
+  const edits = latestEdits(events)
+
   return events
     .filter((e) => {
       if (e.getType() !== 'm.room.message') return false
       const rel = e.getContent()?.['m.relates_to']
-      if (rel?.rel_type === 'm.replace') return false  // edit events — folded into original
+      if (rel?.rel_type === 'm.replace') return false  // edit events — folded in below
       if (!rel || rel.rel_type !== 'm.thread') return true  // regular message — always show
       // Thread reply: only show in main timeline if it was sent with "also in channel"
       return !!rel['m.in_reply_to']
     })
     .map((e) => {
-      const content = e.getContent() ?? {}
-      const rel = content['m.relates_to']
+      const original = e.getContent() ?? {}
+      const content = withEdit(original, edits.get(e.getId() ?? ''))
+      const rel = original['m.relates_to']
       const threadRootEventId =
         rel?.rel_type === 'm.thread' && rel?.event_id ? (rel.event_id as string) : undefined
       const member = room.getMember(e.getSender() ?? '')
@@ -176,9 +232,10 @@ function buildMessages(room: Room): MatrixMessage[] {
 }
 
 function buildThreadMessages(room: Room, rootEventId: string): MatrixMessage[] {
-  return room
-    .getLiveTimeline()
-    .getEvents()
+  const timelineEvents = room.getLiveTimeline().getEvents()
+  const edits = latestEdits(timelineEvents)
+
+  return timelineEvents
     .filter((e) => {
       const rel = e.getContent()?.['m.relates_to']
       return (
@@ -188,7 +245,7 @@ function buildThreadMessages(room: Room, rootEventId: string): MatrixMessage[] {
       )
     })
     .map((e) => {
-      const content = e.getContent() ?? {}
+      const content = withEdit(e.getContent() ?? {}, edits.get(e.getId() ?? ''))
       const member = room.getMember(e.getSender() ?? '')
       const senderAvatarUrl =
         (member?.events?.member?.getContent()?.avatar_url as string | undefined) ?? undefined

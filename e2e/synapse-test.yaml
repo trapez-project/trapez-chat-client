@@ -1,0 +1,38 @@
+# What the test homeserver needs on top of a generated configuration.
+#
+# Version-controlled and handed to Synapse as a second --config-path, rather
+# than appended to the generated file by a shell script. A script that appends
+# would have to exist in both the justfile and the CI workflow, and the two
+# would drift — which is exactly how the public room directory came to be
+# switched off in the tests while it was on in development, and why a test
+# that joined a channel failed for a reason nobody could see.
+
+# Anyone may register: the tests create their own users.
+enable_registration: true
+enable_registration_without_verification: true
+
+# Recent Synapse versions refuse to publish new rooms to the public directory
+# unless a rule allows it. Without this a channel created as "public" never
+# appears under Browse Channels, and a second user cannot find it.
+room_list_publication_rules:
+  - action: allow
+
+# Rate limits protect a real homeserver. Here they only make a parallel test
+# suite fail for reasons that have nothing to do with the code under test.
+rc_login:
+  address:
+    per_second: 1000
+    burst_count: 1000
+  account:
+    per_second: 1000
+    burst_count: 1000
+rc_registration:
+  per_second: 1000
+  burst_count: 1000
+rc_message:
+  per_second: 1000
+  burst_count: 1000
+rc_joins:
+  local:
+    per_second: 1000
+    burst_count: 1000

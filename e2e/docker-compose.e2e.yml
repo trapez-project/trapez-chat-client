@@ -14,11 +14,15 @@ services:
     image: matrixdotorg/synapse:latest
     volumes:
       - ./synapse-config:/data
+      - ./synapse-test.yaml:/synapse-test.yaml:ro
     ports:
       - "8018:8008"
     command:
       - "run"
       - "--config-path=/data/homeserver.yaml"
+      # Test-only settings, kept in the repository instead of being appended
+      # to the generated file by two scripts that can drift apart.
+      - "--config-path=/synapse-test.yaml"
     healthcheck:
       # The tests must not start before Synapse answers, or the first one
       # fails for a reason that has nothing to do with the code under test.

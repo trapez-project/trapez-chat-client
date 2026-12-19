@@ -3,14 +3,24 @@ import { useMatrix } from '../hooks/useMatrix'
 import type { MatrixRoom, PresenceStatus, PublicRoom } from '../types/matrix'
 import ProfileModal from './ProfileModal'
 
-function SectionHeader({ label, onAdd }: { label: string; onAdd?: () => void }) {
+function SectionHeader({ label, onAdd, addLabel }: {
+  label: string
+  onAdd?: () => void
+  /** What the add button does, in words. Required whenever onAdd is given. */
+  addLabel?: string
+}) {
   return (
     <div className="mt-4 mb-1 flex items-center justify-between px-3">
       <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">{label}</span>
       {onAdd && (
         <button
+          type="button"
           onClick={onAdd}
-          title={`New ${label}`}
+          title={addLabel}
+          // The button's text is "+", and text content beats `title` when a
+          // browser works out an accessible name — so without this it is
+          // announced as "plus button". The title alone is not enough.
+          aria-label={addLabel}
           className="flex h-4 w-4 items-center justify-center rounded-sm text-gray-500 hover:bg-gray-700 hover:text-gray-300 transition-colors text-sm leading-none"
         >
           +
@@ -186,10 +196,22 @@ function NewDmForm({ onClose, onCreate, onCreateGroup }: {
   )
 }
 
-function Toggle({ on, onChange }: { on: boolean; onChange: () => void }) {
+function Toggle({ on, onChange, label }: {
+  on: boolean
+  onChange: () => void
+  /** What this switch controls, in words. It has no visible text of its own. */
+  label: string
+}) {
   return (
     <button
       type="button"
+      // A switch, not a button: without the role and the state, a screen
+      // reader announces an unnamed button and never says whether it is on.
+      // The visible text sits beside the control, not inside it, so the name
+      // has to be given here.
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
       onClick={onChange}
       className={`relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors focus:outline-hidden ${
         on ? 'bg-purple-600' : 'bg-gray-600'
@@ -367,10 +389,20 @@ function JoinOrCreateModal({ onClose, onCreate, onJoin, fetchPublicRooms }: {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Tab bar */}
-        <div className="flex border-b border-gray-700">
+        {/*
+          Real tabs, as on the login screen. Besides telling a screen reader
+          where it is, it removes an ambiguity: the submit button at the bottom
+          of the create form also says "Create Channel", so without distinct
+          roles two controls share one name.
+        */}
+        <div role="tablist" aria-label="Browse or create a channel"
+             className="flex border-b border-gray-700">
           {(['browse', 'create'] as const).map((t) => (
             <button
               key={t}
+              type="button"
+              role="tab"
+              aria-selected={tab === t}
               onClick={() => setTab(t)}
               className={`flex-1 py-3 text-sm font-medium transition-colors ${
                 tab === t
@@ -505,7 +537,8 @@ function JoinOrCreateModal({ onClose, onCreate, onJoin, fetchPublicRooms }: {
                   {isPublic ? 'Anyone on this server can join' : 'Currently private — invite-only'}
                 </p>
               </div>
-              <Toggle on={isPublic} onChange={() => setIsPublic((v) => !v)} />
+              <Toggle on={isPublic} label="Public channel"
+                      onChange={() => setIsPublic((v) => !v)} />
             </div>
 
             <div className="flex items-center justify-between rounded-md bg-gray-700/50 px-3 py-2.5">
@@ -515,7 +548,8 @@ function JoinOrCreateModal({ onClose, onCreate, onJoin, fetchPublicRooms }: {
                   {federate ? 'Visible to other Matrix servers' : 'Restricted to this server only'}
                 </p>
               </div>
-              <Toggle on={federate} onChange={() => setFederate((v) => !v)} />
+              <Toggle on={federate} label="Federated"
+                      onChange={() => setFederate((v) => !v)} />
             </div>
 
             {createError && <p className="text-xs text-red-400">{createError}</p>}
@@ -753,7 +787,8 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
             </>
           )}
 
-          <SectionHeader label="Channels" onAdd={() => setShowJoinOrCreate(true)} />
+          <SectionHeader label="Channels" addLabel="New channel"
+                         onAdd={() => setShowJoinOrCreate(true)} />
 
           {rooms.length === 0 ? (
             <p className="px-3 py-2 text-xs text-gray-600">No channels yet</p>
@@ -771,6 +806,7 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
 
           <SectionHeader
             label="Direct messages"
+            addLabel="New direct message"
             onAdd={() => setShowDmForm((v) => !v)}
           />
 

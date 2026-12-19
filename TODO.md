@@ -66,6 +66,13 @@ Then:
   [M3](ROADMAP.md#m3--security-and-compliance).
 - **`node-emoji` shortcode tokenizer** in `utils/markdown.ts` runs on every inline `:`.
   Worth a test before anyone optimises it.
+- **An edit sent too soon after the message fails silently.** Until a sent message comes
+  back from the server, matrix-js-sdk holds it as a local echo with a provisional event
+  id, and an edit referring to it is refused with *"refers to unsent local echo"*.
+  `MessageBubble` catches that with `.catch(console.error)`, so ticking a task-list
+  checkbox in the second after sending does nothing at all and says nothing. Narrow, but
+  it is exactly the moment someone would tick the box. Needs either a queue that waits
+  for the real id, or a visible failure.
 - **`./e2e` is mounted inside `/app`, and both compose stacks must do it.** The SDK
   smoke test lives outside the frontend tree but has to resolve the very same
   `node_modules` the app uses — testing against a second copy of matrix-js-sdk would
