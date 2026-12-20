@@ -141,3 +141,19 @@ describe('ChatArea — what has not been read', () => {
     expect(matrix.markRoomRead).not.toHaveBeenCalled()
   })
 })
+
+describe('ChatArea — what the channel has pinned', () => {
+  it('says how many, in the header with the channel’s other facts', () => {
+    renderWithMatrix(<ChatArea />, { ...inGeneral, pinnedEventIds: ['$a'] })
+
+    // Named rather than located: what matters is that the header carries it
+    // and that it is a button somebody can reach, not which pixel it is on.
+    expect(screen.queryByRole('button', { name: /1 pinned message/ })).not.toBeNull()
+  })
+
+  it('says nothing at all when the channel has no pins', () => {
+    renderWithMatrix(<ChatArea />, inGeneral)
+
+    expect(screen.queryByRole('button', { name: /pinned message/ })).toBeNull()
+  })
+})

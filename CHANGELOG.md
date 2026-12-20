@@ -164,10 +164,11 @@ is different **for the person using Trapez** — not which files moved.
     respected, so transitions and smooth scrolling stop for anyone who has asked their
     system for less movement.
 
-  **It is not conformant, and the documentation says so.** The formatting toolbar in
-  the message box and the control that opens a thread still cannot be reached with a
-  keyboard at all, a burst of twenty messages is still read out twenty times, and
-  nobody has yet sat down with NVDA or VoiceOver.
+  **It is not conformant, and the documentation says so.** The two controls that
+  could not be reached with a keyboard when this landed — the formatting toolbar in
+  the message box, and the one that opens a thread — have both since been fixed,
+  in this same release. A burst of twenty messages is still read out twenty times, and nobody
+  has yet sat down with NVDA or VoiceOver.
   [doc/accessibility.md](doc/accessibility.md) is exact about what holds, what the
   automated gate can and cannot see, and what is left — including the two things the
   gate has already been caught missing, a placeholder standing in for an unlinked
@@ -295,6 +296,65 @@ is different **for the person using Trapez** — not which files moved.
 - Guardrails in `agents.md` covering documentation honesty, the testing obligation, and
   the security commitments: **no key escrow, no master key, no back door**, for anyone,
   including administrators.
+
+- **Everything you can now do to a message**: react to it, reply to it, edit it,
+  delete it, pin it. Each control appears on the message itself and each one has a
+  name a screen reader can announce. Written up in
+  [doc/message-actions.md](doc/message-actions.md).
+
+  **Reactions** show the emoji with the number of *people* behind it — somebody who
+  reacts twice from two devices counts once — and your own is drawn as pressed;
+  pressing it again takes it back. **The picker fetches nothing.**
+  `doc/admin-configuration.md` promises Trapez talks to no outside service, and an
+  emoji picker is the usual place that promise quietly breaks: most of them load a
+  sprite sheet from somewhere. An emoji here is a Unicode code point drawn by your
+  own operating system's font, and the search box reads a catalogue that is in the
+  bundle.
+
+  **Replies** quote the message they answer, and pressing the quote goes to it. A
+  reply is not a thread and the interface will not let the two blur: they are
+  different controls with different names, and inside the thread pane the inline
+  reply is not offered at all, because a reply sent from there would land in the
+  channel.
+
+  **Editing** has been possible on the wire since the autumn — `m.replace` sent and
+  rendered — with nothing in the interface using it except ticking a task-list
+  checkbox. Your own text messages can now be edited from the message, Enter to save
+  and Escape to give up, the same two keys as the message box.
+
+  **Deleting** asks first and then redacts: the message goes for everyone, on every
+  client. What is left is drawn as *"message deleted"* rather than an empty bubble,
+  because in a room that has to stand up to an audit, "something was removed" is
+  information. **A deleted attachment's file is not deleted from the server**, and
+  the confirmation says so in the moment it matters. Removing it needs Synapse's
+  Admin API and server-administrator rights, which a person using a chat client does
+  not have and should not be given; it is on the roadmap with the rest of the
+  compliance work, and until then nobody should tell a customer otherwise.
+
+  **Pinned messages** are the channel's, not yours: one piece of room state holding
+  the whole list, so everybody sees the same pins and whoever may change room state
+  may change them. The channel header says how many there are, beside the member
+  count, and opens the list.
+
+  Where the room would refuse — deleting somebody else's message, pinning without
+  the power level for it — there is no button at all. A control that is offered and
+  then refused by the server is worse than no control.
+
+  55 new unit tests and 40 component tests, plus six browser tests covering each
+  path end to end. Reactions and reply quotes are recomputed when older history
+  arrives, so a message fetched by scrolling up carries both. Proven to catch
+  something rather than merely pass: dropping the thread guard from `replyTargets`
+  and the one-person-one-reaction guard from `aggregateReactions` failed exactly two
+  tests and no others.
+
+  Two bugs the browser tests found that no unit test could. A **redaction never
+  reaches the timeline event everything else listens to**, so a deleted message
+  stayed on screen and a reaction taken back kept its count; the session now
+  listens for redactions as well. And **a room's creator is not listed in its own
+  power levels** — Synapse makes version 12 rooms, where that power is implicit —
+  so the pin control was missing for the one person certain to have it. Both are
+  written up in `doc/message-actions.md`, because the second will catch the next
+  permission check written in this client too.
 
 ### Changed
 
@@ -568,6 +628,8 @@ Recorded here because they are not obvious from the UI:
 - Only the most recent 30 events of a room are reachable. There is no way to load older
   messages.
 - There is no encryption of any kind in this client.
+- Deleting a message removes it for everyone, but the file behind an attachment stays
+  in the homeserver's media store until an administrator removes it.
 - The client has not been tested against WCAG and is not usable with a screen reader.
 
 ## [0.1.0] — unreleased

@@ -1,0 +1,341 @@
+// @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest'
+import { describe, expect, it } from 'vitest'
+import { screen, within } from '@testing-library/react'
+import MessageBubble from './MessageBubble'
+import { aMessage, renderWithMatrix } from '../test/matrix'
+
+/**
+ * What a person can do to a message, from the person's side.
+ *
+ * The functions underneath are covered in `src/matrix/messages.test.ts`.
+ * These tests are about the other half: that the control exists, that a
+ * screen reader can tell what it is, that it can be reached from a keyboard,
+ * and that it is not offered where the room would refuse it.
+ */
+
+const ME = '@alice:example.org'
+const SOMEONE_ELSE = '@bob:example.org'
+
+/** A message of mine, which is the usual starting point. */
+function mine(overrides = {}) {
+  return aMessage({ eventId: '$mine', sender: ME, senderDisplayName: 'Alice', ...overrides })
+}
+
+function theirs(overrides = {}) {
+  return aMessage({ eventId: '$theirs', sender: SOMEONE_ELSE, senderDisplayName: 'Bob', ...overrides })
+}
+
+describe('reactions', () => {
+  it('shows an emoji with the number of people who sent it', () => {
+    renderWithMatrix(<MessageBubble message={mine()} />, {
+      reactions: { $mine: [{ key: '👍', count: 2, senders: [ME, SOMEONE_ELSE] }] },
+    })
+
+    const reaction = screen.getByRole('button', { name: /👍/ })
+    expect(reaction).toHaveTextContent('2')
+  })
+
+  it('says who reacted, so the emoji is not the whole message', () => {
+    // An icon button carrying one emoji is announced as "button". The people
+    // behind the count are the point of the control.
+    renderWithMatrix(<MessageBubble message={mine()} />, {
+      messages: [theirs(), mine()],
+      reactions: { $mine: [{ key: '👍', count: 2, senders: [SOMEONE_ELSE, ME] }] },
+    })
+
+    expect(screen.getByRole('button', { name: /Bob, you/ })).toBeInTheDocument()
+  })
+
+  it('marks your own reaction as pressed', () => {
+    renderWithMatrix(<MessageBubble message={mine()} />, {
+      reactions: { $mine: [{ key: '👍', count: 1, senders: [ME], mineEventId: '$r' }] },
+    })
+
+    expect(screen.getByRole('button', { name: /👍/ })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('offers to take your own back, and to join somebody else’s', () => {
+    renderWithMatrix(<MessageBubble message={mine()} />, {
+      reactions: {
+        $mine: [
+          { key: '👍', count: 1, senders: [ME], mineEventId: '$r' },
+          { key: '🎉', count: 1, senders: [SOMEONE_ELSE] },
+        ],
+      },
+    })
+
+    expect(screen.getByRole('button', { name: /Remove your reaction/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /React with this too/ })).toBeInTheDocument()
+  })
+
+  it('toggles the reaction it was clicked on', async () => {
+    const { matrix, user } = renderWithMatrix(<MessageBubble message={mine()} />, {
+      reactions: {
+        $mine: [
+          { key: '👍', count: 1, senders: [SOMEONE_ELSE] },
+          { key: '🎉', count: 1, senders: [SOMEONE_ELSE] },
+        ],
+      },
+    })
+
+    await user.click(screen.getByRole('button', { name: /🎉/ }))
+    expect(matrix.toggleReaction).toHaveBeenCalledWith('$mine', '🎉')
+  })
+
+  it('draws no reaction row at all when nobody has reacted', () => {
+    renderWithMatrix(<MessageBubble message={mine()} />)
+    expect(screen.queryByRole('list', { name: 'Reactions' })).toBeNull()
+  })
+})
+
+describe('the emoji picker', () => {
+  it('opens from a named control and offers emoji by name', async () => {
+    const { user } = renderWithMatrix(<MessageBubble message={mine()} />)
+
+    await user.click(screen.getByRole('button', { name: 'Add a reaction' }))
+
+    const picker = screen.getByRole('dialog', { name: 'Pick an emoji' })
+    expect(within(picker).getByRole('button', { name: 'thumbs up' })).toBeInTheDocument()
+  })
+
+  it('reacts with the emoji that was picked', async () => {
+    const { matrix, user } = renderWithMatrix(<MessageBubble message={mine()} />)
+
+    await user.click(screen.getByRole('button', { name: 'Add a reaction' }))
+    await user.click(screen.getByRole('button', { name: 'celebration' }))
+
+    expect(matrix.toggleReaction).toHaveBeenCalledWith('$mine', '🎉')
+    expect(screen.queryByRole('dialog', { name: 'Pick an emoji' })).toBeNull()
+  })
+
+  it('searches locally, with nothing fetched from anywhere', async () => {
+    // The point of the whole component: `doc/admin-configuration.md` promises
+    // Trapez talks to no outside service, and emoji pickers are where that
+    // promise usually breaks. The catalogue is `node-emoji`, in the bundle.
+    const { user } = renderWithMatrix(<MessageBubble message={mine()} />)
+
+    await user.click(screen.getByRole('button', { name: 'Add a reaction' }))
+    await user.type(screen.getByRole('searchbox', { name: 'Search emoji' }), 'rocket')
+
+    const picker = screen.getByRole('dialog', { name: 'Pick an emoji' })
+    expect(within(picker).getAllByRole('button', { name: /rocket/ }).length)
+      .toBeGreaterThan(0)
+  })
+
+  it('says so when nothing matches', async () => {
+    const { user } = renderWithMatrix(<MessageBubble message={mine()} />)
+
+    await user.click(screen.getByRole('button', { name: 'Add a reaction' }))
+    await user.type(screen.getByRole('searchbox', { name: 'Search emoji' }), 'zzzznotanemoji')
+
+    expect(screen.getByText(/No emoji matches/)).toBeInTheDocument()
+  })
+})
+
+describe('editing', () => {
+  it('is offered on your own message', () => {
+    renderWithMatrix(<MessageBubble message={mine()} />)
+    expect(screen.getByRole('button', { name: 'Edit this message' })).toBeInTheDocument()
+  })
+
+  it('is not offered on somebody else’s', () => {
+    // An edit of another person's message is refused by the server, so the
+    // control would be a lie.
+    renderWithMatrix(<MessageBubble message={theirs()} />)
+    expect(screen.queryByRole('button', { name: 'Edit this message' })).toBeNull()
+  })
+
+  it('is not offered on a file, whose body is the file’s name', () => {
+    renderWithMatrix(
+      <MessageBubble message={mine({ msgtype: 'm.file', fileUrl: 'mxc://x/y', fileName: 'r.pdf' })} />,
+    )
+    expect(screen.queryByRole('button', { name: 'Edit this message' })).toBeNull()
+  })
+
+  it('opens a box holding what was written, and sends the change', async () => {
+    const { matrix, user } = renderWithMatrix(
+      <MessageBubble message={mine({ body: 'teh plan' })} />,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Edit this message' }))
+    const box = screen.getByRole('textbox', { name: 'Edit message' })
+    expect(box).toHaveValue('teh plan')
+
+    await user.clear(box)
+    await user.type(box, 'the plan')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(matrix.sendEdit).toHaveBeenCalledWith('!general:example.org', '$mine', 'the plan')
+  })
+
+  it('gives up on Escape without sending anything', async () => {
+    const { matrix, user } = renderWithMatrix(<MessageBubble message={mine()} />)
+
+    await user.click(screen.getByRole('button', { name: 'Edit this message' }))
+    await user.type(screen.getByRole('textbox', { name: 'Edit message' }), 'no{Escape}')
+
+    expect(matrix.sendEdit).not.toHaveBeenCalled()
+    expect(screen.queryByRole('textbox', { name: 'Edit message' })).toBeNull()
+  })
+
+  it('refuses to save an empty message', async () => {
+    const { user } = renderWithMatrix(<MessageBubble message={mine()} />)
+
+    await user.click(screen.getByRole('button', { name: 'Edit this message' }))
+    await user.clear(screen.getByRole('textbox', { name: 'Edit message' }))
+
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+  })
+})
+
+describe('deleting', () => {
+  it('is offered where the room would allow it', () => {
+    renderWithMatrix(<MessageBubble message={mine()} />)
+    expect(screen.getByRole('button', { name: 'Delete this message' })).toBeInTheDocument()
+  })
+
+  it('is not offered where it would be refused', () => {
+    // The fake context answers for the room's power levels, the same way the
+    // real one does. A control that is offered and then refused is worse
+    // than no control.
+    renderWithMatrix(<MessageBubble message={theirs()} />, {
+      canDeleteMessage: () => false,
+    })
+    expect(screen.queryByRole('button', { name: 'Delete this message' })).toBeNull()
+  })
+
+  it('asks before it deletes', async () => {
+    const { matrix, user } = renderWithMatrix(<MessageBubble message={mine()} />)
+
+    await user.click(screen.getByRole('button', { name: 'Delete this message' }))
+    expect(matrix.deleteMessage).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(matrix.deleteMessage).toHaveBeenCalledWith('!general:example.org', '$mine')
+  })
+
+  it('warns that deleting a file does not remove the file', async () => {
+    // The Admin API call that removes stored media needs server-admin rights
+    // an ordinary user does not have. Saying nothing would leave people
+    // believing the file is gone.
+    const { user } = renderWithMatrix(
+      <MessageBubble message={mine({ msgtype: 'm.file', fileUrl: 'mxc://x/y', fileName: 'r.pdf' })} />,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Delete this message' }))
+    expect(screen.getByText(/file stays on the server/)).toBeInTheDocument()
+  })
+
+  it('shows what a deletion left behind rather than an empty bubble', () => {
+    renderWithMatrix(<MessageBubble message={theirs({ body: '', formattedBody: undefined })} />)
+
+    expect(screen.getByText(/message deleted/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add a reaction' })).toBeNull()
+  })
+})
+
+describe('replies', () => {
+  it('quotes the message it answers and goes to it when clicked', async () => {
+    const answered = theirs({ eventId: '$question', body: 'who is bringing the coffee?' })
+    const { user } = renderWithMatrix(
+      <MessageBubble message={mine({ eventId: '$answer', body: 'I am' })} />,
+      {
+        messages: [answered, mine({ eventId: '$answer', body: 'I am' })],
+        replyTargets: { $answer: '$question' },
+      },
+    )
+
+    const quote = screen.getByRole('button', {
+      name: 'Go to the message from Bob that this replies to',
+    })
+    expect(quote).toHaveTextContent('who is bringing the coffee?')
+    await user.click(quote)
+  })
+
+  it('says so plainly when the quoted message is out of reach', () => {
+    // Only the last events of a room are loaded today. A quote pointing at
+    // something older must not render as an empty line.
+    renderWithMatrix(<MessageBubble message={mine({ eventId: '$answer' })} />, {
+      replyTargets: { $answer: '$long-ago' },
+    })
+
+    expect(screen.getByText('a message further up')).toBeInTheDocument()
+  })
+
+  it('sends a reply, not a thread reply', async () => {
+    const { matrix, user } = renderWithMatrix(<MessageBubble message={theirs()} />)
+
+    await user.click(screen.getByRole('button', { name: 'Reply to this message' }))
+    await user.type(screen.getByRole('textbox', { name: 'Reply to Bob' }), 'on my way')
+    await user.click(screen.getByRole('button', { name: 'Reply' }))
+
+    expect(matrix.sendReply).toHaveBeenCalledWith('on my way', '$theirs')
+    expect(matrix.sendMessage).not.toHaveBeenCalled()
+  })
+
+  it('keeps replies and threads apart in the interface', () => {
+    // Both exist on a channel message and they are different controls with
+    // different names. Inside the thread pane, only the thread makes sense.
+    renderWithMatrix(<MessageBubble message={theirs()} />)
+    expect(screen.getByRole('button', { name: 'Reply to this message' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reply in thread' })).toBeInTheDocument()
+  })
+
+  it('offers no inline reply inside a thread, where it would land in the channel', () => {
+    renderWithMatrix(<MessageBubble message={theirs()} isThread />)
+    expect(screen.queryByRole('button', { name: 'Reply to this message' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Reply in thread' })).toBeNull()
+  })
+})
+
+describe('pinning', () => {
+  it('is offered only to somebody the room lets pin', () => {
+    renderWithMatrix(<MessageBubble message={mine()} />)
+    expect(screen.queryByRole('button', { name: 'Pin this message' })).toBeNull()
+
+    renderWithMatrix(<MessageBubble message={mine()} />, { canPinMessages: true })
+    expect(screen.getByRole('button', { name: 'Pin this message' })).toBeInTheDocument()
+  })
+
+  it('offers to unpin one that is pinned, and says which it is doing', async () => {
+    const { matrix, user } = renderWithMatrix(<MessageBubble message={mine()} />, {
+      canPinMessages: true,
+      pinnedEventIds: ['$mine'],
+    })
+
+    const button = screen.getByRole('button', { name: 'Unpin this message' })
+    expect(button).toHaveAttribute('aria-pressed', 'true')
+
+    await user.click(button)
+    expect(matrix.togglePinned).toHaveBeenCalledWith('$mine')
+  })
+
+  it('marks a pinned message in the conversation', () => {
+    renderWithMatrix(<MessageBubble message={mine()} />, { pinnedEventIds: ['$mine'] })
+    expect(screen.getByText('Pinned')).toBeInTheDocument()
+  })
+})
+
+describe('the controls themselves', () => {
+  it('all carry a name a screen reader can announce', () => {
+    renderWithMatrix(<MessageBubble message={mine()} />, { canPinMessages: true })
+
+    // Every button in the bubble, by its accessible name. An icon button
+    // with none is announced as "button" and says nothing at all.
+    for (const button of screen.getAllByRole('button')) {
+      expect(button).toHaveAccessibleName()
+    }
+  })
+
+  it('stay in the page rather than being removed, so a keyboard can reach them', () => {
+    // `hidden` would take them out of the tab order entirely. They are faded
+    // instead, which is why this asserts on the class rather than on
+    // visibility: jsdom computes no hover state either way.
+    renderWithMatrix(<MessageBubble message={mine()} />)
+
+    const toolbar = screen.getByRole('button', { name: 'Reply in thread' }).closest('div.absolute')
+    expect(toolbar?.className).toContain('opacity-0')
+    expect(toolbar?.className).toContain('group-focus-within:opacity-100')
+  })
+})

@@ -1,0 +1,196 @@
+# What you can do to a message
+
+Reacting, replying, editing, deleting and pinning. This page says what each one
+does on the wire, what it does **not** do, and the one place where the honest
+answer is uncomfortable — deleting a file.
+
+See [ROADMAP.md](../ROADMAP.md) for everything that is still missing.
+
+---
+
+## Reactions
+
+Pressing the smiley on a message opens an emoji picker; choosing one sends an
+`m.reaction` event annotating that message. Everyone in the room sees the emoji
+with the number of people behind it, and hovering it names them.
+
+- **The count is of people, not events.** Somebody who reacts twice — two
+  devices, or a double click — counts once.
+- **Your own reaction is drawn as pressed.** Pressing it again takes it back,
+  which is a redaction of the reaction event you sent. There is no "unreact" in
+  Matrix; removing a reaction is deleting it.
+
+### The picker fetches nothing
+
+[doc/admin-configuration.md](admin-configuration.md) promises that Trapez makes
+no request to any outside service: no content delivery network, no font service,
+no telemetry. An emoji picker is the usual place that promise quietly breaks,
+because most of them load a sprite sheet or a catalogue from somewhere.
+
+This one cannot. An emoji is a Unicode code point drawn by the operating
+system's own font, and the names behind the search box come from `node-emoji`,
+which is bundled with the application. Nothing is fetched at runtime, so nothing
+*can* be fetched from a third party. An image URL in `EmojiPicker.tsx` would
+make that page untrue, which is why there is none.
+
+A consequence worth knowing: an emoji is drawn by the reader's operating system,
+so the same reaction looks different on Windows, macOS and Linux, and a very old
+system may draw a recent emoji as an empty box. That is a font question, not a
+Trapez one.
+
+---
+
+## Replies and threads are different things
+
+Both answer a message. They are not the same, and the interface keeps them apart
+on purpose — Slack and Mattermost blur the two, and that is the confusion the
+thread sidebar exists to avoid.
+
+| | Reply | Thread |
+|---|---|---|
+| Control | **Reply to this message** | **Reply in thread** |
+| On the wire | `m.in_reply_to`, with no `rel_type` | `m.relates_to` with `rel_type: m.thread` |
+| Where it appears | Inline in the channel, quoting what it answers | In the thread pane, and in the channel only if the sender asked for that |
+| Good for | A short answer everyone should see in passing | A conversation that would otherwise take the channel over |
+
+A reply shows the message it answers above it; pressing that quote scrolls to
+the original and marks it for a moment. If the quoted message is no longer in
+the part of the conversation the client has loaded, the quote says so instead of
+rendering an empty line — only the most recent events of a room are reachable
+today, which is the first row of [M1](../ROADMAP.md#m1--core-chat).
+
+Inside the thread pane there is no inline reply, because a reply sent from there
+would land in the channel rather than the thread.
+
+**No reply fallback is sent.** Matrix v1.13 deprecated the quoted `> <@user>`
+prefix and the `<mx-reply>` block, and asks clients to stop sending and
+rendering them. A client that still relies on the fallback will show a Trapez
+reply as an ordinary message rather than a quoted one.
+
+---
+
+## Editing
+
+The pencil on your own message opens it for editing. Enter saves, Escape gives
+up. Saving sends an `m.replace` event carrying the new text twice: once in
+`m.new_content` for clients that understand edits, and once in the plain body
+prefixed with `*` for those that do not.
+
+- Only **your own** messages, because the server refuses anyone else's.
+- Only **text**, because a file message's body is the file's name.
+- Every edit is a new event. The original stays in the room's history, as Matrix
+  requires — editing hides a mistake from the reader, it does not erase it from
+  the record.
+
+Ticking a task-list checkbox has always used this machinery; until now it was
+the only thing that did.
+
+---
+
+## Deleting
+
+The bin asks before it does anything. Confirming sends a **redaction**: the
+server strips the message's content, tells everyone in the room, and every
+client that renders the room afterwards sees an event with nothing in it.
+
+Trapez draws that as *"message deleted"* rather than hiding the row. In a room
+that has to stand up to an audit, "something was here and was removed" is
+information; a message that silently disappears looks like a delivery failure.
+
+The control appears only where the room would accept it. Matrix decides that
+from the room's power levels: deleting **your own** message needs only that the
+room accepts events from you at all — an announcement room may not — and
+deleting **somebody else's** needs the room's `redact` level, which is 50 by
+default. Where the answer is no, there is no button. A control that is offered
+and then refused by the server is worse than no control.
+
+### A room's creator is not in its power levels
+
+Worth knowing before writing any other permission check in this client.
+Synapse creates **version 12** rooms, and in those the creator's power is
+implicit: it comes from having sent `m.room.create`, and the power levels event
+of a brand-new channel really does read `"users": {}`. A check that reads only
+that list concludes that the person who made the channel is an ordinary visitor
+in it.
+
+That is not theory. It is how the pin control came to be missing for the one
+person certain to have it, and no unit test here could have caught it, because
+every one of them had been written against a power levels event that named
+people. The browser suite found it. `roomCreators` in
+`src/matrix/messages.ts` now reads the create event — its sender, the
+`additional_creators` a version 12 room may add, and the `creator` field rooms
+made before version 11 used.
+
+### Deleting a file does not delete the file
+
+This is the uncomfortable part, and it is written down rather than glossed over.
+
+[agents.md](../agents.md) says that deleting a file attachment must also remove
+the file itself from the homeserver's media repository. That is a **Synapse
+Admin API** call, and the Admin API needs server-administrator rights. An
+ordinary user of a chat client does not have them and should not be given them:
+an account that can delete any media on the server is an account that can do a
+great deal else besides.
+
+So what the client does is exactly this much:
+
+- The message is redacted. Nobody in the room can see it or reach the file
+  through it any more, on any client.
+- The **stored file is not removed.** It stays in the homeserver's media store
+  until an administrator removes it or a retention rule does.
+- The confirmation box says so, in the moment it matters, when the message
+  carries a file.
+
+For the administrator's side of this — `DELETE /_synapse/admin/v1/media/...`,
+and Synapse's own media retention settings — see Synapse's administration
+documentation. Automating it from Trapez would need a privileged component with
+its own threat model, and nothing of the sort exists yet; it is **planned**, with
+the rest of the compliance work, after
+[M6](../ROADMAP.md#after-m6).
+
+Until then: **a redaction is not an erasure of the bytes.** Anyone promising a
+customer otherwise is promising something this client does not do.
+
+---
+
+## Pinned messages
+
+A channel can pin messages — the door code, the release checklist, whatever a
+newcomer needs first. When a channel has any, the channel header says how many,
+beside the member count; pressing it lists them, with a way to jump to each one.
+
+- Pinning is **room state** (`m.room.pinned_events`), so the list belongs to the
+  channel, not to you. Everybody sees the same pins.
+- Changing it needs the power level the room asks for state events — 50 by
+  default, so whoever created the channel can pin and an ordinary member usually
+  cannot. Where the answer is no, no pin control appears. (The creator's power
+  does not appear in the power levels event at all; see
+  [above](#a-rooms-creator-is-not-in-its-power-levels).)
+- The whole list lives in one state event, so pinning one message rewrites all
+  of them.
+- A pinned message that is no longer in the loaded part of the conversation is
+  listed with a line saying so, rather than being dropped — a pin that silently
+  vanished would look as though somebody had unpinned it.
+
+**Channel bookmarks** — a personal list, as opposed to the channel's — are a
+separate thing and are **planned**, not built. See
+[M1](../ROADMAP.md#m1--core-chat).
+
+---
+
+## Keyboard and screen readers
+
+Every control added here carries an accessible name, because an icon button
+without one is announced as "button" and tells a screen-reader user nothing.
+
+The toolbar on a message is faded rather than removed from the page. `hidden`
+would take the buttons out of the tab order entirely and nobody working from a
+keyboard could ever reach them; at zero opacity they stay focusable, and the
+toolbar comes into view as soon as one of them has the focus.
+
+Both boxes for typing — editing and replying — use the same two keys as the
+main message box: **Enter** sends, **Escape** gives up. A second set of rules in
+the same window is a trap.
+
+This is a floor, not a finished job. The keyboard walkthrough and the
+screen-reader session belong to [M4](../ROADMAP.md#m4--usability-and-accessibility).

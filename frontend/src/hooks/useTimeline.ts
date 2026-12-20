@@ -10,10 +10,22 @@ import {
 } from '../matrix/timeline'
 import type { OlderMessages } from '../matrix/timeline'
 import {
+  aggregateReactions,
+  canPin,
+  canRedact,
+  pinnedEventIds as pinnedFromState,
+  redactEvent,
+  replyTargets as replyTargetsOf,
+  roomCreators,
   sendEdit as sendEditEvent,
   sendFile as sendFileEvent,
+  sendReaction,
+  sendReply as sendReplyEvent,
   sendText,
+  setPinnedEvents,
+  togglePinned as togglePinnedList,
 } from '../matrix/messages'
+import type { PowerLevels, ReactionGroup } from '../matrix/messages'
 import type { MatrixMessage } from '../types/matrix'
 
 /**
@@ -31,6 +43,18 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
   const [messages, setMessages] = useState<MatrixMessage[]>([])
   const [threadEventId, setThreadEventId] = useState<string | null>(null)
   const [threadMessages, setThreadMessages] = useState<MatrixMessage[]>([])
+  const [reactions, setReactions] = useState<Record<string, ReactionGroup[]>>({})
+  const [replyTargets, setReplyTargets] = useState<Record<string, string>>({})
+  const [pinned, setPinned] = useState<string[]>([])
+  const [powerLevels, setPowerLevels] = useState<PowerLevels | undefined>(undefined)
+  // Who you are, kept in state rather than read from the client while
+  // rendering: what the room allows depends on it, and a ref read during
+  // render would not re-render when it changed.
+  const [myUserId, setMyUserId] = useState<string | null>(null)
+  // Whoever made the room. In a version 12 room — which is what Synapse makes
+  // today — that is the only record of their power: the power levels event
+  // names nobody.
+  const [creators, setCreators] = useState<string[]>([])
 
   // History: whether there is more of it, and whether we are fetching it.
   const [canLoadOlder, setCanLoadOlder] = useState(false)
@@ -43,31 +67,77 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
   useEffect(() => { currentRoomIdRef.current = currentRoomId }, [currentRoomId])
   useEffect(() => { threadEventIdRef.current = threadEventId }, [threadEventId])
 
+  /**
+   * Everything the open room says about its messages, read in one pass.
+   *
+   * The messages themselves, what people have reacted with, which message
+   * each reply answers, what is pinned, and what this person is allowed to
+   * do. Reactions and replies are kept beside the messages rather than inside
+   * them because `MatrixMessage` is the shared library's type: the archivar
+   * renders the same shape, and this is the client's own view of the room.
+   */
+  /**
+   * What the timeline's events say *about* each other: reactions and replies.
+   *
+   * Separate from `readRoom` because loading older messages needs it on its
+   * own. Those events join the live timeline without the room being selected
+   * again, and some of them carry reactions or answer a message further up —
+   * so without this the history would arrive stripped of both.
+   */
+  const readRelations = useCallback((room: Room) => {
+    const events = room.getLiveTimeline().getEvents()
+    const userId = clientRef.current?.getUserId() ?? null
+    setMyUserId(userId)
+    setReactions(aggregateReactions(events, userId))
+    setReplyTargets(replyTargetsOf(events))
+  }, [clientRef])
+
+  const readRoom = useCallback((room: Room) => {
+    setCanLoadOlder(hasOlderMessages(room))
+    setMessages(buildMessages(room))
+    readRelations(room)
+    setPinned(pinnedFromState(
+      room.currentState.getStateEvents('m.room.pinned_events', '')?.getContent(),
+    ))
+    setPowerLevels(
+      room.currentState.getStateEvents('m.room.power_levels', '')?.getContent() as
+        | PowerLevels
+        | undefined,
+    )
+    const create = room.currentState.getStateEvents('m.room.create', '')
+    setCreators(roomCreators(create?.getSender(), create?.getContent()))
+  }, [readRelations])
+
+  const forgetRoom = useCallback(() => {
+    setMessages([])
+    setCanLoadOlder(false)
+    setReactions({})
+    setReplyTargets({})
+    setPinned([])
+    setPowerLevels(undefined)
+    setCreators([])
+  }, [])
+
   // Selecting a room shows what is already in it; anything arriving later
   // comes through `refreshCurrentRoom`.
   useEffect(() => {
     if (!currentRoomId || !clientRef.current) {
-      setMessages([])
-      setCanLoadOlder(false)
+      forgetRoom()
       return
     }
     const room = clientRef.current.getRoom(currentRoomId)
-    if (room) {
-      setMessages(buildMessages(room))
-      setCanLoadOlder(hasOlderMessages(room))
-    }
-  }, [currentRoomId, clientRef])
+    if (room) readRoom(room)
+  }, [currentRoomId, clientRef, readRoom, forgetRoom])
 
   const refreshCurrentRoom = useCallback(() => {
     const roomId = currentRoomIdRef.current
     if (!roomId || !clientRef.current) return
     const room = clientRef.current.getRoom(roomId)
     if (!room) return
-    setMessages(buildMessages(room))
-    setCanLoadOlder(hasOlderMessages(room))
+    readRoom(room)
     const threadId = threadEventIdRef.current
     if (threadId) setThreadMessages(buildThreadMessages(room, threadId))
-  }, [clientRef])
+  }, [clientRef, readRoom])
 
   /**
    * Fetch more history for the room that is open.
@@ -97,6 +167,7 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
         if (currentRoomIdRef.current !== roomId) return false
         setMessages(older)
         setCanLoadOlder(!reachedStart)
+        readRelations(room)
         return true
       } catch (error) {
         // A failed fetch is not the end of the history: leave the button
@@ -108,7 +179,7 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
         setLoadingOlder(false)
       }
     },
-    [clientRef],
+    [clientRef, readRelations],
   )
 
   /** One page of older messages. */
@@ -172,12 +243,63 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
     [clientRef],
   )
 
+  /** Answers a message, inline in the channel rather than in a thread. */
+  const sendReply = useCallback(
+    async (body: string, replyToEventId: string) => {
+      if (!clientRef.current || !currentRoomIdRef.current) return
+      await sendReplyEvent(clientRef.current, currentRoomIdRef.current, body, replyToEventId)
+    },
+    [clientRef],
+  )
+
+  /**
+   * Adds your reaction, or takes it back if it was already there.
+   *
+   * Taking one back is a redaction of the reaction event you sent, which is
+   * why the aggregation carries its id.
+   */
+  const toggleReaction = useCallback(
+    async (eventId: string, key: string) => {
+      const roomId = currentRoomIdRef.current
+      if (!clientRef.current || !roomId) return
+      const mine = reactions[eventId]?.find((group) => group.key === key)?.mineEventId
+      if (mine) await redactEvent(clientRef.current, roomId, mine)
+      else await sendReaction(clientRef.current, roomId, eventId, key)
+    },
+    [clientRef, reactions],
+  )
+
+  const deleteMessage = useCallback(
+    async (roomId: string, eventId: string) => {
+      if (!clientRef.current) return
+      await redactEvent(clientRef.current, roomId, eventId)
+    },
+    [clientRef],
+  )
+
+  /** Pins a message, or unpins it. The room holds one list, so both rewrite it. */
+  const togglePinned = useCallback(
+    async (eventId: string) => {
+      const roomId = currentRoomIdRef.current
+      if (!clientRef.current || !roomId) return
+      await setPinnedEvents(clientRef.current, roomId, togglePinnedList(pinned, eventId))
+    },
+    [clientRef, pinned],
+  )
+
+  /** Whether this person may delete a message that person wrote. */
+  const canDeleteMessage = useCallback(
+    (senderId: string) => canRedact(powerLevels, myUserId, senderId, creators),
+    [powerLevels, myUserId, creators],
+  )
+
+  const canPinMessages = canPin(powerLevels, myUserId, creators)
+
   const reset = useCallback(() => {
     setCurrentRoomId(null)
-    setMessages([])
-    setCanLoadOlder(false)
+    forgetRoom()
     closeThread()
-  }, [closeThread])
+  }, [closeThread, forgetRoom])
 
   return {
     currentRoomId,
@@ -189,6 +311,11 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
     loadingOlder,
     loadOlder,
     loadToStart,
+    reactions,
+    replyTargets,
+    pinnedEventIds: pinned,
+    canPinMessages,
+    canDeleteMessage,
     selectRoom,
     openThread,
     closeThread,
@@ -196,6 +323,10 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
     sendMessage,
     sendFile,
     sendEdit,
+    sendReply,
+    toggleReaction,
+    deleteMessage,
+    togglePinned,
     reset,
   }
 }
