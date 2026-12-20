@@ -183,6 +183,10 @@ function NewDmForm({ onClose, onCreate, onCreateGroup }: {
         <button
           type="submit"
           disabled={!names.length || loading}
+          // Without this the button is announced as "right arrow": text content
+          // wins over `title`, and an arrow glyph says nothing about what the
+          // button does.
+          aria-label={isGroup ? 'Start group conversation' : 'Start conversation'}
           className="shrink-0 rounded-sm bg-purple-600 px-2 py-1 text-xs text-white hover:bg-purple-500 disabled:opacity-40 transition-colors"
         >
           {loading ? '…' : '→'}

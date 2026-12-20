@@ -226,6 +226,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
     messages,
     currentRoomId,
     rooms,
+    dmRooms,
     sendMessage,
     sendFile,
     presence,
@@ -239,7 +240,13 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
   const [showMembers, setShowMembers] = useState(false)
   const [showInvite, setShowInvite] = useState(false)
 
-  const room = rooms.find((r) => r.roomId === currentRoomId)
+  // Both lists, because the context keeps direct messages out of `rooms`.
+  // Searching only `rooms` left every open conversation with a person without
+  // a header — no name, no member count, no invite button — and with a message
+  // box that said "Send a message…" instead of naming them.
+  const room =
+    rooms.find((r) => r.roomId === currentRoomId) ??
+    dmRooms.find((r) => r.roomId === currentRoomId)
   const members = room && currentRoomId ? getRoomMembers(currentRoomId) : []
   const isShortList = members.length <= 8
 

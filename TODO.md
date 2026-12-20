@@ -85,6 +85,12 @@ Then:
   then fails with `MODULE_NOT_FOUND` and nothing in the message hints at the cause.
   Both compose files now mount it the same way. If it happens anyway,
   `docker compose up -d --force-recreate frontend` fixes it.
+- **Generated Markdown is not documentation.** `scripts/check-docs.py` walks every
+  `*.md` in the tree, and Playwright writes an `error-context.md` beside each failed
+  test. For a while a failing browser test silently added four files to the docs check.
+  `test-results/` and `playwright-report/` are now skipped; anything else that generates
+  Markdown needs adding to that list.
+
 - **`react-hooks/set-state-in-effect` is a warning, not an error.** ESLint 10 and
   `eslint-plugin-react-hooks` 7 added this rule, and it finds six places that call
   `setState` straight from an effect body: `AuthImg` (reset on prop change),

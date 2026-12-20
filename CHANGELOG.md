@@ -27,6 +27,18 @@ is different **for the person using Trapez** — not which files moved.
   channel dialog was given its own scan — a screen that is never visited is never
   checked. Both findings are written up in `doc/testing.md`.
 
+- **Browser tests for the paths the refactor will touch.** Being invited into a
+  private channel and landing in it without searching; leaving a channel, confirmed
+  through its dialog, and still gone after a reload; a direct message that reaches the
+  other person and is filed as a conversation rather than a channel, including after a
+  reload; a group conversation that reaches all three people and is named after them;
+  and threads both ways — a reply that also goes to the channel, and one that stays in
+  the thread when the switch is turned off.
+
+  Twenty browser tests in all. They exist because `MatrixContext.tsx` is about to be
+  split apart, and all of this behaviour is decided by the client: nothing on the server
+  would notice if it stopped working.
+
 - **Browser regression tests.** `just test-e2e` starts an empty Synapse, builds the
   client, and drives a real browser through signing up, signing in, a refused password,
   a mistyped confirmation, a reload that keeps you signed in, and a logout that does not
@@ -100,6 +112,24 @@ is different **for the person using Trapez** — not which files moved.
   presence was unimplemented was wrong — presence has worked since the DM work.
 
 ### Fixed
+
+- **`just docs-check` no longer inspects test artefacts.** Playwright writes an
+  `error-context.md` next to every failed test, and the check was reading them as
+  documentation — so a failing browser test changed what the documentation check
+  covered.
+
+- **The button that starts a conversation says what it does.** It is drawn as an
+  arrow, and an arrow was all a screen reader announced. It now carries the name
+  "Start conversation", or "Start group conversation" when more than one person is
+  named.
+
+- **An open direct message now has a header again.** The conversation area looked for
+  the open room only among channels, and the context deliberately keeps direct messages
+  in a separate list. So opening a conversation with a person left the top bar empty —
+  no name, no member count, no way to invite anyone — and the message box said "Send a
+  message…" instead of naming them. The messages themselves were there, which is
+  probably why it went unnoticed.
+
 
 - **Edits were sent but never shown.** A message edit arrives in Matrix as a separate
   `m.replace` event carrying the new text; the original event is never rewritten. The

@@ -199,7 +199,7 @@ user path has a browser test. Coverage just makes it visible when that slips.
 |---|---|
 | Unit tests | 44 tests covering `utils/markdown.ts` |
 | Component tests | Not set up — M0 |
-| Browser regression | 14 tests: sign-up and session handling, two users exchanging messages, and the accessibility gate |
+| Browser regression | 20 tests: sign-up and session handling, two users exchanging messages, channel membership, direct messages, threads, and the accessibility gate |
 | SDK smoke test | 15 checks, `just smoke` |
 | Documentation | Links, feature claims and roadmap drift, `just docs-check` |
 | Accessibility | axe over five screens; contrast on a recorded budget, everything else hard |

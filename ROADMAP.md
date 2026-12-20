@@ -30,7 +30,7 @@ depends on it.
 | | Item |
 |---|---|
 | ✅ | Honest documentation: README, `doc/`, this roadmap |
-| 🚧 | Test harness — Vitest unit tests, the SDK smoke test (`just smoke`) and the Playwright browser suite (`just test-e2e`, six tests covering sign-up, sign-in, bad credentials, reload and logout) are done; component tests and the remaining user journeys are not |
+| 🚧 | Test harness — Vitest unit tests, the SDK smoke test (`just smoke`) and the Playwright browser suite (`just test-e2e`, twenty tests covering sign-up and sessions, messaging between two people, channel membership, direct messages, threads and accessibility) are done; component tests against a fake Matrix client are not |
 | ✅ | CI on every push and pull request — types, lint, unit tests, build, documentation, the browser suite and the axe accessibility gate |
 | ✅ | Dependabot, `npm audit` and CodeQL |
 | ✅ | Dependency upgrade: matrix-js-sdk 34 → 45, React 18 → 19, Vite 5 → 8, Vitest 3 → 5, Tailwind 3 → 4, ESLint 9 → 10, TypeScript 5 → 6. `npm audit` went from 26 findings to none. TypeScript stops at 6 because `typescript-eslint` cannot read the TypeScript 7 compiler API yet |

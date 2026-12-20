@@ -66,7 +66,11 @@ def anchors(path: pathlib.Path) -> set[str]:
 
 
 def markdown_files(root: pathlib.Path) -> list[pathlib.Path]:
-    skip = {"node_modules", ".git", "dist"}
+    # Playwright writes an error-context.md next to every failed test. Those
+    # are generated artefacts, not documentation: left in, a failing browser
+    # test would quietly change what this script checks — and the count it
+    # prints — which is how the omission was noticed.
+    skip = {"node_modules", ".git", "dist", "test-results", "playwright-report"}
     return sorted(
         p for p in root.rglob("*.md") if not skip.intersection(p.parts)
     )
