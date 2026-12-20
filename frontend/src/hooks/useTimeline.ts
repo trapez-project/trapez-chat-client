@@ -76,14 +76,26 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
    * them because `MatrixMessage` is the shared library's type: the archivar
    * renders the same shape, and this is the client's own view of the room.
    */
-  const readRoom = useCallback((room: Room) => {
+  /**
+   * What the timeline's events say *about* each other: reactions and replies.
+   *
+   * Separate from `readRoom` because loading older messages needs it on its
+   * own. Those events join the live timeline without the room being selected
+   * again, and some of them carry reactions or answer a message further up —
+   * so without this the history would arrive stripped of both.
+   */
+  const readRelations = useCallback((room: Room) => {
     const events = room.getLiveTimeline().getEvents()
-    setCanLoadOlder(hasOlderMessages(room))
     const userId = clientRef.current?.getUserId() ?? null
     setMyUserId(userId)
-    setMessages(buildMessages(room))
     setReactions(aggregateReactions(events, userId))
     setReplyTargets(replyTargetsOf(events))
+  }, [clientRef])
+
+  const readRoom = useCallback((room: Room) => {
+    setCanLoadOlder(hasOlderMessages(room))
+    setMessages(buildMessages(room))
+    readRelations(room)
     setPinned(pinnedFromState(
       room.currentState.getStateEvents('m.room.pinned_events', '')?.getContent(),
     ))
@@ -94,7 +106,7 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
     )
     const create = room.currentState.getStateEvents('m.room.create', '')
     setCreators(roomCreators(create?.getSender(), create?.getContent()))
-  }, [clientRef])
+  }, [readRelations])
 
   const forgetRoom = useCallback(() => {
     setMessages([])
@@ -155,6 +167,7 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
         if (currentRoomIdRef.current !== roomId) return false
         setMessages(older)
         setCanLoadOlder(!reachedStart)
+        readRelations(room)
         return true
       } catch (error) {
         // A failed fetch is not the end of the history: leave the button
@@ -166,7 +179,7 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
         setLoadingOlder(false)
       }
     },
-    [clientRef],
+    [clientRef, readRelations],
   )
 
   /** One page of older messages. */

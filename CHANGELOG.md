@@ -340,7 +340,8 @@ is different **for the person using Trapez** — not which files moved.
   then refused by the server is worse than no control.
 
   55 new unit tests and 38 component tests, plus six browser tests covering each
-  path end to end. Proven to catch something rather than merely pass: dropping the
+  path end to end. Reactions and reply quotes are recomputed when older history
+  arrives, so a message fetched by scrolling up carries both. Proven to catch something rather than merely pass: dropping the
   thread guard from `replyTargets` and the one-person-one-reaction guard from
   `aggregateReactions` failed exactly two tests and no others.
 

@@ -122,7 +122,8 @@ COUNTWORD tests: signing up and signing in, a refused password, a mistyped
 confirmation, a reload that keeps the session and a logout that does not come back;
 two people exchanging messages, Markdown rendered and a script tag that is not, a
 task-list checkbox that rewrites the right message; invitations, leaving a channel,
-direct messages and group conversations; threads both ways; two people reacting to one
+direct messages and group conversations; threads both ways; older history and read
+state; two people reacting to one
 message and one of them taking it back, a reply that quotes what it answers, editing a
 message, deleting one, pinning one; the history above what is on screen and the privacy
 switches that decide what this client publishes; a search that finds a message on the
