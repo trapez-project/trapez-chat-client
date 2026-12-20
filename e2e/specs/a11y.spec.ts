@@ -165,7 +165,10 @@ test.describe('Accessibility', () => {
     const root = timeline(page).getByText('the message a thread hangs from')
     await expect(root).toBeVisible({ timeout: 30_000 })
     await root.hover()
-    await page.getByRole('button', { name: /Thread/ }).first().click()
+    // The control used to be a text button reading "Thread"; it is now one icon
+    // button among several and says which kind of answer it sends. Only the name
+    // here changed — the screen this scans, and the scan itself, are untouched.
+    await page.getByRole('button', { name: 'Reply in thread' }).first().click()
     await expect(page.getByPlaceholder('Reply in thread…')).toBeVisible()
 
     await check(page, 'thread')
