@@ -332,6 +332,16 @@ is different **for the person using Trapez** — not which files moved.
 
 ### Fixed
 
+- **The documentation check examined nothing and called it a pass.** Keeping it out of
+  the agent worktrees under `.claude/` was done by matching absolute path components —
+  and those worktrees live *inside* the project, so inside one, every file's path
+  contained `.claude` and every document was skipped. It printed "Checked 0 documents"
+  and exited 0, which is the worst available answer: anyone running `just check` on a
+  branch was told their documentation was fine when none had been read. It now matches
+  on the path relative to the project, and a run that finds no documents at all fails
+  instead of passing.
+
+
 - **Switching to another space now closes the thread pane.** It cleared the room and
   its messages but left the thread beside them on screen — a thread belonging to a
   room that was no longer open, in a space it was not in.
