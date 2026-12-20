@@ -6,10 +6,24 @@
  * production image serves it with `Cache-Control: no-store` for exactly that
  * reason. See `doc/admin-configuration.md`.
  */
+import { isPolicyMode } from '@trapez-project/matrix-core'
+import type { FeaturePolicy } from '@trapez-project/matrix-core'
+
 export interface AppConfig {
   urlPreview: { enabled: boolean }
   /** What the homeserver field is filled in with before anyone types. */
   homeserver: { default: string }
+  /**
+   * Whether this client sends `m.read`.
+   *
+   * Three states rather than two, because a works council can agree read
+   * receipts away for everyone, insist on them for nobody, or leave the
+   * choice to each person. See `doc/admin-configuration.md`, which also says
+   * plainly how far a client-side promise reaches.
+   */
+  readReceipts: FeaturePolicy
+  /** Whether this client publishes when the person is at their desk. */
+  presence: FeaturePolicy
 }
 
 const DEFAULT: AppConfig = {
@@ -18,6 +32,14 @@ const DEFAULT: AppConfig = {
   // installation that forgets to shows its users localhost, which is wrong in
   // a way they can see and correct, rather than wrong in a way that hides.
   homeserver: { default: 'http://localhost:8008' },
+  // Neither switch is forced out of the box: an installation that has not
+  // decided must not decide on the works council's behalf. The two
+  // `userDefault`s differ because they describe what the client already does
+  // — it has never sent a read receipt, and it has always published presence
+  // — so upgrading to this version changes nothing about anybody until
+  // somebody chooses.
+  readReceipts: { mode: 'user', userDefault: false },
+  presence: { mode: 'user', userDefault: true },
 }
 
 /**
@@ -38,9 +60,36 @@ function withDefaults(raw: unknown): AppConfig {
     return { ...DEFAULT[key], ...(value as object) } as AppConfig[K]
   }
 
+  /**
+   * A policy switch, read strictly.
+   *
+   * The merge is the same one level as everything else; what is extra here is
+   * that the values are checked rather than taken. A mode Trapez does not
+   * recognise becomes `off`, matching what `resolvePolicy` does with it in
+   * the library — one rule, applied in one direction. A `userDefault` that is
+   * not a boolean is treated as absent, because `"yes"` is truthy and a
+   * setting that works by accident until somebody writes `"no"` is worse than
+   * one that does not work at all.
+   */
+  const policy = (key: 'readReceipts' | 'presence'): FeaturePolicy => {
+    // Read back as `unknown`: `section` types its result as the shape we want
+    // rather than the shape the file actually holds, and the whole point here
+    // is to check rather than to believe.
+    const merged = section(key) as unknown as Record<string, unknown>
+    return {
+      mode: isPolicyMode(merged.mode) ? merged.mode : 'off',
+      userDefault:
+        typeof merged.userDefault === 'boolean'
+          ? merged.userDefault
+          : DEFAULT[key].userDefault,
+    }
+  }
+
   return {
     urlPreview: section('urlPreview'),
     homeserver: section('homeserver'),
+    readReceipts: policy('readReceipts'),
+    presence: policy('presence'),
   }
 }
 
