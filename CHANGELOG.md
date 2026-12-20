@@ -12,6 +12,22 @@ is different **for the person using Trapez** — not which files moved.
 
 ## [Unreleased]
 
+Nothing yet.
+
+---
+
+## [0.1.0] — 2026-12-20
+
+The first release, and the first container image. It is an early one: the warning
+in the README stands, and [What does not exist yet](README.md#what-does-not-exist-yet)
+is the longer half of the story — there are no calls and no encryption.
+
+Where it started, before this changelog existed: accounts, channels, spaces, direct
+and group messages, Markdown with syntax highlighting, threads, file attachments,
+server-side link previews, federated invitations with consent, presence, and profiles.
+Everything below was built on top of that.
+
+
 ### Added
 
 - **A browser test for hiding a conversation and its return.** The README has claimed
@@ -685,9 +701,3 @@ Recorded here because they are not obvious from the UI:
 - Deleting a message removes it for everyone, but the file behind an attachment stays
   in the homeserver's media store until an administrator removes it.
 - The client has not been tested against WCAG and is not usable with a screen reader.
-
-## [0.1.0] — unreleased
-
-The prototype as it stood before the changelog existed: accounts, channels, spaces,
-direct and group messages, Markdown with syntax highlighting, threads, file attachments,
-server-side link previews, federated invitations with consent, presence, and profiles.
