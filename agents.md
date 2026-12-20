@@ -96,17 +96,26 @@ lost, so the rule is now explicit:
   steps were wrong — including one that produced a homeserver which refuses to start.
   None of them were visible by re-reading.
 - **DO NOT** describe something as working because it is about to be written.
-## 8. Working in a wave (several agents at once)
+## 8. Working serially, and what to do when you nonetheless do not
+
+**The default from wave 2 on is one package at a time.** Decided 2026-12-20, after
+wave 1.
 
 Wave 1 ran four agents in parallel. The parallel part worked: each owned its own
 components and they never collided there. What cost real time was the end — three of
 them had to edit the same handful of shared files, so every branch had to be dragged
-onto the new `main` and its overlaps resolved by hand, one after another. The saving
-from working in parallel is smaller than it looks, and it is smaller the more shared
-files a package touches.
+onto the new `main` and its overlaps resolved by hand, one after another. Time won by
+working at the same time is lost again to blurred ownership and tidying up, and the
+exchange is a bad one: the tidying arrives later, when the context that would make it
+cheap is gone.
 
-These rules exist to make the *end* of a wave cheap. They are binding for every agent
-in a wave.
+Wave 2 is serial also on its own merits. Calls need the key-exchange interface that
+encryption defines, and encryption touches `client.ts`, which everything sits on — half
+of that wave would be waiting anyway.
+
+The rules below are binding whenever work *is* split, and worth following even when it
+is not: rule 3 and rule 5 are about documentation going stale, which one agent working
+alone manages perfectly well on its own.
 
 1. **Nobody edits `CHANGELOG.md` during a wave.** Write one file instead:
    `changelog.d/<branch-or-package>.md`, holding only your own entries under the usual
