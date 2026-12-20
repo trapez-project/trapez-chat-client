@@ -1,21 +1,28 @@
 import React, { createContext, useCallback, useRef } from 'react'
 import type { MatrixClient } from 'matrix-js-sdk'
 import { useInvites } from '../hooks/useInvites'
+import { useNotifications } from '../hooks/useNotifications'
+import type { NotificationPermissionState } from '../hooks/useNotifications'
 import { useRoomActions } from '../hooks/useRoomActions'
 import { useRoomList } from '../hooks/useRoomList'
+import { useSearch } from '../hooks/useSearch'
 import { useSession } from '../hooks/useSession'
 import { useReadState } from '../hooks/useReadState'
 import { useTimeline } from '../hooks/useTimeline'
 import type { PrivacySwitch } from '../hooks/useReadState'
 import type { ReadMarker } from '../matrix/timeline'
+import { useTyping } from '../hooks/useTyping'
 import type {
   FederatedInvite,
   LoginState,
   MatrixMessage,
   MatrixRoom,
+  NotificationMode,
   PresenceStatus,
   PublicRoom,
   RoomMember,
+  SearchOutcome,
+  SearchQuery,
   UrlPreviewResult,
 } from '../types/matrix'
 
@@ -86,6 +93,24 @@ export interface MatrixContextValue {
    * hear, and a single name for both is how they would come to be confused.
    */
   presenceSetting: PrivacySwitch
+  /** Finds messages, through the homeserver. */
+  searchMessages: (query: SearchQuery) => Promise<SearchOutcome>
+
+  /** Who is typing in the open room, excluding you. */
+  typingUserIds: string[]
+  /** Say that you are typing in the open room, or have stopped. */
+  setTyping: (typing: boolean) => void
+
+  /** What the browser has been asked, and answered, about notifications. */
+  notificationPermission: NotificationPermissionState
+  /** What the user asked to be told about. */
+  notificationMode: NotificationMode
+  /** Asks the browser's permission. Only ever call this from a user action. */
+  enableNotifications: (mode?: 'all' | 'mentions') => Promise<NotificationPermissionState>
+  disableNotifications: () => void
+  /** Rooms this account has muted, as push rules on the homeserver. */
+  mutedRoomIds: string[]
+  setRoomMuted: (roomId: string, muted: boolean) => Promise<void>
 }
 
 export const Ctx = createContext<MatrixContextValue | null>(null)
@@ -157,6 +182,16 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
     [session, timeline],
   )
 
+  const search = useSearch(clientRef)
+  const typing = useTyping(clientRef, session.currentUserId, timeline.currentRoomId)
+  const notifications = useNotifications(clientRef, {
+    currentUserId: session.currentUserId,
+    myDisplayName: session.displayName,
+    openRoomId: timeline.currentRoomId,
+    dmRoomIds: roomList.dmRooms.map((room) => room.roomId),
+    onOpenRoom: openRoom,
+  })
+
   return (
     <Ctx.Provider
       value={{
@@ -200,6 +235,13 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         unreadCountFor: readState.unreadCountFor,
         readReceiptsSetting: readState.readReceipts,
         presenceSetting: readState.presence,
+
+        searchMessages: search.searchMessages,
+
+        typingUserIds: typing.typingUserIds,
+        setTyping: typing.setTyping,
+
+        ...notifications,
 
         federatedInvites: invites.federatedInvites,
         acceptInvite: invites.acceptInvite,

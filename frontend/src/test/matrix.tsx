@@ -136,6 +136,24 @@ export function fakeMatrix(overrides: Partial<MatrixContextValue> = {}): MatrixC
       shown: true,
       set: vi.fn(),
     },
+    searchMessages: vi.fn().mockResolvedValue({
+      hits: [],
+      count: 0,
+      source: 'server',
+      unsearchableRoomIds: [],
+    }),
+
+    typingUserIds: [],
+    setTyping: vi.fn(),
+
+    // Nobody has been asked anything yet, which is what a first visit looks
+    // like — and a test that wants the prompt answered says so.
+    notificationPermission: 'default',
+    notificationMode: 'none',
+    enableNotifications: vi.fn().mockResolvedValue('granted'),
+    disableNotifications: vi.fn(),
+    mutedRoomIds: [],
+    setRoomMuted: vi.fn().mockResolvedValue(undefined),
 
     ...overrides,
   }
