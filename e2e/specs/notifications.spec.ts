@@ -1,0 +1,151 @@
+import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { registerUser, uniqueName } from '../fixtures/synapse'
+import { createChannel, openChannel, sendMessage, signIn } from '../fixtures/app'
+
+/**
+ * Desktop notifications, and muting a channel.
+ *
+ * The browser's own notification API is replaced before the page loads. Two
+ * reasons, both deliberate:
+ *
+ * 1. Chromium only exposes it in a secure context, and the test stack runs
+ *    over plain HTTP between containers. Without a stand-in, the feature
+ *    would report itself unsupported and nothing here would be tested.
+ * 2. A real notification cannot be read back from the page. The stand-in
+ *    records every request for permission and every notification raised,
+ *    which is exactly the two things worth asserting: that permission is
+ *    asked for **only** when somebody asks for notifications, and that a
+ *    message in a room nobody is looking at produces one.
+ */
+interface NotificationProbe {
+  __permissionAsks: number
+  __notificationsShown: { title: string; body?: string }[]
+}
+
+async function stubTheNotificationApi(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const shown: { title: string; body?: string }[] = []
+    const window_ = window as unknown as NotificationProbe
+    window_.__permissionAsks = 0
+    window_.__notificationsShown = shown
+
+    class Stand_in {
+      static permission: string = 'default'
+      static async requestPermission(): Promise<string> {
+        window_.__permissionAsks += 1
+        Stand_in.permission = 'granted'
+        return 'granted'
+      }
+      onclick: (() => void) | null = null
+      constructor(title: string, options?: { body?: string }) {
+        shown.push({ title, body: options?.body })
+      }
+      close(): void {}
+    }
+
+    Object.defineProperty(window, 'Notification', {
+      value: Stand_in,
+      configurable: true,
+      writable: true,
+    })
+  })
+}
+
+const asks = (page: Page) =>
+  page.evaluate(() => (window as unknown as NotificationProbe).__permissionAsks)
+
+const shown = (page: Page) =>
+  page.evaluate(() => (window as unknown as NotificationProbe).__notificationsShown)
+
+test.describe('Desktop notifications', () => {
+  test('the browser is asked only when somebody asks for notifications', async ({ page }) => {
+    const user = await registerUser('notify')
+    await stubTheNotificationApi(page)
+
+    await signIn(page, user)
+
+    // The rule that matters. A prompt on load is the reason browsers now bury
+    // this feature, and the answer to a question nobody asked is "block".
+    expect(await asks(page)).toBe(0)
+
+    await page.getByRole('button', { name: 'Notifications, off' }).click()
+    expect(await asks(page)).toBe(0)
+
+    await page.getByRole('button', { name: 'Notify me about every message' }).click()
+
+    expect(await asks(page)).toBe(1)
+    await expect(page.getByText('You are notified about every message.')).toBeVisible()
+  })
+
+  test('a message in a channel nobody is looking at raises one', async ({ browser }) => {
+    const [anna, bob] = await Promise.all([registerUser('anna'), registerUser('bob')])
+    const elsewhere = uniqueName('quiet')
+    const busy = uniqueName('busy')
+
+    const annaContext = await browser.newContext()
+    const bobContext = await browser.newContext()
+    const annaPage = await annaContext.newPage()
+    const bobPage = await bobContext.newPage()
+
+    try {
+      await stubTheNotificationApi(bobPage)
+      await signIn(bobPage, bob)
+
+      // Bob is reading something else entirely.
+      await createChannel(bobPage, elsewhere)
+      await bobPage.getByRole('button', { name: 'Notifications, off' }).click()
+      await bobPage.getByRole('button', { name: 'Notify me about every message' }).click()
+      await expect(bobPage.getByText('You are notified about every message.')).toBeVisible()
+      await bobPage.keyboard.press('Escape')
+
+      await signIn(annaPage, anna)
+      await createChannel(annaPage, busy)
+      await annaPage.getByRole('button', { name: 'Invite user to channel' }).click()
+      await annaPage.getByPlaceholder('username or @user:server').fill(bob.username)
+      await annaPage.getByRole('button', { name: 'Send invite' }).click()
+      await expect(annaPage.getByText('Invitation sent!')).toBeVisible({ timeout: 20_000 })
+
+      // Bob is joined, but has not opened it — the channel is in his sidebar
+      // and not on his screen.
+      await expect(bobPage.getByRole('button', { name: new RegExp(busy) }).first())
+        .toBeVisible({ timeout: 30_000 })
+
+      await sendMessage(annaPage, busy, 'the lift is stuck again')
+
+      await expect
+        .poll(async () => (await shown(bobPage)).map((n) => n.title), { timeout: 20_000 })
+        .toContain(busy)
+
+      const notification = (await shown(bobPage)).find((n) => n.title === busy)
+      expect(notification?.body).toContain('the lift is stuck again')
+    } finally {
+      await annaContext.close()
+      await bobContext.close()
+    }
+  })
+
+  test('muting a channel holds after a reload', async ({ page }) => {
+    const user = await registerUser('muter')
+    const channel = uniqueName('mute')
+    await stubTheNotificationApi(page)
+
+    await signIn(page, user)
+    await createChannel(page, channel)
+
+    await page.getByRole('button', { name: 'Notifications, off' }).click()
+    const toggle = page.getByRole('switch', { name: `Mute ${channel}` })
+    await expect(toggle).toHaveAttribute('aria-checked', 'false')
+    await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-checked', 'true')
+
+    // Muting is a push rule on the account, not a note in this browser, so it
+    // has to survive a reload — and would hold on another device too.
+    await page.reload()
+    await openChannel(page, channel)
+    await page.getByRole('button', { name: 'Notifications, off' }).click()
+
+    await expect(page.getByRole('switch', { name: `Mute ${channel}` }))
+      .toHaveAttribute('aria-checked', 'true', { timeout: 20_000 })
+  })
+})
