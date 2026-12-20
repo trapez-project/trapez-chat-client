@@ -229,9 +229,12 @@ The client is pulled, not built: `.env.example` pins
 `ghcr.io/trapez-project/trapez-client:0.1.0`, which CI built from the tag with
 a bill of materials and a build attestation attached, and then checked by
 asking the finished image what it serves. `latest` is never moved, so an
-upgrade is something you decide rather than something that happens. The
-published image is **linux/amd64 only** — on anything else, comment the pin out
-and the same compose file builds the client on the machine instead.
+upgrade is something you decide rather than something that happens.
+
+`0.1.0` was published for **linux/amd64 only**; releases after it carry
+**linux/arm64** too, and a tag is never rebuilt, so this one stays as it was.
+On an ARM machine today, comment the pin out and the same compose file builds
+the client there instead.
 
 **Start with [doc/operations/installation.md](doc/operations/installation.md),
 not with the command above.** It goes from an empty virtual machine to a

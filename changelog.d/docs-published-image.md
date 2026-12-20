@@ -4,8 +4,8 @@
   published as `ghcr.io/trapez-project/trapez-client:0.1.0`, and `.env.example`
   now pins it, so an administrator installing Trapez waits for a download rather
   than for a build. The image is built by CI from the tag with a bill of
-  materials and a build attestation attached. It is linux/amd64 only; on any
-  other architecture, commenting the pin out gives you the old behaviour from
+  materials and a build attestation attached. That release is linux/amd64 only;
+  on an ARM machine, commenting the pin out gives you the old behaviour from
   the same compose file.
 - **The installation guide starts by checking out the release.** The compose
   file, the Caddy configuration and the published image belong to one version,

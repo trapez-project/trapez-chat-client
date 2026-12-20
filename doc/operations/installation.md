@@ -387,9 +387,11 @@ docker compose -f docker-compose.prod.yml logs -f matrix-backend
 
 - **Calls.** LiveKit, the MatrixRTC authorization service and coturn arrive
   with M2. They are deliberately absent rather than commented out.
-- **Images for anything but linux/amd64.** That is what the release builds, and
-  it is what the pin in `.env.example` names. On arm64 the stack still works:
-  comment the pin out and the client is built here instead.
+- **An ARM image for `0.1.0`.** That release was published for linux/amd64
+  only. Releases after it carry linux/arm64 as well, but a tag is never
+  rebuilt, so `0.1.0` stays as it was published. On an ARM machine today the
+  stack still works: comment `TRAPEZ_CLIENT_IMAGE` out in `.env` and the client
+  is built here instead, which takes a few minutes and nothing else.
 - **Monitoring, backups you did not write yourself, scaling guidance.** M6.
 
 See [ROADMAP.md](../../ROADMAP.md).
