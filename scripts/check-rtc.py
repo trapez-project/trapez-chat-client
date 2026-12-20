@@ -1,0 +1,351 @@
+#!/usr/bin/env python3
+"""Check that the call backend actually works, end to end.
+
+Run through `just smoke-rtc` against the running development stack, or with
+`--static` for the half that needs no containers — which is what CI runs,
+since CI has no SFU.
+
+Three services have to agree before anybody can be heard in a call: the
+homeserver, which says where calls happen and who is in a room; the token
+service, which turns a room membership into a LiveKit credential; and the SFU,
+which only accepts credentials it signed. Each one looks healthy on its own
+while the chain is broken — a URL that differs by a scheme, a shared secret
+that was regenerated on one side, a configuration file the homeserver cannot
+read. So this asks the chain, not the services.
+
+The check that matters most is the last one. A LiveKit token is handed out
+because Matrix says the person is in the room, and for no other reason. If a
+stranger can get one, the room is open to anyone who can reach the SFU, and
+nothing in the interface would show it.
+
+Exits non-zero on the first failure, and says what to look at.
+"""
+
+import json
+import sys
+import time
+import urllib.error
+import urllib.request
+
+HOMESERVER = "http://localhost:8008"
+PASSWORD = "smoke-test-password-not-a-secret"
+
+ROOT = __import__("pathlib").Path(__file__).resolve().parent.parent
+
+
+# ---------------------------------------------------------------------------
+# The static half: strings in different files that have to be the same string
+# ---------------------------------------------------------------------------
+
+def check_config():
+    """Compare the values that are written down twice.
+
+    The call backend is held together by a handful of strings repeated across
+    files that nothing links: the SFU's URL lives in the compose file and in
+    the homeserver's configuration, and lk-jwt-service compares the two before
+    it will issue anything. A trailing slash on one of them is enough — the
+    services start, the logs are clean, the homeserver happily tells clients
+    where to call, and every token request comes back 400.
+
+    This needs no containers, so it runs on every pull request, where the
+    chain itself cannot.
+    """
+    try:
+        import yaml
+    except ImportError:
+        # Not skipped. A check that examined nothing is not a check that
+        # passed, and this one is the only thing standing between a one-
+        # character edit and a call backend that refuses every token.
+        print(
+            "FAILED: PyYAML is not installed, so the configuration could not be "
+            "read. Install it (`pip install pyyaml`, or python3-yaml) and run "
+            "this again.",
+            file=sys.stderr,
+        )
+        return 1
+
+    problems = []
+
+    compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
+    services = compose.get("services", {})
+    jwt = services.get("lk-jwt-service", {})
+    environment = jwt.get("environment", {})
+    compose_url = environment.get("LIVEKIT_URL")
+
+    rtc = yaml.safe_load((ROOT / "rtc-config/matrix-rtc.yaml").read_text(encoding="utf-8"))
+    transports = [t for t in rtc.get("matrix_rtc", {}).get("transports", [])
+                  if t.get("type") == "m.livekit"]
+
+    if not compose_url:
+        problems.append("docker-compose.yml: lk-jwt-service has no LIVEKIT_URL.")
+    elif len(transports) != 1:
+        problems.append(
+            f"rtc-config/matrix-rtc.yaml: expected one m.livekit transport, found {len(transports)}."
+        )
+    elif transports[0].get("url") != compose_url:
+        problems.append(
+            f"The SFU URL is written down twice and the two disagree:\n"
+            f"        docker-compose.yml LIVEKIT_URL:        {compose_url!r}\n"
+            f"        rtc-config/matrix-rtc.yaml transport:  {transports[0].get('url')!r}\n"
+            f"        lk-jwt-service compares them exactly, so every token request "
+            f"would be refused with M_INVALID_PARAM."
+        )
+
+    # The token service has no network name of its own, because it shares the
+    # SFU's namespace. So the homeserver has to be told to reach it under the
+    # SFU's name — and if someone gives it a namespace back, this is the line
+    # that would silently stay wrong.
+    shared_with = str(jwt.get("network_mode", ""))
+    registration = yaml.safe_load(
+        (ROOT / "rtc-config/lk-jwt-service-registration.yaml.example").read_text(encoding="utf-8")
+    )
+    proxy_url = registration.get("io.element.msc4512.proxy_url", "")
+
+    # Checked in both directions, because the first version of this check only
+    # looked at the sharing case: deleting `network_mode` made the arrangement
+    # wrong everywhere and the check went on saying it was fine.
+    if shared_with.startswith("service:"):
+        expected_host = shared_with.split(":", 1)[1]
+        why = f"lk-jwt-service shares the network namespace of {expected_host!r}"
+    else:
+        expected_host = "lk-jwt-service"
+        why = "lk-jwt-service has a network namespace of its own"
+    if f"//{expected_host}:" not in proxy_url:
+        problems.append(
+            f"{why}, so the homeserver must reach it at //{expected_host}:…, "
+            f"but the registration example says {proxy_url!r}."
+        )
+
+    # And the reason the sharing exists at all: one URL has to be true for the
+    # browser and for the service. `localhost` is only true for both when they
+    # are in the same namespace.
+    if compose_url and "localhost" in compose_url and not shared_with.startswith("service:"):
+        problems.append(
+            f"LIVEKIT_URL is {compose_url!r}, but lk-jwt-service does not share the SFU's "
+            f"network namespace. Inside its own container `localhost` is itself, so it "
+            f"would look for the SFU in the wrong place — see the comment in "
+            f"docker-compose.yml."
+        )
+
+    # Both halves of the shared secret come from one file, so the only thing
+    # that can disagree is the key's name.
+    keys = ROOT / "rtc-config/keys.yaml"
+    if keys.is_file():
+        livekit = yaml.safe_load((ROOT / "rtc-config/livekit.yaml").read_text(encoding="utf-8"))
+        key_names = list(yaml.safe_load(keys.read_text(encoding="utf-8")) or {})
+        webhook_key = livekit.get("webhook", {}).get("api_key")
+        if webhook_key and key_names and webhook_key not in key_names:
+            problems.append(
+                f"rtc-config/livekit.yaml signs its webhooks with the key {webhook_key!r}, "
+                f"which is not in rtc-config/keys.yaml ({key_names}). The SFU could not "
+                f"tell the token service that somebody hung up."
+            )
+
+    for problem in problems:
+        print(f"FAILED: {problem}", file=sys.stderr)
+    if problems:
+        return 1
+    print("  the SFU URL and the service names agree across the configuration files")
+    return 0
+
+
+def call(path, token=None, body=None, method=None):
+    """Returns (status, parsed json or raw text)."""
+    url = f"{HOMESERVER}{path}"
+    data = json.dumps(body).encode() if body is not None else None
+    request = urllib.request.Request(url, data=data, method=method or ("POST" if data else "GET"))
+    request.add_header("Content-Type", "application/json")
+    if token:
+        request.add_header("Authorization", f"Bearer {token}")
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            return response.status, json.loads(response.read() or b"{}")
+    except urllib.error.HTTPError as error:
+        raw = error.read()
+        try:
+            return error.code, json.loads(raw)
+        except ValueError:
+            return error.code, raw.decode(errors="replace")
+    except urllib.error.URLError as error:
+        fail(f"{url} is not answering: {error.reason}. Is `just up` running?")
+
+
+def fail(message):
+    print(f"FAILED: {message}", file=sys.stderr)
+    sys.exit(1)
+
+
+def register(name):
+    status, body = call(
+        "/_matrix/client/v3/register",
+        body={"username": name, "password": PASSWORD, "auth": {"type": "m.login.dummy"}},
+    )
+    if status != 200 or "access_token" not in body:
+        fail(f"could not register {name}: HTTP {status} {body}")
+    return body["access_token"]
+
+
+def main():
+    if "--static" in sys.argv:
+        # Without a running stack: only the things that can be read off disk.
+        return check_config()
+
+    if check_config() != 0:
+        return 1
+
+    unique = str(int(time.time()))
+
+    # 1. The homeserver has to say it serves the stable MSC4195 endpoints. It
+    #    only does so when an application service claims them and the
+    #    administrator has confirmed that the service implements them —
+    #    `advertise_msc4195_stable` in rtc-config/matrix-rtc.yaml.
+    status, versions = call("/_matrix/client/versions")
+    if status != 200:
+        fail(f"/_matrix/client/versions answered HTTP {status}")
+    features = versions.get("unstable_features", {})
+    if not features.get("org.matrix.msc4195.stable"):
+        fail(
+            "the homeserver does not advertise org.matrix.msc4195.stable. "
+            "Check matrix_rtc and experimental_features in rtc-config/matrix-rtc.yaml, "
+            "and that Synapse is at least 1.167.0."
+        )
+    print("  the homeserver advertises the stable MatrixRTC endpoints")
+
+    alice = register(f"rtcsmoke-a-{unique}")
+    bob = register(f"rtcsmoke-b-{unique}")
+
+    # 2. It has to name an SFU. An empty list here means a client would have
+    #    nowhere to connect and would simply show no call button.
+    status, transports = call("/_matrix/client/v1/rtc/transports", token=alice)
+    if status != 200:
+        fail(f"/rtc/transports answered HTTP {status}: {transports}")
+    livekit = [t for t in transports.get("transports", []) if t.get("type") == "m.livekit"]
+    if not livekit:
+        fail(f"no m.livekit transport is configured; the server returned {transports}")
+    url = livekit[0].get("url")
+    if not url:
+        fail(f"the m.livekit transport has no url: {livekit[0]}")
+    print(f"  it points calls at {url}")
+
+    status, room = call(
+        "/_matrix/client/v3/createRoom",
+        token=alice,
+        body={"name": f"rtc smoke {unique}", "preset": "private_chat"},
+    )
+    if status != 200:
+        fail(f"could not create a room: HTTP {status} {room}")
+    room_id = room["room_id"]
+
+    token_request = {
+        "url": url,
+        "room_id": room_id,
+        "slot_id": "smoke_slot",
+        "member_id": "smoke_member",
+    }
+
+    # 3. A member gets a credential, and it has to be one the SFU will accept
+    #    for this room — signed by the shared secret, naming a LiveKit room,
+    #    and allowing the holder to be heard rather than only to listen.
+    status, issued = call(
+        "/_matrix/client/v1/rtc/livekit/get_token", token=alice, body=token_request
+    )
+    if status != 200 or "jwt" not in issued:
+        fail(
+            f"a member of the room was refused a token: HTTP {status} {issued}.\n"
+            f"        {diagnose(issued)}"
+        )
+    claims = decode_claims(issued["jwt"])
+    grants = claims.get("video", {})
+    if not grants.get("roomJoin") or not grants.get("room"):
+        fail(f"the token does not grant joining a room: {grants}")
+    if not grants.get("canPublish") or not grants.get("canSubscribe"):
+        fail(f"the token would not let the holder be heard or hear: {grants}")
+    print(f"  a member of the room is issued a token that lets them join, be heard and hear")
+
+    # 4. And the one that matters: somebody who is not in the room is refused.
+    status, refusal = call(
+        "/_matrix/client/v1/rtc/livekit/get_token", token=bob, body=token_request
+    )
+    if status == 200:
+        fail(
+            "A STRANGER WAS ISSUED A TOKEN for a room they are not in. "
+            "Anyone who can reach the homeserver can listen to any call. "
+            "Check io.element.msc4502.scopes in the registration file and "
+            "msc4502_enabled in rtc-config/matrix-rtc.yaml."
+        )
+    if status != 403:
+        fail(f"a stranger was refused, but with HTTP {status} rather than 403: {refusal}")
+    print("  somebody who is not in the room is refused, with 403 M_FORBIDDEN")
+
+    print(
+        "\nThe call backend works end to end: the homeserver names an SFU, "
+        "membership of a Matrix room is what turns into a LiveKit credential, "
+        "and nothing else does."
+    )
+    return 0
+
+
+# The three ways this fails in practice, each with a distinct errcode, and each
+# with a cause that is nowhere near the error. Printing the right one is the
+# difference between a minute and an afternoon.
+CAUSES = {
+    "M_INVALID_PARAM": (
+        "The SFU URL the client asked for is not the one the token service "
+        "knows. LIVEKIT_URL in docker-compose.yml and `url` in "
+        "rtc-config/matrix-rtc.yaml must be the same string — a trailing "
+        "slash is enough to break it."
+    ),
+    "M_UNKNOWN": (
+        "The token service could not ask the homeserver who is in the room. "
+        "Check msc4502_enabled in rtc-config/matrix-rtc.yaml, the "
+        "io.element.msc4502.scopes line in the registration file, and "
+        "LIVEKIT_CS_API_URL_OVERRIDES in docker-compose.yml. The service "
+        "refuses everybody when it cannot check, which is the right way round."
+    ),
+    "M_UNRECOGNIZED": (
+        "The homeserver does not know this endpoint at all. Check that Synapse "
+        "is at least 1.167.0 and that matrix_rtc is configured."
+    ),
+}
+
+# Two different services produce M_INVALID_PARAM here, with messages a line
+# apart, and the causes have nothing to do with each other. Synapse says "of
+# this server" when it is answering itself, which means it is *not* forwarding
+# to the token service. lk-jwt-service says "this service's" when it is
+# answering and the URL it was asked for is not the one it serves. Told apart
+# by who is speaking, because the errcode cannot tell them apart.
+NOT_PROXIED = (
+    "The homeserver answered this itself instead of forwarding it to the "
+    "token service, so it is judging a URL it does not serve. Check "
+    "msc4512_enabled in rtc-config/matrix-rtc.yaml and the "
+    "io.element.msc4512.proxy_prefix line in the registration file."
+)
+
+
+def diagnose(body):
+    if not isinstance(body, dict):
+        return (
+            "Look at `docker compose logs lk-jwt-service` and "
+            "`docker compose logs matrix-backend`."
+        )
+    if "SFU of this server" in str(body.get("error", "")):
+        return NOT_PROXIED
+    cause = CAUSES.get(body.get("errcode"))
+    if cause:
+        return cause
+    return (
+        "Look at `docker compose logs lk-jwt-service` and "
+        "`docker compose logs matrix-backend`."
+    )
+
+
+def decode_claims(jwt):
+    import base64
+
+    payload = jwt.split(".")[1]
+    payload += "=" * (-len(payload) % 4)
+    return json.loads(base64.urlsafe_b64decode(payload))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

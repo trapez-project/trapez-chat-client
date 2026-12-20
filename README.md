@@ -70,7 +70,7 @@ roadmap entry that says when it is meant to arrive.
 | | Status |
 |---|---|
 | **End-to-end encryption** | Planned — [M3](ROADMAP.md#m3--security-and-compliance). There is currently no cryptography in this client at all |
-| **Voice and video calls, screen sharing** | Planned — [M2](ROADMAP.md#m2--calls) |
+| **Voice and video calls, screen sharing** | Planned — [M2](ROADMAP.md#m2--calls). The backend they will run on is in place and checked (a LiveKit media server, and a service that turns a Matrix room membership into permission to be heard), but there is nothing in the client that starts a call — [doc/calls.md](doc/calls.md) is exact about where the line is |
 | **Audit trail and session recording** | Planned — after [M6](ROADMAP.md#after-m6). The recording service will be separate software, not part of this client |
 | **Unread channels in the sidebar** | Planned — [M1](ROADMAP.md#m1--core-chat). The count exists and the open channel shows what is new; the channel list does not carry a badge yet |
 | **Channel bookmarks** | Planned — [M1](ROADMAP.md#m1--core-chat) |
@@ -166,13 +166,27 @@ cp synapse-config/secrets.yaml.example synapse-config/secrets.yaml
 > python3 -c "import secrets; print(secrets.token_urlsafe(48))"
 > ```
 
+Generate the secrets the call services share (also once):
+
+```bash
+just generate-rtc-config
+```
+
+It writes `rtc-config/keys.yaml` and `rtc-config/lk-jwt-service-registration.yaml`,
+both gitignored, and leaves them alone if they already exist. Without them the
+homeserver will not start, because it is told to load a registration file that
+is not there. [doc/calls.md](doc/calls.md) explains what they are for.
+
 ### 2. Start the environment
 
 ```bash
 just up
 ```
 
-This starts the Synapse Matrix backend (port 8008) and the Vite dev server (port 5173).
+This starts the Synapse Matrix backend (port 8008), the Vite dev server
+(port 5173), and the two services calls will run on — a LiveKit media server
+(7880) and the token service beside it. Nothing in the interface uses them yet;
+[doc/calls.md](doc/calls.md) says what they are and how to check they work.
 
 ### 3. Open the app
 
@@ -194,6 +208,9 @@ Navigate to [http://localhost:5173](http://localhost:5173) and register a user.
 | `just typecheck` | Type-check without building |
 | `just lint` | Run ESLint |
 | `just smoke` | Check every matrix-js-sdk call against the running Synapse |
+| `just generate-rtc-config` | Write the call services' shared secrets (once) |
+| `just smoke-rtc` | Check the call backend end to end, including that a non-member is refused |
+| `just rtc-config-check` | Only the part of that which needs no running services |
 | `just docs-check` | Check documentation links and claims |
 | `just test-e2e` | Browser tests against a throwaway Synapse |
 | `just e2e-down` | Tear the test stack down after an interrupted run |
