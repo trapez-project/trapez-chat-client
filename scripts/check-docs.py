@@ -76,8 +76,18 @@ def markdown_files(root: pathlib.Path) -> list[pathlib.Path]:
     # documents it says it checked would depend on who happened to be working.
     skip = {"node_modules", ".git", ".claude", "dist", "test-results",
             "playwright-report"}
+
+    # Matched on the path *relative to the project*, not the absolute one.
+    # Those worktrees live at `<repo>/.claude/worktrees/<agent>/`, so inside one
+    # the project's own location contains `.claude` — and matching absolute
+    # parts skipped every file in it. The script then reported "Checked 0
+    # documents" and exited 0, which is the worst possible answer: an agent
+    # running `just check` was told its documentation was fine when nothing had
+    # been read. Found by the first agent of wave 1, in the commit that added
+    # the skip for its benefit.
     return sorted(
-        p for p in root.rglob("*.md") if not skip.intersection(p.parts)
+        p for p in root.rglob("*.md")
+        if not skip.intersection(p.relative_to(root).parts)
     )
 
 
@@ -219,6 +229,18 @@ def main() -> int:
 
     root = pathlib.Path(__file__).resolve().parent.parent
     docs = markdown_files(root)
+
+    # A check that examined nothing must not report success. This script found
+    # no documents at all for a few hours and said so in a sentence nobody
+    # reads, while exiting 0 — so every caller believed it had passed. Whatever
+    # breaks the file list next time, it fails here instead.
+    if not docs:
+        print(f"::error::No documents found under {root}. The check examined "
+              f"nothing, which is not the same as passing."
+              if args.github else
+              f"No documents found under {root}. The check examined nothing, "
+              f"which is not the same as passing.", file=sys.stderr)
+        return 1
 
     problems = check_links(docs) + check_claims(root) + check_roadmap(root)
 
