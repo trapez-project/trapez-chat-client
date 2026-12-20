@@ -49,15 +49,15 @@ The things whose absence stops anyone from using Trapez daily.
 | | Item |
 |---|---|
 | ✅ | **Loading older messages.** Scrolling up fetches the previous batch and holds the reader's place while it arrives; a second control goes straight to the first message in the room. The client no longer stops at the last 30 events |
-| 📋 | Reactions (`m.reaction`) |
+| ✅ | Reactions (`m.reaction`) — an emoji picker that fetches nothing, counts of the people behind each emoji, and your own taken back by pressing it again. See [doc/message-actions.md](doc/message-actions.md) |
 | 🚧 | Read receipts and unread counts, with an administrator policy switch (on / off / user decides). Two separate switches, for receipts and for presence, resolved by `policy` in the shared library; the open channel shows a "new messages" line, a count and a way to it, and the person's own choice sits under **Privacy**. What is left: the unread badge in the channel list |
 | ✅ | Typing indicators |
 | ✅ | Search — server-side through Synapse, filtered by room and by sender. Structured so the client-side fallback an encrypted room needs can be slotted in at M3, and so an incomplete answer says so ([doc/search-and-notifications.md](doc/search-and-notifications.md)) |
 | ✅ | Desktop notifications, per-room muting, mentions with autocomplete. Raised by the open tab, with no push gateway; permission is asked for on a user action and never on load. A notification can already say "New message from Anna" with no body, which is the shape M3 forces |
-| 📋 | Replies (`m.in_reply_to`) alongside threads |
-| 📋 | **Editing a message.** The machinery exists and works — `m.replace` is sent and now displayed — but nothing in the interface lets you edit a message you have written. The only thing that uses it is ticking a task-list checkbox |
-| 📋 | Deleting messages (redaction) |
-| 📋 | Pinned messages and channel bookmarks |
+| ✅ | Replies (`m.in_reply_to`) alongside threads — an inline answer that quotes what it responds to and goes to it when pressed, kept deliberately distinct from threads |
+| ✅ | **Editing a message.** The machinery had worked for a while — `m.replace` sent and displayed — with nothing in the interface using it but a task-list checkbox. Your own text messages can now be edited from the message itself |
+| ✅ | Deleting messages (redaction), with the room's power levels deciding where the control appears. **The stored file behind an attachment is not removed**: that needs the Admin API and server-administrator rights — see [doc/message-actions.md](doc/message-actions.md) and the row after M6 |
+| 🚧 | Pinned messages (`m.room.pinned_events`) and the channel's list of them are done. **Channel bookmarks** — a personal list rather than the channel's — are not started |
 
 ---
 
@@ -149,6 +149,7 @@ this table is still the last row for a reason.
 | 📋 | `trapez-archivar`: the compliance recording service. A visible room member with its own verified device that decrypts along with everyone else and writes a write-once archive. Needs its own threat model before any code is written |
 | 📋 | Session recording, with a consent flow and a retention rule designed first |
 | 📋 | Remote control (input injection over a data channel), with its own threat model |
+| 📋 | Removing stored media when an attachment is deleted. The redaction works today; removing the file needs the Synapse Admin API, which needs server-administrator rights an ordinary user neither has nor should be given. It needs a privileged component with its own threat model |
 
 ---
 

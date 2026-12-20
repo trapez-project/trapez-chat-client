@@ -26,6 +26,16 @@ run in containers, so nothing is installed on the developer's machine.
   lists you can tick off — ticking one rewrites the message as a Matrix edit, so it
   stays ticked for everybody
 - **Threads** (`m.thread`), with the option to also post a reply to the channel
+- **Reactions** (`m.reaction`) — an emoji picker that fetches nothing from anywhere,
+  counts of the people behind each emoji, and your own reaction taken back by pressing
+  it again
+- **Replies** (`m.in_reply_to`) — an inline answer that quotes what it responds to, kept
+  deliberately distinct from threads
+- **Editing and deleting your own messages**, with the room's own permissions deciding
+  where the controls appear. Deleting is a Matrix redaction: the message goes for
+  everyone, but the stored file behind an attachment stays until an administrator
+  removes it — [why, and what that means](doc/message-actions.md#deleting-a-file-does-not-delete-the-file)
+- **Pinned messages** (`m.room.pinned_events`) and the channel's list of them
 - **Files** — images, audio, video and arbitrary attachments, served through authenticated
   media endpoints
 - **Link previews**, fetched by the Synapse server rather than by the browser, so a user's
@@ -63,8 +73,9 @@ roadmap entry that says when it is meant to arrive.
 | **Voice and video calls, screen sharing** | Planned — [M2](ROADMAP.md#m2--calls) |
 | **Audit trail and session recording** | Planned — after [M6](ROADMAP.md#after-m6). The recording service will be separate software, not part of this client |
 | **Unread channels in the sidebar** | Planned — [M1](ROADMAP.md#m1--core-chat). The count exists and the open channel shows what is new; the channel list does not carry a badge yet |
-| **Reactions** | Planned — [M1](ROADMAP.md#m1--core-chat) |
-| **Accessibility** | Partly built, and not yet conformant — [M4](ROADMAP.md#m4--usability-and-accessibility). The groundwork is in: accessible names, dialogs with focus management, landmarks, a skip link, live regions, AA colour contrast across the sidebars and the dialogs, and a browser suite that operates the client from the keyboard. Still missing, among other things: the control that opens a thread cannot be reached with the keyboard at all, and nobody has yet sat down with a screen reader. [doc/accessibility.md](doc/accessibility.md) is exact about both halves |
+| **Channel bookmarks** | Planned — [M1](ROADMAP.md#m1--core-chat) |
+| **Removing the stored file when an attachment is deleted** | Planned — after [M6](ROADMAP.md#after-m6). Deleting the message works today; removing the file from the homeserver needs the Admin API and server-administrator rights ([why](doc/message-actions.md#deleting-a-file-does-not-delete-the-file)) |
+| **Accessibility** | Partly built, and not yet conformant — [M4](ROADMAP.md#m4--usability-and-accessibility). The groundwork is in: accessible names, dialogs with focus management, landmarks, a skip link, live regions, AA colour contrast across the sidebars and the dialogs, and a browser suite that operates the client from the keyboard. Still missing, among other things: nobody has yet sat down with a screen reader. [doc/accessibility.md](doc/accessibility.md) is exact about both halves |
 
 ## Design commitments
 
