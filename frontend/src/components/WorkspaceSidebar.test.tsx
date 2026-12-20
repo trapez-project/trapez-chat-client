@@ -75,7 +75,7 @@ describe('WorkspaceSidebar', () => {
     const { matrix, user } = renderWithMatrix(<WorkspaceSidebar />)
 
     await user.click(screen.getByRole('button', { name: 'Your account' }))
-    await user.click(screen.getByRole('button', { name: /log out/i }))
+    await user.click(screen.getByRole('menuitem', { name: /log out/i }))
 
     expect(matrix.logout).toHaveBeenCalled()
   })
@@ -85,13 +85,79 @@ describe('WorkspaceSidebar', () => {
     const account = screen.getByRole('button', { name: 'Your account' })
 
     await user.click(account)
-    expect(screen.getByRole('button', { name: /log out/i })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: /log out/i })).toBeInTheDocument()
 
     await user.click(document.body)
 
     await waitFor(() =>
-      expect(screen.queryByRole('button', { name: /log out/i })).not.toBeInTheDocument(),
+      expect(screen.queryByRole('menuitem', { name: /log out/i })).not.toBeInTheDocument(),
     )
+  })
+
+  // The menu, as a menu. It used to be two buttons in a floating div, which a
+  // screen reader read as two buttons that happened to be there — while the
+  // avatar button already claimed `aria-haspopup="menu"`.
+  describe('the account menu', () => {
+    it('is a menu, and takes the focus when it opens', async () => {
+      const { user } = renderWithMatrix(<WorkspaceSidebar />)
+
+      await user.click(screen.getByRole('button', { name: 'Your account' }))
+
+      expect(screen.getByRole('menu')).toBeInTheDocument()
+      await waitFor(() =>
+        expect(screen.getByRole('menuitem', { name: /profile settings/i })).toHaveFocus(),
+      )
+    })
+
+    it('moves between items with the arrow keys, and wraps', async () => {
+      const { user } = renderWithMatrix(<WorkspaceSidebar />)
+      await user.click(screen.getByRole('button', { name: 'Your account' }))
+
+      const profile = screen.getByRole('menuitem', { name: /profile settings/i })
+      const logout = screen.getByRole('menuitem', { name: /log out/i })
+
+      await user.keyboard('{ArrowDown}')
+      expect(logout).toHaveFocus()
+
+      await user.keyboard('{ArrowDown}')
+      expect(profile).toHaveFocus()
+
+      await user.keyboard('{ArrowUp}')
+      expect(logout).toHaveFocus()
+    })
+
+    it('leaves one tab stop between the two items, not two', async () => {
+      // The point of a roving tabindex. Every item but the current one is
+      // taken out of the tab order, so the menu is one stop and the arrows
+      // do the rest.
+      const { user } = renderWithMatrix(<WorkspaceSidebar />)
+      await user.click(screen.getByRole('button', { name: 'Your account' }))
+
+      const items = screen.getAllByRole('menuitem')
+      await waitFor(() =>
+        expect(items.filter((item) => item.tabIndex === 0)).toHaveLength(1),
+      )
+    })
+
+    it('closes on Escape and gives the focus back to the avatar', async () => {
+      const { user } = renderWithMatrix(<WorkspaceSidebar />)
+      const account = screen.getByRole('button', { name: 'Your account' })
+      await user.click(account)
+
+      await user.keyboard('{Escape}')
+
+      await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+      expect(account).toHaveFocus()
+    })
+  })
+
+  it('does not offer the unbuilt "add workspace" button to the keyboard', () => {
+    // It has no handler: adding a workspace is not implemented. A control
+    // that takes a tab stop, announces itself and then does nothing is worse
+    // than one that is plainly unavailable.
+    renderWithMatrix(<WorkspaceSidebar />)
+
+    expect(screen.getByRole('button', { name: /add workspace/i })).toBeDisabled()
   })
 
   it('falls back to the localpart when nobody has set a display name', async () => {

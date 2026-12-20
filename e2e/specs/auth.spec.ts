@@ -75,7 +75,9 @@ test.describe('Getting in and out', () => {
       await signIn(page, user)
 
       await page.getByRole('button', { name: 'Your account' }).click()
-      await page.getByRole('button', { name: 'Log out' }).click()
+      // A menu item, not a button: the popup behind the avatar is now an ARIA
+      // menu, so that it is announced as one and the arrow keys move in it.
+      await page.getByRole('menuitem', { name: 'Log out' }).click()
       await expectSignedOut(page)
 
       // The point of the test. A logout that only hides the UI while leaving

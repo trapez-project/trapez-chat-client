@@ -1,8 +1,8 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { registerUser, uniqueName } from '../fixtures/synapse'
-import { createChannel, sendMessage, signIn } from '../fixtures/app'
-import { contrastBudget } from '../fixtures/a11y-budget'
+import { createChannel, sendMessage, signIn, timeline } from '../fixtures/app'
+import { contrastBudget, type A11yScreen } from '../fixtures/a11y-budget'
 
 /**
  * Automated accessibility checks.
@@ -17,15 +17,13 @@ import { contrastBudget } from '../fixtures/a11y-budget'
  *
  * Everything except colour contrast fails the build outright.
  *
- * Colour contrast is on a ratchet instead. The palette breaks WCAG AA in a
- * number of places today — `text-gray-400` on white is about 2.8:1 against a
- * requirement of 4.5:1 — and fixing it properly is a design pass that belongs
- * to M4, not something to bolt on while writing tests. So the current count is
- * recorded per screen and the suite fails if it goes up. Existing debt stays
- * visible, new debt cannot be added, and nobody has to pretend the problem is
- * solved. Lower the numbers in `fixtures/a11y-budget.ts` as the palette is
- * fixed; when they reach zero, delete the budget and let contrast fail like
- * everything else.
+ * Colour contrast is on a ratchet instead: `fixtures/a11y-budget.ts` records
+ * how many elements on each screen are allowed to fail it, and the suite fails
+ * both when the count goes up and when it drops without the budget being
+ * lowered. The M4 groundwork took every recorded screen to zero, so the budget
+ * is currently empty — but the mechanism stays until the palette itself is
+ * settled, because the next screen somebody adds may well arrive with debt and
+ * recording it is better than arguing about it.
  */
 
 const STANDARD = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
@@ -51,7 +49,7 @@ function describe(found: Violation[]): string {
 /**
  * Asserts on one screen: nothing but contrast, and contrast within budget.
  */
-async function check(page: Page, screen: keyof typeof contrastBudget) {
+async function check(page: Page, screen: A11yScreen) {
   const found = await scan(page)
 
   const contrast = found.filter((v) => v.id === 'color-contrast')
@@ -61,7 +59,9 @@ async function check(page: Page, screen: keyof typeof contrastBudget) {
   expect(describe(rest), `accessibility violations on "${screen}"`).toBe('')
 
   const elements = contrast.reduce((n, v) => n + v.nodes.length, 0)
-  const budget = contrastBudget[screen]
+  // No entry means no debt. That is what a screen looks like once it has been
+  // cleared, and it keeps the budget file from filling up with zeroes.
+  const budget = contrastBudget[screen] ?? 0
 
   expect(
     elements,
@@ -124,5 +124,53 @@ test.describe('Accessibility', () => {
     await expect(page.getByRole('switch', { name: 'Public channel' })).toBeVisible()
 
     await check(page, 'channelCreate')
+  })
+
+  // The three screens below were added with the M4 groundwork. Each one is
+  // here for the reason the note above gives: a screen that is reachable but
+  // never scanned is a gap nothing reports. All three are dialogs or panels
+  // that only exist after somebody has done something, so none of them would
+  // ever appear in a scan of the screens the suite already visited.
+
+  test('the profile dialog', async ({ page }) => {
+    const user = await registerUser('a11yprofile')
+    await signIn(page, user)
+
+    await page.getByRole('button', { name: 'Profile Settings' }).click()
+    await expect(page.getByRole('dialog', { name: 'Profile Settings' })).toBeVisible()
+
+    await check(page, 'profile')
+  })
+
+  test('the leave-channel dialog', async ({ page }) => {
+    const channel = uniqueName('a11yleave')
+    const user = await registerUser('a11yleave')
+
+    await signIn(page, user)
+    await createChannel(page, channel)
+
+    const row = page.getByRole('button', { name: new RegExp(channel) }).first()
+    await row.focus()
+    await page.getByRole('button', { name: `Leave channel ${channel}` }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+
+    await check(page, 'leaveChannel')
+  })
+
+  test('an open thread', async ({ page }) => {
+    const channel = uniqueName('a11ythread')
+    const user = await registerUser('a11ythread')
+
+    await signIn(page, user)
+    await createChannel(page, channel)
+    await sendMessage(page, channel, 'the message a thread hangs from')
+
+    const root = timeline(page).getByText('the message a thread hangs from')
+    await expect(root).toBeVisible({ timeout: 30_000 })
+    await root.hover()
+    await page.getByRole('button', { name: /Thread/ }).first().click()
+    await expect(page.getByPlaceholder('Reply in thread…')).toBeVisible()
+
+    await check(page, 'thread')
   })
 })

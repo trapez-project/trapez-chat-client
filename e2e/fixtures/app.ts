@@ -121,7 +121,16 @@ export async function joinChannel(page: Page, name: string): Promise<void> {
  * nothing and a failing one hard to read.
  */
 export function timeline(page: Page) {
-  return page.locator('main, [role="log"]').first()
+  // The live region, and only it. This used to read `main, [role="log"]`,
+  // which was harmless while the client had no `main` landmark — and stopped
+  // being harmless the moment it gained one, because a comma-separated
+  // selector resolves in document order, not in the order it is written. The
+  // `main` wrapping the conversation would have won, bringing the message box
+  // back inside the thing these assertions are supposed to exclude.
+  //
+  // `.first()` because an open thread panel is a second log. The channel
+  // timeline comes first in the document, which is the one meant here.
+  return page.locator('[role="log"]').first()
 }
 
 /**
