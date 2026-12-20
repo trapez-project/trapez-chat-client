@@ -131,7 +131,17 @@ is different **for the person using Trapez** — not which files moved.
 
 ### Changed
 
-- **Generated coverage reports are no longer in the repository.** Every run that
+- **A release is now a tag and nothing else.** Pushing `vX.Y.Z` builds the image,
+  attaches a bill of materials and a build attestation to it, publishes it to
+  `ghcr.io/trapez-project/trapez-client:X.Y.Z`, asks the published image what it
+  serves, and writes the release notes from the matching `CHANGELOG.md` section — the
+  sentences somebody wrote for the reader, not a list of commit titles. It refuses a
+  tag that disagrees with `frontend/package.json`, and it refuses a version the
+  changelog says nothing about, before anything is built. It never moves `latest`:
+  an administrator who pins `latest` would get an upgrade nobody decided on. The
+  procedure is in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+ Every run that
   touched one line rewrote thousands of lines of HTML, in every commit, for a report
   nobody reads from a git checkout. CI keeps it as a build artefact instead.
 

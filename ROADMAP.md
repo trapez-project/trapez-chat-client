@@ -37,7 +37,7 @@ depends on it.
 | ✅ | Dependabot, `npm audit` and CodeQL |
 | ✅ | Dependency upgrade: matrix-js-sdk 34 → 45, React 18 → 19, Vite 5 → 8, Vitest 3 → 5, Tailwind 3 → 4, ESLint 9 → 10, TypeScript 5 → 6. `npm audit` went from 26 findings to none. TypeScript stops at 6 because `typescript-eslint` cannot read the TypeScript 7 compiler API yet |
 | 🚧 | Repository split into `trapez-matrix-core`, `trapez-chat-client`, `trapez-archivar` — nine of eleven modules have moved to the library, which builds and tests in Node with no DOM; `timeline` and `messages` wait here until Markdown sanitising works headless. The archivar is a scaffold, as planned until M5 |
-| 📋 | Release policy: semantic versioning, changelog, tagged container images |
+| 🚧 | Release policy: semantic versioning, a hand-written changelog, and a workflow where a tag is the only way to a release — it builds the image, attaches a bill of materials and a build attestation, publishes it to `ghcr.io`, checks what the published image serves, and writes the release notes from the changelog. Nothing has been tagged yet, so no image is published yet |
 | ✅ | Production packaging: an nginx image with no Node in it, a four-container production stack (PostgreSQL, Synapse, the client, Caddy for TLS), `.env.example`, and an installation guide that was walked through step by step on the stack it describes |
 
 ---
@@ -129,7 +129,7 @@ Target: WCAG 2.2 level AA, the benchmark used by EN 301 549.
 
 | | Item |
 |---|---|
-| 📋 | Published container images with SBOM. The image exists and carries OCI labels; publishing it on a tag does not happen yet |
+| 🚧 | Published container images with SBOM. The image exists, carries OCI labels, and the release workflow attaches a bill of materials and a build attestation to it — but nothing has been tagged, so nothing is published |
 | ✅ | Production compose stack — `docker-compose.prod.yml`, built in M0 so that there is a production path from the start rather than a retrofit |
 | 🚧 | Administrator handbook. [Installation](doc/operations/installation.md) is written and tested; configuration, backup and restore, monitoring, scaling, performance, storage, hardening, troubleshooting and upgrades are not |
 

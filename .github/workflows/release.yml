@@ -1,0 +1,144 @@
+name: Release
+
+# A tag is the only way to a release. Nothing is uploaded by hand, so what is
+# published is always exactly what is in the repository at that tag.
+#
+#   git tag -a v0.2.0 -m "..." && git push origin v0.2.0
+#
+# The dry run below does everything except publish, so the workflow can be
+# exercised without putting an image into the world.
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build and check, publish nothing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE: ${{ github.repository_owner }}/trapez-client
+
+jobs:
+  release:
+    name: Build, publish, announce
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    permissions:
+      contents: write   # to create the GitHub release
+      packages: write   # to push the image
+      id-token: write   # for build provenance
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # On a tag this is the tag's version; on a manual run it is whatever
+      # package.json says, which is enough to prove the workflow works.
+      - name: Work out the version
+        id: version
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version=$(node -p "require('./frontend/package.json').version")
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "Releasing ${version}"
+
+      # Before anything is built, not after. A release whose notes nobody wrote
+      # is a release nobody can read, and finding that out after the image is
+      # public is finding out too late.
+      - name: The changelog must have a section for it
+        id: notes
+        run: |
+          set -euo pipefail
+          {
+            echo "body<<CHANGELOG_EOF"
+            python3 scripts/changelog-section.py "${{ steps.version.outputs.version }}"
+            echo "CHANGELOG_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      # On a tag, package.json and the tag have to agree. They drift the moment
+      # somebody tags without bumping, and then the image says one version and
+      # the application another.
+      - name: The tag and package.json must agree
+        if: github.ref_type == 'tag'
+        run: |
+          set -euo pipefail
+          manifest=$(node -p "require('./frontend/package.json').version")
+          if [ "${manifest}" != "${{ steps.version.outputs.version }}" ]; then
+            echo "::error file=frontend/package.json::Tag says ${{ steps.version.outputs.version }}, package.json says ${manifest}."
+            exit 1
+          fi
+          echo "Both say ${manifest}."
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Sign in to the registry
+        if: github.ref_type == 'tag' && github.event.inputs.dry_run != 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build the image
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: ${{ github.ref_type == 'tag' && github.event.inputs.dry_run != 'true' }}
+          load: ${{ github.ref_type != 'tag' || github.event.inputs.dry_run == 'true' }}
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ steps.version.outputs.version }}
+          build-args: |
+            TRAPEZ_VERSION=${{ steps.version.outputs.version }}
+            TRAPEZ_REVISION=${{ github.sha }}
+            TRAPEZ_CREATED=${{ github.event.repository.updated_at }}
+          # The bill of materials and the attestation of how it was built.
+          # Asked for at the first procurement review, and painful to produce
+          # after the fact — so they are produced with the image or not at all.
+          #
+          # Only when publishing: an image carrying attestations cannot be
+          # loaded into the local daemon, and a dry run has to load it in order
+          # to ask it what it serves.
+          sbom: ${{ github.ref_type == 'tag' && github.event.inputs.dry_run != 'true' }}
+          provenance: ${{ (github.ref_type == 'tag' && github.event.inputs.dry_run != 'true') && 'mode=max' || 'false' }}
+
+      # No tag is moved to `latest`. An administrator who writes `latest` in a
+      # compose file gets an upgrade nobody decided on, at a moment nobody
+      # chose. If you want that, pin it yourself.
+
+      - name: Ask the built image what it serves
+        run: |
+          set -euo pipefail
+          image="${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ steps.version.outputs.version }}"
+          if ! docker image inspect "${image}" >/dev/null 2>&1; then
+            docker pull "${image}"
+          fi
+          docker run -d --name trapez-release-check -p 8099:80 "${image}"
+          for _ in $(seq 1 30); do
+            curl -sf -o /dev/null http://localhost:8099/ && break
+            sleep 1
+          done
+          python3 scripts/check-image.py http://localhost:8099
+          docker rm -f trapez-release-check
+
+      - name: Announce it
+        if: github.ref_type == 'tag' && github.event.inputs.dry_run != 'true'
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
+        with:
+          name: "Trapez ${{ steps.version.outputs.version }}"
+          body: ${{ steps.notes.outputs.body }}
+          # While the major version is 0, nothing here is a finished product,
+          # and the release page should say so where people read it.
+          prerelease: true

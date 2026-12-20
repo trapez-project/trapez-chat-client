@@ -138,3 +138,41 @@ Two commitments the project will not revisit, so you do not have to wonder:
 - **Nothing React or DOM in `src/matrix/`.** That directory becomes
   `trapez-matrix-core`, a library that also runs in Node, because the archiving service
   uses it. ESLint enforces this.
+
+---
+
+## Releasing
+
+A tag is the only way to a release. Nothing is built or uploaded by hand, so
+what is published is exactly what is in the repository at that tag.
+
+1. Close `[Unreleased]` in `CHANGELOG.md`: rename the heading to
+   `## [X.Y.Z] — YYYY-MM-DD` and open a fresh empty `[Unreleased]` above it.
+2. Set the same version in `frontend/package.json`. The workflow refuses a tag
+   that disagrees with the manifest.
+3. Tag and push:
+
+   ```bash
+   git tag -a vX.Y.Z -m "Trapez X.Y.Z"
+   git push origin vX.Y.Z
+   ```
+
+The workflow then builds the image, attaches a bill of materials and a build
+attestation to it, pushes it to `ghcr.io/trapez-project/trapez-client:X.Y.Z`,
+asks the published image what it serves, and creates a GitHub release whose
+body is that changelog section — the sentences somebody wrote for the reader,
+not a list of commit titles.
+
+Two things it deliberately does not do:
+
+- **It never moves `latest`.** An administrator who writes `latest` in a compose
+  file would get an upgrade nobody decided on, at a moment nobody chose.
+- **It never releases without a changelog section.** That check runs before
+  anything is built, because noticing after the image is public is noticing too
+  late.
+
+To exercise the workflow without publishing anything, run it from the Actions
+tab with **Dry run** ticked: it builds and checks, and pushes nothing.
+
+While the major version is 0, releases are marked as pre-releases. `1.0.0` is
+for when the client does what the README says it does.
