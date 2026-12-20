@@ -92,6 +92,15 @@ is different **for the person using Trapez** — not which files moved.
 
 ### Changed
 
+- **Signing in, registering and signing out have left the context.** They are now
+  `src/matrix/session.ts`, which does not know what a browser is: it is handed a small
+  store with `get`, `set` and `remove`, and the client passes it one backed by
+  `localStorage` (`src/utils/browserStore.ts`). That is what lets the archivar sign in
+  from Node later, and it is why a stored session is now read as all four parts or
+  none — three parts out of four used to produce a client that failed on its first
+  call, which looked like a server problem instead of a credentials problem.
+  12 tests. `MatrixContext.tsx` is 504 lines, from 1025.
+
 - **Conversations and the room list have left the context too.** Starting a
   conversation, starting a group one, adding somebody to a group and turning a group
   into a channel are in `src/matrix/dms.ts`; deciding what each room is — a space, a

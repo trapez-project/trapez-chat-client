@@ -12,6 +12,15 @@ import {
   SyncState,
 } from 'matrix-js-sdk'
 import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk'
+import { browserStore } from '../utils/browserStore'
+import {
+  clearSession,
+  endSession,
+  loadSession,
+  saveSession,
+  signIn,
+  signUp,
+} from '../matrix/session'
 import type { FederatedInvite, LoginState, MatrixMessage, MatrixRoom, PresenceStatus, PublicRoom, RoomMember, UrlPreviewResult } from '../types/matrix'
 import { sortRooms } from '../matrix/rooms'
 import { buildMessages, buildThreadMessages } from '../matrix/timeline'
@@ -36,13 +45,6 @@ import {
   inviteToRoom as invite,
   leaveOrArchive,
 } from '../matrix/membership'
-
-const SK = {
-  userId: 'sc_user_id',
-  token: 'sc_access_token',
-  device: 'sc_device_id',
-  homeserver: 'sc_homeserver',
-} as const
 
 export interface MatrixContextValue {
   loginState: LoginState
@@ -236,21 +238,22 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
     [loginState, refreshRooms, refreshCurrentRoom],
   )
 
-  // Restore session from localStorage on mount
+  // Pick up a session left behind by the last visit. Where it is kept is the
+  // browser store's business, not this component's.
   useEffect(() => {
-    const uid = localStorage.getItem(SK.userId)
-    const tok = localStorage.getItem(SK.token)
-    const dev = localStorage.getItem(SK.device)
-    const hs = localStorage.getItem(SK.homeserver)
+    const session = loadSession(browserStore)
+    if (!session) {
+      setLoginState('logged_out')
+      return
+    }
 
-    if (uid && tok && dev && hs) {
-      initClient(hs, uid, tok, dev).catch(() => {
-        Object.values(SK).forEach((k) => localStorage.removeItem(k))
+    initClient(session.homeserver, session.userId, session.accessToken, session.deviceId)
+      .catch(() => {
+        // A token the server no longer accepts, most often. Keeping it would
+        // mean failing the same way on every reload.
+        clearSession(browserStore)
         setLoginState('logged_out')
       })
-    } else {
-      setLoginState('logged_out')
-    }
     // Only on mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -267,42 +270,18 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
 
   const login = useCallback(
     async (homeserver: string, user: string, password: string) => {
-      const tmp = createClient({ baseUrl: homeserver })
-      const res = await tmp.login('m.login.password', {
-        identifier: { type: 'm.id.user', user },
-        password,
-      })
-      localStorage.setItem(SK.userId, res.user_id)
-      localStorage.setItem(SK.token, res.access_token)
-      localStorage.setItem(SK.device, res.device_id)
-      localStorage.setItem(SK.homeserver, homeserver)
-      await initClient(homeserver, res.user_id, res.access_token, res.device_id)
+      const session = await signIn(homeserver, user, password)
+      saveSession(browserStore, session)
+      await initClient(session.homeserver, session.userId, session.accessToken, session.deviceId)
     },
     [initClient],
   )
 
   const register = useCallback(
     async (homeserver: string, user: string, password: string) => {
-      const tmp = createClient({ baseUrl: homeserver })
-      let res: { user_id: string; access_token: string; device_id: string }
-      try {
-        res = (await tmp.register(user, password, null, { type: 'm.login.dummy' })) as typeof res
-      } catch (err: unknown) {
-        const data = (err as { data?: { session?: string } })?.data
-        if (data?.session) {
-          res = (await tmp.register(user, password, data.session, {
-            type: 'm.login.dummy',
-            session: data.session,
-          })) as typeof res
-        } else {
-          throw err
-        }
-      }
-      localStorage.setItem(SK.userId, res.user_id)
-      localStorage.setItem(SK.token, res.access_token)
-      localStorage.setItem(SK.device, res.device_id)
-      localStorage.setItem(SK.homeserver, homeserver)
-      await initClient(homeserver, res.user_id, res.access_token, res.device_id)
+      const session = await signUp(homeserver, user, password)
+      saveSession(browserStore, session)
+      await initClient(session.homeserver, session.userId, session.accessToken, session.deviceId)
     },
     [initClient],
   )
@@ -354,14 +333,8 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
   const logout = useCallback(() => {
     const client = clientRef.current
     clientRef.current = null
-    if (client) {
-      // Tell Synapse we're offline immediately so other clients see the status change at once.
-      // Fire-and-forget: stopClient() will cancel in-flight requests, so we don't await this.
-      client.setPresence({ presence: 'offline' } as never).catch(() => {})
-      client.stopClient()
-      client.logout().catch(() => {})
-    }
-    Object.values(SK).forEach((k) => localStorage.removeItem(k))
+    endSession(client, browserStore)
+
     setLoginState('logged_out')
     setCurrentUserId(null)
     setRooms([])
