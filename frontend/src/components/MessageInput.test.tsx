@@ -155,4 +155,230 @@ describe('MessageInput', () => {
       expect(box).toHaveValue('**x**')
     })
   })
+
+  /**
+   * Mentions and typing.
+   *
+   * Both are passed in as props here, which is how the component is meant to
+   * be used. It can also fall back to the Matrix context when a prop is not
+   * given — see `useComposerExtras` — but a test that relies on that would be
+   * a test about the context, not about the message box.
+   */
+  describe('mentions', () => {
+    const members = [
+      { userId: '@alice:example.org', displayName: 'Alice' },
+      { userId: '@bob:example.org', displayName: 'Bob' },
+      { userId: '@bobby:example.org', displayName: 'Roberta' },
+    ]
+
+    function withMembers(onSend = vi.fn().mockResolvedValue(undefined)) {
+      const user = userEvent.setup()
+      render(
+        <MessageInput onSend={onSend} placeholder="Message #general" members={members} />,
+      )
+      return { user, onSend, box: screen.getByPlaceholderText('Message #general') }
+    }
+
+    it('offers the people an @ could mean', async () => {
+      const { user, box } = withMembers()
+
+      await user.type(box, 'hello @bo')
+
+      const options = screen.getAllByRole('option')
+      expect(options.map((o) => o.textContent)).toEqual([
+        'Bob@bob:example.org',
+        'Roberta@bobby:example.org',
+      ])
+    })
+
+    it('says nothing about an email address', async () => {
+      const { user, box } = withMembers()
+
+      await user.type(box, 'write to alice@example.org')
+
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    })
+
+    it('completes the name with Enter instead of sending', async () => {
+      const { user, onSend, box } = withMembers()
+
+      await user.type(box, 'hello @bo')
+      await user.keyboard('{Enter}')
+
+      // The half-typed name became a whole one, and nothing was sent.
+      expect(box).toHaveValue('hello @Bob ')
+      expect(onSend).not.toHaveBeenCalled()
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    })
+
+    it('walks the list with the arrow keys', async () => {
+      const { user, box } = withMembers()
+
+      await user.type(box, '@bo')
+      await user.keyboard('{ArrowDown}{Enter}')
+
+      expect(box).toHaveValue('@Roberta ')
+    })
+
+    it('sends normally once the mention is finished', async () => {
+      const { user, onSend, box } = withMembers()
+
+      await user.type(box, '@bo')
+      await user.keyboard('{Enter}')
+      await user.type(box, 'are you there')
+      await user.keyboard('{Enter}')
+
+      expect(onSend).toHaveBeenCalledWith('@Bob are you there')
+    })
+
+    it('lets Escape dismiss the list and Enter send again', async () => {
+      const { user, onSend, box } = withMembers()
+
+      await user.type(box, 'hi @bo')
+      await user.keyboard('{Escape}')
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+
+      await user.keyboard('{Enter}')
+      expect(onSend).toHaveBeenCalledWith('hi @bo')
+    })
+
+    it('picks a name with the mouse', async () => {
+      const { user, box } = withMembers()
+
+      await user.type(box, '@bo')
+      await user.click(screen.getByRole('option', { name: /Roberta/ }))
+
+      expect(box).toHaveValue('@Roberta ')
+    })
+  })
+
+  describe('typing', () => {
+    it('says somebody is typing while they are, and only then', async () => {
+      const { rerender } = render(
+        <MessageInput onSend={vi.fn()} placeholder="Message #general" typingNames={[]} />,
+      )
+      expect(screen.queryByText(/is typing/)).not.toBeInTheDocument()
+
+      rerender(
+        <MessageInput
+          onSend={vi.fn()}
+          placeholder="Message #general"
+          typingNames={['Anna']}
+        />,
+      )
+      expect(screen.getByText('Anna is typing…')).toBeInTheDocument()
+
+      rerender(
+        <MessageInput
+          onSend={vi.fn()}
+          placeholder="Message #general"
+          typingNames={['Anna', 'Bob']}
+        />,
+      )
+      expect(screen.getByText('Anna and Bob are typing…')).toBeInTheDocument()
+
+      rerender(
+        <MessageInput
+          onSend={vi.fn()}
+          placeholder="Message #general"
+          typingNames={['Anna', 'Bob', 'Carol']}
+        />,
+      )
+      expect(screen.getByText('Several people are typing…')).toBeInTheDocument()
+    })
+
+    it('tells the room when there is something in the box, and when it goes', async () => {
+      const onTyping = vi.fn()
+      const user = userEvent.setup()
+      render(
+        <MessageInput
+          onSend={vi.fn().mockResolvedValue(undefined)}
+          placeholder="Message #general"
+          onTyping={onTyping}
+        />,
+      )
+      const box = screen.getByPlaceholderText('Message #general')
+
+      await user.type(box, 'h')
+      expect(onTyping).toHaveBeenLastCalledWith(true)
+
+      await user.clear(box)
+      expect(onTyping).toHaveBeenLastCalledWith(false)
+    })
+
+    it('stops saying so the moment the message is sent', async () => {
+      const onTyping = vi.fn()
+      const user = userEvent.setup()
+      render(
+        <MessageInput
+          onSend={vi.fn().mockResolvedValue(undefined)}
+          placeholder="Message #general"
+          onTyping={onTyping}
+        />,
+      )
+      const box = screen.getByPlaceholderText('Message #general')
+
+      await user.type(box, 'done')
+      await user.keyboard('{Enter}')
+
+      // Not "still typing" for the next eight seconds, which is what the
+      // server would otherwise go on showing everybody else.
+      await waitFor(() => expect(onTyping).toHaveBeenLastCalledWith(false))
+    })
+  })
+
+  /**
+   * The formatting row used to carry `tabIndex={-1}` on all eight buttons,
+   * which suits a mouse and strands a keyboard: they could not be reached at
+   * all. It is now an ARIA toolbar — one tab stop, arrow keys inside.
+   */
+  describe('the formatting toolbar from the keyboard', () => {
+    it('is one tab stop, not eight', () => {
+      setup()
+
+      const buttons = screen.getByRole('toolbar', { name: 'Formatting' })
+        .querySelectorAll('button')
+
+      expect(buttons).toHaveLength(8)
+      expect([...buttons].filter((b) => b.tabIndex === 0)).toHaveLength(1)
+      expect(buttons[0].tabIndex).toBe(0)
+    })
+
+    it('walks the row with the arrow keys, and wraps', async () => {
+      const { user } = setup()
+
+      const toolbar = screen.getByRole('toolbar', { name: 'Formatting' })
+      const buttons = [...toolbar.querySelectorAll('button')]
+
+      buttons[0].focus()
+      await user.keyboard('{ArrowRight}')
+      expect(document.activeElement).toBe(buttons[1])
+
+      await user.keyboard('{End}')
+      expect(document.activeElement).toBe(buttons[7])
+
+      // Past the end is the beginning again — a row that stops dead at the
+      // last button is one people press into and give up on.
+      await user.keyboard('{ArrowRight}')
+      expect(document.activeElement).toBe(buttons[0])
+
+      await user.keyboard('{ArrowLeft}')
+      expect(document.activeElement).toBe(buttons[7])
+    })
+
+    it('still formats the selection when a button is reached this way', async () => {
+      const { user, box } = setup()
+
+      await user.type(box, 'shout')
+      ;(box as HTMLTextAreaElement).setSelectionRange(0, 5)
+
+      const toolbar = screen.getByRole('toolbar', { name: 'Formatting' })
+      const bold = screen.getByRole('button', { name: 'B Bold (Ctrl+B)' })
+      bold.focus()
+      expect(toolbar).toContainElement(bold)
+
+      await user.keyboard('{Enter}')
+      expect(box).toHaveValue('**shout**')
+    })
+  })
 })

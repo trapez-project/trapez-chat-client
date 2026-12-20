@@ -1,0 +1,131 @@
+// @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest'
+import { screen, waitFor } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import SearchPanel from './SearchPanel'
+import { aRoom, renderWithMatrix } from '../test/matrix'
+import type { SearchHit } from '../types/matrix'
+
+/**
+ * The search panel, against the fake Matrix context.
+ *
+ * What is worth checking here is the gap between the form and the library:
+ * which rooms and senders the panel asks about, and what it does with an
+ * answer that is incomplete. The searching itself has its own tests in
+ * `@trapez-project/matrix-core` and is not repeated.
+ */
+
+function aHit(overrides: Partial<SearchHit> = {}): SearchHit {
+  return {
+    eventId: '$found:example.org',
+    roomId: '!general:example.org',
+    sender: '@bob:example.org',
+    senderDisplayName: 'Bob',
+    body: 'the quarterly report is late',
+    timestamp: 1_700_000_000_000,
+    rank: 1,
+    ...overrides,
+  }
+}
+
+function outcome(overrides: Record<string, unknown> = {}) {
+  return { hits: [], count: 0, source: 'server', unsearchableRoomIds: [], ...overrides }
+}
+
+function open(overrides = {}) {
+  const onClose = vi.fn()
+  const result = renderWithMatrix(<SearchPanel onClose={onClose} />, {
+    rooms: [aRoom({ name: 'general' })],
+    dmRooms: [aRoom({ name: 'Bob' })],
+    ...overrides,
+  })
+  return { ...result, onClose }
+}
+
+describe('SearchPanel', () => {
+  it('asks the homeserver for what was typed', async () => {
+    const searchMessages = vi.fn().mockResolvedValue(outcome({ hits: [aHit()], count: 1 }))
+    const { user } = open({ searchMessages })
+
+    await user.type(screen.getByLabelText('Search messages'), 'quarterly')
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+
+    expect(searchMessages).toHaveBeenCalledWith({
+      term: 'quarterly',
+      roomIds: undefined,
+      senders: undefined,
+    })
+    expect(await screen.findByText('the quarterly report is late')).toBeInTheDocument()
+  })
+
+  it('passes the room and the sender on as filters', async () => {
+    const searchMessages = vi.fn().mockResolvedValue(outcome())
+    const { user } = open({ searchMessages })
+
+    await user.type(screen.getByLabelText('Search messages'), 'quarterly')
+    await user.selectOptions(screen.getByLabelText('In'), '!general:example.org')
+    // Typed as a bare name, the way somebody who knows their colleague and
+    // not the Matrix identifier scheme would type it.
+    await user.type(screen.getByLabelText('From'), 'bob')
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+
+    expect(searchMessages).toHaveBeenCalledWith({
+      term: 'quarterly',
+      roomIds: ['!general:example.org'],
+      senders: ['@bob:example.org'],
+    })
+  })
+
+  it('opens the room a result came from', async () => {
+    const searchMessages = vi.fn().mockResolvedValue(outcome({ hits: [aHit()], count: 1 }))
+    const { user, matrix, onClose } = open({ searchMessages })
+
+    await user.type(screen.getByLabelText('Search messages'), 'quarterly')
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+    await user.click(await screen.findByText('the quarterly report is late'))
+
+    expect(matrix.selectRoom).toHaveBeenCalledWith('!general:example.org')
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('says when the answer is incomplete rather than showing an empty list', async () => {
+    // The M3 case: a homeserver cannot index ciphertext, so a server-side
+    // search through an encrypted room finds nothing and says nothing. An
+    // empty list would read as "nobody ever said that".
+    const searchMessages = vi.fn().mockResolvedValue(
+      outcome({ unsearchableRoomIds: ['!secret:example.org'] }),
+    )
+    const { user } = open({ searchMessages })
+
+    await user.type(screen.getByLabelText('Search messages'), 'quarterly')
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+
+    expect(await screen.findByText(/1 encrypted room was not searched/)).toBeInTheDocument()
+  })
+
+  it('reports a homeserver that will not search', async () => {
+    const searchMessages = vi.fn().mockRejectedValue(new Error('M_FORBIDDEN'))
+    const { user } = open({ searchMessages })
+
+    await user.type(screen.getByLabelText('Search messages'), 'quarterly')
+    await user.click(screen.getByRole('button', { name: 'Search' }))
+
+    expect(await screen.findByText('M_FORBIDDEN')).toBeInTheDocument()
+  })
+
+  it('refuses to search for nothing', async () => {
+    const searchMessages = vi.fn().mockResolvedValue(outcome())
+    open({ searchMessages })
+
+    expect(screen.getByRole('button', { name: 'Search' })).toBeDisabled()
+    expect(searchMessages).not.toHaveBeenCalled()
+  })
+
+  it('closes on Escape', async () => {
+    const { user, onClose } = open()
+
+    await user.keyboard('{Escape}')
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+  })
+})

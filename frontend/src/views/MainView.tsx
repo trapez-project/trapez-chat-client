@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useMatrix } from '../hooks/useMatrix'
 import WorkspaceSidebar from '../components/WorkspaceSidebar'
 import ChannelSidebar from '../components/ChannelSidebar'
+import ChannelToolbar from '../components/ChannelToolbar'
 import ChatArea from '../components/ChatArea'
 import ThreadSidebar from '../components/ThreadSidebar'
 
@@ -56,10 +57,16 @@ export default function MainView() {
 
       {/* ChannelSidebar — full-width on mobile unless chat is active */}
       <div className={`shrink-0 flex-col w-full sm:w-60 ${mobileShowChat ? 'hidden sm:flex' : 'flex'}`}>
-        <ChannelSidebar
-          onRoomSelect={() => setMobileShowChat(true)}
-          onOpenWorkspace={() => setShowWorkspaceDrawer(true)}
-        />
+        <ChannelToolbar />
+        {/* The sidebar below is `h-full`, so it needs a box of its own to be
+            the height of: `min-h-0` lets this column shrink instead of
+            pushing the toolbar off the top. */}
+        <div className="min-h-0 flex-1">
+          <ChannelSidebar
+            onRoomSelect={() => setMobileShowChat(true)}
+            onOpenWorkspace={() => setShowWorkspaceDrawer(true)}
+          />
+        </div>
       </div>
 
       {/* Chat + Thread — full-screen on mobile when chat is active */}

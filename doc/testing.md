@@ -118,12 +118,24 @@ filled in.
 **Rule:** every user-facing path has one. Two browser contexts where two people are
 involved.
 
-Twenty-eight tests: signing up and signing in, a refused password, a mistyped
+Forty-six tests: signing up and signing in, a refused password, a mistyped
 confirmation, a reload that keeps the session and a logout that does not come back;
 two people exchanging messages, Markdown rendered and a script tag that is not, a
 task-list checkbox that rewrites the right message; invitations, leaving a channel,
-direct messages and group conversations; threads both ways; the accessibility gate; and
-operating the client from the keyboard alone. Run them with `just test-e2e`.
+direct messages and group conversations; threads both ways; the history above what is
+on screen and the privacy switches that decide what this client publishes; a search
+that finds a message on the homeserver and opens where it was said; a mention completed
+from the member list and the other person seeing that somebody is writing; a
+notification raised for a channel nobody is looking at, a permission prompt that appears
+only when somebody asks for one, and a mute that survives a reload; the accessibility
+gate; and operating the client from the keyboard alone. Run them with `just test-e2e`.
+
+Two of those need the browser's own APIs taken out of the picture, and say so where
+they do it. `notifications.spec.ts` replaces `window.Notification` before the page
+loads — Chromium only exposes it in a secure context, and the test stack talks plain
+HTTP between containers, so without a stand-in the feature would report itself
+unsupported and nothing would be tested. The stand-in also records what a real one
+cannot be asked: every request for permission, and every notification raised.
 
 Playwright rather than Selenium, because two browser contexts in one test, scriptable
 microphone and screen-share permissions, fake media devices and an accessibility
@@ -186,6 +198,11 @@ Two limits, both found by deliberately breaking things and watching what happene
   tab — at that point unnamed buttons — were never looked at, and removing their labels
   changed nothing. Hence the separate `creating` test. When a new screen or tab appears,
   it needs its own scan; nothing will tell you otherwise.
+
+The search panel is a screen of its own and carries its own scan, in
+[`e2e/specs/search.spec.ts`](../e2e/specs/search.spec.ts) rather than here. It is held
+to **zero** violations, contrast included: the budget above records debt that predates
+the check, and a new screen has no business joining it.
 
 ---
 
@@ -280,9 +297,9 @@ user path has a browser test. Coverage just makes it visible when that slips.
 
 | Layer | State |
 |---|---|
-| Unit tests | 158 tests covering `utils/`, `src/matrix/` and the runtime configuration, against a stand-in for the SDK in `src/test/fakes.ts`. The shared library's own 111 live in its repository |
-| Component tests | 43 tests covering `MessageInput`, `WorkspaceSidebar`, `ProfileModal` and the dialog shell in `src/a11y/`; `src/test/matrix.tsx` renders anything that reads the context |
-| Browser regression | 28 tests: sign-up and session handling, two users exchanging messages, channel membership, direct messages, threads, the accessibility gate over eight screens, and keyboard operation |
+| Unit tests | 181 tests covering `utils/`, `src/matrix/` and the runtime configuration, against a stand-in for the SDK in `src/test/fakes.ts`. The shared library's own 209 — search, notifications and mentions among them — live in its repository |
+| Component tests | 86 tests covering `MessageInput` (formatting, mentions, typing), `WorkspaceSidebar`, `ProfileModal`, `ChatArea`, `PrivacySettings`, `SearchPanel`, `NotificationMenu` and the dialog shell in `src/a11y/`; `src/test/matrix.tsx` renders anything that reads the context |
+| Browser regression | 46 tests: sign-up and session handling, two users exchanging messages, channel membership, direct messages, threads, history, privacy switches, search, mentions and typing, desktop notifications, the accessibility gate over eight screens, and keyboard operation |
 | SDK smoke test | 15 checks, `just smoke` |
 | Documentation | Links, feature claims and roadmap drift, `just docs-check` |
 | Production image | What it serves, `just prod-check` |

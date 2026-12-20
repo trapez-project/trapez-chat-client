@@ -51,9 +51,9 @@ The things whose absence stops anyone from using Trapez daily.
 | ✅ | **Loading older messages.** Scrolling up fetches the previous batch and holds the reader's place while it arrives; a second control goes straight to the first message in the room. The client no longer stops at the last 30 events |
 | 📋 | Reactions (`m.reaction`) |
 | 🚧 | Read receipts and unread counts, with an administrator policy switch (on / off / user decides). Two separate switches, for receipts and for presence, resolved by `policy` in the shared library; the open channel shows a "new messages" line, a count and a way to it, and the person's own choice sits under **Privacy**. What is left: the unread badge in the channel list |
-| 📋 | Typing indicators |
-| 📋 | Search |
-| 📋 | Desktop notifications, per-room muting, mentions with autocomplete |
+| ✅ | Typing indicators |
+| ✅ | Search — server-side through Synapse, filtered by room and by sender. Structured so the client-side fallback an encrypted room needs can be slotted in at M3, and so an incomplete answer says so ([doc/search-and-notifications.md](doc/search-and-notifications.md)) |
+| ✅ | Desktop notifications, per-room muting, mentions with autocomplete. Raised by the open tab, with no push gateway; permission is asked for on a user action and never on load. A notification can already say "New message from Anna" with no body, which is the shape M3 forces |
 | 📋 | Replies (`m.in_reply_to`) alongside threads |
 | 📋 | **Editing a message.** The machinery exists and works — `m.replace` is sent and now displayed — but nothing in the interface lets you edit a message you have written. The only thing that uses it is ticking a task-list checkbox |
 | 📋 | Deleting messages (redaction) |
@@ -109,7 +109,7 @@ this table is still the last row for a reason.
 | 📋 | Low-vision mode: high contrast, font scaling, larger targets |
 | 🚧 | Clear the colour-contrast debt the axe gate records in `e2e/fixtures/a11y-budget.ts` — 20 elements across five screens, mostly `text-gray-400` and `text-gray-500` on dark at about 2.8:1. Sixteen are fixed and the sign-in screens are clear. Everything still counted is in `ChatArea.tsx` or `MessageBubble.tsx`: the date divider, the message timestamp, the placeholder header and the empty state |
 | 📋 | Read-aloud, using the browser's own speech synthesis — no cloud service |
-| 🚧 | Full keyboard operation, documented. `e2e/specs/keyboard.spec.ts` covers signing in, the skip link, dialog focus and hover-only controls in the sidebar. **The formatting toolbar and the control that opens a thread cannot be reached with a keyboard at all** |
+| 🚧 | Full keyboard operation, documented. `e2e/specs/keyboard.spec.ts` covers signing in, the skip link, dialog focus, hover-only controls in the sidebar and the message box's formatting toolbar. **The control that opens a thread cannot be reached with a keyboard at all** |
 | 📋 | First-run onboarding, plain-language errors |
 | 📋 | A screen-reader session — NVDA and VoiceOver, by a person. Until it has happened, nothing here should be read as "works with a screen reader" |
 | 📋 | Accessibility statement |

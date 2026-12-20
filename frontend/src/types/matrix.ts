@@ -10,9 +10,13 @@
 export type {
   MatrixMessage,
   MatrixRoom,
+  NotificationMode,
   PresenceStatus,
   PublicRoom,
   RoomMember,
+  SearchHit,
+  SearchOutcome,
+  SearchQuery,
   UrlPreviewResult,
 } from '@trapez-project/matrix-core'
 

@@ -14,6 +14,55 @@ is different **for the person using Trapez** — not which files moved.
 
 ### Added
 
+- **Search.** Press **Search messages** above the channel list, or **Ctrl+K**, and find
+  something that was said — anywhere, or in one channel, or from one person. The search
+  runs on the homeserver, which is the only way to reach a message this browser has
+  never loaded — a channel opens on its last thirty events, and scrolling up fetches
+  the rest a page at a time.
+
+  It is also built for the day it stops being enough. A homeserver cannot index
+  ciphertext, so once rooms can be encrypted ([M3](ROADMAP.md#m3--security-and-compliance))
+  a server-side search through one will return nothing at all — not an error, just an
+  empty list that reads like "nobody ever said that". Every result therefore carries the
+  rooms the search could not look inside, and the panel says how many there were. The
+  client-side fallback those rooms will need is written and tested; slotting it in is a
+  change in one place. [doc/search-and-notifications.md](doc/search-and-notifications.md)
+  says what search will and will not find, before anybody has to find out.
+
+- **Desktop notifications, and muting a channel.** Open the bell above the channel list
+  and choose whether to hear about every message or only the ones that name you. **The
+  browser is asked for permission at that moment and at no other** — never on page load,
+  which is the habit that got the whole feature buried in browser menus, because the
+  answer to a question nobody asked is "block", for ever.
+
+  Nothing is sent anywhere. There is **no pusher and no push gateway**: the notification
+  is raised by the tab that is already open, from the sync it is already running, so no
+  message, room name or user id reaches a third party. `doc/admin-configuration.md`
+  promises that Trapez contacts no external service, and that promise was not worth
+  spending on a convenience. The cost is stated rather than hidden — notifications
+  arrive only while a Trapez tab is open.
+
+  Your own messages, edits, muted rooms and the channel you are already looking at are
+  all kept quiet. Muting writes a push rule on your account rather than a note in this
+  browser, so it holds on every device you sign in from.
+
+  A notification can already say **"New message from Anna" with no message text at all**.
+  That is not a fallback for a failure: in an encrypted room nothing on the notification
+  path ever sees a body, so M3 needs that shape to exist. It exists now, with tests.
+
+- **Mentions.** Type `@` and the people in the room are offered; arrow keys choose,
+  Enter or Tab completes, Escape dismisses — and while the list is open, Enter completes
+  the name rather than sending a half-written message. A mention reaches the person
+  named: Trapez reads `m.mentions` where a sender attached one and otherwise matches the
+  written form, which is exactly what the homeserver's own push rules do. Trapez does
+  not attach `m.mentions` to what it sends yet; the reading side is ready for the day it
+  does.
+
+- **Typing indicators.** You can see that somebody is writing, above your own message
+  box. The homeserver is told at most once every five seconds however fast anybody
+  types — one request per keystroke would be one round trip per character for everyone
+  in the room — and is told immediately when the message goes or the typing stops.
+
 - **Components that read the Matrix context can now be tested.** `src/test/matrix.tsx`
   provides a fake context where every action is a spy and every value can be
   overridden, so a component can be rendered without a client, a context provider or a
@@ -385,6 +434,13 @@ is different **for the person using Trapez** — not which files moved.
   presence was unimplemented was wrong — presence has worked since the DM work.
 
 ### Fixed
+
+- **The formatting buttons can be reached from a keyboard.** The eight buttons above the
+  message box — bold, italic, code and the rest — carried `tabIndex={-1}`, which suits a
+  mouse and strands everybody else: Tab walked straight past them and there was no other
+  way in. The row is now an ARIA toolbar. It costs one tab stop, and the arrow keys move
+  between the buttons once you are in it, so reaching *Quote* is Tab then four presses
+  rather than seven tab stops between the message box and *Send*.
 
 - **The documentation check examined nothing and called it a pass.** Keeping it out of
   the agent worktrees under `.claude/` was done by matching absolute path components —

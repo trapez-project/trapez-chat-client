@@ -25,7 +25,7 @@ deliverable and will be written when there is something to state.
 | **Headings** | The workspace name is the `h1`; the sidebar sections and the thread panel are `h2` |
 | **Skip link** | The first tab stop on the main screen jumps past both sidebars into the conversation |
 | **Live regions** | The channel timeline and the thread replies are `role="log"` with `aria-live="polite"` |
-| **Keyboard** | The sign-in form, the sidebars, the dialogs and the account menu are fully operable. The account menu is an ARIA menu: one tab stop, arrow keys between the items, Escape to leave |
+| **Keyboard** | The sign-in form, the sidebars, the dialogs, the account menu and the message box's formatting row are fully operable. The account menu is an ARIA menu and the formatting row an ARIA toolbar, both on `src/a11y/useRovingFocus.ts`: one tab stop, arrow keys between the items, Escape to leave the menu. The formatting buttons used to carry `tabIndex={-1}` and could not be reached from a keyboard at all |
 | **Focus indicator** | A violet 2px `:focus-visible` outline in the base stylesheet, so it holds on the dark sidebars and the white conversation alike |
 | **Target size** | The controls in the sidebars and dialogs are at least 24×24 px (WCAG 2.5.8) |
 | **Reduced motion** | `prefers-reduced-motion: reduce` turns off transitions, animations and smooth scrolling |
@@ -52,14 +52,17 @@ described below.
 
 Real presses in a real browser: signing in without touching the mouse, the skip link
 moving the focus rather than only the scroll position, Tab failing to escape an open
-dialog ten times running, Escape returning the focus to the control that opened it, and
-a control that only appears on hover being reachable and *visible* from the keyboard.
+dialog ten times running, Escape returning the focus to the control that opened it, a
+control that only appears on hover being reachable and *visible* from the keyboard, and
+the message box's formatting row being reachable at all and costing one tab stop rather
+than eight.
 
-### 3. Component tests — `src/a11y/Dialog.test.tsx`, `src/components/ProfileModal.test.tsx`
+### 3. Component tests — `src/a11y/Dialog.test.tsx`, `src/components/ProfileModal.test.tsx`, `src/components/MessageInput.test.tsx`
 
 Focus behaviour is a sequence, not a state, and a scanner only ever sees a state. These
 assert that the focus moves into a dialog when it opens, wraps at both ends, and comes
-back afterwards.
+back afterwards — and, for the formatting toolbar, that the row has exactly one tab stop
+and that the arrow keys wrap around both ends of it.
 
 The last of those is the subtle one. React applies `autoFocus` while it commits the DOM,
 which is **before any effect runs** — so a focus trap that asks "who was focused?" in an
@@ -114,7 +117,6 @@ Nothing below is implemented. All of it belongs to
 
 | | |
 |---|---|
-| **The formatting toolbar** | The eight buttons in the message box are deliberately removed from the tab order with `tabIndex={-1}`. That suits a mouse and strands a keyboard: the buttons cannot be reached at all. The fix is the ARIA toolbar pattern — `role="toolbar"` on the row, one tab stop, arrow keys between the buttons — for which `src/a11y/useRovingFocus.ts` already exists and is already used by the account menu |
 | **Bursts in the live region** | `aria-live="polite"` announces every message that arrives. Twenty messages at once are read out twenty times, which is unusable. It needs to summarise — "three new messages" — and announce the detail on request |
 | **Starting a thread needs a mouse** | The *Thread* control on a message is `hidden group-hover:flex` — `display: none` until the pointer arrives, which means it is not in the document for the keyboard at all. **There is currently no way to open a thread without a mouse.** The sidebar's hover-only controls were given a `focus-within` rule and a visible focus state; the message bubble has not been touched |
 | **The conversation has no heading** | The channel name in the conversation header is a `span`. It should be the `h2` the sidebar sections already are |

@@ -1,10 +1,23 @@
-import { FormEvent, KeyboardEvent, useRef, useState } from 'react'
+import { FormEvent, KeyboardEvent, useLayoutEffect, useRef, useState } from 'react'
+import { completeMention, mentionCandidates, mentionQueryAt } from '@trapez-project/matrix-core'
+import { useRovingFocus } from '../a11y/useRovingFocus'
 import { applyInline, type FormatAction } from '../utils/formatting'
+import { useComposerExtras } from '../hooks/useComposerExtras'
+import type { RoomMember } from '../types/matrix'
 
 interface Props {
   placeholder?: string
   onSend: (body: string) => Promise<void>
   onFile?: (file: File) => Promise<void>
+  /**
+   * Who can be mentioned. Falls back to the open room's members.
+   * @see useComposerExtras — why there is a fallback at all.
+   */
+  members?: RoomMember[]
+  /** Say that somebody is typing. Falls back to the open room. */
+  onTyping?: (typing: boolean) => void
+  /** Who else is typing, by name. Falls back to the open room. */
+  typingNames?: string[]
 }
 
 interface ToolbarButton {
@@ -24,18 +37,81 @@ const TOOLBAR: ToolbarButton[] = [
   { action: 'ol',        title: 'Ordered list',           label: '1.' },
 ]
 
-export default function MessageInput({ placeholder = 'Send a message…', onSend, onFile }: Props) {
+export default function MessageInput({
+  placeholder = 'Send a message…',
+  onSend,
+  onFile,
+  members,
+  onTyping,
+  typingNames,
+}: Props) {
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [mention, setMention] = useState<{ query: string; start: number } | null>(null)
+  const [highlighted, setHighlighted] = useState(0)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const pendingCaret = useRef<number | null>(null)
+  // One tab stop for the eight formatting buttons, with the arrow keys
+  // moving between them. They used to carry `tabIndex={-1}`, which suits a
+  // mouse and strands a keyboard: the row could not be reached at all.
+  const { containerRef: toolbarRef, onKeyDown: onToolbarKey } =
+    useRovingFocus<HTMLDivElement>()
+
+  const fallback = useComposerExtras()
+  const mentionable = members ?? fallback.members
+  const tellTyping = onTyping ?? fallback.onTyping
+  const othersTyping = typingNames ?? fallback.typingNames
+
+  const candidates = mention
+    ? mentionCandidates(mentionable, mention.query, { exclude: fallback.myUserId ?? undefined })
+    : []
+  const showMentions = candidates.length > 0
+
+  /** Re-reads whether the cursor is inside a name being typed. */
+  function refreshMention(value: string, caret: number | null) {
+    const found = caret === null ? null : mentionQueryAt(value, caret)
+    setMention(found)
+    setHighlighted(0)
+  }
+
+  /**
+   * Puts the cursor where a completion left it, before anything else can run.
+   *
+   * Not `requestAnimationFrame`, which is what the formatting buttons use.
+   * The next thing after picking a name is almost always the next word, and
+   * a frame is long enough for several characters to arrive and be inserted
+   * at the position the cursor had *before* the completion. That produced
+   * `@Bob  you thereare` — not often, but often enough to fail a test on a
+   * loaded machine, which is what a race looks like from the outside.
+   */
+  useLayoutEffect(() => {
+    const caret = pendingCaret.current
+    if (caret === null) return
+    pendingCaret.current = null
+    const ta = textareaRef.current
+    if (!ta) return
+    ta.focus()
+    ta.setSelectionRange(caret, caret)
+  }, [text])
+
+  function pickMention(member: RoomMember) {
+    const ta = textareaRef.current
+    if (!ta || !mention) return
+    const result = completeMention(text, mention.start, ta.selectionStart, member)
+    pendingCaret.current = result.caret
+    setText(result.text)
+    setMention(null)
+  }
 
   async function submit() {
     const sent = text
     const body = sent.trim()
     if (!body || sending) return
     setSending(true)
+    setMention(null)
+    tellTyping(false)
     try {
       await onSend(body)
       // Only if nothing new has been typed in the meantime. The box stays
@@ -49,6 +125,32 @@ export default function MessageInput({ placeholder = 'Send a message…', onSend
   }
 
   function handleKey(e: KeyboardEvent<HTMLTextAreaElement>) {
+    // While the mention list is open it owns the arrow keys, Enter and Tab.
+    // Enter especially: picking the name somebody is halfway through typing
+    // is never "send this half-written message".
+    if (showMentions) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault()
+        setHighlighted((i) => (i + 1) % candidates.length)
+        return
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault()
+        setHighlighted((i) => (i - 1 + candidates.length) % candidates.length)
+        return
+      }
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault()
+        pickMention(candidates[highlighted])
+        return
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setMention(null)
+        return
+      }
+    }
+
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); return }
     if (e.ctrlKey || e.metaKey) {
       if (e.key === 'b') { e.preventDefault(); applyFormat('bold') }
@@ -86,9 +188,58 @@ export default function MessageInput({ placeholder = 'Send a message…', onSend
   const busy = sending || uploading
 
   return (
-    <div className="px-4 py-2">
+    <div className="relative px-4 py-2">
+      {/* Who else is writing. `m.typing` is ephemeral, so this is only ever
+          about the present moment — there is nothing to restore on a reload.
+          A polite live region: worth hearing, never worth interrupting. */}
+      {othersTyping.length > 0 && (
+        <p className="mb-1 truncate text-xs text-gray-600" aria-live="polite">
+          {othersTyping.length === 1
+            ? `${othersTyping[0]} is typing…`
+            : othersTyping.length === 2
+              ? `${othersTyping[0]} and ${othersTyping[1]} are typing…`
+              : 'Several people are typing…'}
+        </p>
+      )}
+
+      {/* The people this `@` could mean. */}
+      {showMentions && (
+        <ul
+          id="mention-candidates"
+          role="listbox"
+          aria-label="People you can mention"
+          className="absolute bottom-full left-4 right-4 z-30 mb-1 max-h-48 overflow-y-auto rounded-xl bg-gray-800 py-1 shadow-2xl ring-1 ring-gray-700"
+        >
+          {candidates.map((member, index) => (
+            <li
+              key={member.userId}
+              id={`mention-${member.userId}`}
+              role="option"
+              aria-selected={index === highlighted}
+              // A pointer press must not take the focus out of the box: the
+              // cursor position is what the completion is measured from.
+              onMouseDown={(e) => { e.preventDefault(); pickMention(member) }}
+              onMouseEnter={() => setHighlighted(index)}
+              className={`cursor-pointer px-3 py-1.5 text-sm ${
+                index === highlighted ? 'bg-purple-600 text-white' : 'text-gray-100'
+              }`}
+            >
+              {member.displayName}
+              <span className="ml-2 text-xs text-gray-300">{member.userId}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
       {/* Formatting toolbar */}
-      <div className="mb-1 flex items-center gap-0.5">
+      <div
+        ref={toolbarRef}
+        onKeyDown={onToolbarKey}
+        role="toolbar"
+        aria-label="Formatting"
+        aria-orientation="horizontal"
+        className="mb-1 flex items-center gap-0.5"
+      >
         {TOOLBAR.map((btn) => (
           <button
             key={btn.action}
@@ -103,7 +254,10 @@ export default function MessageInput({ placeholder = 'Send a message…', onSend
             // a plain "Inline code" on a button showing "</>" is a mismatch,
             // and the accessibility gate says so.
             aria-label={`${btn.label} ${btn.title}`}
-            tabIndex={-1}
+            // `useRovingFocus` writes `tabIndex` on these itself; setting it
+            // here as well would hand the row its eight tab stops back on the
+            // next render.
+            data-roving-item
             className={`flex h-7 min-w-[28px] items-center justify-center rounded bg-gray-300 px-1.5 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-400 hover:text-gray-900 active:bg-gray-500 ${
               btn.action === 'bold' ? 'font-bold' :
               btn.action === 'italic' ? 'italic' :
@@ -127,7 +281,7 @@ export default function MessageInput({ placeholder = 'Send a message…', onSend
               title="Attach file"
               className="shrink-0 rounded-xl p-2 text-gray-500 transition-colors hover:bg-gray-200 hover:text-gray-700 active:bg-gray-300 disabled:opacity-40"
             >
-              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
               </svg>
             </button>
@@ -138,10 +292,33 @@ export default function MessageInput({ placeholder = 'Send a message…', onSend
         <textarea
           ref={textareaRef}
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value)
+            refreshMention(e.target.value, e.target.selectionStart)
+            // The room hears about this at most once every few seconds —
+            // `useTyping` decides, not this component.
+            tellTyping(e.target.value.length > 0)
+          }}
+          // Moving the cursor with the arrow keys or the mouse can take it
+          // into — or out of — a name that is half typed.
+          onSelect={(e) => {
+            const ta = e.currentTarget
+            refreshMention(ta.value, ta.selectionStart)
+          }}
+          onBlur={() => setMention(null)}
           onKeyDown={handleKey}
           placeholder={uploading ? 'Uploading…' : placeholder}
           rows={1}
+          // Deliberately not `aria-expanded`: that attribute belongs to a
+          // `combobox`, and a `textbox` carrying it is a hard accessibility
+          // failure. The list announces itself through `aria-controls` and
+          // `aria-activedescendant`, which a textbox does support, and both
+          // are absent while there is no list to point at.
+          aria-autocomplete="list"
+          aria-controls={showMentions ? 'mention-candidates' : undefined}
+          aria-activedescendant={
+            showMentions ? `mention-${candidates[highlighted]?.userId}` : undefined
+          }
           // Deliberately not disabled while a message is on its way. A browser
           // blurs an element it disables, so a box that locks itself for the
           // length of a round trip loses the focus and swallows whatever is

@@ -224,6 +224,14 @@ Everything Trapez serves or loads is hosted on your own infrastructure:
 
 There are no calls to external CDNs, Google Fonts, analytics services, or telemetry endpoints.
 
+**Desktop notifications do not change this.** Trapez registers no pusher and no push
+gateway. A notification is raised by the browser tab that is already open, from the
+`/sync` stream it is already running, so no message text, room name or user identifier
+reaches a third party. The cost is stated rather than hidden: notifications arrive only
+while a Trapez tab is open. A phone that buzzes with the application closed would need a
+push gateway, and a push gateway is somebody else's server.
+See [search-and-notifications.md](search-and-notifications.md).
+
 > **Planned change (M3).** Once end-to-end encryption arrives, Synapse can no longer see
 > the URL in an encrypted room, so it cannot fetch the preview on the user's behalf. In
 > encrypted rooms the preview will therefore be opt-in: either a domain allowlist, or a
