@@ -92,6 +92,15 @@ is different **for the person using Trapez** — not which files moved.
 
 ### Changed
 
+- **Setting up the client has left the context.** Building it, listening to the
+  server and deciding what each thing means is `src/matrix/client.ts`; the React side
+  is handed five callbacks and does nothing but put the answers on screen. Two
+  decisions that used to be buried in an event handler now have names and tests:
+  which message brings a hidden conversation back into the list (the other person's,
+  not your own, and not an edit of an older one), and which invitation is joined
+  without asking (this server's; another server's waits, because joining publishes
+  your presence there). 16 tests. `MatrixContext.tsx` is 452 lines, from 1025.
+
 - **Signing in, registering and signing out have left the context.** They are now
   `src/matrix/session.ts`, which does not know what a browser is: it is handed a small
   store with `get`, `set` and `remove`, and the client passes it one backed by

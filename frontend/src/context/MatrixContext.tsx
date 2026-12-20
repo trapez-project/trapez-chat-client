@@ -5,13 +5,8 @@ import React, {
   useRef,
   useState,
 } from 'react'
-import {
-  ClientEvent,
-  createClient,
-  RoomEvent,
-  SyncState,
-} from 'matrix-js-sdk'
-import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk'
+import type { MatrixClient } from 'matrix-js-sdk'
+import { getOwnProfile, startSession } from '../matrix/client'
 import { browserStore } from '../utils/browserStore'
 import {
   clearSession,
@@ -41,7 +36,6 @@ import {
 } from '../matrix/dms'
 import {
   acceptInvite as takeInvite,
-  describeInvite,
   inviteToRoom as invite,
   leaveOrArchive,
 } from '../matrix/membership'
@@ -154,88 +148,45 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
     async (homeserver: string, userId: string, accessToken: string, deviceId: string) => {
       clientRef.current?.stopClient()
 
-      const client = createClient({ baseUrl: homeserver, userId, accessToken, deviceId })
-      clientRef.current = client
-
-      client.on(ClientEvent.Sync, (state) => {
-        if (state === SyncState.Prepared || state === SyncState.Syncing) {
-          refreshRooms()
-          if (loginState !== 'logged_in') setLoginState('logged_in')
-        }
-      })
-
-      // matrix-js-sdk re-emits UserEvent.Presence on the client but the TypeScript
-      // event-map doesn't include it — cast to reach it without disabling all types.
-      type PresenceHandler = (event: unknown, user: { userId: string; presence?: string }) => void
-      ;(client as unknown as { on: (e: string, fn: PresenceHandler) => void })
-        .on('User.presence', (_event, user) => {
-          if (!user?.userId || !user.presence) return
-          setPresence((prev) => ({ ...prev, [user.userId]: user.presence as PresenceStatus }))
-        })
-
-      client.on(
-        RoomEvent.Timeline,
-        (event: MatrixEvent, room: Room | undefined, toStart: boolean | undefined) => {
-          if (toStart || !room) return
-          // Auto-unarchive a hidden 1:1 DM when the other person sends a new message
-          if (
-            event.getType() === 'm.room.message' &&
-            !event.getContent()?.['m.relates_to']?.rel_type &&
-            event.getSender() !== userId &&
-            room.tags?.['chat.trapez.archived']
-          ) {
-            client.deleteRoomTag(room.roomId, 'chat.trapez.archived').catch(() => {})
-          }
-          if (room.roomId === currentRoomIdRef.current) refreshCurrentRoom()
-          refreshRooms()
+      const client = await startSession(
+        { homeserver, userId, accessToken, deviceId },
+        {
+          synced: () => {
+            refreshRooms()
+            setLoginState('logged_in')
+          },
+          presence: (who, presence) =>
+            setPresence((prev) => ({ ...prev, [who]: presence as PresenceStatus })),
+          roomActivity: (roomId) => {
+            if (roomId === currentRoomIdRef.current) refreshCurrentRoom()
+            refreshRooms()
+          },
+          federatedInvite: (pending) =>
+            setFederatedInvites((prev) => [
+              ...prev.filter((i) => i.roomId !== pending.roomId),
+              {
+                roomId: pending.roomId,
+                roomName: pending.roomName,
+                inviterId: pending.inviterId,
+                isDirect: pending.isDirect,
+              },
+            ]),
+          invitationAccepted: () => refreshRooms(),
+          invitationFailed: (roomId, err) =>
+            console.error('[invite] could not join', roomId, err),
         },
       )
+      clientRef.current = client
 
-      /**
-       * An invitation, answered as it arrives.
-       *
-       * Same server: joined without asking, because being added to a channel
-       * by a colleague is not a decision worth interrupting anyone for.
-       * Another server: queued for the person to accept or decline, because
-       * joining a room on a stranger's server publishes this user's presence
-       * there, and that is their decision to make.
-       */
-      client.on(RoomEvent.MyMembership, async (room, membership) => {
-        if (membership !== 'invite') return
-        const invite = describeInvite(room, userId)
-
-        if (invite.isFederated) {
-          setFederatedInvites((prev) => [
-            ...prev.filter((i) => i.roomId !== invite.roomId),
-            {
-              roomId: invite.roomId,
-              roomName: invite.roomName,
-              inviterId: invite.inviterId,
-              isDirect: invite.isDirect,
-            },
-          ])
-          return
-        }
-
-        try {
-          await takeInvite(client, invite.roomId, invite)
-          refreshRooms()
-        } catch (err) {
-          console.error('[invite] could not join', invite.roomId, err)
-        }
-      })
-
-      await client.startClient({ initialSyncLimit: 30 })
       setCurrentUserId(userId)
       setLoginState('logged_in')
 
-      // Load the user's own profile (display name + avatar)
-      client.getProfileInfo(userId).then((profile) => {
-        setDisplayName((profile as { displayname?: string }).displayname ?? null)
-        setAvatarUrl((profile as { avatar_url?: string }).avatar_url ?? null)
-      }).catch(() => {/* no profile yet */})
+      getOwnProfile(client, userId).then((profile) => {
+        setDisplayName(profile.displayName)
+        setAvatarUrl(profile.avatarUrl)
+      })
     },
-    [loginState, refreshRooms, refreshCurrentRoom],
+    [refreshRooms, refreshCurrentRoom],
   )
 
   // Pick up a session left behind by the last visit. Where it is kept is the
