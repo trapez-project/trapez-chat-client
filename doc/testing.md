@@ -197,7 +197,7 @@ user path has a browser test. Coverage just makes it visible when that slips.
 
 | Layer | State |
 |---|---|
-| Unit tests | 93 tests covering `utils/markdown.ts` and `utils/formatting.ts` |
+| Unit tests | 141 tests covering `utils/` and `src/matrix/` |
 | Component tests | 17 tests covering `MessageInput`; Testing Library is set up for the rest |
 | Browser regression | 20 tests: sign-up and session handling, two users exchanging messages, channel membership, direct messages, threads, and the accessibility gate |
 | SDK smoke test | 15 checks, `just smoke` |

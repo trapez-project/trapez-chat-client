@@ -85,6 +85,15 @@ Then:
   then fails with `MODULE_NOT_FOUND` and nothing in the message hints at the cause.
   Both compose files now mount it the same way. If it happens anyway,
   `docker compose up -d --force-recreate frontend` fixes it.
+- **`sanitizeHtml` is the one thing in `src/matrix/` that needs a DOM.** ROADMAP.md
+  requires `trapez-matrix-core` to build and run in Node without one, because the
+  archivar has to render messages exactly as the client does. Everything else under
+  `src/matrix/` already does; `timeline.ts` reaches DOMPurify through
+  `utils/markdown.ts`, and DOMPurify parses into a DOM. DOMPurify supports being handed
+  a jsdom window explicitly, so this is wiring rather than a redesign — but it has to be
+  done before the repo split can claim the Node check passes, and `timeline.test.ts`
+  carries a `@vitest-environment jsdom` pragma until it is.
+
 - **Generated Markdown is not documentation.** `scripts/check-docs.py` walks every
   `*.md` in the tree, and Playwright writes an `error-context.md` beside each failed
   test. For a while a failing browser test silently added four files to the docs check.

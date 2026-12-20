@@ -92,6 +92,17 @@ is different **for the person using Trapez** — not which files moved.
 
 ### Changed
 
+- **The timeline, the room mapping and the identifier handling have left
+  `MatrixContext.tsx`.** They now live in `src/matrix/`, as plain functions that take a
+  room or a client and return data — no React, no DOM, enforced by a lint rule. That is
+  the shape they need to move to `trapez-matrix-core`, where the archivar will use them
+  from Node. The context is 823 lines, down from 1025, and the moved code has 48 tests
+  of its own where it had none.
+
+  Moving them also merged two copies of the same event-to-message mapping, which is how
+  the channel timeline and the thread pane had come to disagree about edits.
+
+
 - **The toolchain has been brought up to date**, in stages, with the type checker, the
   linter, the test suite and a production build run after each one:
   matrix-js-sdk 34 → 45, React 18 → 19, Vite 5 → 8, Vitest 3 → 5, Tailwind CSS 3 → 4,
