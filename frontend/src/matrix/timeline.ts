@@ -228,6 +228,12 @@ export async function loadOlderMessages(
  * brought nothing, and in any case after `maxPages`. `reachedStart` is false
  * in both of those cases, which is honest: the caller can offer the button
  * again rather than claim the room begins here.
+ *
+ * It fetches without rebuilding, and builds the conversation once at the end.
+ * Rebuilding per page walks a timeline that grows with every page, so the work
+ * is quadratic in the length of the history — and every list but the last one
+ * is thrown away unseen. On a room with five thousand messages that is fifty
+ * walks of an average of twenty-five hundred events, to show one result.
  */
 export async function loadHistoryToStart(
   client: MatrixClient,
@@ -236,9 +242,10 @@ export async function loadHistoryToStart(
 ): Promise<OlderMessages> {
   for (let page = 0; page < maxPages; page++) {
     const before = room.getLiveTimeline().getEvents().length
-    const result = await loadOlderMessages(client, room, limit)
-    if (result.reachedStart) return result
-    if (room.getLiveTimeline().getEvents().length === before) return result
+    await client.scrollback(room, limit)
+    if (!hasOlderMessages(room)) break
+    // A page that brought nothing: see above.
+    if (room.getLiveTimeline().getEvents().length === before) break
   }
   return { messages: buildMessages(room), reachedStart: !hasOlderMessages(room) }
 }

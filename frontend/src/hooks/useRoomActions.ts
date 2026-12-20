@@ -10,6 +10,7 @@ import {
   nameGroupDm,
   openOrCreateDm,
   openOrCreateGroupDm,
+  serverOf,
 } from '@trapez-project/matrix-core'
 import type { PublicRoom } from '../types/matrix'
 
@@ -54,7 +55,7 @@ export function useRoomActions(
 
   const inviteToRoom = useCallback(async (roomId: string, userInput: string) => {
     if (!clientRef.current || !currentUserId) return
-    const myServer = currentUserId.split(':').slice(1).join(':')
+    const myServer = serverOf(currentUserId)
     await invite(clientRef.current, roomId, userInput, myServer)
   }, [clientRef, currentUserId])
 

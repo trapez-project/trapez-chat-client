@@ -319,6 +319,8 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
     loadToStart,
     visitMarker,
     markRoomRead,
+    setTyping,
+    typingUserIds,
   } = useMatrix()
 
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -355,6 +357,16 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
     rooms.find((r) => r.roomId === currentRoomId) ??
     dmRooms.find((r) => r.roomId === currentRoomId)
   const members = room && currentRoomId ? getRoomMembers(currentRoomId) : []
+
+  /**
+   * Who else is typing, under the name the room knows them by.
+   *
+   * Built here rather than in the message box because the member list is
+   * already here: the box is handed finished names and needs no Matrix
+   * client of its own.
+   */
+  const displayNames = new Map(members.map((m) => [m.userId, m.displayName]))
+  const typingNames = typingUserIds.map((userId) => displayNames.get(userId) ?? userId)
   const isShortList = members.length <= 8
 
   // Close popover when clicking outside the button+panel wrapper
@@ -621,6 +633,10 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
             placeholder={room ? `Message #${room.name}` : 'Send a message…'}
             onSend={(body) => sendMessage(body)}
             onFile={(file) => sendFile(file)}
+            members={members}
+            myUserId={currentUserId}
+            onTyping={setTyping}
+            typingNames={typingNames}
           />
         </div>
       )}
