@@ -1,0 +1,143 @@
+// @vitest-environment jsdom
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { screen } from '@testing-library/react'
+import ChatArea from './ChatArea'
+import { aMessage, aRoom, renderWithMatrix } from '../test/matrix'
+
+/**
+ * The conversation area, as far as history and unread state go.
+ *
+ * Scroll positions cannot be tested here — jsdom lays nothing out, so every
+ * height is zero — and the arithmetic that depends on them lives in
+ * `utils/scroll.ts`, which is tested on its own. What is tested here is the
+ * part that is about the screen: which controls exist when, what they are
+ * called, and which of the context's actions they reach.
+ */
+
+beforeAll(() => {
+  // jsdom has no layout and therefore no scrollIntoView.
+  Element.prototype.scrollIntoView = vi.fn()
+})
+
+const room = aRoom({ name: 'general' })
+
+// From somebody else — `aMessage` is Alice by default, and the signed-in
+// person in these tests is Bob. A message of your own counts as read, which
+// is right and would make every test below assert nothing.
+const three = [
+  aMessage({ eventId: '$a', body: 'first', timestamp: 1_000 }),
+  aMessage({ eventId: '$b', body: 'second', timestamp: 2_000 }),
+  aMessage({ eventId: '$c', body: 'third', timestamp: 3_000 }),
+]
+
+const inGeneral = { rooms: [room], currentRoomId: room.roomId, messages: three }
+
+describe('ChatArea — older messages', () => {
+  it('offers to load the page before this one when there is one', async () => {
+    const { user, matrix } = renderWithMatrix(<ChatArea />, {
+      ...inGeneral,
+      canLoadOlder: true,
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Load earlier messages' }))
+
+    expect(matrix.loadOlder).toHaveBeenCalled()
+  })
+
+  it('offers a way straight to the start of the conversation', async () => {
+    // Not the same thing as the button above. A channel that has been
+    // running a year is a lot of wheel.
+    const { user, matrix } = renderWithMatrix(<ChatArea />, {
+      ...inGeneral,
+      canLoadOlder: true,
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Go to the beginning' }))
+
+    expect(matrix.loadToStart).toHaveBeenCalled()
+  })
+
+  it('says so when there is nothing older, rather than offering a button that does nothing', () => {
+    renderWithMatrix(<ChatArea />, { ...inGeneral, canLoadOlder: false })
+
+    expect(screen.getByText('This is the beginning of the conversation.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Load earlier messages' })).toBeNull()
+  })
+
+  it('says a page is on its way while it is', () => {
+    renderWithMatrix(<ChatArea />, {
+      ...inGeneral,
+      canLoadOlder: true,
+      loadingOlder: true,
+    })
+
+    expect(screen.getByRole('status').textContent).toBe('Loading earlier messages…')
+    // And does not offer to start a second fetch on top of the first.
+    expect(screen.queryByRole('button', { name: 'Load earlier messages' })).toBeNull()
+  })
+})
+
+describe('ChatArea — what has not been read', () => {
+  it('draws the line where the person stopped reading, and says how many are below it', () => {
+    renderWithMatrix(<ChatArea />, {
+      ...inGeneral,
+      currentUserId: '@bob:example.org',
+      visitMarker: { eventId: '$a', timestamp: 1_000 },
+    })
+
+    expect(screen.getByRole('separator', { name: /New messages start here/ })).toBeTruthy()
+    expect(screen.getByText('2 new messages')).toBeTruthy()
+  })
+
+  it('counts one message in the singular, because people read these', () => {
+    renderWithMatrix(<ChatArea />, {
+      ...inGeneral,
+      currentUserId: '@bob:example.org',
+      visitMarker: { eventId: '$b', timestamp: 2_000 },
+    })
+
+    expect(screen.getByText('1 new message')).toBeTruthy()
+  })
+
+  it('draws nothing when the room was left read', () => {
+    renderWithMatrix(<ChatArea />, {
+      ...inGeneral,
+      currentUserId: '@bob:example.org',
+      visitMarker: { eventId: '$c', timestamp: 3_000 },
+    })
+
+    expect(screen.queryByRole('separator', { name: /New messages start here/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Jump to the first unread/ })).toBeNull()
+  })
+
+  it('takes you to the line when you ask', async () => {
+    const { user } = renderWithMatrix(<ChatArea />, {
+      ...inGeneral,
+      currentUserId: '@bob:example.org',
+      visitMarker: { eventId: '$a', timestamp: 1_000 },
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Jump to the first unread message' }))
+
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
+  })
+
+  it('records the room as read when the newest message is on screen', () => {
+    const { matrix } = renderWithMatrix(<ChatArea />, {
+      ...inGeneral,
+      currentUserId: '@bob:example.org',
+    })
+
+    expect(matrix.markRoomRead).toHaveBeenCalledWith(room.roomId, three)
+  })
+
+  it('records nothing for a room with nothing in it', () => {
+    const { matrix } = renderWithMatrix(<ChatArea />, {
+      rooms: [room],
+      currentRoomId: room.roomId,
+      messages: [],
+    })
+
+    expect(matrix.markRoomRead).not.toHaveBeenCalled()
+  })
+})
