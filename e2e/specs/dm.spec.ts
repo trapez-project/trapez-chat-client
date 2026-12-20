@@ -26,6 +26,13 @@ async function startConversation(
 
 test.describe('Direct messages', () => {
   test('a direct message reaches the other person and is listed as one', async ({ browser }) => {
+    // Two browsers, two first syncs, an invitation to be accepted and a
+    // reload. The default thirty seconds is a budget for a test with one
+    // browser in it, and every wait inside here has to fit within whatever
+    // this says — which is how this test came to fail intermittently once the
+    // waits inside it were made more patient.
+    test.setTimeout(120_000)
+
     const [alice, bob] = await Promise.all([
       registerUser('dmfrom'),
       registerUser('dmto'),
@@ -61,8 +68,13 @@ test.describe('Direct messages', () => {
       // written — the room would simply sit in the wrong list under a name
       // nobody chose. A conversation row carries the other person's presence
       // dot; a channel row carries a `#` or a padlock instead.
+      // Polled, because the room reaches Bob before it is a conversation to
+      // him. The invitation auto-joins him, and only then does his client
+      // write `m.direct` — so for a moment the room sits under Channels with
+      // the name the server gave it. Worth knowing; worth fixing one day,
+      // since what the sidebar shows first is wrong.
       await expect(row.locator('span[title="Online"], span[title="Away"], span[title="Offline"]'))
-        .toHaveCount(1)
+        .toHaveCount(1, { timeout: 30_000 })
 
       await row.click()
       await expect(timeline(bobPage).getByText('just between us'))
@@ -82,9 +94,9 @@ test.describe('Direct messages', () => {
   })
 
   test('a group conversation reaches everybody in it', async ({ browser }) => {
-    // Three sign-ins, three first syncs and three invitations to settle. The
-    // default 30-second budget is for a test with one browser in it.
-    test.setTimeout(90_000)
+    // Three sign-ins, three first syncs and three invitations to settle, and
+    // every wait inside this test has to fit within this budget.
+    test.setTimeout(180_000)
 
     const [alice, bob, carol] = await Promise.all([
       registerUser('grpa'),
@@ -126,8 +138,11 @@ test.describe('Direct messages', () => {
       await sendInto(alicePage, box, 'all three of us')
 
       for (const page of [bobPage, carolPage]) {
+        // Generous, and deliberately so. Three clients are each accepting an
+        // invitation, and only once a client has joined does the room appear
+        // in its sidebar. Under load that has taken over thirty seconds here.
         await expect(page.getByRole('button', { name: new RegExp(alice.username) }).first())
-          .toBeVisible({ timeout: 30_000 })
+          .toBeVisible({ timeout: 60_000 })
         await page.getByRole('button', { name: new RegExp(alice.username) }).first().click()
         await expect(timeline(page).getByText('all three of us'))
           .toBeVisible({ timeout: 20_000 })

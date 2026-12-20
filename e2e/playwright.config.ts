@@ -20,6 +20,17 @@ export default defineConfig({
   // collide. Full parallelism is safe and keeps the suite quick.
   fullyParallel: true,
 
+  // Two, not the default half-the-cores.
+  //
+  // A test here may open three browsers at once — two people talking, or
+  // three in a group conversation — so four workers can mean a dozen Chromium
+  // instances beside Synapse and the frontend container. On eight cores that
+  // starved the three-browser test badly enough that a client stopped syncing
+  // and the test failed about one run in three, with no error anywhere: it
+  // simply waited out its timeout. Capping the workers made the suite steady,
+  // and costs a few seconds.
+  workers: 2,
+
   // In CI a `.only` left in a spec would silently skip everything else.
   forbidOnly: !!process.env.CI,
 

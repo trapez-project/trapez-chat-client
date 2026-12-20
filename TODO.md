@@ -85,6 +85,15 @@ Then:
   then fails with `MODULE_NOT_FOUND` and nothing in the message hints at the cause.
   Both compose files now mount it the same way. If it happens anyway,
   `docker compose up -d --force-recreate frontend` fixes it.
+- **Channel aliases drop every letter that is not a–z.** `aliasFromName` strips
+  anything outside `[a-z0-9_-]`, so a channel called "Übersicht" gets the alias
+  `bersicht` and "Zürich" gets `zrich`. Matrix aliases permit far more than this, and
+  for a product sold to German-speaking customers it is the wrong default — it is only
+  cosmetic in the sense that the channel still works, but a channel whose address is a
+  mangled version of its name looks careless. Transliterating (ü → ue) before stripping
+  would be the obvious fix. Pinned down in `channels.test.ts` so that whoever changes
+  it changes the test deliberately.
+
 - **`utils/markdown.ts` is the one thing in `src/matrix/` that needs a DOM.**
   ROADMAP.md requires `trapez-matrix-core` to build and run in Node without one,
   because the archivar has to render messages exactly as the client does. Both

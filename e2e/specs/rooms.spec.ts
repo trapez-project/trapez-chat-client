@@ -62,6 +62,48 @@ test.describe('Channel membership', () => {
     }
   })
 
+  test('an invitation sent while you were away is there when you sign in', async ({ browser }) => {
+    // The case the event-driven handler cannot cover. Being invited while
+    // signed out means the invitation is already waiting in the very first
+    // sync, and a listener for a membership change on a room the client has
+    // never seen is not a reliable way to hear about it. Nothing else would
+    // tell the invited person either: the banner is only for invitations from
+    // other servers.
+    test.setTimeout(120_000)
+
+    const channel = uniqueName('awaited')
+    const [alice, bob] = await Promise.all([
+      registerUser('awayhost'),
+      registerUser('awayguest'),
+    ])
+
+    const aliceContext = await browser.newContext()
+    const alicePage = await aliceContext.newPage()
+
+    try {
+      await signIn(alicePage, alice)
+      await createChannel(alicePage, channel)
+
+      await alicePage.getByRole('button', { name: 'Invite user to channel' }).click()
+      await alicePage.getByPlaceholder('username or @user:server').fill(bob.username)
+      await alicePage.getByRole('button', { name: 'Send invite' }).click()
+      await expect(alicePage.getByText('Invitation sent!')).toBeVisible({ timeout: 20_000 })
+
+      // Only now does Bob arrive, with the invitation already waiting.
+      const bobContext = await browser.newContext()
+      const bobPage = await bobContext.newPage()
+      try {
+        await signIn(bobPage, bob)
+        await expect(bobPage.getByRole('button', { name: new RegExp(channel) }).first())
+          .toBeVisible({ timeout: 60_000 })
+      } finally {
+        await bobContext.close()
+      }
+    } finally {
+      await aliceContext.close()
+    }
+  })
+
   test('leaving a channel removes it, and a reload agrees', async ({ page }) => {
     const stay = uniqueName('stay')
     const go = uniqueName('go')

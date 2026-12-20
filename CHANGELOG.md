@@ -92,6 +92,10 @@ is different **for the person using Trapez** — not which files moved.
 
 ### Changed
 
+- **Two more domain modules.** Creating channels, reading the room directory, inviting,
+  joining, leaving and accepting invitations are now in `src/matrix/channels.ts` and
+  `src/matrix/membership.ts`, with 33 tests. `MatrixContext.tsx` is 660 lines, from 1025.
+
 - **The channel sidebar is nine files instead of one.** It was 896 lines holding nine
   components, four of them dialogs. The dialogs are now under `components/modals/`, the
   list rows under `components/sidebar/`, and the switch under `components/ui/`; what is
@@ -137,6 +141,11 @@ is different **for the person using Trapez** — not which files moved.
   presence was unimplemented was wrong — presence has worked since the DM work.
 
 ### Fixed
+
+- **A channel named only in punctuation no longer takes the alias `-`.** The address
+  was derived by stripping everything outside `a-z0-9_-`, so a channel called `???` was
+  published as `#-:server` — an address that says nothing and, worse, is taken, so the
+  next such channel could not be created at all. Such a name now gets no alias.
 
 - **Typing straight on after sending a message now works.** The message box used to
   disable itself while a message was on its way. A browser blurs an element it disables,

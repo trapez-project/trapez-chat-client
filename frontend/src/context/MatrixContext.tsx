@@ -27,6 +27,13 @@ import {
 } from '../matrix/messages'
 import { getRoomMembers as listRoomMembers } from '../matrix/members'
 import { mxcToHttp as mxcUrlToHttp, updateProfile as setProfile } from '../matrix/profile'
+import { createChannel as makeChannel, listPublicRooms } from '../matrix/channels'
+import {
+  acceptInvite as takeInvite,
+  describeInvite,
+  inviteToRoom as invite,
+  leaveOrArchive,
+} from '../matrix/membership'
 
 const SK = {
   userId: 'sc_user_id',
@@ -202,40 +209,37 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         },
       )
 
-      // Invitation handler: auto-join same-server invites; prompt for federated ones
+      /**
+       * An invitation, answered as it arrives.
+       *
+       * Same server: joined without asking, because being added to a channel
+       * by a colleague is not a decision worth interrupting anyone for.
+       * Another server: queued for the person to accept or decline, because
+       * joining a room on a stranger's server publishes this user's presence
+       * there, and that is their decision to make.
+       */
       client.on(RoomEvent.MyMembership, async (room, membership) => {
         if (membership !== 'invite') return
+        const invite = describeInvite(room, userId)
 
-        const myMember  = room.getMember(userId)
-        const isDirect  = myMember?.events?.member?.getContent()?.is_direct === true
-        const inviterId = myMember?.events?.member?.getSender() ?? ''
-
-        const myServer      = userId.split(':').slice(1).join(':')
-        const inviterServer = inviterId.split(':').slice(1).join(':')
-        const isFederated   = inviterServer !== myServer
-
-        if (isFederated) {
-          // Queue for explicit user approval — do NOT auto-join across server boundaries
-          setFederatedInvites(prev => [
-            ...prev.filter(i => i.roomId !== room.roomId),
-            { roomId: room.roomId, roomName: room.name || room.roomId, inviterId, isDirect },
+        if (invite.isFederated) {
+          setFederatedInvites((prev) => [
+            ...prev.filter((i) => i.roomId !== invite.roomId),
+            {
+              roomId: invite.roomId,
+              roomName: invite.roomName,
+              inviterId: invite.inviterId,
+              isDirect: invite.isDirect,
+            },
           ])
           return
         }
 
-        // Same server → auto-join and update m.direct if needed
         try {
-          await client.joinRoom(room.roomId)
-          if (isDirect && inviterId) {
-            const dmData = (client.getAccountData(EventType.Direct)?.getContent() ?? {}) as Record<string, string[]>
-            await client.setAccountData(EventType.Direct, {
-              ...dmData,
-              [inviterId]: [...(dmData[inviterId] ?? []), room.roomId],
-            })
-          }
+          await takeInvite(client, invite.roomId, invite)
           refreshRooms()
         } catch (err) {
-          console.error('Auto-join failed:', err)
+          console.error('[invite] could not join', invite.roomId, err)
         }
       })
 
@@ -375,8 +379,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
 
   const inviteToRoom = useCallback(async (roomId: string, userInput: string) => {
     if (!clientRef.current || !currentUserId) return
-    const serverName = currentUserId.split(':').slice(1).join(':')
-    await clientRef.current.invite(roomId, normalizeUserId(userInput, serverName))
+    await invite(clientRef.current, roomId, userInput, currentUserId.split(':').slice(1).join(':'))
   }, [currentUserId])
 
   const createGroupDm = useCallback(async (userInputs: string[]) => {
@@ -460,21 +463,8 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
 
   const leaveRoom = useCallback(async (roomId: string) => {
     if (!clientRef.current) return
-    const client = clientRef.current
-    const room = client.getRoom(roomId)
-    if (!room) return
-
-    // DMs (1:1 and group): archive (hide) instead of leaving — history and access are preserved.
-    // Group DMs: archived member set stays intact so createGroupDm can re-find and unarchive.
-    const dmData = (client.getAccountData(EventType.Direct)?.getContent() ?? {}) as Record<string, string[]>
-    const isGroupDm = !!room.currentState.getStateEvents('chat.trapez.group_dm', '')
-    const is1to1Dm = !isGroupDm && Object.values(dmData).some((ids) => ids.includes(roomId))
-
-    if (is1to1Dm || isGroupDm) {
-      await client.setRoomTag(roomId, 'chat.trapez.archived', {})
-    } else {
-      await client.leave(roomId)
-    }
+    const outcome = await leaveOrArchive(clientRef.current, roomId)
+    if (outcome === 'unknown-room') return
 
     if (currentRoomIdRef.current === roomId) {
       setCurrentRoomId(null)
@@ -559,87 +549,16 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
 
   const createChannel = useCallback(async (name: string, topic: string | undefined, isPublic: boolean, federate: boolean) => {
     if (!clientRef.current) return
-    // Derive a server-unique alias from the channel name (lowercase, hyphens, strip special chars).
-    // Synapse enforces alias uniqueness, so a second "general" will be rejected at the API level.
-    const aliasName = name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9_-]/g, '')
-    const { room_id } = await clientRef.current.createRoom({
-      name,
-      ...(aliasName ? { room_alias_name: aliasName } : {}),
-      topic: topic || undefined,
-      visibility: isPublic ? Visibility.Public : Visibility.Private,
-      preset: isPublic ? Preset.PublicChat : Preset.PrivateChat,
-      creation_content: { 'm.federate': federate },
-    })
-    // Attempt to explicitly publish to directory (may fail if user isn't server admin)
-    if (isPublic) {
-      try {
-        await clientRef.current.setRoomDirectoryVisibility(room_id, Visibility.Public)
-      } catch (err) {
-        console.warn('[createChannel] setRoomDirectoryVisibility failed (server admin may be required):', err)
-      }
-    }
+    const roomId = await makeChannel(clientRef.current, { name, topic, isPublic, federate })
     refreshRooms()
-    setCurrentRoomId(room_id)
+    setCurrentRoomId(roomId)
     setThreadEventId(null)
     setThreadMessages([])
   }, [refreshRooms])
 
   const fetchPublicRooms = useCallback(async (): Promise<PublicRoom[]> => {
     if (!clientRef.current) return []
-    const client = clientRef.current
-    const dmIds = getDmRoomIds(client)
-
-    // Rooms from the server's public directory (no options = plain GET)
-    const res = await client.publicRooms()
-    console.debug('[fetchPublicRooms] raw response:', JSON.stringify(res))
-    const directoryRoomIds = new Set<string>()
-    const rooms: PublicRoom[] = (res.chunk ?? []).map((r) => {
-      directoryRoomIds.add(r.room_id)
-      return {
-        roomId: r.room_id,
-        name: r.name ?? r.canonical_alias ?? r.room_id,
-        topic: r.topic,
-        memberCount: r.num_joined_members,
-        alias: r.canonical_alias,
-        alreadyJoined: true, // will be overwritten below
-      }
-    })
-
-    // Build a joined-id set from the client's room list
-    const joinedIds = new Set(client.getRooms().filter((r) => r.getMyMembership() === 'join').map((r) => r.roomId))
-
-    // Mark directory rooms as joined/not-joined
-    for (const room of rooms) {
-      room.alreadyJoined = joinedIds.has(room.roomId)
-    }
-
-    // Also surface joined private channels not in the directory (so they're always visible).
-    // Unconverted group DMs are excluded — they are private conversations, not browsable channels.
-    // A converted group DM (has the marker AND has an explicit m.room.name) is treated as a regular
-    // private channel and does appear here, with isPrivate: true.
-    for (const room of client.getRooms()) {
-      const hasGroupDmMarker = !!room.currentState.getStateEvents('chat.trapez.group_dm', '')
-      const hasExplicitName = !!(room.currentState.getStateEvents('m.room.name', '')?.getContent()?.name)
-      const isUnconvertedGroupDm = hasGroupDmMarker && !hasExplicitName
-      if (room.isSpaceRoom() || dmIds.has(room.roomId) || directoryRoomIds.has(room.roomId) || isUnconvertedGroupDm) continue
-      const topic = room.currentState
-        .getStateEvents('m.room.topic', '')
-        ?.getContent()?.topic as string | undefined
-      const joinRule = room.currentState
-        .getStateEvents('m.room.join_rules', '')
-        ?.getContent()?.join_rule as string | undefined
-      rooms.push({
-        roomId: room.roomId,
-        name: room.name || room.roomId,
-        topic,
-        memberCount: room.getJoinedMemberCount(),
-        alias: undefined,
-        alreadyJoined: true,
-        isPrivate: joinRule === 'invite',
-      })
-    }
-
-    return rooms
+    return listPublicRooms(clientRef.current)
   }, [])
 
   const joinChannel = useCallback(async (roomId: string) => {
@@ -652,19 +571,15 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
   }, [refreshRooms])
 
   const acceptInvite = useCallback(async (roomId: string) => {
-    if (!clientRef.current || !currentUserId) return
-    const invite = federatedInvitesRef.current.find(i => i.roomId === roomId)
-    await clientRef.current.joinRoom(roomId)
-    if (invite?.isDirect && invite.inviterId) {
-      const dmData = (clientRef.current.getAccountData(EventType.Direct)?.getContent() ?? {}) as Record<string, string[]>
-      await clientRef.current.setAccountData(EventType.Direct, {
-        ...dmData,
-        [invite.inviterId]: [...(dmData[invite.inviterId] ?? []), roomId],
-      })
-    }
-    setFederatedInvites(prev => prev.filter(i => i.roomId !== roomId))
+    if (!clientRef.current) return
+    const pending = federatedInvitesRef.current.find((i) => i.roomId === roomId)
+    await takeInvite(clientRef.current, roomId, {
+      isDirect: pending?.isDirect,
+      inviterId: pending?.inviterId,
+    })
+    setFederatedInvites((prev) => prev.filter((i) => i.roomId !== roomId))
     refreshRooms()
-  }, [currentUserId, refreshRooms])
+  }, [refreshRooms])
 
   const declineInvite = useCallback(async (roomId: string) => {
     if (!clientRef.current) return

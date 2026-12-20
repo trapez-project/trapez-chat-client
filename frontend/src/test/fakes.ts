@@ -163,6 +163,12 @@ export interface SentEvent {
 export interface FakeClientOptions {
   direct?: Record<string, string[]>
   rooms?: Record<string, Room>
+  /** What `getRooms()` answers with; defaults to the values of `rooms`. */
+  allRooms?: Room[]
+  /** What `publicRooms()` answers with. */
+  directory?: Record<string, unknown>[]
+  /** The room id `createRoom` should hand back. */
+  createdRoomId?: string
   /** What `uploadContent` should answer with. */
   uploadUri?: string
   /** What `getUrlPreview` should answer with, or an error to throw. */
@@ -177,17 +183,54 @@ export interface FakeClient {
   uploaded: File[]
   /** Display name and avatar as the client last set them. */
   profile: { displayName?: string; avatarUrl?: string }
+  /** What the client was asked to do to rooms, in order. */
+  actions: string[]
+  /** The options `createRoom` was called with. */
+  created: Record<string, unknown>[]
+  /** Account data as the client last wrote it. */
+  accountData: Record<string, unknown>
 }
 
 export function fakeClient(options: FakeClientOptions = {}): FakeClient {
-  const { direct = {}, rooms = {}, uploadUri = 'mxc://example.org/upload', preview } = options
+  const {
+    direct = {},
+    rooms = {},
+    allRooms,
+    directory = [],
+    createdRoomId = '!created:example.org',
+    uploadUri = 'mxc://example.org/upload',
+    preview,
+  } = options
   const sent: SentEvent[] = []
   const uploaded: File[] = []
   const profile: { displayName?: string; avatarUrl?: string } = {}
+  const actions: string[] = []
+  const created: Record<string, unknown>[] = []
+  const accountData: Record<string, unknown> = { 'm.direct': direct }
 
   const client = {
     getAccountData: (type: string) =>
-      type === 'm.direct' ? { getContent: () => direct } : undefined,
+      accountData[type] === undefined
+        ? undefined
+        : { getContent: () => accountData[type] },
+    setAccountData: async (type: string, content: Record<string, unknown>) => {
+      accountData[type] = content
+    },
+    getRooms: () => allRooms ?? Object.values(rooms),
+    createRoom: async (options: Record<string, unknown>) => {
+      created.push(options)
+      return { room_id: createdRoomId }
+    },
+    publicRooms: async () => ({ chunk: directory }),
+    setRoomDirectoryVisibility: async () => { actions.push('publish') },
+    joinRoom: async (roomId: string) => { actions.push(`join ${roomId}`) },
+    leave: async (roomId: string) => { actions.push(`leave ${roomId}`) },
+    setRoomTag: async (roomId: string, tag: string) => {
+      actions.push(`tag ${roomId} ${tag}`)
+    },
+    invite: async (roomId: string, userId: string) => {
+      actions.push(`invite ${userId} to ${roomId}`)
+    },
     getRoom: (roomId: string) => rooms[roomId] ?? null,
     sendEvent: async (roomId: string, type: string, content: Record<string, unknown>) => {
       sent.push({ roomId, type, content })
@@ -222,7 +265,7 @@ export function fakeClient(options: FakeClientOptions = {}): FakeClient {
     },
   } as unknown as MatrixClient
 
-  return { client, sent, uploaded, profile }
+  return { client, sent, uploaded, profile, actions, created, accountData }
 }
 
 /** A room that reports these people as joined. */
@@ -230,5 +273,53 @@ export function fakeJoinedRoom(members: Record<string, string>): Room {
   return {
     getJoinedMembers: () =>
       Object.entries(members).map(([userId, name]) => ({ userId, name })),
+  } as unknown as Room
+}
+
+/**
+ * A room as the room list sees it: membership, state and a name.
+ *
+ * `fakeRoom` above is for reading a timeline; this is for the code that walks
+ * `client.getRooms()` deciding what each room is.
+ */
+export function fakeListedRoom({
+  roomId = '!room:example.org',
+  name = 'general',
+  membership = 'join',
+  isSpace = false,
+  isGroupDm = false,
+  explicitName,
+  joinRule,
+  topic,
+  memberCount = 2,
+}: {
+  roomId?: string
+  name?: string
+  membership?: string
+  isSpace?: boolean
+  isGroupDm?: boolean
+  explicitName?: string
+  joinRule?: string
+  topic?: string
+  memberCount?: number
+} = {}): Room {
+  const state: Record<string, Record<string, unknown> | undefined> = {
+    'chat.trapez.group_dm': isGroupDm ? {} : undefined,
+    'm.room.name': explicitName === undefined ? undefined : { name: explicitName },
+    'm.room.join_rules': joinRule === undefined ? undefined : { join_rule: joinRule },
+    'm.room.topic': topic === undefined ? undefined : { topic },
+  }
+  return {
+    roomId,
+    name,
+    getMyMembership: () => membership,
+    isSpaceRoom: () => isSpace,
+    getJoinedMemberCount: () => memberCount,
+    currentState: {
+      getStateEvents: (type: string) => {
+        const content = state[type]
+        return content === undefined ? null : { getContent: () => content }
+      },
+    },
   } as unknown as Room
 }
