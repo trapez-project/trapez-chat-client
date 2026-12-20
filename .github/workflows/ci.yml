@@ -230,6 +230,20 @@ jobs:
         # reproduced without pushing.
         run: python3 scripts/check-docs.py --github
 
+      - name: The call backend's configuration must agree with itself
+        # Only the half that can be read off disk. The chain itself — a token
+        # issued for a room membership and refused without one — needs an SFU,
+        # which this job has no business starting; `just smoke-rtc` does that
+        # against the development stack.
+        #
+        # What this catches is the failure that looks like nothing: the SFU's
+        # URL is written in two files, lk-jwt-service compares them exactly,
+        # and a trailing slash on one of them refuses every call while every
+        # service logs that it is fine.
+        run: |
+          python3 -c "import yaml" 2>/dev/null || pip install --quiet pyyaml
+          python3 scripts/check-rtc.py --static
+
   e2e:
     name: Browser regression tests
     runs-on: ubuntu-latest

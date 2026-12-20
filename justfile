@@ -1,7 +1,18 @@
 # Steuerzentrale für Trapez
 
-# Startet die komplette Entwicklungsumgebung (Backend + Frontend)
+# Startet die komplette Entwicklungsumgebung (Backend + Frontend + Anrufdienste)
 up:
+	#!/usr/bin/env bash
+	set -euo pipefail
+	# Ohne die Registrierungsdatei startet Synapse nicht, und die Meldung
+	# ("Permission denied" bzw. "No such file") sagt niemandem, was zu tun ist.
+	# Lieber hier eine Zeile, die es sagt.
+	if [ ! -e rtc-config/lk-jwt-service-registration.yaml ] || [ ! -e rtc-config/keys.yaml ]; then
+	  echo "Die Geheimnisse für die Anrufdienste fehlen." >&2
+	  echo "Einmalig erzeugen mit:  just generate-rtc-config" >&2
+	  echo "(Was sie sind, steht in doc/calls.md.)" >&2
+	  exit 1
+	fi
 	docker compose up -d
 
 # Stoppt alle Container
@@ -39,6 +50,42 @@ generate-config:
 		--entrypoint sh matrixdotorg/synapse:latest \
 		-c 'printf "\nenable_registration: true\nenable_registration_without_verification: true\n" >> /data/homeserver.yaml'
 
+# Erzeugt die Geheimnisse für das Anruf-Backend (einmalig, wie generate-config).
+# Schreibt rtc-config/keys.yaml und rtc-config/lk-jwt-service-registration.yaml;
+# beide sind gitignored. Vorhandene Dateien werden NICHT überschrieben — sonst
+# würde ein zweiter Aufruf die laufende Installation von ihren Diensten trennen.
+#
+# Beide Dateien sind 0644, also für jeden Benutzer dieses Rechners lesbar. Das
+# ist beabsichtigt und auf die Entwicklungsumgebung beschränkt: Synapse läuft im
+# Container als uid 991, die Dateien gehören dem Entwickler, und ohne root auf
+# dem Host gibt es keinen Weg, die Rechte enger zu ziehen. Mit 0600 startet
+# Synapse gar nicht erst — "Permission denied: lk-jwt-service-registration.yaml".
+# Es sind Geheimnisse für einen Homeserver auf localhost, der mit `just wipe-db`
+# weggeworfen wird. Der Produktionsweg macht das anders; siehe doc/calls.md.
+generate-rtc-config:
+	#!/usr/bin/env bash
+	set -euo pipefail
+	gen() { python3 -c "import secrets; print(secrets.token_urlsafe(48))"; }
+	if [ -e rtc-config/keys.yaml ]; then
+	  echo "rtc-config/keys.yaml besteht bereits — unverändert gelassen."
+	else
+	  # Das Format ist "Schlüsselname: Geheimnis". LiveKit liest es als key_file,
+	  # lk-jwt-service als LIVEKIT_KEY_FILE — eine Datei, kein doppeltes Geheimnis.
+	  printf 'lk-jwt-service: %s\n' "$(gen)" > rtc-config/keys.yaml
+	  chmod 644 rtc-config/keys.yaml
+	  echo "rtc-config/keys.yaml geschrieben."
+	fi
+	if [ -e rtc-config/lk-jwt-service-registration.yaml ]; then
+	  echo "rtc-config/lk-jwt-service-registration.yaml besteht bereits — unverändert gelassen."
+	else
+	  sed -e "0,/REPLACE_WITH_RANDOM_SECRET/s//$(gen)/" \
+	      -e "0,/REPLACE_WITH_RANDOM_SECRET/s//$(gen)/" \
+	      rtc-config/lk-jwt-service-registration.yaml.example \
+	      > rtc-config/lk-jwt-service-registration.yaml
+	  chmod 644 rtc-config/lk-jwt-service-registration.yaml
+	  echo "rtc-config/lk-jwt-service-registration.yaml geschrieben."
+	fi
+
 # Führt die Unit-Tests aus (im Container, wie alle npm-Aufrufe)
 test:
 	docker compose exec -T frontend npx vitest run --config vitest.config.ts
@@ -66,6 +113,17 @@ lint-fix:
 # Rauchtest: prüft alle matrix-js-sdk-Aufrufe gegen die laufende Synapse
 smoke:
 	docker compose exec -T frontend node e2e/sdk-smoke.mjs
+
+# Rauchtest für das Anruf-Backend: prüft die Kette Homeserver → Token-Dienst →
+# SFU, einschließlich der Gegenprobe, dass ein Nicht-Mitglied kein Token bekommt.
+# Braucht den laufenden Stack (`just up`).
+smoke-rtc:
+	python3 scripts/check-rtc.py
+
+# Nur die Konfigurationsprüfung, ohne laufende Dienste — dieselbe, die die CI
+# bei jedem Pull Request ausführt
+rtc-config-check:
+	python3 scripts/check-rtc.py --static
 
 # Doku prüfen: Links auflösbar, nichts Ungebautes als vorhanden beschrieben
 docs-check:

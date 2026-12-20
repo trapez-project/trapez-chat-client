@@ -65,7 +65,7 @@ The things whose absence stops anyone from using Trapez daily.
 
 | | Item |
 |---|---|
-| 📋 | MatrixRTC with a self-hosted LiveKit SFU and authorization service |
+| 🚧 | MatrixRTC with a self-hosted LiveKit SFU and authorization service. The development stack runs both, the homeserver advertises the stable MSC4195 endpoints, and the chain is checked end to end by `just smoke-rtc` — including the part that matters, that somebody who is not in the room is refused a token. No coturn: LiveKit's own TURN replaces it. What is left here is the production stack, which does not carry the call services yet ([doc/calls.md](doc/calls.md)) |
 | 📋 | Voice calls: join, leave, mute, device selection |
 | 📋 | Video calls: camera, tile grid, speaker view, simulcast |
 | 📋 | **Screen sharing** |

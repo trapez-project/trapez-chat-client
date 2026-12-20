@@ -97,13 +97,19 @@ def check_links(docs: list[pathlib.Path]) -> list[str]:
     problems = []
     for doc in docs:
         text = doc.read_text(encoding="utf-8")
+        # A changelog fragment is written in changelog.d/ and ends up in
+        # CHANGELOG.md at the root, so its links have to be right where the
+        # text will live, not where the file sits. Measured against the
+        # fragment's own directory, a correct link reads as broken — which is
+        # how this was found, by a fragment that linked to doc/calls.md.
+        base = doc.parent.parent if doc.parent.name == "changelog.d" else doc.parent
         for link in re.findall(r"\]\(([^)\s]+)\)", text):
             if link.startswith(("http://", "https://", "mailto:", "#")):
                 continue
             path_part, _, frag = link.partition("#")
             if not path_part:
                 continue
-            target = (doc.parent / path_part).resolve()
+            target = (base / path_part).resolve()
             if not target.exists():
                 problems.append(f"{doc}: {link} → file not found")
                 continue

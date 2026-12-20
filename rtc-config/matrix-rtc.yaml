@@ -1,0 +1,43 @@
+# What the homeserver needs to know about calls.
+#
+# A separate configuration file, passed to Synapse alongside homeserver.yaml,
+# for two reasons: it keeps everything about calls in one directory, and that
+# directory belongs to the developer rather than to the container's user — the
+# generated homeserver.yaml does not, and cannot be edited from the host
+# without a container and root.
+#
+# Synapse reads it because docker-compose.yml passes
+# `--config-path=/rtc/matrix-rtc.yaml`.
+
+# Where calls happen. The URL must be the same string as LIVEKIT_URL in
+# docker-compose.yml, scheme and all: lk-jwt-service compares the two, and a
+# mismatch hands out tokens for a server nobody is connecting to.
+matrix_rtc:
+  transports:
+    - type: m.livekit
+      url: ws://localhost:7880
+  # Synapse normally serves the stable MSC4195 endpoints itself. Here an
+  # application service answers them instead, and only the administrator can
+  # know whether it implements them — so Synapse asks rather than assumes.
+  # lk-jwt-service 0.11 does.
+  advertise_msc4195_stable: true
+
+# The token service, registered as an application service. That file holds two
+# secrets, is gitignored, and is written by `just generate-rtc-config`.
+app_service_config_files:
+  - /rtc/lk-jwt-service-registration.yaml
+
+experimental_features:
+  # Lets the token service ask whether a user is joined to a room. That one
+  # question is the entire authorization model for a call: no membership, no
+  # token, no audio.
+  msc4502_enabled: true
+  # Lets clients reach the token service through the homeserver they already
+  # trust, under /_matrix/client/.../rtc/livekit/*, instead of it needing a
+  # public address of its own.
+  msc4512_enabled: true
+
+# Delayed events (MSC4140). A participant's call membership is accompanied by a
+# withdrawal scheduled for later, so a browser that vanishes without saying
+# goodbye does not sit in the member list of a call that ended hours ago.
+max_event_delay_duration: 24h

@@ -21,12 +21,74 @@ services:
     container_name: matrix_synapse_dev
     volumes:
       - ./synapse-config:/data
+      # Everything about calls, including the token service's registration.
+      # It lives here rather than in synapse-config/, because that directory
+      # belongs to the container's own user and cannot be written from the
+      # host without root.
+      - ./rtc-config:/rtc:ro
     ports:
       - "8008:8008"
     restart: unless-stopped
-    command: ["run", "--config-path=/data/homeserver.yaml", "--config-path=/data/secrets.yaml"]
+    command: ["run", "--config-path=/data/homeserver.yaml", "--config-path=/data/secrets.yaml", "--config-path=/rtc/matrix-rtc.yaml"]
     # depends_on:           # uncomment when using PostgreSQL
     #   - db
+
+  # ---------------------------------------------------------------------------
+  # Calls: the media server and the service that authorizes access to it
+  # ---------------------------------------------------------------------------
+  # Matrix carries who is in a call. It does not carry the audio and video —
+  # those go through LiveKit, a selective forwarding unit, so that a call with
+  # six people needs six connections instead of thirty.
+  #
+  # Neither service is reachable without Matrix saying so: lk-jwt-service hands
+  # out a LiveKit token only to somebody the homeserver confirms is joined to
+  # the room. See doc/calls.md.
+  livekit:
+    image: livekit/livekit-server:v1.14.1
+    container_name: trapez_livekit_dev
+    command: ["--config", "/config/livekit.yaml"]
+    volumes:
+      - ./rtc-config:/config:ro
+    ports:
+      # The signalling WebSocket the browser connects to.
+      - "7880:7880"
+      # Media. TCP is the fallback for networks that drop UDP; the single UDP
+      # port is why livekit.yaml sets `udp_port` rather than a range.
+      - "7881:7881"
+      - "7882:7882/udp"
+    restart: unless-stopped
+
+  lk-jwt-service:
+    image: ghcr.io/element-hq/lk-jwt-service:0.11.0
+    container_name: trapez_lk_jwt_dev
+    # It shares the SFU's network namespace, which is not a trick for its own
+    # sake. LIVEKIT_URL has to be one string that means the same thing to two
+    # different parties: the browser, which reaches the SFU at localhost:7880,
+    # and this service, which uses the same URL to call the SFU's API. In its
+    # own namespace, `localhost` would be itself. Sharing the SFU's namespace
+    # makes the one string true for both.
+    #
+    # The cost: it has no network name of its own, so Synapse reaches it at
+    # `livekit:8080` — which is what the registration file says.
+    network_mode: "service:livekit"
+    environment:
+      # Exactly the string in `matrix_rtc.transports[].url` in
+      # synapse-config/homeserver.yaml. If the two differ by so much as a
+      # trailing slash, tokens are issued for a server nobody is connecting to.
+      LIVEKIT_URL: "ws://localhost:7880"
+      LIVEKIT_KEY_FILE: /config/keys.yaml
+      # The Matrix domain, which in development is literally `localhost`.
+      LIVEKIT_HS_SERVER_NAME: localhost
+      LIVEKIT_AS_REGISTRATION_FILE: /config/lk-jwt-service-registration.yaml
+      # Without this the service would look for the homeserver's address
+      # through `.well-known` discovery of `localhost`, and find itself.
+      LIVEKIT_CS_API_URL_OVERRIDES: "localhost=http://matrix-backend:8008"
+    volumes:
+      - ./rtc-config:/config:ro
+    depends_on:
+      - livekit
+      - matrix-backend
+    restart: unless-stopped
 
   frontend:
     # Built from Dockerfile.dev, which is node:22-alpine with git added. git is
