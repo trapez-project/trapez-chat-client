@@ -30,6 +30,11 @@ test.describe('Mentions and typing', () => {
       await annaPage.getByPlaceholder('username or @user:server').fill(bob.username)
       await annaPage.getByRole('button', { name: 'Send invite' }).click()
       await expect(annaPage.getByText('Invitation sent!')).toBeVisible({ timeout: 20_000 })
+      // The invite dialog stays open until it is dismissed, and it covers the
+      // whole window. Anything that clicks on the room underneath it — the
+      // message box, for one — waits for a click that can never land.
+      await annaPage.getByRole('button', { name: 'Close', exact: true }).click()
+      await expect(annaPage.getByText('Invitation sent!')).toHaveCount(0)
       await expect(bobPage.getByRole('button', { name: new RegExp(channel) }).first())
         .toBeVisible({ timeout: 30_000 })
       await openChannel(bobPage, channel)
@@ -87,6 +92,11 @@ test.describe('Mentions and typing', () => {
       await annaPage.getByPlaceholder('username or @user:server').fill(bob.username)
       await annaPage.getByRole('button', { name: 'Send invite' }).click()
       await expect(annaPage.getByText('Invitation sent!')).toBeVisible({ timeout: 20_000 })
+      // The invite dialog stays open until it is dismissed, and it covers the
+      // whole window. Anything that clicks on the room underneath it — the
+      // message box, for one — waits for a click that can never land.
+      await annaPage.getByRole('button', { name: 'Close', exact: true }).click()
+      await expect(annaPage.getByText('Invitation sent!')).toHaveCount(0)
       await expect(bobPage.getByRole('button', { name: new RegExp(channel) }).first())
         .toBeVisible({ timeout: 30_000 })
       await openChannel(bobPage, channel)

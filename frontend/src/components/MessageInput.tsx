@@ -293,8 +293,12 @@ export default function MessageInput({
           onKeyDown={handleKey}
           placeholder={uploading ? 'Uploading…' : placeholder}
           rows={1}
+          // Deliberately not `aria-expanded`: that attribute belongs to a
+          // `combobox`, and a `textbox` carrying it is a hard accessibility
+          // failure. The list announces itself through `aria-controls` and
+          // `aria-activedescendant`, which a textbox does support, and both
+          // are absent while there is no list to point at.
           aria-autocomplete="list"
-          aria-expanded={showMentions}
           aria-controls={showMentions ? 'mention-candidates' : undefined}
           aria-activedescendant={
             showMentions ? `mention-${candidates[highlighted]?.userId}` : undefined
