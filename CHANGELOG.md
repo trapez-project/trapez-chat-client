@@ -14,6 +14,27 @@ is different **for the person using Trapez** — not which files moved.
 
 ### Added
 
+- **Components that read the Matrix context can now be tested.** `src/test/matrix.tsx`
+  provides a fake context where every action is a spy and every value can be
+  overridden, so a component can be rendered without a client, a context provider or a
+  server. It is typed as the real context, on purpose: when the context gains a method,
+  that file stops compiling until somebody decides what the fake should do — rather
+  than returning `undefined` and failing deep inside a component.
+
+  The spaces rail is the first component tested through it, with eight tests. They were
+  shown to catch something rather than merely pass: removing the account button's
+  accessible name failed five of them, including the one about the name itself.
+
+- **A release is now a tag and nothing else.** Pushing `vX.Y.Z` builds the image,
+  attaches a bill of materials and a build attestation to it, publishes it to
+  `ghcr.io/trapez-project/trapez-client:X.Y.Z`, asks the published image what it
+  serves, and writes the release notes from the matching `CHANGELOG.md` section — the
+  sentences somebody wrote for the reader, not a list of commit titles. It refuses a
+  tag that disagrees with `frontend/package.json`, and it refuses a version the
+  changelog says nothing about, before anything is built. It never moves `latest`:
+  an administrator who pins `latest` would get an upgrade nobody decided on. The
+  procedure is in [CONTRIBUTING.md](CONTRIBUTING.md).
+
 - **A way to run Trapez in production.** `docker-compose.prod.yml` brings up four
   containers — PostgreSQL, Synapse, the client, and Caddy getting TLS certificates on
   its own — and `.env.example` explains every setting it reads. The client is an nginx
@@ -131,28 +152,16 @@ is different **for the person using Trapez** — not which files moved.
 
 ### Changed
 
-- **Components that read the Matrix context can now be tested.** `src/test/matrix.tsx`
-  provides a fake context where every action is a spy and every value can be
-  overridden, so a component can be rendered without a client, a context provider or a
-  server. It is typed as the real context, on purpose: when the context gains a method,
-  that file stops compiling until somebody decides what the fake should do — rather
-  than returning `undefined` and failing deep inside a component.
+- **`main` now requires a pull request and a green run.** Both were deliberately left
+  off while work landed on `main` directly — a status check cannot have run on a commit
+  that was never pushed. With several branches in flight at once, the pull request is
+  how they are coordinated, and the green run before merging stops being a rule people
+  follow and becomes one the server enforces. No approvals are required: one person
+  cannot review their own work into existence. [CONTRIBUTING.md](CONTRIBUTING.md) lists
+  the nine checks.
 
-  The spaces rail is the first component tested through it, with eight tests. They were
-  shown to catch something rather than merely pass: removing the account button's
-  accessible name failed five of them, including the one about the name itself.
 
-- **A release is now a tag and nothing else.** Pushing `vX.Y.Z` builds the image,
-  attaches a bill of materials and a build attestation to it, publishes it to
-  `ghcr.io/trapez-project/trapez-client:X.Y.Z`, asks the published image what it
-  serves, and writes the release notes from the matching `CHANGELOG.md` section — the
-  sentences somebody wrote for the reader, not a list of commit titles. It refuses a
-  tag that disagrees with `frontend/package.json`, and it refuses a version the
-  changelog says nothing about, before anything is built. It never moves `latest`:
-  an administrator who pins `latest` would get an upgrade nobody decided on. The
-  procedure is in [CONTRIBUTING.md](CONTRIBUTING.md).
-
- Every run that
+- **Generated coverage reports are no longer in the repository.** Every run that
   touched one line rewrote thousands of lines of HTML, in every commit, for a report
   nobody reads from a git checkout. CI keeps it as a build artefact instead.
 
