@@ -92,6 +92,13 @@ is different **for the person using Trapez** — not which files moved.
 
 ### Changed
 
+- **Dependabot now leaves TypeScript on 6 in all three repositories.** It
+  proposed TypeScript 7 in both new ones within minutes of their existing, and
+  their builds failed for the reason already written in the roadmap:
+  `typescript-eslint` cannot read the rewritten compiler's API, so taking 7
+  would mean giving up linting. It also no longer has to write changelog
+  entries — whoever takes a bump writes that sentence.
+
 - **The Matrix logic now lives in its own repository.**
   [`@trapez-project/matrix-core`](https://github.com/trapez-project/trapez-matrix-core)
   holds nine of the eleven modules — rooms, members, profiles, channels,

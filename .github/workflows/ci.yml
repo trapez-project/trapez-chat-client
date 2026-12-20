@@ -157,7 +157,9 @@ jobs:
           fetch-depth: 0
 
       - name: Every change needs a changelog entry
-        if: github.event_name == 'pull_request'
+        # Not for Dependabot: it cannot write a sentence about what a bump
+        # means for the person using Trapez. Whoever takes the bump writes it.
+        if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
         run: |
           set -euo pipefail
           base="origin/${{ github.base_ref }}"
