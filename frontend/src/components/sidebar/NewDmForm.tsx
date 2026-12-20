@@ -1,0 +1,73 @@
+import { FormEvent, useState } from 'react'
+
+/**
+ * The inline form that starts a conversation.
+ *
+ * Several names separated by commas make it a group conversation, and the form
+ * says so before anything is created.
+ */
+export default function NewDmForm({ onClose, onCreate, onCreateGroup }: {
+  onClose: () => void
+  onCreate: (input: string) => Promise<void>
+  onCreateGroup: (inputs: string[]) => Promise<void>
+}) {
+  const [value, setValue] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const names = value.split(',').map((s) => s.trim()).filter(Boolean)
+  const isGroup = names.length > 1
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    if (!names.length || loading) return
+    setError('')
+    setLoading(true)
+    try {
+      if (isGroup) {
+        await onCreateGroup(names)
+      } else {
+        await onCreate(names[0])
+      }
+      onClose()
+    } catch (err: unknown) {
+      setError((err as { message?: string })?.message ?? 'User not found')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="mx-3 my-1">
+      <form onSubmit={handleSubmit} className="flex gap-1">
+        <input
+          autoFocus
+          value={value}
+          onChange={(e) => { setValue(e.target.value); setError('') }}
+          onKeyDown={(e) => { if (e.key === 'Escape') onClose() }}
+          placeholder="alice  or  alice, karl"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          disabled={loading}
+          className="min-w-0 flex-1 rounded-sm bg-gray-700 px-2 py-1 text-xs text-white placeholder-gray-500 outline-hidden ring-1 ring-gray-600 focus:ring-purple-500 disabled:opacity-50"
+        />
+        <button
+          type="submit"
+          disabled={!names.length || loading}
+          // Without this the button is announced as "right arrow": text content
+          // wins over `title`, and an arrow glyph says nothing about what the
+          // button does.
+          aria-label={isGroup ? 'Start group conversation' : 'Start conversation'}
+          className="shrink-0 rounded-sm bg-purple-600 px-2 py-1 text-xs text-white hover:bg-purple-500 disabled:opacity-40 transition-colors"
+        >
+          {loading ? '…' : '→'}
+        </button>
+      </form>
+      {isGroup && !error && (
+        <p className="mt-1 text-xs text-gray-500">Group conversation with {names.length} people</p>
+      )}
+      {error && <p className="mt-1 text-xs text-red-400">{error}</p>}
+    </div>
+  )
+}

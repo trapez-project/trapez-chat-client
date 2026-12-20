@@ -107,7 +107,7 @@ Then:
 - **`react-hooks/set-state-in-effect` is a warning, not an error.** ESLint 10 and
   `eslint-plugin-react-hooks` 7 added this rule, and it finds six places that call
   `setState` straight from an effect body: `AuthImg` (reset on prop change),
-  `UrlPreview` (synchronous cache hit), `ChannelSidebar` (load on mount), `ChatArea`,
+  `UrlPreview` (synchronous cache hit), `JoinOrCreateModal` (load on mount), `ChatArea`,
   `MatrixContext` and `MainView`. None is a bug today; all six are the "you might not
   need an effect" pattern, and each can cause a second render pass.
 

@@ -92,6 +92,13 @@ is different **for the person using Trapez** — not which files moved.
 
 ### Changed
 
+- **The channel sidebar is nine files instead of one.** It was 896 lines holding nine
+  components, four of them dialogs. The dialogs are now under `components/modals/`, the
+  list rows under `components/sidebar/`, and the switch under `components/ui/`; what is
+  left in `ChannelSidebar.tsx` is 189 lines of assembling them. Nothing about the
+  sidebar behaves differently — the browser tests that drive these dialogs pass
+  unchanged, which is what the split was waiting for.
+
 - **Six domain modules have left `MatrixContext.tsx`.** Identifiers, room mapping, the
   timeline, sending messages and files, room members and the user's own profile. They now live in `src/matrix/`, as plain functions that take a
   room or a client and return data — no React, no DOM, enforced by a lint rule. That is
