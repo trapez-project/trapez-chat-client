@@ -104,6 +104,23 @@ deleting **somebody else's** needs the room's `redact` level, which is 50 by
 default. Where the answer is no, there is no button. A control that is offered
 and then refused by the server is worse than no control.
 
+### A room's creator is not in its power levels
+
+Worth knowing before writing any other permission check in this client.
+Synapse creates **version 12** rooms, and in those the creator's power is
+implicit: it comes from having sent `m.room.create`, and the power levels event
+of a brand-new channel really does read `"users": {}`. A check that reads only
+that list concludes that the person who made the channel is an ordinary visitor
+in it.
+
+That is not theory. It is how the pin control came to be missing for the one
+person certain to have it, and no unit test here could have caught it, because
+every one of them had been written against a power levels event that named
+people. The browser suite found it. `roomCreators` in
+`src/matrix/messages.ts` now reads the create event — its sender, the
+`additional_creators` a version 12 room may add, and the `creator` field rooms
+made before version 11 used.
+
 ### Deleting a file does not delete the file
 
 This is the uncomfortable part, and it is written down rather than glossed over.
@@ -147,7 +164,9 @@ one.
   channel, not to you. Everybody sees the same pins.
 - Changing it needs the power level the room asks for state events — 50 by
   default, so whoever created the channel can pin and an ordinary member usually
-  cannot. Where the answer is no, no pin control appears.
+  cannot. Where the answer is no, no pin control appears. (The creator's power
+  does not appear in the power levels event at all; see
+  [above](#a-rooms-creator-is-not-in-its-power-levels).)
 - The whole list lives in one state event, so pinning one message rewrites all
   of them.
 - A pinned message that is no longer in the loaded part of the conversation is

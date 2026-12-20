@@ -339,10 +339,19 @@ is different **for the person using Trapez** — not which files moved.
   the power level for it — there is no button at all. A control that is offered and
   then refused by the server is worse than no control.
 
-  46 new unit tests and 38 component tests, plus six browser tests covering each
+  55 new unit tests and 38 component tests, plus six browser tests covering each
   path end to end. Proven to catch something rather than merely pass: dropping the
   thread guard from `replyTargets` and the one-person-one-reaction guard from
   `aggregateReactions` failed exactly two tests and no others.
+
+  Two bugs the browser tests found that no unit test could. A **redaction never
+  reaches the timeline event everything else listens to**, so a deleted message
+  stayed on screen and a reaction taken back kept its count; the session now
+  listens for redactions as well. And **a room's creator is not listed in its own
+  power levels** — Synapse makes version 12 rooms, where that power is implicit —
+  so the pin control was missing for the one person certain to have it. Both are
+  written up in `doc/message-actions.md`, because the second will catch the next
+  permission check written in this client too.
 
 ### Changed
 

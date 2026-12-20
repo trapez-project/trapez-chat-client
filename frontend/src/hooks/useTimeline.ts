@@ -16,6 +16,7 @@ import {
   pinnedEventIds as pinnedFromState,
   redactEvent,
   replyTargets as replyTargetsOf,
+  roomCreators,
   sendEdit as sendEditEvent,
   sendFile as sendFileEvent,
   sendReaction,
@@ -50,6 +51,10 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
   // rendering: what the room allows depends on it, and a ref read during
   // render would not re-render when it changed.
   const [myUserId, setMyUserId] = useState<string | null>(null)
+  // Whoever made the room. In a version 12 room — which is what Synapse makes
+  // today — that is the only record of their power: the power levels event
+  // names nobody.
+  const [creators, setCreators] = useState<string[]>([])
 
   // History: whether there is more of it, and whether we are fetching it.
   const [canLoadOlder, setCanLoadOlder] = useState(false)
@@ -82,12 +87,13 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
     setPinned(pinnedFromState(
       room.currentState.getStateEvents('m.room.pinned_events', '')?.getContent(),
     ))
-    const levels = room.currentState.getStateEvents('m.room.power_levels', '')?.getContent() as
-      | PowerLevels
-      | undefined
-    // TEMPORARY: working out why the pin control does not appear in CI.
-    console.info('[trapez-debug]', JSON.stringify({ userId, levels }))
-    setPowerLevels(levels)
+    setPowerLevels(
+      room.currentState.getStateEvents('m.room.power_levels', '')?.getContent() as
+        | PowerLevels
+        | undefined,
+    )
+    const create = room.currentState.getStateEvents('m.room.create', '')
+    setCreators(roomCreators(create?.getSender(), create?.getContent()))
   }, [clientRef])
 
   const forgetRoom = useCallback(() => {
@@ -97,6 +103,7 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
     setReplyTargets({})
     setPinned([])
     setPowerLevels(undefined)
+    setCreators([])
   }, [])
 
   // Selecting a room shows what is already in it; anything arriving later
@@ -269,11 +276,11 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
 
   /** Whether this person may delete a message that person wrote. */
   const canDeleteMessage = useCallback(
-    (senderId: string) => canRedact(powerLevels, myUserId, senderId),
-    [powerLevels, myUserId],
+    (senderId: string) => canRedact(powerLevels, myUserId, senderId, creators),
+    [powerLevels, myUserId, creators],
   )
 
-  const canPinMessages = canPin(powerLevels, myUserId)
+  const canPinMessages = canPin(powerLevels, myUserId, creators)
 
   const reset = useCallback(() => {
     setCurrentRoomId(null)

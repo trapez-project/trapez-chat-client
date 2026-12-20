@@ -221,13 +221,10 @@ test.describe('Pinned messages', () => {
     const channel = uniqueName('pin')
     const user = await registerUser('pinner')
 
-    // TEMPORARY: working out why the pin control does not appear in CI.
-    page.on('console', (m) => {
-      if (m.text().includes('trapez-debug')) console.log(m.text())
-    })
-
     await signIn(page, user)
-    // Whoever creates a channel can change its state, so this person may pin.
+    // Whoever creates a channel may change its state, so this person may pin
+    // — though in a version 12 room the power levels event does not say so.
+    // See `roomCreators` in `src/matrix/messages.ts`.
     await createChannel(page, channel)
     await sendMessage(page, channel, 'the door code is on the whiteboard')
 

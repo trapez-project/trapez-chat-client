@@ -15,6 +15,7 @@ import {
   pinnedEventIds,
   powerLevelOf,
   redactEvent,
+  roomCreators,
   replyTargets,
   sendEdit,
   sendFile,
@@ -492,6 +493,30 @@ describe('isRemoved', () => {
   })
 })
 
+describe('roomCreators', () => {
+  it('reads the creator from who sent the create event', () => {
+    // Room version 11 took the `creator` field out of the content: whoever
+    // sent `m.room.create` is the creator, and nothing else says so.
+    expect(roomCreators(ALICE, {})).toEqual([ALICE])
+  })
+
+  it('reads the others a version 12 room names beside them', () => {
+    expect(roomCreators(ALICE, { additional_creators: [BOB] })).toEqual([ALICE, BOB])
+  })
+
+  it('ignores anything in that list that is not a user id', () => {
+    expect(roomCreators(ALICE, { additional_creators: [BOB, 7, null] })).toEqual([ALICE, BOB])
+  })
+
+  it('still reads the field an old room used', () => {
+    expect(roomCreators(undefined, { creator: ALICE })).toEqual([ALICE])
+  })
+
+  it('names nobody when there is no create event to read', () => {
+    expect(roomCreators(undefined, undefined)).toEqual([])
+  })
+})
+
 describe('powerLevelOf', () => {
   it('reads the level the room gave this person', () => {
     expect(powerLevelOf({ users: { [ALICE]: 100 } }, ALICE)).toBe(100)
@@ -507,6 +532,21 @@ describe('powerLevelOf', () => {
 
   it('gives nobody anything', () => {
     expect(powerLevelOf({ users_default: 50 }, null)).toBe(0)
+  })
+
+  it('puts a room creator above every level the room sets', () => {
+    // This is not a nicety. Synapse creates version 12 rooms, where the
+    // creator is **not** listed in `users` at all — the power levels event of
+    // a freshly made channel reads `"users": {}` — and the creator's power
+    // comes from having sent `m.room.create`. Reading only `users` makes the
+    // person who made the channel look like a visitor in it, which is how the
+    // pin control came to be missing for the one person certain to have it.
+    expect(powerLevelOf({ users: {}, users_default: 0 }, ALICE, [ALICE]))
+      .toBe(Number.POSITIVE_INFINITY)
+  })
+
+  it('leaves everybody else where the room put them', () => {
+    expect(powerLevelOf({ users: { [BOB]: 50 } }, BOB, [ALICE])).toBe(50)
   })
 })
 
@@ -532,6 +572,11 @@ describe('canRedact', () => {
     // and a redaction is an event like any other.
     const announcements: PowerLevels = { events_default: 50, users_default: 0 }
     expect(canRedact(announcements, BOB, BOB)).toBe(false)
+  })
+
+  it('lets the creator of a version 12 room delete anything in it', () => {
+    expect(canRedact({ users: {}, users_default: 0, redact: 50 }, ALICE, BOB, [ALICE]))
+      .toBe(true)
   })
 
   it('reads the level set for redactions in particular over the general one', () => {
@@ -560,6 +605,13 @@ describe('canPin', () => {
 
   it('falls back to the room’s state default', () => {
     expect(canPin({ state_default: 0, users_default: 0 }, BOB)).toBe(true)
+  })
+
+  it('lets whoever made the channel pin in it', () => {
+    // A version 12 room lists nobody in `users`. Without the creator rule the
+    // person who created the channel cannot pin in their own channel.
+    expect(canPin({ users: {}, users_default: 0, state_default: 50 }, ALICE, [ALICE]))
+      .toBe(true)
   })
 })
 
