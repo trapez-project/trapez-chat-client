@@ -159,4 +159,68 @@ test.describe('Direct messages', () => {
       await Promise.all(contexts.map((c) => c.close()))
     }
   })
+
+  test('a hidden conversation comes back when the other person writes', async ({ browser }) => {
+    // The claim under test is "archiving a conversation", and archiving in
+    // Matrix is not leaving: the room keeps both members, and a tag says the
+    // client should stop showing it. Nothing on the server enforces that, so
+    // if the client stopped reading the tag, or stopped clearing it, the only
+    // symptom would be a conversation that will not go away — or one that
+    // never comes back. Both are silent.
+    test.setTimeout(180_000)
+
+    const [alice, bob] = await Promise.all([
+      registerUser('hidea'),
+      registerUser('hideb'),
+    ])
+
+    const aliceContext = await browser.newContext()
+    const bobContext = await browser.newContext()
+    const alicePage = await aliceContext.newPage()
+    const bobPage = await bobContext.newPage()
+
+    try {
+      await signIn(alicePage, alice)
+      await signIn(bobPage, bob)
+
+      await startConversation(alicePage, [bob.username])
+
+      const box = alicePage.getByPlaceholder(/^Message #/)
+      await expect(box).toBeVisible({ timeout: 20_000 })
+      const roomName = (await box.getAttribute('placeholder'))!.replace('Message #', '')
+
+      await sendMessage(alicePage, roomName, 'before it goes away')
+
+      // Bob has to have joined before Alice hides it, or he cannot write back.
+      const bobRow = bobPage.getByRole('button', { name: new RegExp(alice.username) }).first()
+      await expect(bobRow).toBeVisible({ timeout: 30_000 })
+      await bobRow.click()
+      await expect(timeline(bobPage).getByText('before it goes away'))
+        .toBeVisible({ timeout: 20_000 })
+
+      // Hide it. The control is named for what it does — the conversation is
+      // not left, and the other person is not told.
+      const aliceRow = alicePage.getByRole('button', { name: new RegExp(bob.username) }).first()
+      await aliceRow.hover()
+      await alicePage.getByRole('button', { name: `Hide conversation ${roomName}` }).click()
+      await alicePage.getByRole('button', { name: 'Hide', exact: true }).click()
+
+      await expect(alicePage.getByRole('button', { name: new RegExp(bob.username) }))
+        .toHaveCount(0, { timeout: 20_000 })
+
+      // Bob never saw any of that: hiding is one person's view of the room.
+      await expect(bobPage.getByRole('button', { name: new RegExp(alice.username) }).first())
+        .toBeVisible()
+
+      await sendInto(bobPage, bobPage.getByPlaceholder(/^Message #/), 'and here I am again')
+
+      // Back, without Alice doing anything. This is the half that an ordinary
+      // "it disappeared" test would miss.
+      await expect(alicePage.getByRole('button', { name: new RegExp(bob.username) }).first())
+        .toBeVisible({ timeout: 30_000 })
+    } finally {
+      await aliceContext.close()
+      await bobContext.close()
+    }
+  })
 })
