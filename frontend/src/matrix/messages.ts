@@ -1,9 +1,10 @@
-import type { MatrixClient } from 'matrix-js-sdk'
-import type { UrlPreviewResult } from '../types/matrix'
+import type { MatrixClient, MatrixEvent } from 'matrix-js-sdk'
+import type { MatrixMessage, UrlPreviewResult } from '../types/matrix'
 import { toHtml } from '../utils/markdown'
 
 /**
- * Sending things.
+ * What a person can do to a message: send it, change it, answer it, react to
+ * it, pin it, delete it.
  *
  * Every message this client sends carries both the Markdown the person typed
  * and the HTML it renders to, because a Matrix client that does not speak this
@@ -14,6 +15,18 @@ import { toHtml } from '../utils/markdown'
  * belongs in `@trapez-project/matrix-core` with the rest, once sanitising
  * works headless.
  */
+
+type Relation = {
+  rel_type?: string
+  event_id?: string
+  key?: string
+  'm.in_reply_to'?: { event_id?: string }
+}
+
+/** The `m.relates_to` of an event, whatever shape it turned out to be. */
+function relationOf(event: MatrixEvent): Relation | undefined {
+  return event.getContent()?.['m.relates_to'] as Relation | undefined
+}
 
 export interface ThreadOptions {
   /** The message this is a reply to, if it is one. */
@@ -149,4 +162,276 @@ export async function fetchUrlPreview(
     // the person who pasted a link needs to hear about.
     return null
   }
+}
+
+// ── Reactions ────────────────────────────────────────────────────────────────
+
+/** One emoji on one message, and everyone who sent it. */
+export interface ReactionGroup {
+  /** The emoji itself — a Unicode character, never a shortcode. */
+  key: string
+  /** How many distinct people sent it. */
+  count: number
+  /** Their user ids, in the order they first reacted. */
+  senders: string[]
+  /**
+   * The id of your own reaction event, when one of these is yours.
+   *
+   * Taking a reaction back is redacting the event you sent, so this is the
+   * whole of what the interface needs in order to offer a toggle.
+   */
+  mineEventId?: string
+}
+
+/**
+ * Sends an `m.reaction`.
+ *
+ * The key is the emoji as a Unicode character. Trapez renders emoji with the
+ * operating system's own font and fetches nothing from anywhere — see
+ * `doc/admin-configuration.md` — and a shortcode on the wire would show up as
+ * literal text in every other client.
+ */
+export async function sendReaction(
+  client: MatrixClient,
+  roomId: string,
+  eventId: string,
+  key: string,
+): Promise<void> {
+  await client.sendEvent(roomId, 'm.reaction' as never, {
+    'm.relates_to': { rel_type: 'm.annotation', event_id: eventId, key },
+  } as never)
+}
+
+/**
+ * The reactions on each message of a timeline.
+ *
+ * Read from the events directly rather than from the SDK's aggregation, for
+ * the same reason `latestEdits` does: whether the SDK has aggregated a
+ * relation yet depends on timing, and the reactions are already in the array
+ * being walked.
+ *
+ * A redacted reaction needs no special handling and gets none. The SDK strips
+ * the content of a redacted event in place, so the annotation relation is
+ * simply gone and the reaction stops being counted — which is exactly what
+ * taking one back has to look like.
+ */
+export function aggregateReactions(
+  events: MatrixEvent[],
+  userId?: string | null,
+): Record<string, ReactionGroup[]> {
+  const byMessage: Record<string, ReactionGroup[]> = {}
+
+  for (const event of events) {
+    if (event.getType() !== 'm.reaction') continue
+    const rel = relationOf(event)
+    if (rel?.rel_type !== 'm.annotation') continue
+
+    const target = rel.event_id
+    const key = rel.key
+    if (!target || !key) continue
+
+    const groups = (byMessage[target] ??= [])
+    let group = groups.find((g) => g.key === key)
+    if (!group) {
+      group = { key, count: 0, senders: [] }
+      groups.push(group)
+    }
+
+    // One person, one reaction. Two devices — or two clicks — must not read
+    // as two people agreeing.
+    const sender = event.getSender() ?? ''
+    if (group.senders.includes(sender)) continue
+    group.senders.push(sender)
+    group.count = group.senders.length
+    if (userId && sender === userId) group.mineEventId = event.getId() ?? undefined
+  }
+
+  return byMessage
+}
+
+// ── Replies ──────────────────────────────────────────────────────────────────
+
+/**
+ * Sends a reply: a message that quotes the one it answers.
+ *
+ * A reply is **not** a thread, and the difference is the relation. A thread
+ * reply carries `rel_type: 'm.thread'` and lives in the thread pane; a reply
+ * carries nothing but `m.in_reply_to` and stays inline in the channel.
+ * `buildMessages` tells them apart by exactly that, so a reply must not
+ * acquire a `rel_type`.
+ *
+ * No reply fallback is sent. Matrix v1.13 deprecated the quoted `> <@user>`
+ * prefix and the `<mx-reply>` block: clients are asked to stop sending them
+ * and to stop rendering them. Sending one would also mean sending markup this
+ * client's own sanitiser strips again on the way back in.
+ */
+export async function sendReply(
+  client: MatrixClient,
+  roomId: string,
+  body: string,
+  replyToEventId: string,
+): Promise<void> {
+  await client.sendEvent(roomId, 'm.room.message' as never, {
+    msgtype: 'm.text',
+    body,
+    format: 'org.matrix.custom.html',
+    formatted_body: toHtml(body),
+    'm.relates_to': { 'm.in_reply_to': { event_id: replyToEventId } },
+  } as never)
+}
+
+/**
+ * Which message each reply answers: reply event id → the message it quotes.
+ *
+ * Thread replies are deliberately left out. One posted to the channel as well
+ * carries `m.in_reply_to` as a fallback — that is the whole of how
+ * `buildMessages` decides it belongs in the channel — so reading it as a
+ * quote-reply would draw every such reply twice over.
+ */
+export function replyTargets(events: MatrixEvent[]): Record<string, string> {
+  const targets: Record<string, string> = {}
+
+  for (const event of events) {
+    if (event.getType() !== 'm.room.message') continue
+    const rel = relationOf(event)
+    if (!rel) continue
+    if (rel.rel_type === 'm.thread' || rel.rel_type === 'm.replace') continue
+
+    const target = rel['m.in_reply_to']?.event_id
+    if (target) targets[event.getId() ?? ''] = target
+  }
+
+  return targets
+}
+
+// ── Deleting ─────────────────────────────────────────────────────────────────
+
+/**
+ * Deletes a message, by redacting the event.
+ *
+ * This is all a client can honestly do. `agents.md` also asks that deleting a
+ * file attachment remove the file itself from the media repository, and that
+ * is a Synapse **Admin API** call which needs server-admin rights an ordinary
+ * user does not have — so the client does not pretend to make it. Redaction
+ * removes the message and the link to the file for everyone; the stored file
+ * goes when an administrator or a retention rule removes it. Said plainly in
+ * `doc/message-actions.md`, because a deletion that is believed to be complete
+ * and is not is worse than one nobody trusts.
+ */
+export async function redactEvent(
+  client: MatrixClient,
+  roomId: string,
+  eventId: string,
+  reason?: string,
+): Promise<void> {
+  await client.redactEvent(roomId, eventId, undefined, reason ? { reason } : undefined)
+}
+
+/**
+ * Whether what is left of a message is what a redaction leaves behind.
+ *
+ * A redacted event stays in the timeline with its content stripped, so the
+ * message built from it has no body, no HTML and no file — and without this
+ * it draws as an empty bubble with somebody's name and a time above it.
+ */
+export function isRemoved(
+  message: Pick<MatrixMessage, 'body'> & Partial<Pick<MatrixMessage, 'formattedBody' | 'fileUrl'>>,
+): boolean {
+  return !message.body && !message.formattedBody && !message.fileUrl
+}
+
+// ── What the room allows ─────────────────────────────────────────────────────
+
+/** `m.room.power_levels`, as much of it as this client reads. */
+export interface PowerLevels {
+  users?: Record<string, number>
+  users_default?: number
+  events?: Record<string, number>
+  events_default?: number
+  state_default?: number
+  redact?: number
+}
+
+/** What this person is allowed to do here, as a number. */
+export function powerLevelOf(
+  levels: PowerLevels | undefined,
+  userId: string | null | undefined,
+): number {
+  if (!userId) return 0
+  return levels?.users?.[userId] ?? levels?.users_default ?? 0
+}
+
+/**
+ * Whether this person may delete that message.
+ *
+ * Two conditions, and both matter. Sending a redaction is sending an event,
+ * so a room that will not take events from you will not take your redaction
+ * either — an announcement room is exactly that. And redacting somebody
+ * else's message needs the room's `redact` level, where your own needs only
+ * that you sent it.
+ *
+ * The interface asks before it draws the control. A button that is offered
+ * and then refused by the server is worse than no button.
+ */
+export function canRedact(
+  levels: PowerLevels | undefined,
+  userId: string | null | undefined,
+  senderId: string,
+): boolean {
+  const mine = powerLevelOf(levels, userId)
+  const toSend = levels?.events?.['m.room.redaction'] ?? levels?.events_default ?? 0
+  if (mine < toSend) return false
+  if (userId && userId === senderId) return true
+  return mine >= (levels?.redact ?? 50)
+}
+
+// ── Pinning ──────────────────────────────────────────────────────────────────
+
+/** Whether this person may change what the room has pinned. */
+export function canPin(
+  levels: PowerLevels | undefined,
+  userId: string | null | undefined,
+): boolean {
+  const required =
+    levels?.events?.['m.room.pinned_events'] ?? levels?.state_default ?? 50
+  return powerLevelOf(levels, userId) >= required
+}
+
+/**
+ * The pinned messages a room's state names.
+ *
+ * The state event arrives from a server nobody here controls and the list is
+ * handed straight to a lookup, so anything in it that is not an event id is
+ * dropped rather than trusted.
+ */
+export function pinnedEventIds(content: Record<string, unknown> | undefined): string[] {
+  const pinned = content?.pinned
+  if (!Array.isArray(pinned)) return []
+  return pinned.filter((id): id is string => typeof id === 'string')
+}
+
+/** The list with this message added, or taken away if it was already there. */
+export function togglePinned(pinned: string[], eventId: string): string[] {
+  return pinned.includes(eventId)
+    ? pinned.filter((id) => id !== eventId)
+    : [...pinned, eventId]
+}
+
+/**
+ * Writes the pinned list back.
+ *
+ * `m.room.pinned_events` is one state event holding the whole list, so pinning
+ * a single message is always a read-modify-write of all of them.
+ */
+export async function setPinnedEvents(
+  client: MatrixClient,
+  roomId: string,
+  eventIds: string[],
+): Promise<void> {
+  await client.sendStateEvent(
+    roomId,
+    'm.room.pinned_events' as never,
+    { pinned: eventIds } as never,
+    '',
+  )
 }

@@ -6,15 +6,93 @@
 // `src/matrix/` from running in plain Node.
 import { describe, expect, it } from 'vitest'
 import {
+  aggregateReactions,
+  canPin,
+  canRedact,
   fetchUrlPreview,
+  isRemoved,
   msgtypeFor,
+  pinnedEventIds,
+  powerLevelOf,
+  redactEvent,
+  replyTargets,
   sendEdit,
   sendFile,
+  sendReaction,
+  sendReply,
   sendText,
+  setPinnedEvents,
+  togglePinned,
 } from './messages'
-import { fakeClient } from '@trapez-project/matrix-core/test'
+import type { PowerLevels } from './messages'
+import { fakeClient, fakeEvent, fakeMessage, fakeThreadReply } from '@trapez-project/matrix-core/test'
+import type { MatrixEvent } from 'matrix-js-sdk'
 
 const ROOM = '!room:example.org'
+const ALICE = '@alice:example.org'
+const BOB = '@bob:example.org'
+
+/**
+ * A reaction event.
+ *
+ * The library's fakes do not know about reactions yet — they were written
+ * before this client could send one. Rather than wait for the library, the
+ * shape is spelled out here, which also makes the test readable: a reaction
+ * *is* its `m.annotation` relation and nothing else.
+ */
+function fakeReaction(
+  targetId: string,
+  key: string,
+  { sender = ALICE, id }: { sender?: string; id?: string } = {},
+): MatrixEvent {
+  return fakeEvent({
+    id,
+    sender,
+    type: 'm.reaction',
+    content: { 'm.relates_to': { rel_type: 'm.annotation', event_id: targetId, key } },
+  })
+}
+
+/** A plain reply — `m.in_reply_to` with no thread anywhere near it. */
+function fakeReply(targetId: string, body: string, options: { id?: string } = {}): MatrixEvent {
+  return fakeEvent({
+    ...options,
+    content: {
+      msgtype: 'm.text',
+      body,
+      'm.relates_to': { 'm.in_reply_to': { event_id: targetId } },
+    },
+  })
+}
+
+/**
+ * A client that can redact and write room state.
+ *
+ * `fakeClient` covers what the library needs; deleting a message and pinning
+ * one are this repository's additions, so the two methods are added here. Both
+ * belong in the library's fakes once redaction moves there.
+ */
+function fakeClientWithState() {
+  const fake = fakeClient()
+  const redacted: { roomId: string; eventId: string; reason?: string }[] = []
+  const state: { roomId: string; type: string; content: Record<string, unknown> }[] = []
+  Object.assign(fake.client, {
+    redactEvent: async (
+      roomId: string,
+      eventId: string,
+      _txnId?: string,
+      opts?: { reason?: string },
+    ) => {
+      redacted.push({ roomId, eventId, reason: opts?.reason })
+      return { event_id: '$redaction' }
+    },
+    sendStateEvent: async (roomId: string, type: string, content: Record<string, unknown>) => {
+      state.push({ roomId, type, content })
+      return { event_id: '$state' }
+    },
+  })
+  return { ...fake, redacted, state }
+}
 
 /** A file, without needing a browser to make one. */
 function file(name: string, type: string, size = 10): File {
@@ -191,5 +269,349 @@ describe('fetchUrlPreview', () => {
     // certainly not one that should reach a React error boundary.
     const fake = fakeClient({ preview: new Error('M_UNKNOWN') })
     expect(await fetchUrlPreview(fake.client, 'https://example.org/x')).toBeNull()
+  })
+})
+
+// ── Reactions ────────────────────────────────────────────────────────────────
+
+describe('sendReaction', () => {
+  it('annotates the message it names', async () => {
+    const fake = fakeClient()
+    await sendReaction(fake.client, ROOM, '$one', '👍')
+
+    expect(fake.sent[0].type).toBe('m.reaction')
+    expect(fake.sent[0].content['m.relates_to']).toEqual({
+      rel_type: 'm.annotation',
+      event_id: '$one',
+      key: '👍',
+    })
+  })
+
+  it('sends the emoji itself, not a shortcode', async () => {
+    // The picker is local Unicode — no CDN, no image sprite, nothing fetched.
+    // A `:thumbsup:` on the wire would make every other client show literal
+    // text where an emoji belongs.
+    const fake = fakeClient()
+    await sendReaction(fake.client, ROOM, '$one', '🎉')
+    const rel = fake.sent[0].content['m.relates_to'] as { key: string }
+    expect(rel.key).toBe('🎉')
+  })
+})
+
+describe('aggregateReactions', () => {
+  it('finds nothing in a timeline with no reactions in it', () => {
+    expect(aggregateReactions([fakeMessage('one'), fakeMessage('two')])).toEqual({})
+  })
+
+  it('counts the people who sent the same emoji', () => {
+    const groups = aggregateReactions([
+      fakeMessage('hello', { id: '$one' }),
+      fakeReaction('$one', '👍', { sender: ALICE }),
+      fakeReaction('$one', '👍', { sender: BOB }),
+    ])
+    expect(groups['$one']).toEqual([{ key: '👍', count: 2, senders: [ALICE, BOB] }])
+  })
+
+  it('counts one person once, however many times they sent it', () => {
+    // Two devices, or a double click. Matrix has no rule against sending the
+    // same annotation twice, so the count has to be of people.
+    const groups = aggregateReactions([
+      fakeReaction('$one', '👍', { sender: ALICE, id: '$r1' }),
+      fakeReaction('$one', '👍', { sender: ALICE, id: '$r2' }),
+    ])
+    expect(groups['$one'][0].count).toBe(1)
+  })
+
+  it('keeps different emoji apart, in the order they first appeared', () => {
+    const groups = aggregateReactions([
+      fakeReaction('$one', '🎉', { sender: BOB }),
+      fakeReaction('$one', '👍', { sender: ALICE }),
+    ])
+    expect(groups['$one'].map((g) => g.key)).toEqual(['🎉', '👍'])
+  })
+
+  it('keeps reactions to different messages apart', () => {
+    const groups = aggregateReactions([
+      fakeReaction('$one', '👍'),
+      fakeReaction('$two', '👎'),
+    ])
+    expect(Object.keys(groups).sort()).toEqual(['$one', '$two'])
+  })
+
+  it('names your own reaction, so it can be taken back', () => {
+    // Removing a reaction is redacting the event you sent, so the id of that
+    // event is the whole of what the interface needs to offer a toggle.
+    const groups = aggregateReactions(
+      [
+        fakeReaction('$one', '👍', { sender: BOB, id: '$bobs' }),
+        fakeReaction('$one', '👍', { sender: ALICE, id: '$mine' }),
+      ],
+      ALICE,
+    )
+    expect(groups['$one'][0].mineEventId).toBe('$mine')
+  })
+
+  it('leaves your own reaction unnamed when none of them is yours', () => {
+    const groups = aggregateReactions([fakeReaction('$one', '👍', { sender: BOB })], ALICE)
+    expect(groups['$one'][0].mineEventId).toBeUndefined()
+  })
+
+  it('forgets a reaction that has been redacted', () => {
+    // matrix-js-sdk strips the content of a redacted event in place and leaves
+    // it in the timeline. A reaction with no relation left is no longer a
+    // reaction, which is exactly what taking one back has to look like — and
+    // it is why nothing here asks the SDK whether an event was redacted.
+    const redacted = fakeEvent({ type: 'm.reaction', content: {} })
+    expect(aggregateReactions([redacted])).toEqual({})
+  })
+
+  it('ignores an annotation with no key, rather than counting a blank one', () => {
+    const malformed = fakeEvent({
+      type: 'm.reaction',
+      content: { 'm.relates_to': { rel_type: 'm.annotation', event_id: '$one' } },
+    })
+    expect(aggregateReactions([malformed])).toEqual({})
+  })
+
+  it('ignores a message that merely looks like one', () => {
+    expect(aggregateReactions([fakeMessage('👍')])).toEqual({})
+  })
+})
+
+// ── Replies ──────────────────────────────────────────────────────────────────
+
+describe('sendReply', () => {
+  it('points at the message it answers', async () => {
+    const fake = fakeClient()
+    await sendReply(fake.client, ROOM, 'quite so', '$one')
+
+    expect(fake.sent[0].content['m.relates_to'])
+      .toEqual({ 'm.in_reply_to': { event_id: '$one' } })
+  })
+
+  it('is not a thread, and says so by having no thread relation', async () => {
+    // The two must not be confused: a reply is inline in the channel, a thread
+    // reply lives in the thread pane. `buildMessages` tells them apart by
+    // `rel_type`, so a reply must not carry one.
+    const fake = fakeClient()
+    await sendReply(fake.client, ROOM, 'quite so', '$one')
+    const rel = fake.sent[0].content['m.relates_to'] as Record<string, unknown>
+    expect(rel.rel_type).toBeUndefined()
+  })
+
+  it('carries the Markdown and the HTML, like any other message', async () => {
+    const fake = fakeClient()
+    await sendReply(fake.client, ROOM, 'a **bold** answer', '$one')
+    expect(fake.sent[0].content.body).toBe('a **bold** answer')
+    expect(fake.sent[0].content.formatted_body).toContain('<strong>bold</strong>')
+  })
+})
+
+describe('replyTargets', () => {
+  it('files a reply under the message it answers', () => {
+    expect(replyTargets([fakeReply('$one', 'quite so', { id: '$two' })]))
+      .toEqual({ $two: '$one' })
+  })
+
+  it('leaves an ordinary message out', () => {
+    expect(replyTargets([fakeMessage('hello')])).toEqual({})
+  })
+
+  it('does not mistake a thread reply for a reply', () => {
+    // A thread reply posted to the channel as well carries `m.in_reply_to` as
+    // a fallback — that is how `buildMessages` decides it belongs in the
+    // channel. Reading it as a quote-reply would draw every thread reply
+    // twice: once as a thread, once as a quote.
+    const alsoInChannel = fakeThreadReply('$root', 'in the thread', {
+      alsoInChannel: true,
+      id: '$two',
+    })
+    expect(replyTargets([alsoInChannel])).toEqual({})
+  })
+
+  it('ignores an edit, whose relation is about replacement', () => {
+    const edit = fakeEvent({
+      id: '$edit',
+      content: {
+        msgtype: 'm.text',
+        body: '* corrected',
+        'm.new_content': { msgtype: 'm.text', body: 'corrected' },
+        'm.relates_to': {
+          rel_type: 'm.replace',
+          event_id: '$one',
+          'm.in_reply_to': { event_id: '$zero' },
+        },
+      },
+    })
+    expect(replyTargets([edit])).toEqual({})
+  })
+
+  it('ignores anything that is not a message', () => {
+    const notAMessage = fakeEvent({
+      type: 'm.room.member',
+      content: { 'm.relates_to': { 'm.in_reply_to': { event_id: '$one' } } },
+    })
+    expect(replyTargets([notAMessage])).toEqual({})
+  })
+})
+
+// ── Deleting ─────────────────────────────────────────────────────────────────
+
+describe('redactEvent', () => {
+  it('asks the server to redact the event in the room it is in', async () => {
+    const fake = fakeClientWithState()
+    await redactEvent(fake.client, ROOM, '$one')
+    expect(fake.redacted).toEqual([{ roomId: ROOM, eventId: '$one', reason: undefined }])
+  })
+
+  it('passes a reason on when one was given', async () => {
+    const fake = fakeClientWithState()
+    await redactEvent(fake.client, ROOM, '$one', 'posted by mistake')
+    expect(fake.redacted[0].reason).toBe('posted by mistake')
+  })
+})
+
+describe('isRemoved', () => {
+  it('recognises what a redaction leaves behind: nothing', () => {
+    // A redacted event stays in the timeline with its content stripped, so
+    // the message built from it has no body, no HTML and no file. Without
+    // this it draws as an empty bubble with a name and a time above it.
+    expect(isRemoved({ body: '', formattedBody: undefined, fileUrl: undefined })).toBe(true)
+  })
+
+  it('leaves an ordinary message alone', () => {
+    expect(isRemoved({ body: 'still here' })).toBe(false)
+  })
+
+  it('leaves a file alone even when it has no body', () => {
+    expect(isRemoved({ body: '', fileUrl: 'mxc://example.org/x' })).toBe(false)
+  })
+
+  it('leaves a message alone when only its HTML survived', () => {
+    expect(isRemoved({ body: '', formattedBody: '<p>hi</p>' })).toBe(false)
+  })
+})
+
+describe('powerLevelOf', () => {
+  it('reads the level the room gave this person', () => {
+    expect(powerLevelOf({ users: { [ALICE]: 100 } }, ALICE)).toBe(100)
+  })
+
+  it('falls back to what everybody else has', () => {
+    expect(powerLevelOf({ users_default: 10 }, BOB)).toBe(10)
+  })
+
+  it('treats a room with no power levels at all as everyone at zero', () => {
+    expect(powerLevelOf(undefined, ALICE)).toBe(0)
+  })
+
+  it('gives nobody anything', () => {
+    expect(powerLevelOf({ users_default: 50 }, null)).toBe(0)
+  })
+})
+
+describe('canRedact', () => {
+  const moderated: PowerLevels = { users: { [ALICE]: 50 }, users_default: 0, redact: 50 }
+
+  it('lets you delete your own message in an ordinary room', () => {
+    expect(canRedact({}, BOB, BOB)).toBe(true)
+  })
+
+  it('does not let you delete somebody else’s', () => {
+    // The control is hidden rather than offered and refused: a button that
+    // fails is worse than no button.
+    expect(canRedact(moderated, BOB, ALICE)).toBe(false)
+  })
+
+  it('lets a moderator delete somebody else’s', () => {
+    expect(canRedact(moderated, ALICE, BOB)).toBe(true)
+  })
+
+  it('refuses even your own when the room will not take the redaction event', () => {
+    // A read-only announcement room: nobody below the bar may send anything,
+    // and a redaction is an event like any other.
+    const announcements: PowerLevels = { events_default: 50, users_default: 0 }
+    expect(canRedact(announcements, BOB, BOB)).toBe(false)
+  })
+
+  it('reads the level set for redactions in particular over the general one', () => {
+    const levels: PowerLevels = {
+      events: { 'm.room.redaction': 0 },
+      events_default: 50,
+      users_default: 0,
+    }
+    expect(canRedact(levels, BOB, BOB)).toBe(true)
+  })
+})
+
+// ── Pinning ──────────────────────────────────────────────────────────────────
+
+describe('canPin', () => {
+  it('needs the level the room asks for state events', () => {
+    expect(canPin({ users_default: 0 }, BOB)).toBe(false)
+    expect(canPin({ users: { [ALICE]: 50 } }, ALICE)).toBe(true)
+  })
+
+  it('reads the level set for pinning in particular', () => {
+    // A room may deliberately let everyone pin. Half the point of the check
+    // is that it is the room's answer, not this client's guess.
+    expect(canPin({ events: { 'm.room.pinned_events': 0 }, users_default: 0 }, BOB)).toBe(true)
+  })
+
+  it('falls back to the room’s state default', () => {
+    expect(canPin({ state_default: 0, users_default: 0 }, BOB)).toBe(true)
+  })
+})
+
+describe('pinnedEventIds', () => {
+  it('reads the list the room state holds', () => {
+    expect(pinnedEventIds({ pinned: ['$one', '$two'] })).toEqual(['$one', '$two'])
+  })
+
+  it('treats a room that has never pinned anything as empty', () => {
+    expect(pinnedEventIds(undefined)).toEqual([])
+    expect(pinnedEventIds({})).toEqual([])
+  })
+
+  it('drops anything in the list that is not an event id', () => {
+    // The state event comes from a server nobody here controls, and this list
+    // is handed straight to a lookup. Numbers and objects do not belong in it.
+    expect(pinnedEventIds({ pinned: ['$one', 7, null, { event_id: '$two' }] }))
+      .toEqual(['$one'])
+  })
+
+  it('survives a pinned list that is not a list', () => {
+    expect(pinnedEventIds({ pinned: 'all of them' })).toEqual([])
+  })
+})
+
+describe('togglePinned', () => {
+  it('adds a message that is not pinned yet, at the end', () => {
+    expect(togglePinned(['$one'], '$two')).toEqual(['$one', '$two'])
+  })
+
+  it('takes one away that is', () => {
+    expect(togglePinned(['$one', '$two'], '$one')).toEqual(['$two'])
+  })
+
+  it('leaves the list it was given alone', () => {
+    // The caller holds this array in React state; changing it in place would
+    // not re-render, which is the kind of bug that looks like a server delay.
+    const before = ['$one']
+    togglePinned(before, '$two')
+    expect(before).toEqual(['$one'])
+  })
+})
+
+describe('setPinnedEvents', () => {
+  it('writes the whole list as room state', () => {
+    // `m.room.pinned_events` is one state event holding the entire list, so
+    // pinning is always a read-modify-write of the lot.
+    const fake = fakeClientWithState()
+    return setPinnedEvents(fake.client, ROOM, ['$one', '$two']).then(() => {
+      expect(fake.state).toEqual([
+        { roomId: ROOM, type: 'm.room.pinned_events', content: { pinned: ['$one', '$two'] } },
+      ])
+    })
   })
 })
