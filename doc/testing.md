@@ -118,7 +118,7 @@ filled in.
 **Rule:** every user-facing path has one. Two browser contexts where two people are
 involved.
 
-NNN tests: signing up and signing in, a refused password, a mistyped
+Forty-six tests: signing up and signing in, a refused password, a mistyped
 confirmation, a reload that keeps the session and a logout that does not come back;
 two people exchanging messages, Markdown rendered and a script tag that is not, a
 task-list checkbox that rewrites the right message; invitations, leaving a channel,
@@ -297,9 +297,9 @@ user path has a browser test. Coverage just makes it visible when that slips.
 
 | Layer | State |
 |---|---|
-| Unit tests | UUU tests covering `utils/`, `src/matrix/` and the runtime configuration, against a stand-in for the SDK in `src/test/fakes.ts`. The shared library's own 209 — search, notifications and mentions among them — live in its repository |
-| Component tests | CCC tests covering `MessageInput` (formatting, mentions, typing), `WorkspaceSidebar`, `ProfileModal`, `ChatArea`, `PrivacySettings`, `SearchPanel`, `NotificationMenu` and the dialog shell in `src/a11y/`; `src/test/matrix.tsx` renders anything that reads the context |
-| Browser regression | BBB tests: sign-up and session handling, two users exchanging messages, channel membership, direct messages, threads, history, privacy switches, search, mentions and typing, desktop notifications, the accessibility gate over eight screens, and keyboard operation |
+| Unit tests | 181 tests covering `utils/`, `src/matrix/` and the runtime configuration, against a stand-in for the SDK in `src/test/fakes.ts`. The shared library's own 209 — search, notifications and mentions among them — live in its repository |
+| Component tests | 86 tests covering `MessageInput` (formatting, mentions, typing), `WorkspaceSidebar`, `ProfileModal`, `ChatArea`, `PrivacySettings`, `SearchPanel`, `NotificationMenu` and the dialog shell in `src/a11y/`; `src/test/matrix.tsx` renders anything that reads the context |
+| Browser regression | 46 tests: sign-up and session handling, two users exchanging messages, channel membership, direct messages, threads, history, privacy switches, search, mentions and typing, desktop notifications, the accessibility gate over eight screens, and keyboard operation |
 | SDK smoke test | 15 checks, `just smoke` |
 | Documentation | Links, feature claims and roadmap drift, `just docs-check` |
 | Production image | What it serves, `just prod-check` |

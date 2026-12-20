@@ -1,5 +1,6 @@
 import { FormEvent, KeyboardEvent, useLayoutEffect, useRef, useState } from 'react'
 import { completeMention, mentionCandidates, mentionQueryAt } from '@trapez-project/matrix-core'
+import { useRovingFocus } from '../a11y/useRovingFocus'
 import { applyInline, type FormatAction } from '../utils/formatting'
 import { useComposerExtras } from '../hooks/useComposerExtras'
 import type { RoomMember } from '../types/matrix'
@@ -52,6 +53,11 @@ export default function MessageInput({
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const pendingCaret = useRef<number | null>(null)
+  // One tab stop for the eight formatting buttons, with the arrow keys
+  // moving between them. They used to carry `tabIndex={-1}`, which suits a
+  // mouse and strands a keyboard: the row could not be reached at all.
+  const { containerRef: toolbarRef, onKeyDown: onToolbarKey } =
+    useRovingFocus<HTMLDivElement>()
 
   const fallback = useComposerExtras()
   const mentionable = members ?? fallback.members
@@ -226,7 +232,14 @@ export default function MessageInput({
       )}
 
       {/* Formatting toolbar */}
-      <div className="mb-1 flex items-center gap-0.5">
+      <div
+        ref={toolbarRef}
+        onKeyDown={onToolbarKey}
+        role="toolbar"
+        aria-label="Formatting"
+        aria-orientation="horizontal"
+        className="mb-1 flex items-center gap-0.5"
+      >
         {TOOLBAR.map((btn) => (
           <button
             key={btn.action}
@@ -241,7 +254,10 @@ export default function MessageInput({
             // a plain "Inline code" on a button showing "</>" is a mismatch,
             // and the accessibility gate says so.
             aria-label={`${btn.label} ${btn.title}`}
-            tabIndex={-1}
+            // `useRovingFocus` writes `tabIndex` on these itself; setting it
+            // here as well would hand the row its eight tab stops back on the
+            // next render.
+            data-roving-item
             className={`flex h-7 min-w-[28px] items-center justify-center rounded bg-gray-300 px-1.5 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-400 hover:text-gray-900 active:bg-gray-500 ${
               btn.action === 'bold' ? 'font-bold' :
               btn.action === 'italic' ? 'italic' :
@@ -265,7 +281,7 @@ export default function MessageInput({
               title="Attach file"
               className="shrink-0 rounded-xl p-2 text-gray-500 transition-colors hover:bg-gray-200 hover:text-gray-700 active:bg-gray-300 disabled:opacity-40"
             >
-              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
               </svg>
             </button>

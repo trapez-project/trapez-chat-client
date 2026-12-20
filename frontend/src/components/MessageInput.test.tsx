@@ -326,4 +326,59 @@ describe('MessageInput', () => {
       await waitFor(() => expect(onTyping).toHaveBeenLastCalledWith(false))
     })
   })
+
+  /**
+   * The formatting row used to carry `tabIndex={-1}` on all eight buttons,
+   * which suits a mouse and strands a keyboard: they could not be reached at
+   * all. It is now an ARIA toolbar — one tab stop, arrow keys inside.
+   */
+  describe('the formatting toolbar from the keyboard', () => {
+    it('is one tab stop, not eight', () => {
+      setup()
+
+      const buttons = screen.getByRole('toolbar', { name: 'Formatting' })
+        .querySelectorAll('button')
+
+      expect(buttons).toHaveLength(8)
+      expect([...buttons].filter((b) => b.tabIndex === 0)).toHaveLength(1)
+      expect(buttons[0].tabIndex).toBe(0)
+    })
+
+    it('walks the row with the arrow keys, and wraps', async () => {
+      const { user } = setup()
+
+      const toolbar = screen.getByRole('toolbar', { name: 'Formatting' })
+      const buttons = [...toolbar.querySelectorAll('button')]
+
+      buttons[0].focus()
+      await user.keyboard('{ArrowRight}')
+      expect(document.activeElement).toBe(buttons[1])
+
+      await user.keyboard('{End}')
+      expect(document.activeElement).toBe(buttons[7])
+
+      // Past the end is the beginning again — a row that stops dead at the
+      // last button is one people press into and give up on.
+      await user.keyboard('{ArrowRight}')
+      expect(document.activeElement).toBe(buttons[0])
+
+      await user.keyboard('{ArrowLeft}')
+      expect(document.activeElement).toBe(buttons[7])
+    })
+
+    it('still formats the selection when a button is reached this way', async () => {
+      const { user, box } = setup()
+
+      await user.type(box, 'shout')
+      ;(box as HTMLTextAreaElement).setSelectionRange(0, 5)
+
+      const toolbar = screen.getByRole('toolbar', { name: 'Formatting' })
+      const bold = screen.getByRole('button', { name: 'B Bold (Ctrl+B)' })
+      bold.focus()
+      expect(toolbar).toContainElement(bold)
+
+      await user.keyboard('{Enter}')
+      expect(box).toHaveValue('**shout**')
+    })
+  })
 })

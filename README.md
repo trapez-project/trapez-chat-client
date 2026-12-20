@@ -64,7 +64,7 @@ roadmap entry that says when it is meant to arrive.
 | **Audit trail and session recording** | Planned — after [M6](ROADMAP.md#after-m6). The recording service will be separate software, not part of this client |
 | **Unread channels in the sidebar** | Planned — [M1](ROADMAP.md#m1--core-chat). The count exists and the open channel shows what is new; the channel list does not carry a badge yet |
 | **Reactions** | Planned — [M1](ROADMAP.md#m1--core-chat) |
-| **Accessibility** | Partly built, and not yet conformant — [M4](ROADMAP.md#m4--usability-and-accessibility). The groundwork is in: accessible names, dialogs with focus management, landmarks, a skip link, live regions, AA colour contrast across the sidebars and the dialogs, and a browser suite that operates the client from the keyboard. Still missing, among other things: the formatting toolbar cannot be reached with the keyboard at all, nor can the control that opens a thread, and nobody has yet sat down with a screen reader. [doc/accessibility.md](doc/accessibility.md) is exact about both halves |
+| **Accessibility** | Partly built, and not yet conformant — [M4](ROADMAP.md#m4--usability-and-accessibility). The groundwork is in: accessible names, dialogs with focus management, landmarks, a skip link, live regions, AA colour contrast across the sidebars and the dialogs, and a browser suite that operates the client from the keyboard. Still missing, among other things: the control that opens a thread cannot be reached with the keyboard at all, and nobody has yet sat down with a screen reader. [doc/accessibility.md](doc/accessibility.md) is exact about both halves |
 
 ## Design commitments
 

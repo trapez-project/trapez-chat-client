@@ -120,4 +120,41 @@ test.describe('Keyboard operation', () => {
     // user could focus a button and see nothing at all happen.
     await expect(leave).toHaveCSS('opacity', '1')
   })
+
+  test('the formatting toolbar is reachable, and is one tab stop', async ({ page }) => {
+    const channel = uniqueName('kbdfmt')
+    const user = await registerUser('kbdfmt')
+
+    await signIn(page, user)
+    await createChannel(page, channel)
+
+    const box = page.getByPlaceholder(`Message #${channel}`)
+    await box.focus()
+
+    // Backwards out of the message box: the attachment button, then the
+    // formatting row. Until the row became an ARIA toolbar every one of its
+    // eight buttons carried `tabIndex={-1}`, so this walk went straight past
+    // them and they could not be reached from a keyboard at all.
+    await page.keyboard.press('Shift+Tab')
+    await expect(page.getByRole('button', { name: 'Attach file' })).toBeFocused()
+
+    await page.keyboard.press('Shift+Tab')
+    const bold = page.getByRole('button', { name: 'B Bold (Ctrl+B)' })
+    await expect(bold).toBeFocused()
+
+    // Inside the row the arrow keys move, which is what buys back the seven
+    // tab stops the row used to be worth.
+    await page.keyboard.press('ArrowRight')
+    await expect(page.getByRole('button', { name: 'I Italic (Ctrl+I)' })).toBeFocused()
+
+    // And Tab leaves the row rather than walking it.
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('button', { name: 'S Strikethrough' })).not.toBeFocused()
+
+    // The button still does its job when it is pressed this way: with nothing
+    // selected it drops in a placeholder and selects it.
+    await bold.focus()
+    await page.keyboard.press('Enter')
+    await expect(box).toHaveValue('**bold text**')
+  })
 })

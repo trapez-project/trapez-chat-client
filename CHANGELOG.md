@@ -435,6 +435,13 @@ is different **for the person using Trapez** — not which files moved.
 
 ### Fixed
 
+- **The formatting buttons can be reached from a keyboard.** The eight buttons above the
+  message box — bold, italic, code and the rest — carried `tabIndex={-1}`, which suits a
+  mouse and strands everybody else: Tab walked straight past them and there was no other
+  way in. The row is now an ARIA toolbar. It costs one tab stop, and the arrow keys move
+  between the buttons once you are in it, so reaching *Quote* is Tab then four presses
+  rather than seven tab stops between the message box and *Send*.
+
 - **The documentation check examined nothing and called it a pass.** Keeping it out of
   the agent worktrees under `.claude/` was done by matching absolute path components —
   and those worktrees live *inside* the project, so inside one, every file's path
