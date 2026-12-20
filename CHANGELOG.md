@@ -131,6 +131,17 @@ is different **for the person using Trapez** — not which files moved.
 
 ### Changed
 
+- **Components that read the Matrix context can now be tested.** `src/test/matrix.tsx`
+  provides a fake context where every action is a spy and every value can be
+  overridden, so a component can be rendered without a client, a context provider or a
+  server. It is typed as the real context, on purpose: when the context gains a method,
+  that file stops compiling until somebody decides what the fake should do — rather
+  than returning `undefined` and failing deep inside a component.
+
+  The spaces rail is the first component tested through it, with eight tests. They were
+  shown to catch something rather than merely pass: removing the account button's
+  accessible name failed five of them, including the one about the name itself.
+
 - **A release is now a tag and nothing else.** Pushing `vX.Y.Z` builds the image,
   attaches a bill of materials and a build attestation to it, publishes it to
   `ghcr.io/trapez-project/trapez-client:X.Y.Z`, asks the published image what it

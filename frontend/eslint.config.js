@@ -82,12 +82,15 @@ export default tseslint.config(
     },
   },
 
-  // Tests may reach for Node and browser globals alike.
+  // Tests and the helpers they share may reach for Node and browser globals
+  // alike. src/test/ is not shipped: it exports builders and a render helper,
+  // not components, so the fast-refresh rule has nothing to say about it.
   {
-    files: ['**/*.{test,spec}.{ts,tsx}'],
+    files: ['**/*.{test,spec}.{ts,tsx}', 'src/test/**/*.{ts,tsx}'],
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',
+      'react-refresh/only-export-components': 'off',
     },
   },
 )

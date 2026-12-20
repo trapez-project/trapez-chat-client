@@ -82,7 +82,35 @@ DOMPurify, for instance — opts in per file:
 **Scope:** a single React component against a fake Matrix client, in jsdom.
 **Rule:** test and component are written together; the test may follow the first render.
 
-Not yet set up. Arrives with the context split in M0.
+Two kinds of component, two ways to test them.
+
+A component that takes everything as props needs nothing special — `MessageInput` is
+rendered on its own, with a spy for `onSend`. That is the better shape, and worth
+keeping where it is already true.
+
+Most of the client is not like that: it calls `useMatrix()` and reads the context
+directly. For those, `src/test/matrix.tsx` provides the context:
+
+```tsx
+const { matrix, user } = renderWithMatrix(<WorkspaceSidebar />, {
+  spaces: [aRoom({ name: 'Engineering', isSpace: true })],
+})
+
+await user.click(screen.getByTitle('Engineering'))
+expect(matrix.selectSpace).toHaveBeenCalledWith('!engineering:example.org')
+```
+
+Every action in the fake context is a spy and every value can be overridden, so a test
+passes in exactly what it is about and nothing else. The defaults describe a signed-in
+person with an empty client.
+
+The fake is typed as the real `MatrixContextValue`, deliberately: when the context
+gains a method, this file stops compiling until somebody decides what the fake should
+do about it. A stub that quietly returns `undefined` for a new method fails inside the
+component instead, a long way from the cause.
+
+`aRoom()` and `aMessage()` build the shapes with everything you did not care about
+filled in.
 
 ### 3. Browser regression tests — the safety net
 
@@ -90,9 +118,12 @@ Not yet set up. Arrives with the context split in M0.
 **Rule:** every user-facing path has one. Two browser contexts where two people are
 involved.
 
-Set up, with six tests covering the way in and the way out: creating an account through
-the form, signing in, a refused password, a mistyped confirmation, a reload that keeps
-the session, and a logout that ends it. Run them with `just test-e2e`.
+Twenty-one tests: signing up and signing in, a refused password, a mistyped
+confirmation, a reload that keeps the session and a logout that does not come back;
+two people exchanging messages, Markdown rendered and a script tag that is not, a
+task-list checkbox that rewrites the right message; invitations, leaving a channel,
+direct messages and group conversations; threads both ways; and the accessibility gate.
+Run them with `just test-e2e`.
 
 Playwright rather than Selenium, because two browser contexts in one test, scriptable
 microphone and screen-share permissions, fake media devices and an accessibility
@@ -240,7 +271,7 @@ user path has a browser test. Coverage just makes it visible when that slips.
 | Layer | State |
 |---|---|
 | Unit tests | 158 tests covering `utils/`, `src/matrix/` and the runtime configuration, against a stand-in for the SDK in `src/test/fakes.ts`. The shared library's own 111 live in its repository |
-| Component tests | 17 tests covering `MessageInput`; Testing Library is set up for the rest |
+| Component tests | 25 tests covering `MessageInput` and `WorkspaceSidebar`; `src/test/matrix.tsx` renders anything that reads the context |
 | Browser regression | 21 tests: sign-up and session handling, two users exchanging messages, channel membership, direct messages, threads, and the accessibility gate |
 | SDK smoke test | 15 checks, `just smoke` |
 | Documentation | Links, feature claims and roadmap drift, `just docs-check` |

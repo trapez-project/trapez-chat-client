@@ -1,0 +1,134 @@
+/**
+ * Rendering a component that reaches for the Matrix context.
+ *
+ * Components that take everything as props — `MessageInput` is the example —
+ * need none of this, and that is still the better shape. But most of the
+ * client reads the context directly, and without a shared way to stand one up,
+ * every test file invents its own half-filled stub. Four of those drift apart
+ * within a week.
+ *
+ * So: one fake context, every function a spy, every value overridable.
+ *
+ *     const { matrix, user } = renderWithMatrix(<WorkspaceSidebar />, {
+ *       spaces: [aRoom({ name: 'Engineering', isSpace: true })],
+ *     })
+ *     await user.click(screen.getByTitle('Engineering'))
+ *     expect(matrix.selectSpace).toHaveBeenCalledWith('!engineering:example.org')
+ *
+ * The fake is typed as the real context value, so when the interface gains a
+ * method, this file stops compiling until somebody decides what the fake
+ * should do about it. That is the point: a stub that silently returns
+ * `undefined` for a new method fails inside the component, far from the cause.
+ */
+import { render } from '@testing-library/react'
+import type { RenderOptions, RenderResult } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { UserEvent } from '@testing-library/user-event'
+import type { ReactElement } from 'react'
+import { vi } from 'vitest'
+import { Ctx } from '../context/MatrixContext'
+import type { MatrixContextValue } from '../context/MatrixContext'
+import type { MatrixMessage, MatrixRoom } from '../types/matrix'
+
+/** A room, with everything you did not care about filled in. */
+export function aRoom(overrides: Partial<MatrixRoom> = {}): MatrixRoom {
+  const name = overrides.name ?? 'general'
+  return {
+    roomId: `!${name.toLowerCase().replace(/\s+/g, '-')}:example.org`,
+    name,
+    isSpace: false,
+    memberCount: 2,
+    ...overrides,
+  }
+}
+
+/** A message, likewise. */
+export function aMessage(overrides: Partial<MatrixMessage> = {}): MatrixMessage {
+  return {
+    eventId: `$event-${Math.random().toString(36).slice(2, 10)}`,
+    roomId: '!general:example.org',
+    sender: '@alice:example.org',
+    senderDisplayName: 'Alice',
+    body: 'hello there',
+    msgtype: 'm.text',
+    timestamp: 1_700_000_000_000,
+    replyCount: 0,
+    ...overrides,
+  }
+}
+
+/**
+ * Every value of the context, with spies for the actions.
+ *
+ * The defaults describe a signed-in person in a client with nothing in it:
+ * no rooms, no messages, no invitations. A test says what it needs on top of
+ * that, and nothing else — so what a test passes in is exactly what it is
+ * about.
+ */
+export function fakeMatrix(overrides: Partial<MatrixContextValue> = {}): MatrixContextValue {
+  return {
+    loginState: 'logged_in',
+    currentUserId: '@alice:example.org',
+    rooms: [],
+    dmRooms: [],
+    spaces: [],
+    currentRoomId: null,
+    selectedSpaceId: null,
+    messages: [],
+    threadEventId: null,
+    threadMessages: [],
+    presence: {},
+    federatedInvites: [],
+    displayName: 'Alice',
+    avatarUrl: null,
+
+    login: vi.fn().mockResolvedValue(undefined),
+    register: vi.fn().mockResolvedValue(undefined),
+    logout: vi.fn(),
+    selectRoom: vi.fn(),
+    selectSpace: vi.fn(),
+    sendMessage: vi.fn().mockResolvedValue(undefined),
+    sendFile: vi.fn().mockResolvedValue(undefined),
+    sendEdit: vi.fn().mockResolvedValue(undefined),
+    openThread: vi.fn(),
+    closeThread: vi.fn(),
+    createDm: vi.fn().mockResolvedValue(undefined),
+    createGroupDm: vi.fn().mockResolvedValue(undefined),
+    addUserToGroupDm: vi.fn().mockResolvedValue(undefined),
+    convertGroupDmToChannel: vi.fn().mockResolvedValue(undefined),
+    createChannel: vi.fn().mockResolvedValue(undefined),
+    fetchPublicRooms: vi.fn().mockResolvedValue([]),
+    joinChannel: vi.fn().mockResolvedValue(undefined),
+    leaveRoom: vi.fn().mockResolvedValue(undefined),
+    inviteToRoom: vi.fn().mockResolvedValue(undefined),
+    acceptInvite: vi.fn().mockResolvedValue(undefined),
+    declineInvite: vi.fn().mockResolvedValue(undefined),
+    getRoomMembers: vi.fn().mockReturnValue([]),
+    updateProfile: vi.fn().mockResolvedValue(undefined),
+    // A plain https URL, so a component that puts it in an `src` behaves as it
+    // would against a real homeserver.
+    mxcToHttp: vi.fn((mxcUrl: string) =>
+      `https://matrix.example.org/_matrix/media/${mxcUrl.replace('mxc://', '')}`),
+    getAccessToken: vi.fn().mockReturnValue('syt_fake_access_token'),
+    fetchUrlPreview: vi.fn().mockResolvedValue(null),
+
+    ...overrides,
+  }
+}
+
+export interface MatrixRenderResult extends RenderResult {
+  /** The context the component saw. Its actions are spies. */
+  matrix: MatrixContextValue
+  user: UserEvent
+}
+
+/** Render `ui` inside a fake Matrix context. */
+export function renderWithMatrix(
+  ui: ReactElement,
+  overrides: Partial<MatrixContextValue> = {},
+  options?: Omit<RenderOptions, 'wrapper'>,
+): MatrixRenderResult {
+  const matrix = fakeMatrix(overrides)
+  const result = render(<Ctx.Provider value={matrix}>{ui}</Ctx.Provider>, options)
+  return { ...result, matrix, user: userEvent.setup() }
+}
