@@ -92,23 +92,25 @@ the diff already shows.
 
 ## What `main` allows
 
-`main` carries a ruleset with three rules. All three apply to a direct push, which is
-what makes them useful right now:
+`main` carries a ruleset with five rules:
 
 | Rule | Effect |
 |---|---|
 | `non_fast_forward` | No force-push. History on `main` cannot be rewritten. |
 | `deletion` | `main` cannot be deleted. |
-| `required_linear_history` | No merge commits. Merge with `--ff-only`, rebase or squash. |
+| `required_linear_history` | No merge commits. Squash or rebase. |
+| `pull_request` | Nothing reaches `main` except through a pull request. No approvals are required — one person cannot review their own work into existence, and pretending otherwise would be theatre. |
+| `required_status_checks` | Every CI and security check must be green, **on the current `main`**: a branch that has fallen behind is brought up to date before it can merge. |
 
-Deliberately **not** enabled yet: *require a pull request* and *require status checks*.
-Both block direct pushes — a status check cannot have run on a commit that has not been
-pushed — and during the current sprint wave work lands on `main` directly. They are
-switched on when parallel agents start, because from that point the pull request is how
-the work is coordinated, not paperwork around it.
+The last two went on when the parallel waves started. Until then work landed on `main`
+directly and both would have blocked it — a status check cannot have run on a commit
+that was never pushed. From several branches at once, the pull request is how the work
+is coordinated, and a green run before merging stops being a rule people follow and
+becomes one the server enforces.
 
-Until then, a green CI run before merging is a rule people follow, not one the server
-enforces. Treat it as binding anyway.
+The required checks are: types, lint and unit tests; the production build; the
+production image; documentation; the browser regression suite; the build against the
+shared library's `main`; the dependency audit; the secret scan; and CodeQL.
 
 ---
 
