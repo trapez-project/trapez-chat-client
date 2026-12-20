@@ -159,6 +159,23 @@ The browser suite is deliberately not part of it: `just test-e2e` binds fixed
 ports, so two runs at once take each other's homeserver away. Run it from the
 main working directory, one branch at a time.
 
+### When several branches are open at once
+
+Write your changelog entry as `changelog.d/<your-branch>.md` instead of editing
+`CHANGELOG.md`. Everyone editing one file means every branch conflicts with every
+other one in it, and the conflicts come back each time a branch lands — in wave 1
+that was the single largest cost of working in parallel. CI accepts a fragment in
+place of an entry. On `main`, after the branches are in:
+
+```bash
+python3 scripts/collect-changelog.py    # folds the fragments into CHANGELOG.md
+```
+
+[changelog.d/README.md](changelog.d/README.md) says how to write one, and
+[agents.md](agents.md) section 8 has the rest of the rules for working in a wave —
+who owns the shared layout files, and why test counts are recounted rather than
+reconciled.
+
 ---
 
 ## Releasing

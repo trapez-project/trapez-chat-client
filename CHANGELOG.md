@@ -358,6 +358,21 @@ is different **for the person using Trapez** — not which files moved.
 
 ### Changed
 
+- **Changelog entries no longer collide when several people work at once.** Write
+  `changelog.d/<your-branch>.md` instead of editing `CHANGELOG.md`, and
+  `scripts/collect-changelog.py` folds every fragment in when the branches have landed.
+  Nothing changes for a single branch: an entry in `CHANGELOG.md` is still accepted, and
+  still the normal way.
+
+  This comes out of the first wave of parallel work. Four packages were built at the same
+  time without once colliding in the components they owned — and then three of them had
+  to be dragged onto the new `main` one after another, because they had all written in
+  the same four shared files. The saving from working in parallel is real, but it is
+  smaller than it looks, and it shrinks with every shared file a package touches.
+  [agents.md](agents.md) section 8 now says who owns the shared layout files during a
+  wave, in what order branches are merged, and why a number in the documentation is
+  recounted from a run rather than reconciled with another stale number.
+
 - **`main` now requires a pull request and a green run.** Both were deliberately left
   off while work landed on `main` directly — a status check cannot have run on a commit
   that was never pushed. With several branches in flight at once, the pull request is

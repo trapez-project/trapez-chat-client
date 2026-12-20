@@ -26,7 +26,7 @@ This project is a 100% open-source, federated enterprise chat platform named **T
    environment variable or a volume means saying so in `doc/operations/` in the same
    pull request. A stack nobody can install is not finished, however well it runs on
    the author's machine.
-6. **Compliance-Compliant Deletion:** *(planned — M1, see ROADMAP.md. Deleting messages is not implemented.)* Message deletion must use Matrix `Redaction` events. For file attachments, the client must additionally trigger physical media deletion from the repository via the Admin API.
+6. **Compliance-Compliant Deletion:** Message deletion uses Matrix `Redaction` events; that part is built. For file attachments, the client must additionally trigger physical media deletion from the repository via the Admin API — *(planned, see ROADMAP.md: redacting the event hides the message, it does not remove the file from the media store)*.
 
 ## 3. UI/UX Directives (The Delphi Bridge)
 - Follow Slack's three-column layout: Workspaces (Spaces) -> Channels (Rooms) -> Chat Timeline.
@@ -96,3 +96,46 @@ lost, so the rule is now explicit:
   steps were wrong — including one that produced a homeserver which refuses to start.
   None of them were visible by re-reading.
 - **DO NOT** describe something as working because it is about to be written.
+## 8. Working in a wave (several agents at once)
+
+Wave 1 ran four agents in parallel. The parallel part worked: each owned its own
+components and they never collided there. What cost real time was the end — three of
+them had to edit the same handful of shared files, so every branch had to be dragged
+onto the new `main` and its overlaps resolved by hand, one after another. The saving
+from working in parallel is smaller than it looks, and it is smaller the more shared
+files a package touches.
+
+These rules exist to make the *end* of a wave cheap. They are binding for every agent
+in a wave.
+
+1. **Nobody edits `CHANGELOG.md` during a wave.** Write one file instead:
+   `changelog.d/<branch-or-package>.md`, holding only your own entries under the usual
+   headings. Two agents never touch the same fragment, so there is nothing to resolve.
+   `scripts/collect-changelog.py` folds every fragment into `CHANGELOG.md` when the wave
+   is merged. The CI changelog check accepts a fragment in place of an entry.
+
+2. **`MainView.tsx` and the other layout scaffolding have one owner per wave.** Everyone
+   else says what they need mounted and where; the owner mounts it. In wave 1 three
+   agents edited that one file and the last of them ended up discarding its own version
+   entirely — the work was thrown away, not merged.
+
+3. **A number in the documentation is recounted from a real run, never reconciled.**
+   Test counts in `doc/testing.md` were wrong in both directions after three agents each
+   added their own figure to a total nobody had verified. Take them from `just check` at
+   the moment you rebase, and only then.
+
+4. **The merge order is settled before the wave starts, not discovered at the end.**
+   Branches are merged one at a time, and the next agent rebases only after the previous
+   one has landed. Two agents rebasing at once resolve the same conflicts against each
+   other, and one of the two resolutions is wasted.
+
+5. **Whoever makes a sentence false corrects it, even in someone else's entry.** A
+   changelog entry saying "the formatting toolbar and the thread control cannot be
+   reached with a keyboard" was true when it was written and false two packages later.
+   Sibling ownership does not survive the sentence going wrong: the agent whose work
+   made it false fixes it, and says in the pull request that it did.
+
+6. **A file outside your package is still reported, not silently taken** — but fixing
+   what *your own* change broke is yours. When a rename of yours breaks another
+   package's test locator, repair the locator and say so. Do not leave a red gate for
+   the next agent and call it respecting a boundary.

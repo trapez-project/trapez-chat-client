@@ -209,8 +209,17 @@ jobs:
             exit 0
           fi
 
+          # A fragment in changelog.d/ counts as an entry. During a wave several
+          # agents write at once, and if each edits CHANGELOG.md every branch
+          # conflicts with every other one in that file. See changelog.d/README.md.
+          if echo "${changed}" | grep -E '^changelog\.d/[^/]+\.md$' \
+             | grep -qvx 'changelog.d/README.md'; then
+            echo "Changelog fragment present."
+            exit 0
+          fi
+
           if ! echo "${changed}" | grep -q '^CHANGELOG\.md$'; then
-            echo "::error file=CHANGELOG.md::This change has no CHANGELOG.md entry. Add one under [Unreleased] describing what is different for the person using Trapez. See agents.md section 4."
+            echo "::error file=CHANGELOG.md::This change has no changelog entry. Add one under [Unreleased] in CHANGELOG.md, or — if you are one of several agents working at once — a fragment in changelog.d/. Either way, describe what is different for the person using Trapez. See agents.md sections 4 and 8."
             exit 1
           fi
           echo "Changelog entry present."
