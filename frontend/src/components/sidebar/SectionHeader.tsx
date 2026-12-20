@@ -9,7 +9,10 @@ export default function SectionHeader({ label, onAdd, addLabel }: {
 }) {
   return (
     <div className="mt-4 mb-1 flex items-center justify-between px-3">
-      <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">{label}</span>
+      {/* A heading, not a styled span: this is how someone using a screen
+          reader skips from one list to the next instead of arrowing through
+          every channel in between. Level two, under the workspace name. */}
+      <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400">{label}</h2>
       {onAdd && (
         <button
           type="button"
@@ -19,7 +22,9 @@ export default function SectionHeader({ label, onAdd, addLabel }: {
           // browser works out an accessible name — so without this it is
           // announced as "plus button". The title alone is not enough.
           aria-label={addLabel}
-          className="flex h-4 w-4 items-center justify-center rounded-sm text-gray-500 hover:bg-gray-700 hover:text-gray-300 transition-colors text-sm leading-none"
+          // 24×24, the minimum of WCAG 2.5.8. It used to be 16×16, which is
+          // small enough to be a real problem for anyone with a tremor.
+          className="flex h-6 w-6 items-center justify-center rounded-sm text-gray-400 hover:bg-gray-700 hover:text-gray-200 transition-colors text-sm leading-none"
         >
           +
         </button>

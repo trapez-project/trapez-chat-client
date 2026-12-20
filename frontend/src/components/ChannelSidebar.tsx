@@ -41,20 +41,28 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
 
   return (
     <>
-      <aside className="flex h-full w-full flex-col bg-gray-800 sidebar-scroll overflow-y-auto">
+      {/* Named, because this screen has three landmarks and "complementary"
+          on its own says nothing about which one you have landed in. */}
+      <nav aria-label="Channels and conversations"
+           className="flex h-full w-full flex-col bg-gray-800 sidebar-scroll overflow-y-auto">
         {/* Workspace header */}
         <div className="flex h-12 shrink-0 items-center gap-2 border-b border-gray-700 px-3">
           {/* Apps/grid button — opens workspace drawer on small screens */}
           <button
             onClick={onOpenWorkspace}
             title="Workspaces"
+            aria-label="Workspaces"
             className="lg:hidden shrink-0 rounded-md p-1.5 text-gray-400 transition-colors hover:bg-gray-700 hover:text-gray-200"
           >
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
+            <svg aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
-          <span className="truncate font-semibold text-white">{workspaceName}</span>
+          {/* The top of the heading hierarchy once you are signed in: the
+              workspace you are looking at. The section headings under it are
+              level two, which is what a screen reader's heading list needs in
+              order to be worth opening. */}
+          <h1 className="truncate font-semibold text-white">{workspaceName}</h1>
         </div>
 
         <div className="flex-1 overflow-y-auto sidebar-scroll py-2">
@@ -64,17 +72,21 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
               {federatedInvites.map((invite) => (
                 <div key={invite.roomId} className="mx-3 my-1 rounded-lg bg-gray-700 p-2 text-xs">
                   <p className="truncate font-medium text-white">{invite.roomName}</p>
-                  <p className="truncate text-gray-400">from {invite.inviterId}</p>
+                  <p className="truncate text-gray-300">from {invite.inviterId}</p>
                   <div className="mt-2 flex gap-1">
+                    {/* Several invitations mean several "Accept" buttons.
+                        Read out of the row they sit in, they are identical. */}
                     <button
                       onClick={() => acceptInvite(invite.roomId)}
-                      className="flex-1 rounded-sm bg-purple-600 py-1 text-white hover:bg-purple-500 transition-colors"
+                      aria-label={`Accept the invitation to ${invite.roomName}`}
+                      className="min-h-6 flex-1 rounded-sm bg-purple-600 py-1 text-white hover:bg-purple-500 transition-colors"
                     >
                       Accept
                     </button>
                     <button
                       onClick={() => declineInvite(invite.roomId)}
-                      className="flex-1 rounded-sm bg-gray-600 py-1 text-gray-300 hover:bg-gray-500 transition-colors"
+                      aria-label={`Decline the invitation to ${invite.roomName}`}
+                      className="min-h-6 flex-1 rounded-sm bg-gray-600 py-1 text-gray-200 hover:bg-gray-500 transition-colors"
                     >
                       Decline
                     </button>
@@ -88,7 +100,7 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
                          onAdd={() => setShowJoinOrCreate(true)} />
 
           {rooms.length === 0 ? (
-            <p className="px-3 py-2 text-xs text-gray-600">No channels yet</p>
+            <p className="px-3 py-2 text-xs text-gray-400">No channels yet</p>
           ) : (
             rooms.map((room) => (
               <ChannelItem
@@ -130,21 +142,22 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
 
           {/* Current user footer — mirrors DM entry layout */}
           <div className="flex items-center gap-2 border-t border-gray-700/60 px-3 py-1">
-            <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-green-500" title="Online" />
-            <span className="min-w-0 flex-1 truncate text-sm text-gray-400">{userDisplayName}</span>
+            <span aria-hidden="true" className="inline-block h-2 w-2 shrink-0 rounded-full bg-green-500" title="Online" />
+            <span className="min-w-0 flex-1 truncate text-sm text-gray-300">{userDisplayName}</span>
             <button
               onClick={() => setShowProfile(true)}
               title="Profile Settings"
-              className="shrink-0 rounded-md p-1.5 text-gray-600 transition-colors hover:bg-gray-700 hover:text-gray-300"
+              aria-label="Profile Settings"
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-gray-700 hover:text-gray-200"
             >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg aria-hidden="true" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
               </svg>
             </button>
           </div>
         </div>
-      </aside>
+      </nav>
 
       {showJoinOrCreate && (
         <JoinOrCreateModal

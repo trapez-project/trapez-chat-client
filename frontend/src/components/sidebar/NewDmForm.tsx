@@ -40,7 +40,11 @@ export default function NewDmForm({ onClose, onCreate, onCreateGroup }: {
   return (
     <div className="mx-3 my-1">
       <form onSubmit={handleSubmit} className="flex gap-1">
+        <label htmlFor="new-dm-who" className="sr-only">
+          Who to message — several names, separated by commas, start a group
+        </label>
         <input
+          id="new-dm-who"
           autoFocus
           value={value}
           onChange={(e) => { setValue(e.target.value); setError('') }}
@@ -59,13 +63,14 @@ export default function NewDmForm({ onClose, onCreate, onCreateGroup }: {
           // wins over `title`, and an arrow glyph says nothing about what the
           // button does.
           aria-label={isGroup ? 'Start group conversation' : 'Start conversation'}
-          className="shrink-0 rounded-sm bg-purple-600 px-2 py-1 text-xs text-white hover:bg-purple-500 disabled:opacity-40 transition-colors"
+          // 24px tall and wide, the minimum of WCAG 2.5.8.
+          className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-sm bg-purple-600 px-2 text-xs text-white hover:bg-purple-500 disabled:opacity-40 transition-colors"
         >
           {loading ? '…' : '→'}
         </button>
       </form>
       {isGroup && !error && (
-        <p className="mt-1 text-xs text-gray-500">Group conversation with {names.length} people</p>
+        <p className="mt-1 text-xs text-gray-400">Group conversation with {names.length} people</p>
       )}
       {error && <p className="mt-1 text-xs text-red-400">{error}</p>}
     </div>
