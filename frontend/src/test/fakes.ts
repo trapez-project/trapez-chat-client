@@ -153,12 +153,82 @@ export function fakeRoom(options: FakeRoomOptions = {}): Room {
   } as unknown as Room
 }
 
-/** A client that knows only which rooms `m.direct` calls conversations. */
-export function fakeClient({
-  direct = {},
-}: { direct?: Record<string, string[]> } = {}): MatrixClient {
-  return {
+/** What a fake client was asked to send. */
+export interface SentEvent {
+  roomId: string
+  type: string
+  content: Record<string, unknown>
+}
+
+export interface FakeClientOptions {
+  direct?: Record<string, string[]>
+  rooms?: Record<string, Room>
+  /** What `uploadContent` should answer with. */
+  uploadUri?: string
+  /** What `getUrlPreview` should answer with, or an error to throw. */
+  preview?: Record<string, unknown> | Error
+}
+
+export interface FakeClient {
+  client: MatrixClient
+  /** Everything `sendEvent` was called with, in order. */
+  sent: SentEvent[]
+  /** Every file handed to `uploadContent`. */
+  uploaded: File[]
+  /** Display name and avatar as the client last set them. */
+  profile: { displayName?: string; avatarUrl?: string }
+}
+
+export function fakeClient(options: FakeClientOptions = {}): FakeClient {
+  const { direct = {}, rooms = {}, uploadUri = 'mxc://example.org/upload', preview } = options
+  const sent: SentEvent[] = []
+  const uploaded: File[] = []
+  const profile: { displayName?: string; avatarUrl?: string } = {}
+
+  const client = {
     getAccountData: (type: string) =>
       type === 'm.direct' ? { getContent: () => direct } : undefined,
+    getRoom: (roomId: string) => rooms[roomId] ?? null,
+    sendEvent: async (roomId: string, type: string, content: Record<string, unknown>) => {
+      sent.push({ roomId, type, content })
+      return { event_id: `$sent${sent.length}` }
+    },
+    uploadContent: async (file: File) => {
+      uploaded.push(file)
+      return { content_uri: uploadUri }
+    },
+    getUrlPreview: async () => {
+      if (preview instanceof Error) throw preview
+      return preview ?? {}
+    },
+    setDisplayName: async (name: string) => { profile.displayName = name },
+    setAvatarUrl: async (url: string) => { profile.avatarUrl = url },
+    mxcUrlToHttp: (
+      mxc: string,
+      width?: number,
+      height?: number,
+      method?: string,
+      _allowDirect?: boolean,
+      _allowRedirects?: boolean,
+      useAuthentication?: boolean,
+    ) => {
+      const base = useAuthentication ? '/_matrix/client/v1/media' : '/_matrix/media/v3'
+      const query = [
+        width ? `w=${width}` : '',
+        height ? `h=${height}` : '',
+        method ? `method=${method}` : '',
+      ].filter(Boolean).join('&')
+      return `${base}/download/${mxc.replace('mxc://', '')}${query ? `?${query}` : ''}`
+    },
   } as unknown as MatrixClient
+
+  return { client, sent, uploaded, profile }
+}
+
+/** A room that reports these people as joined. */
+export function fakeJoinedRoom(members: Record<string, string>): Room {
+  return {
+    getJoinedMembers: () =>
+      Object.entries(members).map(([userId, name]) => ({ userId, name })),
+  } as unknown as Room
 }

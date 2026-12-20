@@ -92,15 +92,16 @@ is different **for the person using Trapez** — not which files moved.
 
 ### Changed
 
-- **The timeline, the room mapping and the identifier handling have left
-  `MatrixContext.tsx`.** They now live in `src/matrix/`, as plain functions that take a
+- **Six domain modules have left `MatrixContext.tsx`.** Identifiers, room mapping, the
+  timeline, sending messages and files, room members and the user's own profile. They now live in `src/matrix/`, as plain functions that take a
   room or a client and return data — no React, no DOM, enforced by a lint rule. That is
   the shape they need to move to `trapez-matrix-core`, where the archivar will use them
-  from Node. The context is 823 lines, down from 1025, and the moved code has 48 tests
+  from Node. The context is 747 lines, down from 1025, and the moved code has 66 tests
   of its own where it had none.
 
-  Moving them also merged two copies of the same event-to-message mapping, which is how
-  the channel timeline and the thread pane had come to disagree about edits.
+  Moving them also merged two copies of the same event-to-message mapping — which is how
+  the channel timeline and the thread pane had come to disagree about edits — and three
+  copies of the thread relation that decides whether a reply reaches the channel.
 
 
 - **The toolchain has been brought up to date**, in stages, with the type checker, the

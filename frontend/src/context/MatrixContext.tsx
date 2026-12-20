@@ -16,10 +16,17 @@ import {
 } from 'matrix-js-sdk'
 import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk'
 import type { FederatedInvite, LoginState, MatrixMessage, MatrixRoom, PresenceStatus, PublicRoom, RoomMember, UrlPreviewResult } from '../types/matrix'
-import { toHtml } from '../utils/markdown'
 import { normalizeUserId } from '../matrix/ids'
 import { getDmPeerByRoom, getDmRoomIds, mapRoom } from '../matrix/rooms'
 import { buildMessages, buildThreadMessages } from '../matrix/timeline'
+import {
+  fetchUrlPreview as fetchPreview,
+  sendEdit as sendEditEvent,
+  sendFile as sendFileEvent,
+  sendText,
+} from '../matrix/messages'
+import { getRoomMembers as listRoomMembers } from '../matrix/members'
+import { mxcToHttp as mxcUrlToHttp, updateProfile as setProfile } from '../matrix/profile'
 
 const SK = {
   userId: 'sc_user_id',
@@ -519,84 +526,22 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
 
   const sendMessage = useCallback(async (body: string, threadRootId?: string, alsoInChannel = true) => {
     if (!clientRef.current || !currentRoomIdRef.current) return
-    const content: Record<string, unknown> = {
-      msgtype: 'm.text',
-      body,
-      format: 'org.matrix.custom.html',
-      formatted_body: toHtml(body),
-    }
-    if (threadRootId) {
-      content['m.relates_to'] = {
-        rel_type: 'm.thread',
-        event_id: threadRootId,
-        is_falling_back: false,
-        ...(alsoInChannel ? { 'm.in_reply_to': { event_id: threadRootId } } : {}),
-      }
-    }
-    await clientRef.current.sendEvent(currentRoomIdRef.current, 'm.room.message' as never, content as never)
+    await sendText(clientRef.current, currentRoomIdRef.current, body, { threadRootId, alsoInChannel })
   }, [])
 
   const sendEdit = useCallback(async (roomId: string, eventId: string, newBody: string) => {
     if (!clientRef.current) return
-    const newHtml = toHtml(newBody)
-    await clientRef.current.sendEvent(roomId, 'm.room.message' as never, {
-      msgtype: 'm.text',
-      body: `* ${newBody}`,
-      format: 'org.matrix.custom.html',
-      formatted_body: `* ${newHtml}`,
-      'm.new_content': {
-        msgtype: 'm.text',
-        body: newBody,
-        format: 'org.matrix.custom.html',
-        formatted_body: newHtml,
-      },
-      'm.relates_to': {
-        rel_type: 'm.replace',
-        event_id: eventId,
-      },
-    } as never)
+    await sendEditEvent(clientRef.current, roomId, eventId, newBody)
   }, [])
 
   const sendFile = useCallback(async (file: File, threadRootId?: string, alsoInChannel = true) => {
     if (!clientRef.current || !currentRoomIdRef.current) return
-    const { content_uri: mxcUrl } = (await clientRef.current.uploadContent(file)) as { content_uri: string }
-    const msgtype = file.type.startsWith('image/') ? 'm.image'
-      : file.type.startsWith('video/') ? 'm.video'
-      : file.type.startsWith('audio/') ? 'm.audio'
-      : 'm.file'
-    const content: Record<string, unknown> = {
-      msgtype,
-      body: file.name,
-      url: mxcUrl,
-      info: { mimetype: file.type, size: file.size },
-    }
-    if (msgtype === 'm.file') content.filename = file.name
-    if (threadRootId) {
-      content['m.relates_to'] = {
-        rel_type: 'm.thread',
-        event_id: threadRootId,
-        is_falling_back: false,
-        ...(alsoInChannel ? { 'm.in_reply_to': { event_id: threadRootId } } : {}),
-      }
-    }
-    await clientRef.current.sendEvent(currentRoomIdRef.current, 'm.room.message' as never, content as never)
+    await sendFileEvent(clientRef.current, currentRoomIdRef.current, file, { threadRootId, alsoInChannel })
   }, [])
 
   const fetchUrlPreview = useCallback(async (url: string): Promise<UrlPreviewResult | null> => {
     if (!clientRef.current) return null
-    try {
-      const p = await clientRef.current.getUrlPreview(url, Date.now()) as Record<string, unknown>
-      const title = p['og:title'] as string | undefined
-      if (!title) return null
-      return {
-        title,
-        description: p['og:description'] as string | undefined,
-        imageUrl: p['og:image'] as string | undefined,
-        canonicalUrl: (p['og:url'] as string | undefined) ?? url,
-      }
-    } catch {
-      return null
-    }
+    return fetchPreview(clientRef.current, url)
   }, [])
 
   const openThread = useCallback((eventId: string) => {
@@ -729,28 +674,12 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
 
   const getRoomMembers = useCallback((roomId: string): RoomMember[] => {
     if (!clientRef.current) return []
-    const room = clientRef.current.getRoom(roomId)
-    if (!room) return []
-    return room.getJoinedMembers().map((m) => ({
-      userId: m.userId,
-      displayName: m.name || m.userId,
-    }))
+    return listRoomMembers(clientRef.current, roomId)
   }, [])
 
   const mxcToHttp = useCallback((mxcUrl: string, width?: number, height?: number): string | null => {
-    if (!clientRef.current || !mxcUrl) return null
-    // useAuthentication: true → /_matrix/client/v1/media/ (required for Synapse ≥1.118
-    // where the old /_matrix/media/v3/ endpoints are removed entirely).
-    // The actual Bearer token is supplied by AuthImg via fetch() + Authorization header.
-    return clientRef.current.mxcUrlToHttp(
-      mxcUrl,
-      width,
-      height,
-      width && height ? 'crop' : undefined,
-      false,
-      undefined,
-      true,
-    ) ?? null
+    if (!clientRef.current) return null
+    return mxcUrlToHttp(clientRef.current, mxcUrl, width, height)
   }, [])
 
   const getAccessToken = useCallback((): string | null => {
@@ -759,14 +688,9 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
 
   const updateProfile = useCallback(async (newDisplayName: string, avatarFile?: File) => {
     if (!clientRef.current) return
-    await clientRef.current.setDisplayName(newDisplayName)
+    const { avatarUrl: newAvatarUrl } = await setProfile(clientRef.current, newDisplayName, avatarFile)
     setDisplayName(newDisplayName)
-    if (avatarFile) {
-      const response = (await clientRef.current.uploadContent(avatarFile)) as { content_uri: string }
-      const mxcUrl = response.content_uri
-      await clientRef.current.setAvatarUrl(mxcUrl)
-      setAvatarUrl(mxcUrl)
-    }
+    if (newAvatarUrl) setAvatarUrl(newAvatarUrl)
     refreshCurrentRoom()
   }, [refreshCurrentRoom])
 

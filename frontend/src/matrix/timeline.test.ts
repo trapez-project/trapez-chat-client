@@ -8,7 +8,8 @@
 // build and run in Node without a DOM, because the archivar has to render
 // messages exactly as the client does. DOMPurify supports that — it can be
 // handed a jsdom window explicitly — but the wiring does not exist yet, and
-// `sanitizeHtml` is the single thing standing in the way. See TODO.md.
+// `utils/markdown.ts` is the single thing standing in the way — both
+// `sanitizeHtml` and `toHtml` go through DOMPurify. See TODO.md.
 import { describe, expect, it } from 'vitest'
 import { buildMessages, buildThreadMessages, latestEdits, withEdit } from './timeline'
 import { fakeEdit, fakeEvent, fakeMessage, fakeRoom, fakeThreadReply } from '../test/fakes'

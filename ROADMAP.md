@@ -30,7 +30,7 @@ depends on it.
 | | Item |
 |---|---|
 | ✅ | Honest documentation: README, `doc/`, this roadmap |
-| 🚧 | Splitting `MatrixContext.tsx` into modules under `src/matrix/` — identifiers, room mapping and the timeline have moved and are under test; client setup, messages, members and profile have not |
+| 🚧 | Splitting `MatrixContext.tsx` into modules under `src/matrix/` — identifiers, room mapping, the timeline, sending, members and profile have moved and are under test (747 lines left, from 1025); client setup, session handling and the room-creation paths have not |
 | 🚧 | Test harness — Vitest unit and component tests, the SDK smoke test (`just smoke`) and the Playwright browser suite (`just test-e2e`, twenty tests covering sign-up and sessions, messaging between two people, channel membership, direct messages, threads and accessibility) are done; component tests so far cover only `MessageInput`, and the components that need a Matrix client need a fake one first |
 | ✅ | CI on every push and pull request — types, lint, unit tests, build, documentation, the browser suite and the axe accessibility gate |
 | ✅ | Dependabot, `npm audit` and CodeQL |

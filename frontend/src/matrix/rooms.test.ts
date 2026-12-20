@@ -48,12 +48,12 @@ describe('reading m.direct', () => {
   }
 
   it('collects every room any conversation uses', () => {
-    expect(getDmRoomIds(fakeClient({ direct })))
+    expect(getDmRoomIds(fakeClient({ direct }).client))
       .toEqual(new Set(['!one:example.org', '!two:example.org', '!three:example.org']))
   })
 
   it('says who each room is a conversation with', () => {
-    expect(getDmPeerByRoom(fakeClient({ direct }))).toEqual({
+    expect(getDmPeerByRoom(fakeClient({ direct }).client)).toEqual({
       '!one:example.org': '@bob:example.org',
       '!two:example.org': '@carol:example.org',
       '!three:example.org': '@carol:example.org',
@@ -62,7 +62,7 @@ describe('reading m.direct', () => {
 
   it('finds nothing when the account data has never been written', () => {
     // A brand-new account. Throwing here would stop the first sync.
-    expect(getDmRoomIds(fakeClient())).toEqual(new Set())
-    expect(getDmPeerByRoom(fakeClient())).toEqual({})
+    expect(getDmRoomIds(fakeClient().client)).toEqual(new Set())
+    expect(getDmPeerByRoom(fakeClient().client)).toEqual({})
   })
 })
