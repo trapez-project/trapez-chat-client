@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
+import { RoomEvent } from 'matrix-js-sdk'
 import type { MatrixClient } from 'matrix-js-sdk'
 import {
   clearSession,
@@ -78,6 +79,24 @@ export function useSession(
         },
       )
       clientRef.current = client
+
+      // A redaction never reaches `RoomEvent.Timeline`, so without this the
+      // screen does not change when a message is deleted or a reaction taken
+      // back. The SDK applies a redaction you sent yourself through
+      // `addPendingEvent`, which marks the target redacted and emits
+      // `RoomEvent.Redaction` instead of adding anything to the timeline; when
+      // the server's copy comes back it is matched to that local echo and
+      // emits `LocalEchoUpdated`, which is not a timeline event either. So the
+      // room went quiet exactly where something had just changed.
+      //
+      // Found by a browser test: deleting a message left it on screen, and
+      // taking a reaction back left the count where it was.
+      //
+      // This belongs beside the other handlers in `startSession`, in
+      // `@trapez-project/matrix-core`. It is here until that lands.
+      client.on(RoomEvent.Redaction, (_event, room) => {
+        if (room) callbacksRef.current.onRoomActivity(room.roomId)
+      })
 
       setCurrentUserId(userId)
       setLoginState('logged_in')

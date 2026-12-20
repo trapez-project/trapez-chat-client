@@ -221,6 +221,11 @@ test.describe('Pinned messages', () => {
     const channel = uniqueName('pin')
     const user = await registerUser('pinner')
 
+    // TEMPORARY: working out why the pin control does not appear in CI.
+    page.on('console', (m) => {
+      if (m.text().includes('trapez-debug')) console.log(m.text())
+    })
+
     await signIn(page, user)
     // Whoever creates a channel can change its state, so this person may pin.
     await createChannel(page, channel)

@@ -82,11 +82,12 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
     setPinned(pinnedFromState(
       room.currentState.getStateEvents('m.room.pinned_events', '')?.getContent(),
     ))
-    setPowerLevels(
-      room.currentState.getStateEvents('m.room.power_levels', '')?.getContent() as
-        | PowerLevels
-        | undefined,
-    )
+    const levels = room.currentState.getStateEvents('m.room.power_levels', '')?.getContent() as
+      | PowerLevels
+      | undefined
+    // TEMPORARY: working out why the pin control does not appear in CI.
+    console.info('[trapez-debug]', JSON.stringify({ userId, levels }))
+    setPowerLevels(levels)
   }, [clientRef])
 
   const forgetRoom = useCallback(() => {

@@ -31,7 +31,11 @@ async function openThreadOn(
   const root = timeline(page).getByText(text)
   await expect(root).toBeVisible({ timeout: 30_000 })
   await root.hover()
-  await page.getByRole('button', { name: /Thread/ }).first().click()
+  // The control used to be a text button reading "↩ Thread". It is now one of
+  // several icon buttons on a message, named "Reply in thread" — a name that
+  // has to say which of the two kinds of answer it sends, now that the other
+  // kind exists.
+  await page.getByRole('button', { name: 'Reply in thread' }).first().click()
   await expect(page.getByPlaceholder('Reply in thread…')).toBeVisible()
 }
 
