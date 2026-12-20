@@ -31,12 +31,11 @@ depends on it.
 |---|---|
 | ✅ | Honest documentation: README, `doc/`, this roadmap |
 | ✅ | Splitting `ChannelSidebar.tsx` — 896 lines became 189, with the four dialogs under `components/modals/`, the list rows under `components/sidebar/` and the switch under `components/ui/` |
-| 🚧 | Splitting `MatrixContext.tsx` into modules under `src/matrix/` — eleven modules have moved and are under test (452 lines left, from 1025); what is left is React state and the callbacks that pass it through, which the planned hooks will take |
-| 🚧 | Test harness — Vitest unit and component tests, the SDK smoke test (`just smoke`) and the Playwright browser suite (`just test-e2e`, twenty tests covering sign-up and sessions, messaging between two people, channel membership, direct messages, threads and accessibility) are done; component tests so far cover only `MessageInput`, and the components that need a Matrix client need a fake one first |
+| ✅ | Splitting `MatrixContext.tsx` — 1025 lines became 171. Eleven modules under `src/matrix/` hold the Matrix logic, with 263 tests between them and no React or DOM in any of them; five hooks under `src/hooks/` hold the React state; the context itself is the wiring between the five |
+| 🚧 | Test harness — Vitest unit and component tests, the SDK smoke test (`just smoke`) and the Playwright browser suite (`just test-e2e`, twenty-one tests covering sign-up and sessions, messaging between two people, channel membership, direct messages, threads and accessibility) are done; component tests so far cover only `MessageInput`, and the components that need a Matrix client need a fake one first |
 | ✅ | CI on every push and pull request — types, lint, unit tests, build, documentation, the browser suite and the axe accessibility gate |
 | ✅ | Dependabot, `npm audit` and CodeQL |
 | ✅ | Dependency upgrade: matrix-js-sdk 34 → 45, React 18 → 19, Vite 5 → 8, Vitest 3 → 5, Tailwind 3 → 4, ESLint 9 → 10, TypeScript 5 → 6. `npm audit` went from 26 findings to none. TypeScript stops at 6 because `typescript-eslint` cannot read the TypeScript 7 compiler API yet |
-| 📋 | Split `MatrixContext.tsx` (967 lines) into domain modules |
 | 📋 | Repository split into `trapez-matrix-core`, `trapez-chat-client`, `trapez-archivar` |
 | 📋 | Release policy: semantic versioning, changelog, tagged container images |
 | 📋 | Production packaging: nginx image, production compose file |

@@ -1,0 +1,197 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { RefObject } from 'react'
+import type { MatrixClient } from 'matrix-js-sdk'
+import { getOwnProfile, startSession } from '../matrix/client'
+import type { PendingInvite } from '../matrix/membership'
+import { getRoomMembers as listRoomMembers } from '../matrix/members'
+import { fetchUrlPreview as fetchPreview } from '../matrix/messages'
+import { mxcToHttp as mxcUrlToHttp, updateProfile as setProfile } from '../matrix/profile'
+import {
+  clearSession,
+  endSession,
+  loadSession,
+  saveSession,
+  signIn,
+  signUp,
+} from '../matrix/session'
+import { browserStore } from '../utils/browserStore'
+import type { LoginState, PresenceStatus, RoomMember, UrlPreviewResult } from '../types/matrix'
+
+/** What the rest of the app wants to hear about while a session is running. */
+export interface SessionCallbacks {
+  /** A sync has landed: the room list is worth reading again. */
+  onSynced: () => void
+  /** Something happened in this room. */
+  onRoomActivity: (roomId: string) => void
+  /** An invitation from another server, for the user to answer. */
+  onFederatedInvite: (invite: PendingInvite) => void
+  /** An invitation from this server, joined already. */
+  onInvitationAccepted: () => void
+  /** Signing out: everything held elsewhere has to go. */
+  onSignedOut: () => void
+}
+
+/**
+ * Who is signed in, and the client that keeps them signed in.
+ *
+ * This hook fills the client ref; everything else reads it. It also owns
+ * what the client alone can answer — the access token, media URLs, room
+ * members, link previews — so that no other part has to reach past it.
+ */
+export function useSession(
+  clientRef: RefObject<MatrixClient | null>,
+  callbacks: SessionCallbacks,
+) {
+
+  const [loginState, setLoginState] = useState<LoginState>('loading')
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null)
+  const [presence, setPresence] = useState<Record<string, PresenceStatus>>({})
+  const [displayName, setDisplayName] = useState<string | null>(null)
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
+
+  // The callbacks change identity with every render of the provider; the
+  // client is started once. Reading them through a ref keeps the handlers
+  // current without rebuilding the client.
+  const callbacksRef = useRef(callbacks)
+  useEffect(() => { callbacksRef.current = callbacks })
+
+  const start = useCallback(
+    async (homeserver: string, userId: string, accessToken: string, deviceId: string) => {
+      clientRef.current?.stopClient()
+
+      const client = await startSession(
+        { homeserver, userId, accessToken, deviceId },
+        {
+          synced: () => {
+            callbacksRef.current.onSynced()
+            setLoginState('logged_in')
+          },
+          presence: (who, state) =>
+            setPresence((prev) => ({ ...prev, [who]: state as PresenceStatus })),
+          roomActivity: (roomId) => callbacksRef.current.onRoomActivity(roomId),
+          federatedInvite: (invite) => callbacksRef.current.onFederatedInvite(invite),
+          invitationAccepted: () => callbacksRef.current.onInvitationAccepted(),
+          invitationFailed: (roomId, err) =>
+            console.error('[invite] could not join', roomId, err),
+        },
+      )
+      clientRef.current = client
+
+      setCurrentUserId(userId)
+      setLoginState('logged_in')
+
+      getOwnProfile(client, userId).then((profile) => {
+        setDisplayName(profile.displayName)
+        setAvatarUrl(profile.avatarUrl)
+      })
+    },
+    [clientRef],
+  )
+
+  // Pick up a session left behind by the last visit. Where it is kept is the
+  // browser store's business, not this hook's.
+  useEffect(() => {
+    const session = loadSession(browserStore)
+    if (!session) {
+      setLoginState('logged_out')
+      return
+    }
+
+    start(session.homeserver, session.userId, session.accessToken, session.deviceId)
+      .catch(() => {
+        // A token the server no longer accepts, most often. Keeping it would
+        // mean failing the same way on every reload.
+        clearSession(browserStore)
+        setLoginState('logged_out')
+      })
+    // Only on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const login = useCallback(
+    async (homeserver: string, user: string, password: string) => {
+      const session = await signIn(homeserver, user, password)
+      saveSession(browserStore, session)
+      await start(session.homeserver, session.userId, session.accessToken, session.deviceId)
+    },
+    [start],
+  )
+
+  const register = useCallback(
+    async (homeserver: string, user: string, password: string) => {
+      const session = await signUp(homeserver, user, password)
+      saveSession(browserStore, session)
+      await start(session.homeserver, session.userId, session.accessToken, session.deviceId)
+    },
+    [start],
+  )
+
+  const logout = useCallback(() => {
+    const client = clientRef.current
+    clientRef.current = null
+    endSession(client, browserStore)
+
+    setLoginState('logged_out')
+    setCurrentUserId(null)
+    setPresence({})
+    setDisplayName(null)
+    setAvatarUrl(null)
+    callbacksRef.current.onSignedOut()
+  }, [clientRef])
+
+  const updateProfile = useCallback(
+    async (newDisplayName: string, avatarFile?: File) => {
+      if (!clientRef.current) return
+      const { avatarUrl: newAvatarUrl } = await setProfile(
+        clientRef.current,
+        newDisplayName,
+        avatarFile,
+      )
+      setDisplayName(newDisplayName)
+      if (newAvatarUrl) setAvatarUrl(newAvatarUrl)
+    },
+    [clientRef],
+  )
+
+  const getRoomMembers = useCallback((roomId: string): RoomMember[] => {
+    if (!clientRef.current) return []
+    return listRoomMembers(clientRef.current, roomId)
+  }, [clientRef])
+
+  const mxcToHttp = useCallback(
+    (mxcUrl: string, width?: number, height?: number): string | null => {
+      if (!clientRef.current) return null
+      return mxcUrlToHttp(clientRef.current, mxcUrl, width, height)
+    },
+    [clientRef],
+  )
+
+  const getAccessToken = useCallback(
+    () => clientRef.current?.getAccessToken() ?? null,
+    [clientRef],
+  )
+
+  const fetchUrlPreview = useCallback(
+    async (url: string): Promise<UrlPreviewResult | null> => {
+      if (!clientRef.current) return null
+      return fetchPreview(clientRef.current, url)
+    },
+    [clientRef],
+  )
+
+  return {
+    loginState,
+    currentUserId,
+    presence,
+    displayName,
+    avatarUrl,
+    login,
+    register,
+    logout,
+    updateProfile,
+    getRoomMembers,
+    mxcToHttp,
+    getAccessToken,
+    fetchUrlPreview,
+  }
+}

@@ -92,6 +92,15 @@ is different **for the person using Trapez** — not which files moved.
 
 ### Changed
 
+- **`MatrixContext.tsx` is 171 lines, from 1025.** The last of it became five hooks
+  under `src/hooks/`: the room list, the open room and its timeline, pending
+  invitations, the session, and the actions that create and leave rooms. Each knows
+  nothing of the others, and what is left in the context is the wiring between them —
+  the three places where doing one thing has to mean something to another. Nothing
+  about the client behaves differently; the browser suite passed three times running
+  over the rewiring, which is what it is for. The point of the split is that the next
+  round of work can happen in five files instead of queueing on one.
+
 - **Setting up the client has left the context.** Building it, listening to the
   server and deciding what each thing means is `src/matrix/client.ts`; the React side
   is handed five callbacks and does nothing but put the answers on screen. Two
@@ -165,6 +174,10 @@ is different **for the person using Trapez** — not which files moved.
   presence was unimplemented was wrong — presence has worked since the DM work.
 
 ### Fixed
+
+- **Switching to another space now closes the thread pane.** It cleared the room and
+  its messages but left the thread beside them on screen — a thread belonging to a
+  room that was no longer open, in a space it was not in.
 
 - **A channel named only in punctuation no longer takes the alias `-`.** The address
   was derived by stripping everything outside `a-z0-9_-`, so a channel called `???` was

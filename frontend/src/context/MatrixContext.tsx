@@ -1,44 +1,20 @@
-import React, {
-  createContext,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from 'react'
+import React, { createContext, useCallback, useRef } from 'react'
 import type { MatrixClient } from 'matrix-js-sdk'
-import { getOwnProfile, startSession } from '../matrix/client'
-import { browserStore } from '../utils/browserStore'
-import {
-  clearSession,
-  endSession,
-  loadSession,
-  saveSession,
-  signIn,
-  signUp,
-} from '../matrix/session'
-import type { FederatedInvite, LoginState, MatrixMessage, MatrixRoom, PresenceStatus, PublicRoom, RoomMember, UrlPreviewResult } from '../types/matrix'
-import { sortRooms } from '../matrix/rooms'
-import { buildMessages, buildThreadMessages } from '../matrix/timeline'
-import {
-  fetchUrlPreview as fetchPreview,
-  sendEdit as sendEditEvent,
-  sendFile as sendFileEvent,
-  sendText,
-} from '../matrix/messages'
-import { getRoomMembers as listRoomMembers } from '../matrix/members'
-import { mxcToHttp as mxcUrlToHttp, updateProfile as setProfile } from '../matrix/profile'
-import { createChannel as makeChannel, listPublicRooms } from '../matrix/channels'
-import {
-  addToGroupDm,
-  nameGroupDm,
-  openOrCreateDm,
-  openOrCreateGroupDm,
-} from '../matrix/dms'
-import {
-  acceptInvite as takeInvite,
-  inviteToRoom as invite,
-  leaveOrArchive,
-} from '../matrix/membership'
+import { useInvites } from '../hooks/useInvites'
+import { useRoomActions } from '../hooks/useRoomActions'
+import { useRoomList } from '../hooks/useRoomList'
+import { useSession } from '../hooks/useSession'
+import { useTimeline } from '../hooks/useTimeline'
+import type {
+  FederatedInvite,
+  LoginState,
+  MatrixMessage,
+  MatrixRoom,
+  PresenceStatus,
+  PublicRoom,
+  RoomMember,
+  UrlPreviewResult,
+} from '../types/matrix'
 
 export interface MatrixContextValue {
   loginState: LoginState
@@ -85,372 +61,111 @@ export interface MatrixContextValue {
 
 export const Ctx = createContext<MatrixContextValue | null>(null)
 
+/**
+ * Holds the five hooks the client is made of and hands their values down.
+ *
+ * Each hook owns one thing and knows nothing of the others: the room list,
+ * the open room and its timeline, pending invitations, the session, and the
+ * actions that create and leave rooms. What is left here is the wiring
+ * between them — the three places where doing one thing has to mean
+ * something to another.
+ */
 export function MatrixProvider({ children }: { children: React.ReactNode }) {
   const clientRef = useRef<MatrixClient | null>(null)
-  const currentRoomIdRef = useRef<string | null>(null)
-  const threadEventIdRef = useRef<string | null>(null)
-  const federatedInvitesRef = useRef<FederatedInvite[]>([])
 
-  const [loginState, setLoginState] = useState<LoginState>('loading')
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null)
-  const [rooms, setRooms] = useState<MatrixRoom[]>([])
-  const [dmRooms, setDmRooms] = useState<MatrixRoom[]>([])
-  const [spaces, setSpaces] = useState<MatrixRoom[]>([])
-  const [currentRoomId, setCurrentRoomId] = useState<string | null>(null)
-  const [selectedSpaceId, setSelectedSpaceId] = useState<string | null>(null)
-  const [messages, setMessages] = useState<MatrixMessage[]>([])
-  const [threadEventId, setThreadEventId] = useState<string | null>(null)
-  const [threadMessages, setThreadMessages] = useState<MatrixMessage[]>([])
-  const [federatedInvites, setFederatedInvites] = useState<FederatedInvite[]>([])
-  const [presence, setPresence] = useState<Record<string, PresenceStatus>>({})
-  const [displayName, setDisplayName] = useState<string | null>(null)
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
+  const roomList = useRoomList(clientRef)
+  const timeline = useTimeline(clientRef)
+  const invites = useInvites(clientRef, roomList.refreshRooms)
 
-  // keep refs in sync with state (for use inside stable callbacks)
-  useEffect(() => { currentRoomIdRef.current = currentRoomId }, [currentRoomId])
-  useEffect(() => { threadEventIdRef.current = threadEventId }, [threadEventId])
-  useEffect(() => { federatedInvitesRef.current = federatedInvites }, [federatedInvites])
+  const session = useSession(clientRef, {
+    onSynced: roomList.refreshRooms,
+    onRoomActivity: (roomId) => {
+      if (roomId === timeline.currentRoomIdRef.current) timeline.refreshCurrentRoom()
+      roomList.refreshRooms()
+    },
+    onFederatedInvite: invites.add,
+    onInvitationAccepted: roomList.refreshRooms,
+    onSignedOut: () => {
+      roomList.reset()
+      timeline.reset()
+      invites.reset()
+    },
+  })
 
-  const refreshRooms = useCallback(() => {
-    if (!clientRef.current) return
-    const { spaces, channels, conversations } = sortRooms(clientRef.current)
-    setSpaces(spaces)
-    setRooms(channels)
-    setDmRooms(conversations)
-  }, [])
-
-  /**
-   * Shows a room, whichever way the user got to it.
-   *
-   * The same four steps followed every create, join and open — refresh the
-   * list, select the room, and close whatever thread was open, because a
-   * thread belongs to the room it is in and showing it beside a different
-   * conversation would be nonsense.
-   */
+  /** Shows a room, whichever way the user got to it. */
   const openRoom = useCallback((roomId: string) => {
-    refreshRooms()
-    setCurrentRoomId(roomId)
-    setThreadEventId(null)
-    setThreadMessages([])
-  }, [refreshRooms])
+    roomList.refreshRooms()
+    timeline.selectRoom(roomId)
+  }, [roomList, timeline])
 
-  const refreshCurrentRoom = useCallback(() => {
-    const rid = currentRoomIdRef.current
-    if (!rid || !clientRef.current) return
-    const room = clientRef.current.getRoom(rid)
-    if (!room) return
-    setMessages(buildMessages(room))
-    const tid = threadEventIdRef.current
-    if (tid) setThreadMessages(buildThreadMessages(room, tid))
-  }, [])
-
-  const initClient = useCallback(
-    async (homeserver: string, userId: string, accessToken: string, deviceId: string) => {
-      clientRef.current?.stopClient()
-
-      const client = await startSession(
-        { homeserver, userId, accessToken, deviceId },
-        {
-          synced: () => {
-            refreshRooms()
-            setLoginState('logged_in')
-          },
-          presence: (who, presence) =>
-            setPresence((prev) => ({ ...prev, [who]: presence as PresenceStatus })),
-          roomActivity: (roomId) => {
-            if (roomId === currentRoomIdRef.current) refreshCurrentRoom()
-            refreshRooms()
-          },
-          federatedInvite: (pending) =>
-            setFederatedInvites((prev) => [
-              ...prev.filter((i) => i.roomId !== pending.roomId),
-              {
-                roomId: pending.roomId,
-                roomName: pending.roomName,
-                inviterId: pending.inviterId,
-                isDirect: pending.isDirect,
-              },
-            ]),
-          invitationAccepted: () => refreshRooms(),
-          invitationFailed: (roomId, err) =>
-            console.error('[invite] could not join', roomId, err),
-        },
-      )
-      clientRef.current = client
-
-      setCurrentUserId(userId)
-      setLoginState('logged_in')
-
-      getOwnProfile(client, userId).then((profile) => {
-        setDisplayName(profile.displayName)
-        setAvatarUrl(profile.avatarUrl)
-      })
-    },
-    [refreshRooms, refreshCurrentRoom],
-  )
-
-  // Pick up a session left behind by the last visit. Where it is kept is the
-  // browser store's business, not this component's.
-  useEffect(() => {
-    const session = loadSession(browserStore)
-    if (!session) {
-      setLoginState('logged_out')
-      return
-    }
-
-    initClient(session.homeserver, session.userId, session.accessToken, session.deviceId)
-      .catch(() => {
-        // A token the server no longer accepts, most often. Keeping it would
-        // mean failing the same way on every reload.
-        clearSession(browserStore)
-        setLoginState('logged_out')
-      })
-    // Only on mount
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  // Reload messages when room selection changes
-  useEffect(() => {
-    if (!currentRoomId || !clientRef.current) {
-      setMessages([])
-      return
-    }
-    const room = clientRef.current.getRoom(currentRoomId)
-    if (room) setMessages(buildMessages(room))
-  }, [currentRoomId])
-
-  const login = useCallback(
-    async (homeserver: string, user: string, password: string) => {
-      const session = await signIn(homeserver, user, password)
-      saveSession(browserStore, session)
-      await initClient(session.homeserver, session.userId, session.accessToken, session.deviceId)
-    },
-    [initClient],
-  )
-
-  const register = useCallback(
-    async (homeserver: string, user: string, password: string) => {
-      const session = await signUp(homeserver, user, password)
-      saveSession(browserStore, session)
-      await initClient(session.homeserver, session.userId, session.accessToken, session.deviceId)
-    },
-    [initClient],
-  )
-
-  const createDm = useCallback(async (userInput: string) => {
-    if (!clientRef.current || !currentUserId) return
-    const roomId = await openOrCreateDm(clientRef.current, currentUserId, userInput)
-    openRoom(roomId)
-  }, [currentUserId, openRoom])
-
-  const inviteToRoom = useCallback(async (roomId: string, userInput: string) => {
-    if (!clientRef.current || !currentUserId) return
-    await invite(clientRef.current, roomId, userInput, currentUserId.split(':').slice(1).join(':'))
-  }, [currentUserId])
-
-  const createGroupDm = useCallback(async (userInputs: string[]) => {
-    if (!clientRef.current || !currentUserId) return
-    const roomId = await openOrCreateGroupDm(clientRef.current, currentUserId, userInputs)
-    openRoom(roomId)
-  }, [currentUserId, openRoom])
-
-  const addUserToGroupDm = useCallback(async (roomId: string, userInput: string) => {
-    if (!clientRef.current || !currentUserId) return
-    const newRoomId = await addToGroupDm(clientRef.current, currentUserId, roomId, userInput)
-    if (newRoomId) openRoom(newRoomId)
-  }, [currentUserId, openRoom])
-
-  const convertGroupDmToChannel = useCallback(async (roomId: string, name: string) => {
-    if (!clientRef.current) return
-    await nameGroupDm(clientRef.current, roomId, name)
-    // Having a name is what makes `sortRooms` call it a channel from now on.
-    refreshRooms()
-  }, [refreshRooms])
-
-  const leaveRoom = useCallback(async (roomId: string) => {
-    if (!clientRef.current) return
-    const outcome = await leaveOrArchive(clientRef.current, roomId)
-    if (outcome === 'unknown-room') return
-
-    if (currentRoomIdRef.current === roomId) {
-      setCurrentRoomId(null)
-      setMessages([])
-      setThreadEventId(null)
-      setThreadMessages([])
-    }
-    refreshRooms()
-  }, [refreshRooms])
-
-  const logout = useCallback(() => {
-    const client = clientRef.current
-    clientRef.current = null
-    endSession(client, browserStore)
-
-    setLoginState('logged_out')
-    setCurrentUserId(null)
-    setRooms([])
-    setDmRooms([])
-    setSpaces([])
-    setCurrentRoomId(null)
-    setSelectedSpaceId(null)
-    setMessages([])
-    setThreadEventId(null)
-    setThreadMessages([])
-    setFederatedInvites([])
-    setPresence({})
-    setDisplayName(null)
-    setAvatarUrl(null)
-  }, [])
-
-  const selectRoom = useCallback((roomId: string | null) => {
-    setCurrentRoomId(roomId)
-    setThreadEventId(null)
-    setThreadMessages([])
-  }, [])
-
+  /** A space holds different rooms, so whatever was open is not open now. */
   const selectSpace = useCallback((spaceId: string | null) => {
-    setSelectedSpaceId(spaceId)
-    setCurrentRoomId(null)
-    setMessages([])
-  }, [])
+    roomList.selectSpace(spaceId)
+    timeline.selectRoom(null)
+  }, [roomList, timeline])
 
-  const sendMessage = useCallback(async (body: string, threadRootId?: string, alsoInChannel = true) => {
-    if (!clientRef.current || !currentRoomIdRef.current) return
-    await sendText(clientRef.current, currentRoomIdRef.current, body, { threadRootId, alsoInChannel })
-  }, [])
+  const actions = useRoomActions(
+    clientRef,
+    session.currentUserId,
+    openRoom,
+    roomList.refreshRooms,
+    (roomId) => {
+      // Left or hidden: if it was the one on screen, there is nothing to show.
+      if (timeline.currentRoomIdRef.current === roomId) timeline.selectRoom(null)
+    },
+  )
 
-  const sendEdit = useCallback(async (roomId: string, eventId: string, newBody: string) => {
-    if (!clientRef.current) return
-    await sendEditEvent(clientRef.current, roomId, eventId, newBody)
-  }, [])
-
-  const sendFile = useCallback(async (file: File, threadRootId?: string, alsoInChannel = true) => {
-    if (!clientRef.current || !currentRoomIdRef.current) return
-    await sendFileEvent(clientRef.current, currentRoomIdRef.current, file, { threadRootId, alsoInChannel })
-  }, [])
-
-  const fetchUrlPreview = useCallback(async (url: string): Promise<UrlPreviewResult | null> => {
-    if (!clientRef.current) return null
-    return fetchPreview(clientRef.current, url)
-  }, [])
-
-  const openThread = useCallback((eventId: string) => {
-    setThreadEventId(eventId)
-    const rid = currentRoomIdRef.current
-    if (!rid || !clientRef.current) return
-    const room = clientRef.current.getRoom(rid)
-    if (room) setThreadMessages(buildThreadMessages(room, eventId))
-  }, [])
-
-  const closeThread = useCallback(() => {
-    setThreadEventId(null)
-    setThreadMessages([])
-  }, [])
-
-  const createChannel = useCallback(async (name: string, topic: string | undefined, isPublic: boolean, federate: boolean) => {
-    if (!clientRef.current) return
-    const roomId = await makeChannel(clientRef.current, { name, topic, isPublic, federate })
-    openRoom(roomId)
-  }, [openRoom])
-
-  const fetchPublicRooms = useCallback(async (): Promise<PublicRoom[]> => {
-    if (!clientRef.current) return []
-    return listPublicRooms(clientRef.current)
-  }, [])
-
-  const joinChannel = useCallback(async (roomId: string) => {
-    if (!clientRef.current) return
-    await clientRef.current.joinRoom(roomId)
-    openRoom(roomId)
-  }, [openRoom])
-
-  const acceptInvite = useCallback(async (roomId: string) => {
-    if (!clientRef.current) return
-    const pending = federatedInvitesRef.current.find((i) => i.roomId === roomId)
-    await takeInvite(clientRef.current, roomId, {
-      isDirect: pending?.isDirect,
-      inviterId: pending?.inviterId,
-    })
-    setFederatedInvites((prev) => prev.filter((i) => i.roomId !== roomId))
-    refreshRooms()
-  }, [refreshRooms])
-
-  const declineInvite = useCallback(async (roomId: string) => {
-    if (!clientRef.current) return
-    await clientRef.current.leave(roomId)
-    setFederatedInvites(prev => prev.filter(i => i.roomId !== roomId))
-  }, [])
-
-  const getRoomMembers = useCallback((roomId: string): RoomMember[] => {
-    if (!clientRef.current) return []
-    return listRoomMembers(clientRef.current, roomId)
-  }, [])
-
-  const mxcToHttp = useCallback((mxcUrl: string, width?: number, height?: number): string | null => {
-    if (!clientRef.current) return null
-    return mxcUrlToHttp(clientRef.current, mxcUrl, width, height)
-  }, [])
-
-  const getAccessToken = useCallback((): string | null => {
-    return clientRef.current?.getAccessToken() ?? null
-  }, [])
-
-  const updateProfile = useCallback(async (newDisplayName: string, avatarFile?: File) => {
-    if (!clientRef.current) return
-    const { avatarUrl: newAvatarUrl } = await setProfile(clientRef.current, newDisplayName, avatarFile)
-    setDisplayName(newDisplayName)
-    if (newAvatarUrl) setAvatarUrl(newAvatarUrl)
-    refreshCurrentRoom()
-  }, [refreshCurrentRoom])
+  /** A new display name has to reach the messages already on screen. */
+  const updateProfile = useCallback(
+    async (newDisplayName: string, avatarFile?: File) => {
+      await session.updateProfile(newDisplayName, avatarFile)
+      timeline.refreshCurrentRoom()
+    },
+    [session, timeline],
+  )
 
   return (
     <Ctx.Provider
       value={{
-        loginState,
-        currentUserId,
-        rooms,
-        dmRooms,
-        spaces,
-        currentRoomId,
-        selectedSpaceId,
-        messages,
-        threadEventId,
-        threadMessages,
-        login,
-        register,
-        logout,
-        selectRoom,
-        selectSpace,
-        sendMessage,
-        sendEdit,
-        sendFile,
-        openThread,
-        closeThread,
-        createDm,
-        createChannel,
-        fetchPublicRooms,
-        joinChannel,
-        presence,
-        federatedInvites,
-        acceptInvite,
-        declineInvite,
-        inviteToRoom,
-        getRoomMembers,
-        createGroupDm,
-        addUserToGroupDm,
-        convertGroupDmToChannel,
-        leaveRoom,
-        displayName,
-        avatarUrl,
+        loginState: session.loginState,
+        currentUserId: session.currentUserId,
+        presence: session.presence,
+        displayName: session.displayName,
+        avatarUrl: session.avatarUrl,
+        login: session.login,
+        register: session.register,
+        logout: session.logout,
+        getRoomMembers: session.getRoomMembers,
+        mxcToHttp: session.mxcToHttp,
+        getAccessToken: session.getAccessToken,
+        fetchUrlPreview: session.fetchUrlPreview,
         updateProfile,
-        mxcToHttp,
-        getAccessToken,
-        fetchUrlPreview,
+
+        rooms: roomList.rooms,
+        dmRooms: roomList.dmRooms,
+        spaces: roomList.spaces,
+        selectedSpaceId: roomList.selectedSpaceId,
+        selectSpace,
+
+        currentRoomId: timeline.currentRoomId,
+        messages: timeline.messages,
+        threadEventId: timeline.threadEventId,
+        threadMessages: timeline.threadMessages,
+        selectRoom: timeline.selectRoom,
+        openThread: timeline.openThread,
+        closeThread: timeline.closeThread,
+        sendMessage: timeline.sendMessage,
+        sendFile: timeline.sendFile,
+        sendEdit: timeline.sendEdit,
+
+        federatedInvites: invites.federatedInvites,
+        acceptInvite: invites.acceptInvite,
+        declineInvite: invites.declineInvite,
+
+        ...actions,
       }}
     >
       {children}
     </Ctx.Provider>
   )
 }
-
-// useMatrix hook lives in src/hooks/useMatrix.ts (Fast Refresh requires single-type exports)
