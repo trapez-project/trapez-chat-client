@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { registerUser } from '../fixtures/synapse'
-import { sendMessage, signIn, timeline } from '../fixtures/app'
+import { sendInto, sendMessage, signIn, timeline } from '../fixtures/app'
 
 /**
  * Direct messages, which are not a room type in Matrix.
@@ -123,8 +123,7 @@ test.describe('Direct messages', () => {
       // that is still missing one of them is a real defect rather than a race.
       const box = alicePage.getByPlaceholder(/^Message #/)
       await expect(box).toBeVisible({ timeout: 20_000 })
-      const roomName = (await box.getAttribute('placeholder'))!.replace('Message #', '')
-      await sendMessage(alicePage, roomName, 'all three of us')
+      await sendInto(alicePage, box, 'all three of us')
 
       for (const page of [bobPage, carolPage]) {
         await expect(page.getByRole('button', { name: new RegExp(alice.username) }).first())

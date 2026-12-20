@@ -53,6 +53,15 @@ test.describe('A conversation between two people', () => {
       await expect(
         timeline(alicePage).getByText('understood, bringing the sandwiches'),
       ).toBeVisible({ timeout: 20_000 })
+
+      // Straight on to the next message, without clicking back into the box.
+      // While a send is in flight the box disables itself, and a browser blurs
+      // an element it disables — so if nothing puts the focus back, every
+      // message would have to be followed by a click. A component test under
+      // jsdom cannot show this: jsdom does not blur on disable.
+      await bobPage.keyboard.type('and the coffee')
+      await expect(bobPage.getByPlaceholder(`Message #${channel}`))
+        .toHaveValue('and the coffee')
     } finally {
       await aliceContext.close()
       await bobContext.close()

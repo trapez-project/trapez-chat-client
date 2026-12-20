@@ -1,12 +1,11 @@
 import { FormEvent, KeyboardEvent, useRef, useState } from 'react'
+import { applyInline, type FormatAction } from '../utils/formatting'
 
 interface Props {
   placeholder?: string
   onSend: (body: string) => Promise<void>
   onFile?: (file: File) => Promise<void>
 }
-
-type FormatAction = 'bold' | 'italic' | 'strike' | 'code' | 'codeblock' | 'quote' | 'ul' | 'ol'
 
 interface ToolbarButton {
   action: FormatAction
@@ -25,24 +24,6 @@ const TOOLBAR: ToolbarButton[] = [
   { action: 'ol',        title: 'Ordered list',           label: '1.' },
 ]
 
-function wrap(text: string, before: string, after: string, placeholder: string) {
-  return text.length ? { text: before + text + after, selStart: before.length, selEnd: before.length + text.length }
-    : { text: before + placeholder + after, selStart: before.length, selEnd: before.length + placeholder.length }
-}
-
-function applyInline(selected: string, action: FormatAction) {
-  switch (action) {
-    case 'bold':      return wrap(selected, '**', '**', 'bold text')
-    case 'italic':    return wrap(selected, '*', '*', 'italic text')
-    case 'strike':    return wrap(selected, '~~', '~~', 'strikethrough')
-    case 'code':      return wrap(selected, '`', '`', 'code')
-    case 'codeblock': return wrap(selected, '```\n', '\n```', 'code block')
-    case 'quote':     return wrap(selected, '> ', '', 'quoted text')
-    case 'ul':        return wrap(selected, '- ', '', 'list item')
-    case 'ol':        return wrap(selected, '1. ', '', 'list item')
-  }
-}
-
 export default function MessageInput({ placeholder = 'Send a message…', onSend, onFile }: Props) {
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
@@ -51,12 +32,17 @@ export default function MessageInput({ placeholder = 'Send a message…', onSend
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   async function submit() {
-    const body = text.trim()
+    const sent = text
+    const body = sent.trim()
     if (!body || sending) return
     setSending(true)
     try {
       await onSend(body)
-      setText('')
+      // Only if nothing new has been typed in the meantime. The box stays
+      // usable during the send, so somebody quick can be two words into the
+      // next message by the time this runs, and clearing it would throw those
+      // words away.
+      setText((current) => (current === sent ? '' : current))
     } finally {
       setSending(false)
     }
@@ -109,6 +95,14 @@ export default function MessageInput({ placeholder = 'Send a message…', onSend
             type="button"
             onClick={() => applyFormat(btn.action)}
             title={btn.title}
+            // The label is the glyph — "B", "</>", "❝" — and text content
+            // wins over `title`, so without a name here a screen reader
+            // announces the decoration instead of the action. The glyph stays
+            // at the front of the name because WCAG 2.5.3 asks that a
+            // control's visible text be part of the name it is addressed by:
+            // a plain "Inline code" on a button showing "</>" is a mismatch,
+            // and the accessibility gate says so.
+            aria-label={`${btn.label} ${btn.title}`}
             tabIndex={-1}
             className={`flex h-7 min-w-[28px] items-center justify-center rounded bg-gray-300 px-1.5 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-400 hover:text-gray-900 active:bg-gray-500 ${
               btn.action === 'bold' ? 'font-bold' :
@@ -148,7 +142,13 @@ export default function MessageInput({ placeholder = 'Send a message…', onSend
           onKeyDown={handleKey}
           placeholder={uploading ? 'Uploading…' : placeholder}
           rows={1}
-          disabled={busy}
+          // Deliberately not disabled while a message is on its way. A browser
+          // blurs an element it disables, so a box that locks itself for the
+          // length of a round trip loses the focus and swallows whatever is
+          // typed next — and restoring the focus afterwards leaves a gap just
+          // as long. `submit` refuses a second send on its own, which is the
+          // protection that was wanted; disabling the box was never it.
+          disabled={uploading}
           className="flex-1 resize-none rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 outline-hidden focus:border-purple-400 focus:ring-1 focus:ring-purple-400 disabled:opacity-60 max-h-40 overflow-y-auto"
           style={{ minHeight: '42px' }}
         />

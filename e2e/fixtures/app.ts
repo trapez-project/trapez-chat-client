@@ -139,7 +139,23 @@ export async function sendMessage(
   channel: string,
   text: string,
 ): Promise<void> {
-  const box = page.getByPlaceholder(`Message #${channel}`)
+  await sendInto(page, page.getByPlaceholder(`Message #${channel}`), text)
+}
+
+/**
+ * The same, but into a message box you have already located.
+ *
+ * Needed where the room's name is not stable. A group conversation is named
+ * after the people in it, so the name grows as the invitations are accepted —
+ * and a helper that re-finds the box by `Message #<name>` can be looking for
+ * yesterday's name by the time it presses Enter. That failed about two runs in
+ * three, which is worse than failing every time.
+ */
+export async function sendInto(
+  page: Page,
+  box: ReturnType<Page['getByPlaceholder']>,
+  text: string,
+): Promise<void> {
   await box.fill(text)
 
   const sent = page.waitForResponse(

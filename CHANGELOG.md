@@ -27,6 +27,12 @@ is different **for the person using Trapez** — not which files moved.
   channel dialog was given its own scan — a screen that is never visited is never
   checked. Both findings are written up in `doc/testing.md`.
 
+- **Component tests.** Testing Library is set up, and the message box has seventeen
+  of them: every formatting button, Ctrl+B and Ctrl+I, Enter and Shift+Enter, refusing
+  to send nothing, refusing to send twice, and keeping what was typed while the previous
+  message was still on its way. The formatting itself moved to `utils/formatting.ts` and
+  has forty-nine tests of its own, most of them about where the cursor ends up.
+
 - **Browser tests for the paths the refactor will touch.** Being invited into a
   private channel and landing in it without searching; leaving a channel, confirmed
   through its dialog, and still gone after a reload; a direct message that reaches the
@@ -112,6 +118,18 @@ is different **for the person using Trapez** — not which files moved.
   presence was unimplemented was wrong — presence has worked since the DM work.
 
 ### Fixed
+
+- **Typing straight on after sending a message now works.** The message box used to
+  disable itself while a message was on its way. A browser blurs an element it disables,
+  so the box lost the focus and whatever was typed next went nowhere — and on a slow
+  connection that was a whole sentence. It now stays usable; the guard that refuses a
+  second send was always the real protection against double-posting.
+
+- **The formatting buttons say what they do.** They are drawn as glyphs — `B`, `</>`,
+  `❝` — and a glyph was all a screen reader announced. Each now carries a name that
+  keeps the glyph in front of the words, because WCAG 2.5.3 asks that a control's
+  visible text be part of the name it is addressed by. The accessibility gate caught the
+  first attempt, which dropped the glyph.
 
 - **`just docs-check` no longer inspects test artefacts.** Playwright writes an
   `error-context.md` next to every failed test, and the check was reading them as
