@@ -228,6 +228,13 @@ export function fakeClient(options: FakeClientOptions = {}): FakeClient {
     setRoomTag: async (roomId: string, tag: string) => {
       actions.push(`tag ${roomId} ${tag}`)
     },
+    deleteRoomTag: async (roomId: string, tag: string) => {
+      actions.push(`untag ${roomId} ${tag}`)
+    },
+    setRoomName: async (roomId: string, name: string) => {
+      actions.push(`name ${roomId} ${name}`)
+    },
+    getUserId: () => '@alice:example.org',
     invite: async (roomId: string, userId: string) => {
       actions.push(`invite ${userId} to ${roomId}`)
     },
@@ -292,6 +299,9 @@ export function fakeListedRoom({
   joinRule,
   topic,
   memberCount = 2,
+  archived = false,
+  members = {},
+  allMembers,
 }: {
   roomId?: string
   name?: string
@@ -302,6 +312,12 @@ export function fakeListedRoom({
   joinRule?: string
   topic?: string
   memberCount?: number
+  /** Whether this room has been put out of sight. */
+  archived?: boolean
+  /** Joined members, as display name per user id. */
+  members?: Record<string, string>
+  /** Everyone the room knows of, as membership per user id. */
+  allMembers?: Record<string, string>
 } = {}): Room {
   const state: Record<string, Record<string, unknown> | undefined> = {
     'chat.trapez.group_dm': isGroupDm ? {} : undefined,
@@ -312,9 +328,16 @@ export function fakeListedRoom({
   return {
     roomId,
     name,
+    tags: archived ? { 'chat.trapez.archived': {} } : {},
     getMyMembership: () => membership,
     isSpaceRoom: () => isSpace,
     getJoinedMemberCount: () => memberCount,
+    getJoinedMembers: () =>
+      Object.entries(members).map(([userId, memberName]) => ({ userId, name: memberName })),
+    getMembers: () =>
+      Object.entries(allMembers ?? Object.fromEntries(
+        Object.keys(members).map((id) => [id, 'join']),
+      )).map(([userId, m]) => ({ userId, membership: m })),
     currentState: {
       getStateEvents: (type: string) => {
         const content = state[type]

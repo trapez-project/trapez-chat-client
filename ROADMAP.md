@@ -31,7 +31,7 @@ depends on it.
 |---|---|
 | ✅ | Honest documentation: README, `doc/`, this roadmap |
 | ✅ | Splitting `ChannelSidebar.tsx` — 896 lines became 189, with the four dialogs under `components/modals/`, the list rows under `components/sidebar/` and the switch under `components/ui/` |
-| 🚧 | Splitting `MatrixContext.tsx` into modules under `src/matrix/` — identifiers, room mapping, the timeline, sending, members, profile, channels and membership have moved and are under test (660 lines left, from 1025); client setup, session handling and the direct-message paths have not |
+| 🚧 | Splitting `MatrixContext.tsx` into modules under `src/matrix/` — nine modules have moved and are under test (532 lines left, from 1025); client setup and session handling have not |
 | 🚧 | Test harness — Vitest unit and component tests, the SDK smoke test (`just smoke`) and the Playwright browser suite (`just test-e2e`, twenty tests covering sign-up and sessions, messaging between two people, channel membership, direct messages, threads and accessibility) are done; component tests so far cover only `MessageInput`, and the components that need a Matrix client need a fake one first |
 | ✅ | CI on every push and pull request — types, lint, unit tests, build, documentation, the browser suite and the axe accessibility gate |
 | ✅ | Dependabot, `npm audit` and CodeQL |

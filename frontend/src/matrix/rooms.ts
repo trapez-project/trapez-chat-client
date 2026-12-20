@@ -53,3 +53,73 @@ export function mapRoom(room: Room): MatrixRoom {
     isPrivate: joinRule === 'invite',
   }
 }
+
+/** The room list, sorted into the three places the sidebar shows. */
+export interface SortedRooms {
+  spaces: MatrixRoom[]
+  channels: MatrixRoom[]
+  conversations: MatrixRoom[]
+}
+
+/**
+ * Every joined room, sorted into spaces, channels and conversations.
+ *
+ * Three rules decide where a room goes, and all three are this client's own:
+ * `m.direct` names the one-to-one conversations, a `chat.trapez.group_dm`
+ * state event marks the group ones, and a group one that has been given a
+ * name has become a channel. Archived conversations are left out — that is
+ * what archiving is for — while archived channels cannot exist, because
+ * leaving a channel really leaves it.
+ */
+export function sortRooms(client: MatrixClient): SortedRooms {
+  const myUserId = client.getUserId() ?? ''
+  const dmIds = getDmRoomIds(client)
+  const peerByRoom = getDmPeerByRoom(client)
+
+  const joined = client.getRooms().filter((r) => r.getMyMembership() === 'join')
+
+  const groupDmIds = new Set(
+    joined
+      .filter(
+        (r) =>
+          !!r.currentState.getStateEvents('chat.trapez.group_dm', '') &&
+          !r.currentState.getStateEvents('m.room.name', '')?.getContent()?.name,
+      )
+      .map((r) => r.roomId),
+  )
+
+  const visible = (r: Room) => !r.tags?.['chat.trapez.archived']
+
+  return {
+    spaces: joined.filter((r) => r.isSpaceRoom()).map(mapRoom),
+
+    channels: joined
+      .filter((r) => !r.isSpaceRoom() && !dmIds.has(r.roomId) && !groupDmIds.has(r.roomId))
+      .map(mapRoom),
+
+    conversations: [
+      ...joined
+        .filter((r) => dmIds.has(r.roomId) && visible(r))
+        .map((r) => ({ ...mapRoom(r), dmPeerUserId: peerByRoom[r.roomId] })),
+      ...joined
+        .filter((r) => groupDmIds.has(r.roomId) && visible(r))
+        .map((r) => ({ ...mapRoom(r), name: groupDmName(r, myUserId), isGroupDm: true })),
+    ],
+  }
+}
+
+/**
+ * What to call a group conversation.
+ *
+ * It has no name of its own — giving it one is what turns it into a channel —
+ * so it is called after the people in it, sorted so that the same group reads
+ * the same way for everybody. A room whose members have not arrived yet falls
+ * back to whatever the SDK made of it.
+ */
+function groupDmName(room: Room, myUserId: string): string {
+  const peers = room
+    .getJoinedMembers()
+    .filter((m) => m.userId !== myUserId)
+    .sort((a, b) => a.name.localeCompare(b.name))
+  return peers.map((m) => m.name).join(', ') || room.name
+}

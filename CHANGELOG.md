@@ -92,6 +92,12 @@ is different **for the person using Trapez** — not which files moved.
 
 ### Changed
 
+- **Conversations and the room list have left the context too.** Starting a
+  conversation, starting a group one, adding somebody to a group and turning a group
+  into a channel are in `src/matrix/dms.ts`; deciding what each room is — a space, a
+  channel, a conversation — is `sortRooms` in `src/matrix/rooms.ts`. 26 more tests, and
+  `MatrixContext.tsx` is 532 lines, from 1025.
+
 - **Two more domain modules.** Creating channels, reading the room directory, inviting,
   joining, leaving and accepting invitations are now in `src/matrix/channels.ts` and
   `src/matrix/membership.ts`, with 33 tests. `MatrixContext.tsx` is 660 lines, from 1025.

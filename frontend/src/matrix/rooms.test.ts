@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { getDmPeerByRoom, getDmRoomIds, mapRoom } from './rooms'
-import { fakeClient, fakeRoom } from '../test/fakes'
+import { getDmPeerByRoom, getDmRoomIds, mapRoom, sortRooms } from './rooms'
+import { fakeClient, fakeListedRoom, fakeRoom } from '../test/fakes'
 
 describe('mapRoom', () => {
   it('carries across the things the sidebar and header need', () => {
@@ -64,5 +64,107 @@ describe('reading m.direct', () => {
     // A brand-new account. Throwing here would stop the first sync.
     expect(getDmRoomIds(fakeClient().client)).toEqual(new Set())
     expect(getDmPeerByRoom(fakeClient().client)).toEqual({})
+  })
+})
+
+describe('sortRooms', () => {
+  const ME = '@alice:example.org'
+  const BOB = '@bob:example.org'
+  const CAROL = '@carol:example.org'
+
+  it('puts spaces, channels and conversations in their own lists', () => {
+    const fake = fakeClient({
+      direct: { [BOB]: ['!dm:example.org'] },
+      allRooms: [
+        fakeListedRoom({ roomId: '!space:example.org', name: 'Workspace', isSpace: true }),
+        fakeListedRoom({ roomId: '!chan:example.org', name: 'general' }),
+        fakeListedRoom({ roomId: '!dm:example.org', name: 'Bob' }),
+        fakeListedRoom({
+          roomId: '!group:example.org',
+          isGroupDm: true,
+          members: { [ME]: 'Alice', [BOB]: 'Bob', [CAROL]: 'Carol' },
+        }),
+      ],
+    })
+
+    const sorted = sortRooms(fake.client)
+    expect(sorted.spaces.map((r) => r.name)).toEqual(['Workspace'])
+    expect(sorted.channels.map((r) => r.name)).toEqual(['general'])
+    expect(sorted.conversations.map((r) => r.roomId))
+      .toEqual(['!dm:example.org', '!group:example.org'])
+  })
+
+  it('leaves out rooms that have only been offered', () => {
+    // An invitation not yet accepted is not a room you are in, and showing it
+    // in the list beside the rest would say otherwise.
+    const fake = fakeClient({ allRooms: [
+      fakeListedRoom({ roomId: '!invited:example.org', membership: 'invite' }),
+      fakeListedRoom({ roomId: '!joined:example.org' }),
+    ] })
+
+    expect(sortRooms(fake.client).channels.map((r) => r.roomId))
+      .toEqual(['!joined:example.org'])
+  })
+
+  it('hides an archived conversation but keeps the person it is with', () => {
+    const fake = fakeClient({
+      direct: { [BOB]: ['!hidden:example.org'], [CAROL]: ['!shown:example.org'] },
+      allRooms: [
+        fakeListedRoom({ roomId: '!hidden:example.org', archived: true }),
+        fakeListedRoom({ roomId: '!shown:example.org' }),
+      ],
+    })
+
+    const sorted = sortRooms(fake.client)
+    expect(sorted.conversations.map((r) => r.roomId)).toEqual(['!shown:example.org'])
+    // Which person each conversation is with, so the sidebar can show their
+    // presence rather than the room's.
+    expect(sorted.conversations[0].dmPeerUserId).toBe(CAROL)
+  })
+
+  it('names a group conversation after the people in it, in a fixed order', () => {
+    // Fixed, so that the same group reads the same way for everybody in it.
+    const fake = fakeClient({ allRooms: [fakeListedRoom({
+      roomId: '!group:example.org',
+      isGroupDm: true,
+      members: { [ME]: 'Alice', [CAROL]: 'Carol', [BOB]: 'Bob' },
+    })] })
+
+    expect(sortRooms(fake.client).conversations[0].name).toBe('Bob, Carol')
+  })
+
+  it('falls back to the room\'s own name when nobody has arrived yet', () => {
+    const fake = fakeClient({ allRooms: [fakeListedRoom({
+      roomId: '!empty:example.org',
+      name: 'Empty room',
+      isGroupDm: true,
+      members: { [ME]: 'Alice' },
+    })] })
+
+    expect(sortRooms(fake.client).conversations[0].name).toBe('Empty room')
+  })
+
+  it('treats a named group conversation as the channel it has become', () => {
+    const fake = fakeClient({ allRooms: [fakeListedRoom({
+      roomId: '!converted:example.org',
+      name: 'Project Owl',
+      isGroupDm: true,
+      explicitName: 'Project Owl',
+      members: { [ME]: 'Alice', [BOB]: 'Bob' },
+    })] })
+
+    const sorted = sortRooms(fake.client)
+    expect(sorted.channels.map((r) => r.name)).toEqual(['Project Owl'])
+    expect(sorted.conversations).toEqual([])
+  })
+
+  it('does not hide a channel that somehow carries the archived tag', () => {
+    // Archiving is for conversations. A channel is left, not hidden, so a
+    // stray tag must not make one disappear from the sidebar.
+    const fake = fakeClient({ allRooms: [
+      fakeListedRoom({ roomId: '!chan:example.org', name: 'general', archived: true }),
+    ] })
+
+    expect(sortRooms(fake.client).channels.map((r) => r.name)).toEqual(['general'])
   })
 })

@@ -8,16 +8,12 @@ import React, {
 import {
   ClientEvent,
   createClient,
-  EventType,
-  Preset,
   RoomEvent,
   SyncState,
-  Visibility,
 } from 'matrix-js-sdk'
 import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk'
 import type { FederatedInvite, LoginState, MatrixMessage, MatrixRoom, PresenceStatus, PublicRoom, RoomMember, UrlPreviewResult } from '../types/matrix'
-import { normalizeUserId } from '../matrix/ids'
-import { getDmPeerByRoom, getDmRoomIds, mapRoom } from '../matrix/rooms'
+import { sortRooms } from '../matrix/rooms'
 import { buildMessages, buildThreadMessages } from '../matrix/timeline'
 import {
   fetchUrlPreview as fetchPreview,
@@ -28,6 +24,12 @@ import {
 import { getRoomMembers as listRoomMembers } from '../matrix/members'
 import { mxcToHttp as mxcUrlToHttp, updateProfile as setProfile } from '../matrix/profile'
 import { createChannel as makeChannel, listPublicRooms } from '../matrix/channels'
+import {
+  addToGroupDm,
+  nameGroupDm,
+  openOrCreateDm,
+  openOrCreateGroupDm,
+} from '../matrix/dms'
 import {
   acceptInvite as takeInvite,
   describeInvite,
@@ -115,48 +117,26 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
 
   const refreshRooms = useCallback(() => {
     if (!clientRef.current) return
-    const client = clientRef.current
-    const myUserId = client.getUserId() ?? ''
-    const dmIds = getDmRoomIds(client)
-    const dmPeerByRoom = getDmPeerByRoom(client)
-    const allRooms = client.getRooms()
-
-    // Only show rooms the user is currently a member of
-    const joinedRooms = allRooms.filter((r) => r.getMyMembership() === 'join')
-
-    // A room is a group DM if it carries the custom marker state event AND has no explicit name yet
-    const groupDmIds = new Set(
-      joinedRooms
-        .filter((r) =>
-          !!r.currentState.getStateEvents('chat.trapez.group_dm', '') &&
-          !r.currentState.getStateEvents('m.room.name', '')?.getContent()?.name,
-        )
-        .map((r) => r.roomId),
-    )
-
-    setSpaces(joinedRooms.filter((r) => r.isSpaceRoom()).map(mapRoom))
-    setRooms(
-      joinedRooms
-        .filter((r) => !r.isSpaceRoom() && !dmIds.has(r.roomId) && !groupDmIds.has(r.roomId))
-        .map(mapRoom),
-    )
-    setDmRooms([
-      // Regular 1:1 DMs — exclude archived (hidden) ones
-      ...joinedRooms
-        .filter((r) => dmIds.has(r.roomId) && !r.tags?.['chat.trapez.archived'])
-        .map((r) => ({ ...mapRoom(r), dmPeerUserId: dmPeerByRoom[r.roomId] })),
-      // Group DMs — exclude archived ones; compute display name from sorted member names
-      ...joinedRooms
-        .filter((r) => groupDmIds.has(r.roomId) && !r.tags?.['chat.trapez.archived'])
-        .map((r) => {
-          const peers = r.getJoinedMembers()
-            .filter((m) => m.userId !== myUserId)
-            .sort((a, b) => a.name.localeCompare(b.name))
-          const name = peers.map((m) => m.name).join(', ') || r.name
-          return { ...mapRoom(r), name, isGroupDm: true }
-        }),
-    ])
+    const { spaces, channels, conversations } = sortRooms(clientRef.current)
+    setSpaces(spaces)
+    setRooms(channels)
+    setDmRooms(conversations)
   }, [])
+
+  /**
+   * Shows a room, whichever way the user got to it.
+   *
+   * The same four steps followed every create, join and open — refresh the
+   * list, select the room, and close whatever thread was open, because a
+   * thread belongs to the room it is in and showing it beside a different
+   * conversation would be nonsense.
+   */
+  const openRoom = useCallback((roomId: string) => {
+    refreshRooms()
+    setCurrentRoomId(roomId)
+    setThreadEventId(null)
+    setThreadMessages([])
+  }, [refreshRooms])
 
   const refreshCurrentRoom = useCallback(() => {
     const rid = currentRoomIdRef.current
@@ -329,53 +309,9 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
 
   const createDm = useCallback(async (userInput: string) => {
     if (!clientRef.current || !currentUserId) return
-    const serverName = currentUserId.split(':').slice(1).join(':')
-    const targetUserId = normalizeUserId(userInput, serverName)
-
-    // Navigate to existing DM if one already exists
-    const dmData = (clientRef.current.getAccountData(EventType.Direct)?.getContent() ?? {}) as Record<string, string[]>
-    const existing = dmData[targetUserId]
-    if (existing?.length) {
-      const roomId = existing[existing.length - 1]
-      const room = clientRef.current.getRoom(roomId)
-      if (room?.getMyMembership() === 'join') {
-        // Unarchive if hidden, then navigate
-        if (room.tags?.['chat.trapez.archived']) {
-          await clientRef.current.deleteRoomTag(roomId, 'chat.trapez.archived')
-        }
-        refreshRooms()
-        setCurrentRoomId(roomId)
-        setThreadEventId(null)
-        setThreadMessages([])
-        return
-      }
-      if (room?.getMyMembership() === 'leave') {
-        // Stale entry (shouldn't happen with archive approach) — clean up and fall through
-        const cleaned = existing.filter((id) => id !== roomId)
-        await clientRef.current.setAccountData(EventType.Direct, {
-          ...dmData,
-          ...(cleaned.length ? { [targetUserId]: cleaned } : {}),
-        })
-      }
-    }
-
-    const { room_id } = await clientRef.current.createRoom({
-      invite: [targetUserId],
-      is_direct: true,
-      preset: Preset.TrustedPrivateChat,
-      visibility: Visibility.Private,
-    })
-
-    await clientRef.current.setAccountData(EventType.Direct, {
-      ...dmData,
-      [targetUserId]: [room_id],
-    })
-
-    refreshRooms()
-    setCurrentRoomId(room_id)
-    setThreadEventId(null)
-    setThreadMessages([])
-  }, [currentUserId, refreshRooms])
+    const roomId = await openOrCreateDm(clientRef.current, currentUserId, userInput)
+    openRoom(roomId)
+  }, [currentUserId, openRoom])
 
   const inviteToRoom = useCallback(async (roomId: string, userInput: string) => {
     if (!clientRef.current || !currentUserId) return
@@ -384,80 +320,20 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
 
   const createGroupDm = useCallback(async (userInputs: string[]) => {
     if (!clientRef.current || !currentUserId) return
-    const client = clientRef.current
-    const serverName = currentUserId.split(':').slice(1).join(':')
-    const targetIds = userInputs
-      .map((u) => u.trim())
-      .filter(Boolean)
-      .map((u) => normalizeUserId(u, serverName))
-    const expectedIds = new Set([currentUserId, ...targetIds])
-
-    // Look for an existing (possibly left) group DM with exactly the same members
-    for (const room of client.getRooms()) {
-      const hasMarker = !!room.currentState.getStateEvents('chat.trapez.group_dm', '')
-      const hasName = !!(room.currentState.getStateEvents('m.room.name', '')?.getContent()?.name)
-      if (!hasMarker || hasName) continue
-      const roomMemberIds = new Set(
-        room.getMembers()
-          .filter((m) => m.membership === 'join' || m.membership === 'invite' || m.membership === 'leave')
-          .map((m) => m.userId),
-      )
-      const isMatch =
-        roomMemberIds.size === expectedIds.size &&
-        [...expectedIds].every((id) => roomMemberIds.has(id))
-      if (isMatch) {
-        if (room.getMyMembership() === 'leave') await client.joinRoom(room.roomId)
-        if (room.tags?.['chat.trapez.archived']) {
-          await client.deleteRoomTag(room.roomId, 'chat.trapez.archived')
-        }
-        refreshRooms()
-        setCurrentRoomId(room.roomId)
-        setThreadEventId(null)
-        setThreadMessages([])
-        return
-      }
-    }
-
-    // No existing room — create a new one
-    const { room_id } = await client.createRoom({
-      invite: targetIds,
-      preset: Preset.TrustedPrivateChat,
-      visibility: Visibility.Private,
-      // Custom marker — visible to all members, identifies this as a group DM
-      initial_state: [{ type: 'chat.trapez.group_dm', state_key: '', content: {} }],
-    } as never)
-    refreshRooms()
-    setCurrentRoomId(room_id)
-    setThreadEventId(null)
-    setThreadMessages([])
-  }, [currentUserId, refreshRooms])
+    const roomId = await openOrCreateGroupDm(clientRef.current, currentUserId, userInputs)
+    openRoom(roomId)
+  }, [currentUserId, openRoom])
 
   const addUserToGroupDm = useCallback(async (roomId: string, userInput: string) => {
     if (!clientRef.current || !currentUserId) return
-    const serverName = currentUserId.split(':').slice(1).join(':')
-    const newUserId = normalizeUserId(userInput, serverName)
-    const room = clientRef.current.getRoom(roomId)
-    if (!room) return
-    // Get all current members except self; new room preserves history isolation
-    const currentPeers = room.getJoinedMembers()
-      .map((m) => m.userId)
-      .filter((id) => id !== currentUserId)
-    const { room_id } = await clientRef.current.createRoom({
-      invite: [...currentPeers, newUserId],
-      preset: Preset.TrustedPrivateChat,
-      visibility: Visibility.Private,
-      initial_state: [{ type: 'chat.trapez.group_dm', state_key: '', content: {} }],
-    } as never)
-    refreshRooms()
-    setCurrentRoomId(room_id)
-    setThreadEventId(null)
-    setThreadMessages([])
-  }, [currentUserId, refreshRooms])
+    const newRoomId = await addToGroupDm(clientRef.current, currentUserId, roomId, userInput)
+    if (newRoomId) openRoom(newRoomId)
+  }, [currentUserId, openRoom])
 
   const convertGroupDmToChannel = useCallback(async (roomId: string, name: string) => {
     if (!clientRef.current) return
-    await clientRef.current.setRoomName(roomId, name)
-    // The presence of m.room.name now causes refreshRooms to reclassify this room as a channel
+    await nameGroupDm(clientRef.current, roomId, name)
+    // Having a name is what makes `sortRooms` call it a channel from now on.
     refreshRooms()
   }, [refreshRooms])
 
@@ -550,11 +426,8 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
   const createChannel = useCallback(async (name: string, topic: string | undefined, isPublic: boolean, federate: boolean) => {
     if (!clientRef.current) return
     const roomId = await makeChannel(clientRef.current, { name, topic, isPublic, federate })
-    refreshRooms()
-    setCurrentRoomId(roomId)
-    setThreadEventId(null)
-    setThreadMessages([])
-  }, [refreshRooms])
+    openRoom(roomId)
+  }, [openRoom])
 
   const fetchPublicRooms = useCallback(async (): Promise<PublicRoom[]> => {
     if (!clientRef.current) return []
@@ -564,11 +437,8 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
   const joinChannel = useCallback(async (roomId: string) => {
     if (!clientRef.current) return
     await clientRef.current.joinRoom(roomId)
-    refreshRooms()
-    setCurrentRoomId(roomId)
-    setThreadEventId(null)
-    setThreadMessages([])
-  }, [refreshRooms])
+    openRoom(roomId)
+  }, [openRoom])
 
   const acceptInvite = useCallback(async (roomId: string) => {
     if (!clientRef.current) return
