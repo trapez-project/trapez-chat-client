@@ -139,7 +139,10 @@ Nothing below is implemented. All of it belongs to
   containing a glyph is announced as that glyph however good the tooltip is.
 - **Where a control has visible text, the accessible name has to start with it**
   (WCAG 2.5.3). `aria-label="Inline code"` on a button showing `</>` is a mismatch, and
-  speech control cannot drive it.
+  speech control cannot drive it. Marking the visible text `aria-hidden` does not settle
+  it — the avatar control in the profile dialog was flagged again after exactly that
+  attempt. Give the button the words instead: the circle of initials is decoration, and
+  "Change picture" underneath is both what is read and what is seen.
 - **Shared helpers live in `src/a11y/`:** `Dialog` (the modal shell), `useFocusTrap`,
   `useRovingFocus` and `tabbableWithin`. Use them rather than writing a fifth variant.
 

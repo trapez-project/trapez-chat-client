@@ -81,45 +81,42 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
       <div className="space-y-5 p-6">
         {/* Avatar picker */}
         <div className="flex flex-col items-center gap-2">
+          {/*
+            One button, and its visible words are its name. The first attempt
+            put `aria-label="Change picture"` on a button whose visible text
+            was the person's initials; WCAG 2.5.3 asks that a control's
+            visible text be part of the name it is addressed by, so that
+            someone driving the screen by voice can say what they see. "AL" is
+            not "Change picture", and the gate said so. Marking the initials
+            decorative was not enough on its own, so the label moved inside the
+            button: the circle is decoration, the words under it are the name.
+          */}
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="group relative shrink-0 rounded-full"
-            title="Change avatar"
-            // The button's text is the person's initials, so without this it
-            // is announced as "AA, button".
-            aria-label="Change avatar"
+            className="group flex flex-col items-center gap-2 rounded-lg p-1"
           >
-            {/*
-              Hidden from assistive technology, and that is the whole point:
-              the visible text here is the person's initials, and WCAG 2.5.3
-              asks that a control's visible text be part of the name it is
-              addressed by. "Change avatar" on a button reading "AL" is a
-              mismatch, and the gate caught it — speech control cannot drive a
-              control whose visible words are not in its name. With the block
-              marked decorative the button has no visible text to mismatch.
-            */}
-            <div aria-hidden="true" className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-purple-600 text-xl font-bold text-white ring-2 ring-gray-700">
+            <span aria-hidden="true" className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-purple-600 text-xl font-bold text-white ring-2 ring-gray-700">
               {fallbackInitials}
               {(avatarPreview || avatarUrl) && (
-                <div className="absolute inset-0">
+                <span className="absolute inset-0">
                   {avatarPreview ? (
                     <img src={avatarPreview} alt="" className="h-full w-full object-cover" />
                   ) : (
                     <AuthImg mxcUrl={avatarUrl ?? undefined} size={128} className="h-full w-full object-cover" alt="" />
                   )}
-                </div>
+                </span>
               )}
-            </div>
-            {/* Hover overlay */}
-            <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-              <svg className="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-            </div>
+              {/* Hover overlay */}
+              <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                <svg className="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </span>
+            </span>
+            <span className="text-xs text-gray-400 transition-colors group-hover:text-gray-200">Change picture</span>
           </button>
-          <p className="text-xs text-gray-400">Click to upload a picture</p>
           <input
             ref={fileInputRef}
             type="file"
