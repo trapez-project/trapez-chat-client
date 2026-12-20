@@ -90,7 +90,16 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
             // is announced as "AA, button".
             aria-label="Change avatar"
           >
-            <div className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-purple-600 text-xl font-bold text-white ring-2 ring-gray-700">
+            {/*
+              Hidden from assistive technology, and that is the whole point:
+              the visible text here is the person's initials, and WCAG 2.5.3
+              asks that a control's visible text be part of the name it is
+              addressed by. "Change avatar" on a button reading "AL" is a
+              mismatch, and the gate caught it — speech control cannot drive a
+              control whose visible words are not in its name. With the block
+              marked decorative the button has no visible text to mismatch.
+            */}
+            <div aria-hidden="true" className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-purple-600 text-xl font-bold text-white ring-2 ring-gray-700">
               {fallbackInitials}
               {(avatarPreview || avatarUrl) && (
                 <div className="absolute inset-0">

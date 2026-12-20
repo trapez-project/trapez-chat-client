@@ -162,10 +162,10 @@ WCAG 2.0 A/AA, WCAG 2.1 AA and WCAG 2.2 AA rule sets.
 ratchet instead: [`e2e/fixtures/a11y-budget.ts`](../e2e/fixtures/a11y-budget.ts) records
 how many elements on each screen may fail it, and the test asserts the count has not
 moved. New debt fails the build. So does debt that *disappears* without the budget being
-lowered — otherwise the file quietly stops meaning anything. The twenty elements it
-recorded when it was written are fixed and the budget is now empty, but the mechanism
-stays: the next screen somebody adds may well arrive with debt, and recording it beats
-arguing about it.
+lowered — otherwise the file quietly stops meaning anything. Sixteen of the twenty
+elements it recorded when it was written are fixed; each number that remains names the
+element it stands for, so lowering it is a decision somebody takes rather than a
+mystery.
 
 A second browser spec, [`e2e/specs/keyboard.spec.ts`](../e2e/specs/keyboard.spec.ts),
 covers what a scanner cannot see at all — signing in without a mouse, the skip link

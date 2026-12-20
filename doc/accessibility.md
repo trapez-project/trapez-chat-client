@@ -29,7 +29,7 @@ deliverable and will be written when there is something to state.
 | **Focus indicator** | A violet 2px `:focus-visible` outline in the base stylesheet, so it holds on the dark sidebars and the white conversation alike |
 | **Target size** | The controls in the sidebars and dialogs are at least 24×24 px (WCAG 2.5.8) |
 | **Reduced motion** | `prefers-reduced-motion: reduce` turns off transitions, animations and smooth scrolling |
-| **Colour contrast** | The screens the gate scans are at AA. The recorded debt — twenty elements across five screens — is gone, and the budget that held it is empty |
+| **Colour contrast** | Sixteen of the twenty elements the budget recorded are fixed, and the sign-in and registration screens are clear. What is left is listed per screen in `e2e/fixtures/a11y-budget.ts`, and all of it is in `ChatArea.tsx` and `MessageBubble.tsx` |
 
 ---
 

@@ -106,8 +106,10 @@ is different **for the person using Trapez** — not which files moved.
     cutting the reader off mid-sentence.
   - **Text that was too faint to read is readable.** Twenty elements across five
     screens sat at about 2.8:1 where the standard asks 4.5:1 — the grey-on-grey of
-    section headings, member counts, hints and the unselected sign-in tab. The budget
-    that recorded that debt is now empty.
+    section headings, member counts, hints and the unselected sign-in tab. Sixteen are
+    fixed and the sign-in screens are clear; the rest is in the conversation area and
+    the message bubble, which belong to other work in flight, and each remaining
+    element is now named in the budget rather than being a number.
   - **A focus outline you can see**, on the dark sidebars and the white conversation
     alike; small controls grown to at least 24×24 px; and `prefers-reduced-motion`
     respected, so transitions and smooth scrolling stop for anyone who has asked their

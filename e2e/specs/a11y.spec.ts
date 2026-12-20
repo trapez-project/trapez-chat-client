@@ -20,10 +20,7 @@ import { contrastBudget, type A11yScreen } from '../fixtures/a11y-budget'
  * Colour contrast is on a ratchet instead: `fixtures/a11y-budget.ts` records
  * how many elements on each screen are allowed to fail it, and the suite fails
  * both when the count goes up and when it drops without the budget being
- * lowered. The M4 groundwork took every recorded screen to zero, so the budget
- * is currently empty — but the mechanism stays until the palette itself is
- * settled, because the next screen somebody adds may well arrive with debt and
- * recording it is better than arguing about it.
+ * lowered. Each entry there says which element it stands for.
  */
 
 const STANDARD = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
