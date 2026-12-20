@@ -16,9 +16,9 @@ is different **for the person using Trapez** — not which files moved.
 
 - **Search.** Press **Search messages** above the channel list, or **Ctrl+K**, and find
   something that was said — anywhere, or in one channel, or from one person. The search
-  runs on the homeserver, which is the only way to reach a message that is no longer in
-  the client's memory; today that is almost all of them, because only the last thirty
-  events of a room are loaded.
+  runs on the homeserver, which is the only way to reach a message this browser has
+  never loaded — a channel opens on its last thirty events, and scrolling up fetches
+  the rest a page at a time.
 
   It is also built for the day it stops being enough. A homeserver cannot index
   ciphertext, so once rooms can be encrypted ([M3](ROADMAP.md#m3--security-and-compliance))

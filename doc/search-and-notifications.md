@@ -19,10 +19,10 @@ You can narrow a search to one channel or conversation, and to one person.
 
 ### Where the searching happens
 
-On the homeserver. The client keeps only the last thirty events of each room in
-memory, so almost everything anybody wants to find is not there to be searched. The
-request goes to Matrix's `/search` endpoint and Synapse answers it from its own
-full-text index.
+On the homeserver. A channel opens on its last thirty events and fetches more only as
+somebody scrolls up, so most of what anybody wants to find has never been loaded into
+this browser. The request goes to Matrix's `/search` endpoint and Synapse answers it
+from its own full-text index.
 
 Two consequences worth knowing:
 
