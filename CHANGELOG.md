@@ -78,6 +78,60 @@ is different **for the person using Trapez** — not which files moved.
   not record who read what" would be wrong the first time somebody installs another
   Matrix app, and nobody should discover that afterwards.
 
+- **Trapez can now be operated without a mouse, and announces itself to a screen
+  reader.** The groundwork for WCAG 2.2 AA — the benchmark EN 301 549 and BITV 2.0 use,
+  and the one that turns up in tenders — brought forward out of
+  [M4](ROADMAP.md#m4--usability-and-accessibility), because retrofitting it later would
+  have cost several times as much.
+
+  What is different for the person using Trapez:
+
+  - **Controls say what they do.** The sidebars were full of buttons announced as
+    "plus", "right arrow", "cloud" or a single letter. They now have names — and where
+    a name repeats down a list, it says which row it belongs to: *Join #general*,
+    *Leave channel #design*, not five identical *Join*s.
+  - **Dialogs behave like dialogs.** Five of the seven were `<div>`s drawn over a dim backdrop:
+    a screen reader read straight past them into the page behind, and so did Tab. They
+    are now announced as modal dialogs with a name, Tab stays inside them, and closing
+    one puts the focus back on the control that opened it instead of dropping it at the
+    top of the page.
+  - **A skip link**, the first thing Tab reaches, jumping past both sidebars into the
+    conversation. On a busy account that saves dozens of presses on every page load.
+  - **The account menu is a menu**: one tab stop, arrow keys between the items, Escape
+    to leave.
+  - **Controls that only appeared on hover can be reached.** The leave, add-user and
+    convert buttons on a sidebar row could be focused but stayed invisible — a keyboard
+    user pressed Tab and watched nothing happen.
+  - **Every new reply is announced**, in a thread as well as in a channel, and without
+    cutting the reader off mid-sentence.
+  - **Text that was too faint to read is readable.** Twenty elements across five
+    screens sat at about 2.8:1 where the standard asks 4.5:1 — the grey-on-grey of
+    section headings, member counts, hints and the unselected sign-in tab. Sixteen are
+    fixed and the sign-in screens are clear; the rest is in the conversation area and
+    the message bubble, which belong to other work in flight, and each remaining
+    element is now named in the budget rather than being a number.
+  - **A focus outline you can see**, on the dark sidebars and the white conversation
+    alike; small controls grown to at least 24×24 px; and `prefers-reduced-motion`
+    respected, so transitions and smooth scrolling stop for anyone who has asked their
+    system for less movement.
+
+  **It is not conformant, and the documentation says so.** The formatting toolbar in
+  the message box and the control that opens a thread still cannot be reached with a
+  keyboard at all, a burst of twenty messages is still read out twenty times, and
+  nobody has yet sat down with NVDA or VoiceOver.
+  [doc/accessibility.md](doc/accessibility.md) is exact about what holds, what the
+  automated gate can and cannot see, and what is left — including the two things the
+  gate has already been caught missing, a placeholder standing in for an unlinked
+  label and a screen nobody thought to scan.
+
+  Tested at three levels: the axe gate now covers eight screens instead of five, a new
+  browser suite operates the client from the keyboard alone, and component tests cover
+  the focus behaviour no scanner can see. Proven to catch rather than merely pass:
+  moving the "where did the focus come from" capture out of render and into an effect —
+  the mistake that looks correct and silently drops the focus on `<body>` — made
+  exactly one test go red, *ProfileModal › gives the focus back to the button that
+  opened it*, and left the dialog shell's own tests green. Which is why both exist.
+
 - **A way to run Trapez in production.** `docker-compose.prod.yml` brings up four
   containers — PostgreSQL, Synapse, the client, and Caddy getting TLS certificates on
   its own — and `.env.example` explains every setting it reads. The client is an nginx

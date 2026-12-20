@@ -1,6 +1,7 @@
-import { ChangeEvent, useEffect, useRef, useState } from 'react'
+import { ChangeEvent, useRef, useState } from 'react'
 import { useMatrix } from '../hooks/useMatrix'
 import AuthImg from './AuthImg'
+import Dialog from '../a11y/Dialog'
 
 function initials(name: string) {
   return (name || '?')
@@ -25,14 +26,6 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
   const fallbackInitials = initials(
     name || currentUserId?.split(':')[0].replace('@', '') || '?',
   )
-
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
 
   function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -63,105 +56,122 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
-      onMouseDown={onClose}
+    <Dialog
+      onClose={onClose}
+      labelledBy="profile-title"
+      panelClassName="flex w-96 max-w-full flex-col rounded-xl bg-gray-800 shadow-2xl ring-1 ring-gray-700"
     >
-      <div
-        className="flex w-96 flex-col rounded-xl bg-gray-800 shadow-2xl ring-1 ring-gray-700"
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-gray-700 px-4 py-3">
-          <h2 className="text-sm font-semibold text-white">Profile Settings</h2>
-          <button
-            onClick={onClose}
-            className="text-lg leading-none text-gray-500 transition-colors hover:text-gray-300"
-          >
-            ✕
-          </button>
-        </div>
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-gray-700 px-4 py-3">
+        <h2 id="profile-title" className="text-sm font-semibold text-white">Profile Settings</h2>
+        <button
+          onClick={onClose}
+          // The visible glyph is "✕", and text content beats everything else
+          // when a browser works out an accessible name: without this the
+          // button is announced as "multiplication x". The 24×24 box is the
+          // minimum target size of WCAG 2.5.8; the glyph alone was 10px.
+          aria-label="Close"
+          className="flex h-6 w-6 items-center justify-center rounded-md text-lg leading-none text-gray-300 transition-colors hover:bg-gray-700 hover:text-white"
+        >
+          ✕
+        </button>
+      </div>
 
-        {/* Body */}
-        <div className="space-y-5 p-6">
-          {/* Avatar picker */}
-          <div className="flex flex-col items-center gap-2">
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="group relative shrink-0"
-              title="Change avatar"
-            >
-              <div className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-purple-600 text-xl font-bold text-white ring-2 ring-gray-700">
-                {fallbackInitials}
-                {(avatarPreview || avatarUrl) && (
-                  <div className="absolute inset-0">
-                    {avatarPreview ? (
-                      <img src={avatarPreview} alt="Preview" className="h-full w-full object-cover" />
-                    ) : (
-                      <AuthImg mxcUrl={avatarUrl ?? undefined} size={128} className="h-full w-full object-cover" alt="Avatar" />
-                    )}
-                  </div>
-                )}
-              </div>
+      {/* Body */}
+      <div className="space-y-5 p-6">
+        {/* Avatar picker */}
+        <div className="flex flex-col items-center gap-2">
+          {/*
+            One button, and its visible words are its name. The first attempt
+            put `aria-label="Change picture"` on a button whose visible text
+            was the person's initials; WCAG 2.5.3 asks that a control's
+            visible text be part of the name it is addressed by, so that
+            someone driving the screen by voice can say what they see. "AL" is
+            not "Change picture", and the gate said so. Marking the initials
+            decorative was not enough on its own, so the label moved inside the
+            button: the circle is decoration, the words under it are the name.
+          */}
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="group flex flex-col items-center gap-2 rounded-lg p-1"
+          >
+            <span aria-hidden="true" className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-purple-600 text-xl font-bold text-white ring-2 ring-gray-700">
+              {fallbackInitials}
+              {(avatarPreview || avatarUrl) && (
+                <span className="absolute inset-0">
+                  {avatarPreview ? (
+                    <img src={avatarPreview} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <AuthImg mxcUrl={avatarUrl ?? undefined} size={128} className="h-full w-full object-cover" alt="" />
+                  )}
+                </span>
+              )}
               {/* Hover overlay */}
-              <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
+              <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                 <svg className="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                   <path strokeLinecap="round" strokeLinejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
-              </div>
-            </button>
-            <p className="text-xs text-gray-500">Click to upload a picture</p>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={handleFileChange}
-            />
-          </div>
-
-          {/* Display name */}
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-gray-400">
-              Display name
-            </label>
-            <input
-              autoFocus
-              value={name}
-              onChange={(e) => { setName(e.target.value); setError('') }}
-              placeholder="Your name"
-              disabled={saving}
-              className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-hidden ring-1 ring-gray-600 transition-colors focus:ring-purple-500 disabled:opacity-50"
-            />
-            <p className="mt-1 text-xs text-gray-600">
-              Login name:{' '}
-              <span className="font-mono text-gray-500">{currentUserId}</span>
-            </p>
-          </div>
-
-          {error && <p className="text-xs text-red-400">{error}</p>}
+              </span>
+            </span>
+            <span className="text-xs text-gray-400 transition-colors group-hover:text-gray-200">Change picture</span>
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            // `tabIndex={-1}` and `aria-hidden` because the visible button
+            // above opens it. A hidden file input left in the tab order is a
+            // stop with nothing to see and nothing to do.
+            tabIndex={-1}
+            aria-hidden="true"
+            className="hidden"
+            onChange={handleFileChange}
+          />
         </div>
 
-        {/* Footer */}
-        <div className="flex justify-end gap-2 border-t border-gray-700 px-4 py-3">
-          <button
-            onClick={onClose}
+        {/* Display name */}
+        <div>
+          <label htmlFor="profile-display-name" className="mb-1.5 block text-xs font-medium text-gray-300">
+            Display name
+          </label>
+          <input
+            id="profile-display-name"
+            autoFocus
+            value={name}
+            onChange={(e) => { setName(e.target.value); setError('') }}
+            placeholder="Your name"
             disabled={saving}
-            className="rounded-md px-4 py-2 text-sm text-gray-400 transition-colors hover:bg-gray-700 hover:text-gray-200 disabled:opacity-50"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleSave}
-            disabled={!name.trim() || saving}
-            className="rounded-md bg-purple-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-purple-500 disabled:opacity-40"
-          >
-            {saving ? 'Saving…' : 'Save'}
-          </button>
+            aria-describedby="profile-login-name"
+            className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-hidden ring-1 ring-gray-600 transition-colors focus:ring-purple-500 disabled:opacity-50"
+          />
+          <p id="profile-login-name" className="mt-1 text-xs text-gray-400">
+            Login name:{' '}
+            <span className="font-mono text-gray-300">{currentUserId}</span>
+          </p>
         </div>
+
+        {error && <p className="text-xs text-red-400">{error}</p>}
       </div>
-    </div>
+
+      {/* Footer */}
+      <div className="flex justify-end gap-2 border-t border-gray-700 px-4 py-3">
+        <button
+          onClick={onClose}
+          disabled={saving}
+          className="rounded-md px-4 py-2 text-sm text-gray-400 transition-colors hover:bg-gray-700 hover:text-gray-200 disabled:opacity-50"
+        >
+          Cancel
+        </button>
+        <button
+          onClick={handleSave}
+          disabled={!name.trim() || saving}
+          className="rounded-md bg-purple-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-purple-500 disabled:opacity-40"
+        >
+          {saving ? 'Saving…' : 'Save'}
+        </button>
+      </div>
+    </Dialog>
   )
 }

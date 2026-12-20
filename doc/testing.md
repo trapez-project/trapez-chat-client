@@ -118,12 +118,12 @@ filled in.
 **Rule:** every user-facing path has one. Two browser contexts where two people are
 involved.
 
-Twenty-one tests: signing up and signing in, a refused password, a mistyped
+Twenty-eight tests: signing up and signing in, a refused password, a mistyped
 confirmation, a reload that keeps the session and a logout that does not come back;
 two people exchanging messages, Markdown rendered and a script tag that is not, a
 task-list checkbox that rewrites the right message; invitations, leaving a channel,
-direct messages and group conversations; threads both ways; and the accessibility gate.
-Run them with `just test-e2e`.
+direct messages and group conversations; threads both ways; the accessibility gate; and
+operating the client from the keyboard alone. Run them with `just test-e2e`.
 
 Playwright rather than Selenium, because two browser contexts in one test, scriptable
 microphone and screen-share permissions, fake media devices and an accessibility
@@ -153,16 +153,26 @@ as a single letter, and the two tabs shared a name with the submit button.
 ### The accessibility gate
 
 [`e2e/specs/a11y.spec.ts`](../e2e/specs/a11y.spec.ts) runs
-[axe-core](https://github.com/dequelabs/axe-core) over five screens — the login form,
-the registration form, a channel with a conversation in it, and both tabs of the
-channel dialog — against the WCAG 2.0 A/AA and WCAG 2.1 AA rule sets.
+[axe-core](https://github.com/dequelabs/axe-core) over eight screens — the login form,
+the registration form, a channel with a conversation in it, both tabs of the channel
+dialog, the profile dialog, the leave-channel dialog and an open thread — against the
+WCAG 2.0 A/AA, WCAG 2.1 AA and WCAG 2.2 AA rule sets.
 
 **Everything except colour contrast fails the build outright.** Contrast sits on a
 ratchet instead: [`e2e/fixtures/a11y-budget.ts`](../e2e/fixtures/a11y-budget.ts) records
-how many elements on each screen fail it today, and the test asserts the count has not
+how many elements on each screen may fail it, and the test asserts the count has not
 moved. New debt fails the build. So does debt that *disappears* without the budget being
-lowered — otherwise the file quietly stops meaning anything. The palette is M4's job;
-until then the ratchet keeps it from getting worse.
+lowered — otherwise the file quietly stops meaning anything. Sixteen of the twenty
+elements it recorded when it was written are fixed; each number that remains names the
+element it stands for, so lowering it is a decision somebody takes rather than a
+mystery.
+
+A second browser spec, [`e2e/specs/keyboard.spec.ts`](../e2e/specs/keyboard.spec.ts),
+covers what a scanner cannot see at all — signing in without a mouse, the skip link
+moving the focus rather than only the scroll position, Tab failing to escape an open
+dialog, and a hover-only control being reachable and visible from the keyboard. The full
+picture, including what is still missing, is in
+[accessibility.md](accessibility.md).
 
 Two limits, both found by deliberately breaking things and watching what happened:
 
@@ -271,12 +281,12 @@ user path has a browser test. Coverage just makes it visible when that slips.
 | Layer | State |
 |---|---|
 | Unit tests | 158 tests covering `utils/`, `src/matrix/` and the runtime configuration, against a stand-in for the SDK in `src/test/fakes.ts`. The shared library's own 111 live in its repository |
-| Component tests | 25 tests covering `MessageInput` and `WorkspaceSidebar`; `src/test/matrix.tsx` renders anything that reads the context |
-| Browser regression | 21 tests: sign-up and session handling, two users exchanging messages, channel membership, direct messages, threads, and the accessibility gate |
+| Component tests | 43 tests covering `MessageInput`, `WorkspaceSidebar`, `ProfileModal` and the dialog shell in `src/a11y/`; `src/test/matrix.tsx` renders anything that reads the context |
+| Browser regression | 28 tests: sign-up and session handling, two users exchanging messages, channel membership, direct messages, threads, the accessibility gate over eight screens, and keyboard operation |
 | SDK smoke test | 15 checks, `just smoke` |
 | Documentation | Links, feature claims and roadmap drift, `just docs-check` |
 | Production image | What it serves, `just prod-check` |
-| Accessibility | axe over five screens; contrast on a recorded budget, everything else hard |
+| Accessibility | axe over eight screens, plus a keyboard suite and component tests for focus behaviour; contrast on a recorded budget, everything else hard. [accessibility.md](accessibility.md) says what the gate cannot see |
 | CI | Types, lint, unit tests, build, the production image, docs, browser suite and security checks on every push |
 
 See [ROADMAP.md](../ROADMAP.md).

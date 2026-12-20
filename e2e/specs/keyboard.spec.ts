@@ -1,0 +1,123 @@
+import { expect, test } from '@playwright/test'
+import { SYNAPSE, registerUser, uniqueName } from '../fixtures/synapse'
+import { createChannel, signIn } from '../fixtures/app'
+
+/**
+ * Operating the client without a mouse.
+ *
+ * This is the layer the axe gate cannot reach. axe reads a snapshot of the
+ * page: it can see that a control has a name and a role, and it cannot see
+ * whether Tab ever arrives there, whether the focus comes back from a dialog,
+ * or whether a control that only appears on hover is reachable at all. Every
+ * test here failed against the client as it stood before this change.
+ *
+ * WCAG 2.1.1 (keyboard), 2.1.2 (no keyboard trap), 2.4.1 (bypass blocks),
+ * 2.4.3 (focus order), 2.4.11 (focus not obscured).
+ */
+test.describe('Keyboard operation', () => {
+  test('the sign-in form can be filled in and submitted without a mouse', async ({ page }) => {
+    const user = await registerUser('kbd')
+    await page.goto('/')
+    await expect(page.getByRole('tab', { name: 'Sign in' })).toBeVisible()
+
+    // The first tab stop is the "Sign in" tab, which is where someone
+    // arriving on this page would expect to land.
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('tab', { name: 'Sign in' })).toBeFocused()
+
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('tab', { name: 'Register' })).toBeFocused()
+
+    await page.keyboard.press('Tab')
+    await expect(page.getByLabel('Homeserver')).toBeFocused()
+    await page.keyboard.press('Control+a')
+    await page.keyboard.type(SYNAPSE)
+
+    await page.keyboard.press('Tab')
+    await expect(page.getByLabel('Username')).toBeFocused()
+    await page.keyboard.type(user.username)
+
+    await page.keyboard.press('Tab')
+    await expect(page.getByLabel('Password', { exact: true })).toBeFocused()
+    await page.keyboard.type(user.password)
+
+    // Enter in a text field submits the form it is in. No reaching for the
+    // button, which is the whole point.
+    await page.keyboard.press('Enter')
+
+    await expect(page.getByText('Channels', { exact: true })).toBeVisible({
+      timeout: 20_000,
+    })
+  })
+
+  test('the skip link is the first tab stop and lands in the conversation', async ({ page }) => {
+    const user = await registerUser('kbdskip')
+    await signIn(page, user)
+
+    await page.keyboard.press('Tab')
+
+    const skip = page.getByRole('link', { name: 'Skip to the conversation' })
+    await expect(skip).toBeFocused()
+    // Hidden until it is reached, and genuinely on screen once it is — a skip
+    // link that stays clipped off-screen while focused is the usual way this
+    // is got wrong, and it is useless to a sighted keyboard user.
+    await expect(skip).toBeVisible()
+
+    await page.keyboard.press('Enter')
+
+    // The focus has to move, not just the scroll position. Without
+    // `tabIndex={-1}` on the target the browser scrolls and leaves the focus
+    // at the top of the document, so the next Tab goes straight back into the
+    // sidebar the link was meant to skip.
+    await expect(page.locator('#main-content')).toBeFocused()
+  })
+
+  test('the channel dialog holds the focus and hands it back on Escape', async ({ page }) => {
+    const user = await registerUser('kbddlg')
+    await signIn(page, user)
+
+    const opener = page.getByRole('button', { name: 'New channel' })
+    await opener.focus()
+    await page.keyboard.press('Enter')
+
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toHaveAttribute('aria-modal', 'true')
+
+    // Ten presses is more stops than the dialog has, so a leak would show.
+    for (let i = 0; i < 10; i++) {
+      await page.keyboard.press('Tab')
+      await expect(
+        dialog.locator(':focus'),
+        'Tab left the dialog and went into the page behind it',
+      ).toHaveCount(1)
+    }
+
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+
+    // Back where it came from. Dropping the focus on `<body>` here means the
+    // next Tab starts again from the top of the page.
+    await expect(opener).toBeFocused()
+  })
+
+  test('the leave control on a channel row can be reached without hovering', async ({ page }) => {
+    const channel = uniqueName('kbdleave')
+    const user = await registerUser('kbdleave')
+
+    await signIn(page, user)
+    await createChannel(page, channel)
+
+    const row = page.getByRole('button', { name: new RegExp(channel) }).first()
+    await row.focus()
+    await page.keyboard.press('Tab')
+
+    const leave = page.getByRole('button', { name: `Leave channel ${channel}` })
+    await expect(leave).toBeFocused()
+
+    // Visible, not merely focused. The control is `opacity-0` until the
+    // pointer arrives, so before `group-focus-within` was added a keyboard
+    // user could focus a button and see nothing at all happen.
+    await expect(leave).toHaveCSS('opacity', '1')
+  })
+})

@@ -55,11 +55,13 @@ export default function UrlPreview({ url }: { url: string }) {
           {preview.title}
         </a>
         {preview.description && (
-          <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-gray-500">
+          <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-gray-600">
             {preview.description}
           </p>
         )}
-        <p className="mt-1 text-xs text-gray-400">{domain}</p>
+        {/* `text-gray-400` on this card is about 2.5:1 against a required
+            4.5:1. Grey-600 keeps the hierarchy and clears AA. */}
+        <p className="mt-1 text-xs text-gray-600">{domain}</p>
       </div>
     </div>
   )

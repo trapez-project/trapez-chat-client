@@ -1,0 +1,150 @@
+# Accessibility
+
+Trapez is built to **WCAG 2.2 level AA**, the benchmark [EN 301 549][en] uses and the
+one German public buyers apply through [BITV 2.0][bitv]. It is not there yet. This page
+says what has been done, how it is checked, what the checks cannot see, and what is
+still missing — in that order, because the last section is the one that matters when
+somebody asks.
+
+**Trapez is not conformant to WCAG 2.2 AA today, and nothing here should be read as a
+conformance claim.** A conformance statement is an [M4](../ROADMAP.md#m4--usability-and-accessibility)
+deliverable and will be written when there is something to state.
+
+[en]: https://www.etsi.org/deliver/etsi_en/301500_301599/301549/
+[bitv]: https://www.gesetze-im-internet.de/bitv_2_0/
+
+---
+
+## What works today
+
+| | |
+|---|---|
+| **Accessible names** | Every control in the sidebars, the dialogs and the sign-in form carries one. Icon buttons that used to be announced as "plus button", "right arrow" or a single letter now say what they do, and controls that repeat down a list — *Join*, *Leave channel* — name the channel they belong to |
+| **Dialogs** | `role="dialog"`, `aria-modal="true"`, a name from their own heading, Escape to close, the focus trapped while open and handed back to whatever opened it |
+| **Landmarks** | `main` around the conversation, named `nav` regions for the workspace rail and the channel list, a named `aside` for the thread panel |
+| **Headings** | The workspace name is the `h1`; the sidebar sections and the thread panel are `h2` |
+| **Skip link** | The first tab stop on the main screen jumps past both sidebars into the conversation |
+| **Live regions** | The channel timeline and the thread replies are `role="log"` with `aria-live="polite"` |
+| **Keyboard** | The sign-in form, the sidebars, the dialogs and the account menu are fully operable. The account menu is an ARIA menu: one tab stop, arrow keys between the items, Escape to leave |
+| **Focus indicator** | A violet 2px `:focus-visible` outline in the base stylesheet, so it holds on the dark sidebars and the white conversation alike |
+| **Target size** | The controls in the sidebars and dialogs are at least 24×24 px (WCAG 2.5.8) |
+| **Reduced motion** | `prefers-reduced-motion: reduce` turns off transitions, animations and smooth scrolling |
+| **Colour contrast** | Sixteen of the twenty elements the budget recorded are fixed, and the sign-in and registration screens are clear. What is left is listed per screen in `e2e/fixtures/a11y-budget.ts`, and all of it is in `ChatArea.tsx` and `MessageBubble.tsx` |
+
+---
+
+## How it is tested
+
+Three layers, described in full in [testing.md](testing.md). Accessibility uses all
+three, because each catches what the others cannot.
+
+### 1. The axe gate — `e2e/specs/a11y.spec.ts`
+
+[axe-core][axe] runs over eight screens against the WCAG 2.0 A/AA, 2.1 AA and 2.2 AA
+rule sets: the sign-in form, the registration form, a channel with a conversation in it,
+both tabs of the channel dialog, the profile dialog, the leave-channel dialog, and an
+open thread. **Every violation fails the build**, with colour contrast on the ratchet
+described below.
+
+[axe]: https://github.com/dequelabs/axe-core
+
+### 2. The keyboard suite — `e2e/specs/keyboard.spec.ts`
+
+Real presses in a real browser: signing in without touching the mouse, the skip link
+moving the focus rather than only the scroll position, Tab failing to escape an open
+dialog ten times running, Escape returning the focus to the control that opened it, and
+a control that only appears on hover being reachable and *visible* from the keyboard.
+
+### 3. Component tests — `src/a11y/Dialog.test.tsx`, `src/components/ProfileModal.test.tsx`
+
+Focus behaviour is a sequence, not a state, and a scanner only ever sees a state. These
+assert that the focus moves into a dialog when it opens, wraps at both ends, and comes
+back afterwards.
+
+The last of those is the subtle one. React applies `autoFocus` while it commits the DOM,
+which is **before any effect runs** — so a focus trap that asks "who was focused?" in an
+effect finds the dialog's own first field, not the button that opened the dialog, and
+"restores" the focus to an element that is about to be removed. The focus lands on
+`<body>` and the next Tab starts again from the top of the page. `useFocusTrap` captures
+the opener during the first render instead.
+
+That was proved rather than assumed: moving the capture into the effect made exactly one
+test fail — *ProfileModal › gives the focus back to the button that opened it* — while
+the shell's own tests stayed green, because the shell's test harness has no `autoFocus`
+field in it. That is why both tests exist.
+
+---
+
+## What the automated gate cannot catch
+
+This section is the point of the page. axe finds roughly a third of WCAG problems — the
+mechanical ones. **A green run is a floor, not a pass**, and the project has two
+first-hand examples of why.
+
+- **A `placeholder` hides a missing label.** Unlinking a `<label>` from its input did
+  not fail the gate, because the placeholder supplies a fallback accessible name. The
+  *functional* tests caught it, because they address controls the way a screen reader
+  does. A placeholder is not a label: it disappears as soon as anything is typed, it is
+  invisible to a voice-control user looking for a field to name, and it is usually below
+  AA contrast.
+- **A screen that is never visited is never checked.** The first version of the gate
+  scanned only the browse tab of the channel dialog, so the two switches on the create
+  tab — at that point unnamed buttons — were never looked at, and removing their labels
+  changed nothing at all. Every new screen or tab needs its own scan; nothing will tell
+  you otherwise.
+
+Three more limits, specific to what is written above:
+
+- **axe does not measure placeholder contrast.** `placeholder-gray-500` on
+  `bg-gray-700` is about 2.1:1 against a required 4.5:1, on every text field in the
+  client. It has never appeared in the budget, and fixing it is a palette decision
+  rather than a one-line change, so it is listed under *What is still missing* instead
+  of being half-corrected.
+- **axe cannot tell whether a name is a good name.** `aria-label="Button"` passes. So
+  does a label that describes the icon instead of the action.
+- **No automated check has an opinion on reading order, or on whether a live region
+  announces something a person can follow.** Both need a human with a screen reader.
+
+---
+
+## What is still missing
+
+Nothing below is implemented. All of it belongs to
+[M4](../ROADMAP.md#m4--usability-and-accessibility).
+
+| | |
+|---|---|
+| **The formatting toolbar** | The eight buttons in the message box are deliberately removed from the tab order with `tabIndex={-1}`. That suits a mouse and strands a keyboard: the buttons cannot be reached at all. The fix is the ARIA toolbar pattern — `role="toolbar"` on the row, one tab stop, arrow keys between the buttons — for which `src/a11y/useRovingFocus.ts` already exists and is already used by the account menu |
+| **Bursts in the live region** | `aria-live="polite"` announces every message that arrives. Twenty messages at once are read out twenty times, which is unusable. It needs to summarise — "three new messages" — and announce the detail on request |
+| **Starting a thread needs a mouse** | The *Thread* control on a message is `hidden group-hover:flex` — `display: none` until the pointer arrives, which means it is not in the document for the keyboard at all. **There is currently no way to open a thread without a mouse.** The sidebar's hover-only controls were given a `focus-within` rule and a visible focus state; the message bubble has not been touched |
+| **The conversation has no heading** | The channel name in the conversation header is a `span`. It should be the `h2` the sidebar sections already are |
+| **Placeholder contrast** | About 2.1:1, everywhere. See above |
+| **A screen-reader session** | NVDA and VoiceOver, by a person, on the real client. Nothing here substitutes for it, and until it has happened the client should not be described as usable with a screen reader |
+| **Low-vision mode** | High contrast, font scaling, larger targets |
+| **Read-aloud** | Using the browser's own speech synthesis — no cloud service |
+| **Plain-language errors, first-run onboarding** | |
+| **The conformance statement** | Written against what the screen-reader session finds, not against this page |
+
+---
+
+## Working on this
+
+- **Address controls by their accessible name in tests.** `getByRole('button', { name:
+  'Send invite' })`, never a CSS class. A control with no accessible name cannot be
+  driven that way, so writing the test finds the bug. The first six browser tests found
+  three.
+- **A new screen needs an entry in the axe gate.** It will not be scanned otherwise.
+- **Icon-only buttons need `aria-label`, and the icon needs `aria-hidden="true"`.** Text
+  content beats `title` when a browser works out an accessible name, so a button
+  containing a glyph is announced as that glyph however good the tooltip is.
+- **Where a control has visible text, the accessible name has to start with it**
+  (WCAG 2.5.3). `aria-label="Inline code"` on a button showing `</>` is a mismatch, and
+  speech control cannot drive it. Marking the visible text `aria-hidden` does not settle
+  it — the avatar control in the profile dialog was flagged again after exactly that
+  attempt. Give the button the words instead: the circle of initials is decoration, and
+  "Change picture" underneath is both what is read and what is seen.
+- **Shared helpers live in `src/a11y/`:** `Dialog` (the modal shell), `useFocusTrap`,
+  `useRovingFocus` and `tabbableWithin`. Use them rather than writing a fifth variant.
+
+See [ROADMAP.md](../ROADMAP.md) for where this sits, and [testing.md](testing.md) for
+the test suite as a whole.

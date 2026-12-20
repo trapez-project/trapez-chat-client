@@ -63,11 +63,15 @@ export default function LoginView() {
   }
 
   return (
-    <div className="flex h-full items-center justify-center bg-gray-900">
+    // A landmark, so that "skip to the main content" has somewhere to go on
+    // this screen too, and so that the page is not one unnamed region.
+    <main className="flex h-full items-center justify-center bg-gray-900 p-4">
       <div className="w-full max-w-sm">
         {/* Logo / Brand */}
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-purple-600 text-2xl font-bold text-white">
+          {/* Decoration. The product's name is the `h1` directly below it,
+              so a screen reader reading out a stray "S" adds nothing. */}
+          <div aria-hidden="true" className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-purple-600 text-2xl font-bold text-white">
             S
           </div>
           <h1 className="text-2xl font-bold text-white">Trapez</h1>
@@ -96,10 +100,14 @@ export default function LoginView() {
                 aria-selected={tab === t}
                 aria-controls="auth-panel"
                 onClick={() => { setTab(t); setError('') }}
+                // The unselected tab was `text-gray-400` on `bg-gray-700`:
+                // about 4.1:1 where WCAG AA asks for 4.5:1. Grey-300 on the
+                // same background is 7:1 and still reads as the quieter of
+                // the two.
                 className={`flex-1 rounded-md py-1.5 text-sm font-medium transition-colors ${
                   tab === t
                     ? 'bg-white text-gray-900 shadow-xs'
-                    : 'text-gray-400 hover:text-gray-200'
+                    : 'text-gray-300 hover:text-white'
                 }`}
               >
                 {t === 'login' ? 'Sign in' : 'Register'}
@@ -178,8 +186,14 @@ export default function LoginView() {
               </div>
             )}
 
+            {/*
+              `role="alert"` so that a refused password is announced rather
+              than appearing silently above a button nobody is looking at.
+              This is the one place in the client where the message is the
+              whole answer to what somebody just did.
+            */}
             {error && (
-              <p className="rounded-lg bg-red-900/40 px-3 py-2 text-xs text-red-300">{error}</p>
+              <p role="alert" className="rounded-lg bg-red-900/40 px-3 py-2 text-xs text-red-300">{error}</p>
             )}
 
             <button
@@ -192,10 +206,12 @@ export default function LoginView() {
           </form>
         </div>
 
-        <p className="mt-4 text-center text-xs text-gray-600">
+        {/* `text-gray-600` on `bg-gray-900` is about 2.4:1. Grey-400 on the
+            same background is 6.8:1. */}
+        <p className="mt-4 text-center text-xs text-gray-400">
           100% open-source · GDPR compliant · Matrix protocol
         </p>
       </div>
-    </div>
+    </main>
   )
 }
