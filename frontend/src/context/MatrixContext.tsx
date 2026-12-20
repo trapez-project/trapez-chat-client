@@ -10,6 +10,7 @@ import { useSession } from '../hooks/useSession'
 import { useReadState } from '../hooks/useReadState'
 import { useTimeline } from '../hooks/useTimeline'
 import type { PrivacySwitch } from '../hooks/useReadState'
+import type { ReactionGroup } from '../matrix/messages'
 import type { ReadMarker } from '../matrix/timeline'
 import { useTyping } from '../hooks/useTyping'
 import type {
@@ -37,6 +38,12 @@ export interface MatrixContextValue {
   messages: MatrixMessage[]
   threadEventId: string | null
   threadMessages: MatrixMessage[]
+  /** The reactions on each message of the open room, by message id. */
+  reactions: Record<string, ReactionGroup[]>
+  /** Which message each reply answers: reply id → the message it quotes. */
+  replyTargets: Record<string, string>
+  /** What the open room has pinned, in the order it was pinned. */
+  pinnedEventIds: string[]
   login: (homeserver: string, user: string, password: string) => Promise<void>
   register: (homeserver: string, user: string, password: string) => Promise<void>
   logout: () => void
@@ -66,6 +73,18 @@ export interface MatrixContextValue {
   getAccessToken: () => string | null
   fetchUrlPreview: (url: string) => Promise<UrlPreviewResult | null>
   sendEdit: (roomId: string, eventId: string, newBody: string) => Promise<void>
+  /** Answers a message inline in the channel. Not a thread; see `openThread`. */
+  sendReply: (body: string, replyToEventId: string) => Promise<void>
+  /** Adds your reaction to a message, or takes it back. */
+  toggleReaction: (eventId: string, key: string) => Promise<void>
+  /** Deletes a message, by redacting it. */
+  deleteMessage: (roomId: string, eventId: string) => Promise<void>
+  /** Pins a message in the open room, or unpins it. */
+  togglePinned: (eventId: string) => Promise<void>
+  /** Whether the room would accept your deleting a message this person wrote. */
+  canDeleteMessage: (senderId: string) => boolean
+  /** Whether the room would accept your changing what is pinned. */
+  canPinMessages: boolean
   leaveRoom: (roomId: string) => Promise<void>
 
   /** Is there history before what is on screen? */
@@ -219,12 +238,21 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         messages: timeline.messages,
         threadEventId: timeline.threadEventId,
         threadMessages: timeline.threadMessages,
+        reactions: timeline.reactions,
+        replyTargets: timeline.replyTargets,
+        pinnedEventIds: timeline.pinnedEventIds,
+        canPinMessages: timeline.canPinMessages,
+        canDeleteMessage: timeline.canDeleteMessage,
         selectRoom: timeline.selectRoom,
         openThread: timeline.openThread,
         closeThread: timeline.closeThread,
         sendMessage: timeline.sendMessage,
         sendFile: timeline.sendFile,
         sendEdit: timeline.sendEdit,
+        sendReply: timeline.sendReply,
+        toggleReaction: timeline.toggleReaction,
+        deleteMessage: timeline.deleteMessage,
+        togglePinned: timeline.togglePinned,
         canLoadOlder: timeline.canLoadOlder,
         loadingOlder: timeline.loadingOlder,
         loadOlder: timeline.loadOlder,

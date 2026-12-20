@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import type { MatrixMessage } from '../types/matrix'
 import { useMatrix } from '../hooks/useMatrix'
+import { isRemoved } from '../matrix/messages'
+import type { ReactionGroup } from '../matrix/messages'
 import { toggleCheckbox } from '../utils/markdown'
 import AuthImg from './AuthImg'
+import EmojiPicker from './EmojiPicker'
 import UrlPreview from './UrlPreview'
 
 const URL_RE = /https?:\/\/[^\s<>"']+/g
@@ -167,6 +170,164 @@ function FileAttachment({ message }: { message: MatrixMessage }) {
   )
 }
 
+// ── The controls on a message ────────────────────────────────────────────────
+
+/**
+ * The marks a jumped-to message wears for a moment.
+ *
+ * Both utilities are used elsewhere in the client as literal class names, so
+ * Tailwind generates them; adding one here that appears nowhere else would
+ * silently do nothing.
+ */
+const FLASH = ['ring-2', 'ring-purple-500']
+
+/** Scrolls to a message and marks it briefly, so the eye can find it again. */
+export function jumpToMessage(eventId: string) {
+  const element = document.getElementById(`message-${eventId}`)
+  if (!element) return
+  element.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  element.classList.add(...FLASH)
+  window.setTimeout(() => element.classList.remove(...FLASH), 1500)
+}
+
+/** The display name this room knows a sender by, falling back to their id. */
+function nameFor(userId: string, messages: MatrixMessage[]): string {
+  return messages.find((m) => m.sender === userId)?.senderDisplayName ?? userId
+}
+
+/**
+ * What a screen reader hears on a reaction.
+ *
+ * An icon button carrying only an emoji is announced as "button", which tells
+ * somebody using a screen reader nothing at all. This says what the reaction
+ * is, how many people sent it, who they were, and what pressing it does.
+ */
+function reactionLabel(group: ReactionGroup, people: string[]): string {
+  const who = people.length <= 3
+    ? people.join(', ')
+    : `${people.slice(0, 3).join(', ')} and ${people.length - 3} more`
+  const action = group.mineEventId ? 'Remove your reaction' : 'React with this too'
+  return `${group.key}, ${group.count} ${group.count === 1 ? 'person' : 'people'}: ${who}. ${action}`
+}
+
+/**
+ * One control in the hover toolbar.
+ *
+ * `aria-label` is not optional here and neither is the size: an unnamed icon
+ * button is unusable with a screen reader, and WCAG 2.2 asks for a target of
+ * at least 24 by 24 CSS pixels, which is why these are 28.
+ */
+function ActionButton({
+  label,
+  onClick,
+  pressed,
+  children,
+}: {
+  label: string
+  onClick: () => void
+  pressed?: boolean
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      aria-pressed={pressed}
+      title={label}
+      className="flex h-7 w-7 items-center justify-center rounded-sm text-gray-600 transition-colors hover:bg-gray-200 hover:text-gray-900"
+    >
+      {children}
+    </button>
+  )
+}
+
+function Icon({ d }: { d: string }) {
+  return (
+    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" d={d} />
+    </svg>
+  )
+}
+
+const ICON = {
+  react: 'M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+  reply: 'M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6',
+  thread: 'M7 8h10M7 12h6m-6 4h10M5 20l-2 2V6a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H7l-2 2z',
+  edit: 'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z',
+  pin: 'M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z',
+  delete:
+    'M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16',
+}
+
+/**
+ * A small box for typing, used for editing a message and for replying to one.
+ *
+ * Enter sends and Escape gives up, the same two keys as the main message box,
+ * because a second set of rules in the same window is a trap.
+ */
+function Composer({
+  label,
+  initial,
+  submitLabel,
+  onSubmit,
+  onCancel,
+}: {
+  label: string
+  initial: string
+  submitLabel: string
+  onSubmit: (text: string) => void
+  onCancel: () => void
+}) {
+  const [text, setText] = useState(initial)
+
+  return (
+    <form
+      className="mt-1"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (text.trim()) onSubmit(text)
+      }}
+    >
+      <textarea
+        autoFocus
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        aria-label={label}
+        rows={2}
+        className="w-full rounded-md border border-gray-300 px-2 py-1 text-sm text-gray-800 outline-hidden focus:border-purple-500"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault()
+            onCancel()
+          }
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault()
+            if (text.trim()) onSubmit(text)
+          }
+        }}
+      />
+      <div className="mt-1 flex items-center gap-2">
+        <button
+          type="submit"
+          disabled={!text.trim()}
+          className="rounded-md bg-purple-600 px-3 py-1 text-xs font-medium text-white hover:bg-purple-500 disabled:opacity-40"
+        >
+          {submitLabel}
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="rounded-md px-3 py-1 text-xs text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+        >
+          Cancel
+        </button>
+        <span className="text-xs text-gray-600">Enter sends, Escape cancels</span>
+      </div>
+    </form>
+  )
+}
+
 // ── Main bubble ──────────────────────────────────────────────────────────────
 
 interface Props {
@@ -175,7 +336,26 @@ interface Props {
 }
 
 export default function MessageBubble({ message, isThread = false }: Props) {
-  const { openThread, messages, sendEdit } = useMatrix()
+  const {
+    openThread,
+    messages,
+    sendEdit,
+    sendReply,
+    reactions,
+    replyTargets,
+    pinnedEventIds,
+    toggleReaction,
+    deleteMessage,
+    togglePinned,
+    canDeleteMessage,
+    canPinMessages,
+    currentUserId,
+  } = useMatrix()
+
+  const [editing, setEditing] = useState(false)
+  const [replying, setReplying] = useState(false)
+  const [picking, setPicking] = useState(false)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
 
   function handleProseClick(e: React.MouseEvent<HTMLDivElement>) {
     const target = e.target as HTMLElement
@@ -199,8 +379,48 @@ export default function MessageBubble({ message, isThread = false }: Props) {
     ? (message.body.match(URL_RE) ?? [])[0]
     : undefined
 
+  const groups = reactions[message.eventId] ?? []
+  const isPinned = pinnedEventIds.includes(message.eventId)
+  const isMine = message.sender === currentUserId
+  const mayDelete = canDeleteMessage(message.sender)
+  // Only text can be edited: an edit replaces a body, and a file message's
+  // body is the file's name.
+  const mayEdit = isMine && message.msgtype === 'm.text'
+
+  // What this message answers, if it answers one. A thread reply is not a
+  // reply in this sense — it has its own header above, and conflating the two
+  // is exactly what the thread sidebar exists to avoid.
+  const repliedToId = replyTargets[message.eventId]
+  const repliedTo = repliedToId
+    ? messages.find((m) => m.eventId === repliedToId)
+    : undefined
+
+  /**
+   * A message whose content a redaction took away.
+   *
+   * Drawn rather than hidden. In a room that has to stand up to an audit,
+   * "something was here and was removed" is information; a message that
+   * silently vanishes looks like a delivery failure.
+   */
+  if (isRemoved(message)) {
+    return (
+      <div id={`message-${message.eventId}`} className="flex gap-3 px-4 py-1.5">
+        <div className="mt-0.5 h-9 w-9 shrink-0 rounded-full bg-gray-200" aria-hidden="true" />
+        <p className="text-sm italic text-gray-600">
+          <span className="not-italic font-medium text-gray-700">
+            {message.senderDisplayName}
+          </span>
+          {' — message deleted'}
+        </p>
+      </div>
+    )
+  }
+
   return (
-    <div className="group flex gap-3 px-4 py-1.5 hover:bg-gray-50 rounded-lg">
+    <div
+      id={`message-${message.eventId}`}
+      className="group relative flex gap-3 px-4 py-1.5 hover:bg-gray-50 rounded-lg"
+    >
       {/* Avatar */}
       <div className="relative mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-purple-600 text-xs font-bold text-white">
         {initials(message.senderDisplayName)}
@@ -238,30 +458,149 @@ export default function MessageBubble({ message, isThread = false }: Props) {
           </button>
         )}
 
+        {/* What this message replies to — a quote, not a thread */}
+        {repliedToId && (
+          <button
+            type="button"
+            onClick={() => jumpToMessage(repliedToId)}
+            aria-label={
+              repliedTo
+                ? `Go to the message from ${repliedTo.senderDisplayName} that this replies to`
+                : 'Go to the message this replies to'
+            }
+            className="mb-1 flex w-full items-center gap-1.5 rounded-sm text-left hover:underline"
+          >
+            <span aria-hidden="true" className="shrink-0 text-xs text-gray-600">↳</span>
+            <span className="truncate text-xs text-gray-600">
+              {repliedTo ? (
+                <>
+                  <span className="font-medium">{repliedTo.senderDisplayName}</span>
+                  {': '}
+                  <span className="italic">
+                    {repliedTo.body.length > 60 ? `${repliedTo.body.slice(0, 60)}…` : repliedTo.body}
+                  </span>
+                </>
+              ) : (
+                <span className="italic">a message further up</span>
+              )}
+            </span>
+          </button>
+        )}
+
         <div className="flex items-baseline gap-2">
           <span className="text-sm font-semibold text-gray-900">{message.senderDisplayName}</span>
           <span className="text-xs text-gray-400">{formatTime(message.timestamp)}</span>
+          {isPinned && (
+            <span className="text-xs text-gray-600">
+              <span aria-hidden="true">📌</span> Pinned
+            </span>
+          )}
         </div>
 
         {/* Message body — text, file, image, video, audio */}
-        {message.msgtype === 'm.text' && (
-          message.formattedBody
-            ? (
-              <div
-                className="prose-msg text-sm text-gray-800 wrap-break-word"
-                dangerouslySetInnerHTML={{ __html: message.formattedBody }}
-                onClick={handleProseClick}
-              />
-            )
-            : <p className="text-sm text-gray-800 wrap-break-word whitespace-pre-wrap">{message.body}</p>
-        )}
-        {message.msgtype === 'm.image' && <ImageAttachment message={message} />}
-        {message.msgtype === 'm.video' && <VideoAttachment message={message} />}
-        {message.msgtype === 'm.audio' && <AudioAttachment message={message} />}
-        {message.msgtype === 'm.file' && <FileAttachment message={message} />}
+        {editing ? (
+          <Composer
+            label="Edit message"
+            initial={message.body}
+            submitLabel="Save"
+            onCancel={() => setEditing(false)}
+            onSubmit={(text) => {
+              setEditing(false)
+              sendEdit(message.roomId, message.eventId, text).catch(console.error)
+            }}
+          />
+        ) : (
+          <>
+            {message.msgtype === 'm.text' && (
+              message.formattedBody
+                ? (
+                  <div
+                    className="prose-msg text-sm text-gray-800 wrap-break-word"
+                    dangerouslySetInnerHTML={{ __html: message.formattedBody }}
+                    onClick={handleProseClick}
+                  />
+                )
+                : <p className="text-sm text-gray-800 wrap-break-word whitespace-pre-wrap">{message.body}</p>
+            )}
+            {message.msgtype === 'm.image' && <ImageAttachment message={message} />}
+            {message.msgtype === 'm.video' && <VideoAttachment message={message} />}
+            {message.msgtype === 'm.audio' && <AudioAttachment message={message} />}
+            {message.msgtype === 'm.file' && <FileAttachment message={message} />}
 
-        {/* URL preview — first URL in text messages */}
-        {firstUrl && <UrlPreview url={firstUrl} />}
+            {/* URL preview — first URL in text messages */}
+            {firstUrl && <UrlPreview url={firstUrl} />}
+          </>
+        )}
+
+        {/* Reactions */}
+        {groups.length > 0 && (
+          <ul className="mt-1 flex flex-wrap gap-1" aria-label="Reactions">
+            {groups.map((group) => {
+              const people = group.senders.map((id) =>
+                id === currentUserId ? 'you' : nameFor(id, messages))
+              return (
+                <li key={group.key}>
+                  <button
+                    type="button"
+                    onClick={() => toggleReaction(message.eventId, group.key).catch(console.error)}
+                    aria-pressed={!!group.mineEventId}
+                    aria-label={reactionLabel(group, people)}
+                    title={people.join(', ')}
+                    className={`flex h-6 min-w-[2.5rem] items-center justify-center gap-1 rounded-full border px-2 text-xs ${
+                      group.mineEventId
+                        ? 'border-purple-500 bg-purple-50 text-purple-700'
+                        : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    <span aria-hidden="true">{group.key}</span>
+                    <span aria-hidden="true">{group.count}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+
+        {/* Replying to this message */}
+        {replying && (
+          <Composer
+            label={`Reply to ${message.senderDisplayName}`}
+            initial=""
+            submitLabel="Reply"
+            onCancel={() => setReplying(false)}
+            onSubmit={(text) => {
+              setReplying(false)
+              sendReply(text, message.eventId).catch(console.error)
+            }}
+          />
+        )}
+
+        {/* Deleting this message */}
+        {confirmingDelete && (
+          <div className="mt-1 flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-2 py-1.5">
+            <p className="text-xs text-red-800">
+              Delete this message for everyone?
+              {message.fileUrl && ' The file stays on the server until an administrator removes it.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmingDelete(false)
+                deleteMessage(message.roomId, message.eventId).catch(console.error)
+              }}
+              className="ml-auto shrink-0 rounded-md bg-red-600 px-3 py-1 text-xs font-medium text-white hover:bg-red-500"
+            >
+              Delete
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmingDelete(false)}
+              className="shrink-0 rounded-md px-3 py-1 text-xs text-gray-700 hover:bg-gray-100"
+            >
+              Cancel
+            </button>
+          </div>
+        )}
 
         {/* Thread reply count */}
         {!isThread && !isChannelThreadReply && message.replyCount > 0 && (
@@ -277,18 +616,76 @@ export default function MessageBubble({ message, isThread = false }: Props) {
         )}
       </div>
 
-      {/* Hover actions */}
-      {!isThread && !isChannelThreadReply && (
-        <div className="hidden group-hover:flex items-center gap-1 shrink-0">
-          <button
-            onClick={() => openThread(message.eventId)}
-            title="Reply in thread"
-            className="rounded-sm p-1 text-gray-400 hover:bg-gray-200 hover:text-gray-700 text-xs"
+      {/*
+        What you can do to this message.
+        Faded rather than removed from the page: `hidden` would take the
+        buttons out of the tab order entirely, so nobody working from the
+        keyboard could ever reach them. At zero opacity they stay focusable,
+        and `focus-within` brings them back into view as soon as one has the
+        focus. The colours are chosen to pass contrast in their own right,
+        because the accessibility gate scans them either way.
+      */}
+      <div className="absolute right-2 -top-3 z-10 flex items-center gap-1 rounded-md border border-gray-200 bg-white p-0.5 opacity-0 shadow-sm transition-opacity focus-within:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100">
+        <div className="relative">
+          <ActionButton
+            label="Add a reaction"
+            pressed={picking}
+            onClick={() => setPicking((open) => !open)}
           >
-            ↩ Thread
-          </button>
+            <Icon d={ICON.react} />
+          </ActionButton>
+          {picking && (
+            <EmojiPicker
+              mine={groups.filter((g) => g.mineEventId).map((g) => g.key)}
+              onClose={() => setPicking(false)}
+              onPick={(emoji) => {
+                setPicking(false)
+                toggleReaction(message.eventId, emoji).catch(console.error)
+              }}
+            />
+          )}
         </div>
-      )}
+
+        {/* A reply is inline in the channel; a thread is the pane beside it.
+            Offering a reply from inside a thread would send it to the channel,
+            which is the confusion the thread sidebar exists to prevent. */}
+        {!isThread && (
+          <ActionButton label="Reply to this message" onClick={() => setReplying((open) => !open)}>
+            <Icon d={ICON.reply} />
+          </ActionButton>
+        )}
+
+        {!isThread && !isChannelThreadReply && (
+          <ActionButton label="Reply in thread" onClick={() => openThread(message.eventId)}>
+            <Icon d={ICON.thread} />
+          </ActionButton>
+        )}
+
+        {mayEdit && (
+          <ActionButton label="Edit this message" onClick={() => setEditing((open) => !open)}>
+            <Icon d={ICON.edit} />
+          </ActionButton>
+        )}
+
+        {canPinMessages && (
+          <ActionButton
+            label={isPinned ? 'Unpin this message' : 'Pin this message'}
+            pressed={isPinned}
+            onClick={() => togglePinned(message.eventId).catch(console.error)}
+          >
+            <Icon d={ICON.pin} />
+          </ActionButton>
+        )}
+
+        {mayDelete && (
+          <ActionButton
+            label="Delete this message"
+            onClick={() => setConfirmingDelete((open) => !open)}
+          >
+            <Icon d={ICON.delete} />
+          </ActionButton>
+        )}
+      </div>
     </div>
   )
 }
