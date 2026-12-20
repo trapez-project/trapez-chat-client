@@ -33,6 +33,13 @@ run in containers, so nothing is installed on the developer's machine.
   ([how and why](doc/admin-configuration.md))
 - **Federated invitations** — an invitation from another Matrix server asks before it
   joins you to anything, rather than silently adding you
+- **Search** — through the homeserver's own index, narrowed to a channel or a person
+  ([what it will and will not find](doc/search-and-notifications.md))
+- **Desktop notifications**, raised by the open tab and no push gateway anywhere, with
+  per-room muting that holds on every device. The browser is asked for permission when
+  you ask for notifications, never on page load
+- **Mentions** — `@name` with autocomplete, and a mention that reaches the person named
+- **Typing indicators** (`m.typing`)
 - **Presence** — online, away, offline
 - **The whole history of a channel** — scrolling up fetches the messages before the
   ones on screen, keeping your place while they arrive, and one button goes straight to
@@ -56,7 +63,7 @@ roadmap entry that says when it is meant to arrive.
 | **Voice and video calls, screen sharing** | Planned — [M2](ROADMAP.md#m2--calls) |
 | **Audit trail and session recording** | Planned — after [M6](ROADMAP.md#after-m6). The recording service will be separate software, not part of this client |
 | **Unread channels in the sidebar** | Planned — [M1](ROADMAP.md#m1--core-chat). The count exists and the open channel shows what is new; the channel list does not carry a badge yet |
-| **Reactions, typing indicators, search, notifications** | Planned — [M1](ROADMAP.md#m1--core-chat) |
+| **Reactions** | Planned — [M1](ROADMAP.md#m1--core-chat) |
 | **Accessibility** | Partly built, and not yet conformant — [M4](ROADMAP.md#m4--usability-and-accessibility). The groundwork is in: accessible names, dialogs with focus management, landmarks, a skip link, live regions, AA colour contrast across the sidebars and the dialogs, and a browser suite that operates the client from the keyboard. Still missing, among other things: the formatting toolbar cannot be reached with the keyboard at all, nor can the control that opens a thread, and nobody has yet sat down with a screen reader. [doc/accessibility.md](doc/accessibility.md) is exact about both halves |
 
 ## Design commitments

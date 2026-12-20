@@ -51,9 +51,9 @@ The things whose absence stops anyone from using Trapez daily.
 | ✅ | **Loading older messages.** Scrolling up fetches the previous batch and holds the reader's place while it arrives; a second control goes straight to the first message in the room. The client no longer stops at the last 30 events |
 | 📋 | Reactions (`m.reaction`) |
 | 🚧 | Read receipts and unread counts, with an administrator policy switch (on / off / user decides). Two separate switches, for receipts and for presence, resolved by `policy` in the shared library; the open channel shows a "new messages" line, a count and a way to it, and the person's own choice sits under **Privacy**. What is left: the unread badge in the channel list |
-| 📋 | Typing indicators |
-| 📋 | Search |
-| 📋 | Desktop notifications, per-room muting, mentions with autocomplete |
+| ✅ | Typing indicators |
+| ✅ | Search — server-side through Synapse, filtered by room and by sender. Structured so the client-side fallback an encrypted room needs can be slotted in at M3, and so an incomplete answer says so ([doc/search-and-notifications.md](doc/search-and-notifications.md)) |
+| ✅ | Desktop notifications, per-room muting, mentions with autocomplete. Raised by the open tab, with no push gateway; permission is asked for on a user action and never on load. A notification can already say "New message from Anna" with no body, which is the shape M3 forces |
 | 📋 | Replies (`m.in_reply_to`) alongside threads |
 | 📋 | **Editing a message.** The machinery exists and works — `m.replace` is sent and now displayed — but nothing in the interface lets you edit a message you have written. The only thing that uses it is ticking a task-list checkbox |
 | 📋 | Deleting messages (redaction) |

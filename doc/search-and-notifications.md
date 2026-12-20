@@ -1,0 +1,173 @@
+# Search, notifications, mentions and typing
+
+Four parts of [M1](../ROADMAP.md#m1--core-chat) that belong together: all four are
+about finding out that something was said. This page says what each of them does
+today, what it deliberately does not do, and what changes when encryption arrives.
+
+Everything stateless here lives in
+[`@trapez-project/matrix-core`](https://github.com/trapez-project/trapez-matrix-core)
+— the modules `search` and `notifications` — because the archiving service will have
+to answer the same questions in Node, with no browser anywhere near it. What is left
+in this repository is the screen and the live connection.
+
+---
+
+## Search
+
+Press **Search messages** above the channel list, or **Ctrl+K** (**Cmd+K** on a Mac).
+You can narrow a search to one channel or conversation, and to one person.
+
+### Where the searching happens
+
+On the homeserver. The client keeps only the last thirty events of each room in
+memory, so almost everything anybody wants to find is not there to be searched. The
+request goes to Matrix's `/search` endpoint and Synapse answers it from its own
+full-text index.
+
+Two consequences worth knowing:
+
+- **Your homeserver can switch search off.** If it has, the panel says so rather than
+  showing an empty list.
+- **The homeserver sees the search term.** It is your homeserver — the same one that
+  stores every message — so this is not a new disclosure. It is worth stating anyway.
+
+### What search will not find once rooms are encrypted
+
+End-to-end encryption is **planned for [M3](../ROADMAP.md#m3--security-and-compliance)**;
+there is no cryptography in this client today. When it lands, this is what changes:
+
+A homeserver cannot index what it cannot read. In an encrypted room it holds
+ciphertext, so a server-side search through that room will return **nothing** — not an
+error, not a warning, simply no results. A search panel that showed an empty list
+there would be telling the user something false.
+
+So the shape is already in place:
+
+- Every search result carries `unsearchableRoomIds`, the rooms the search could not
+  look inside. The panel shows a line saying how many there were. Today that list is
+  always empty, because nothing is encrypted.
+- Which search runs is an argument, not a hard-coded call. `serverSearch` is what runs
+  now; `localSearch` — the same search over the messages the client already holds — is
+  written, tested and exported, and is what an encrypted room will use. Slotting it in
+  is a change in one place.
+
+When that happens, searching an encrypted room will find only what your client has
+already downloaded. That is a real limitation and not one any Matrix client has
+solved without giving something away: the alternative is a searchable index the server
+can read, which is the thing encryption exists to prevent.
+
+---
+
+## Desktop notifications
+
+### Permission is asked for when you ask for notifications
+
+Open the bell above the channel list and choose **Notify me about every message** or
+**Only when I am mentioned**. The browser's permission prompt appears at that moment
+and at no other.
+
+This is deliberate. A site that asks on page load, before the visitor has expressed
+any interest, gets "block" — permanently, from most people — and both Chrome and
+Firefox now penalise sites that do it. Trapez therefore never calls
+`Notification.requestPermission()` outside a control somebody operated.
+
+### Nothing is sent anywhere
+
+Trapez registers **no pusher and no push gateway**. The notification is raised by the
+browser tab that is already open, from the `/sync` stream it is already running. No
+message, no room name and no user identifier is handed to a third party, which is what
+[admin-configuration.md](admin-configuration.md) promises and what makes that promise
+worth keeping.
+
+The cost is honest: notifications only arrive while a Trapez tab is open. A phone that
+buzzes with the application closed needs a push gateway, and a push gateway is a third
+party. That trade is not being made quietly.
+
+### What is announced, and what is not
+
+A message raises a notification unless one of these is true:
+
+- you sent it yourself;
+- the room is muted;
+- the room is on screen and the window has the focus;
+- it is an edit of an earlier message — announcing one would notify a second time
+  about something already read;
+- you chose *mentions only* and it does not name you.
+
+### A notification with no message text
+
+In an encrypted room — **planned, [M3](../ROADMAP.md#m3--security-and-compliance)** —
+nothing on the notification path ever sees the body of a message. A notification that
+needed the text would simply stop working.
+
+So "no text" is an ordinary case rather than a special one: with a body, a notification
+reads `Anna: the lift is stuck again`; without one, it reads `New message from Anna`.
+Both shapes are written and tested now, so M3 changes a configuration rather than a
+design.
+
+### Muting a channel
+
+The bell panel carries a **Mute** switch for the channel you are looking at. Muting
+writes a room-scoped push rule on your account — a rule with an empty action list,
+which is Matrix's way of saying "do nothing about this room". Because it lives on the
+homeserver and not in this browser, it holds on every device you sign in from.
+
+---
+
+## Mentions
+
+Type `@` in the message box and the people in the room are offered. Arrow keys move
+through the list, **Enter** or **Tab** picks one, **Escape** dismisses it. While the
+list is open, Enter completes the name instead of sending the message.
+
+### Does a mention actually notify?
+
+Yes. A mention is recognised on the receiving side in two ways:
+
+1. **`m.mentions`**, the list of user IDs the Matrix specification asks a sender to
+   attach. Where a message carries one, it is believed exactly: once a sender has said
+   who they meant, guessing from the text would contradict them.
+2. **The written form** — `@alice`, `@alice:example.org`, or the display name as a
+   whole word — for messages that carry no such list. That is not a shortcut; it is
+   what the homeserver's own `.m.rule.contains_display_name` and
+   `.m.rule.contains_user_name` push rules do.
+
+**Trapez does not yet attach `m.mentions` to the messages it sends.** The second path
+is what makes a mention work today. Adding the first is a change to the sending path
+in `frontend/src/matrix/messages.ts` and is not part of this change; the reading side
+is already written and tested, so the day it is added, nothing here has to change.
+
+`m.mentions` is not encrypted, so mentions keep working in an encrypted room when that
+arrives.
+
+---
+
+## Typing indicators
+
+While somebody is writing, the people in the room see so above their own message box.
+
+`m.typing` is an **ephemeral** event: it is never stored, never part of a room's
+history, and gone after a reload. There is nothing to migrate and nothing to export.
+
+The server is told at most once every five seconds, however fast anybody types. The
+naive implementation sends one request per keystroke, which is one HTTP round trip per
+character for every person in the room. Matrix's answer is the timeout the event
+carries: the homeserver keeps showing somebody as typing until it expires, so a client
+only has to speak again shortly before it does. Four seconds after the last keystroke,
+and the moment a message is sent, Trapez says the person has stopped.
+
+---
+
+## Where the code is
+
+| What | Where |
+|---|---|
+| Building the `/search` request, reading the answer, the local fallback | `search` in `@trapez-project/matrix-core` |
+| Whether to announce an event, and what the announcement says | `notifications` in the same library |
+| Finding and completing a mention, and recognising one | the same module |
+| Muting: the push rule, reading it back, writing it | the same module |
+| The search panel, the bell, the mention list | `frontend/src/components/` |
+| The live connection — typing, listening, asking permission | `frontend/src/hooks/` |
+
+See [testing.md](testing.md) for how each layer is tested, and
+[ROADMAP.md](../ROADMAP.md) for what is still ahead.
