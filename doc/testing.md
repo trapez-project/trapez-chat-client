@@ -170,6 +170,26 @@ as a single letter, and the two tabs shared a name with the submit button.
 
 ---
 
+### Two things the browser suite cannot reach
+
+The suite runs against one throwaway Synapse with no route to the outside world. Two
+claims in the README therefore rest on unit tests and on a person having tried them,
+not on a browser test, and it is better to say so here than to let the count imply a
+coverage it does not have.
+
+**Federation.** "An invitation from another Matrix server asks before it joins you"
+is tested for invitations within the one homeserver the stack runs. The part that is
+specifically *federated* — two servers, a signed invite crossing between them — is not,
+because there is only one server. Testing it would mean a second Synapse and a working
+federation path between the two containers. Worth doing before anyone relies on
+federation in production; not worth pretending in the meantime.
+
+**Link previews.** `fetchUrlPreview` has unit tests, and Synapse fetching the page
+rather than the browser is the whole point of the feature — but the preview of a real
+page needs a real page. A stubbed one would test the stub.
+
+---
+
 ### The accessibility gate
 
 [`e2e/specs/a11y.spec.ts`](../e2e/specs/a11y.spec.ts) runs
@@ -305,9 +325,9 @@ user path has a browser test. Coverage just makes it visible when that slips.
 
 | Layer | State |
 |---|---|
-| Unit tests | 244 tests covering `utils/`, `src/matrix/` and the runtime configuration, against a stand-in for the SDK in `src/test/fakes.ts`. The shared library's own 214 — search, notifications, mentions and identifier handling among them — live in its repository |
+| Unit tests | 244 tests covering `utils/`, `src/matrix/` and the runtime configuration, against a stand-in for the SDK in `src/test/fakes.ts`. The shared library's own 216 — search, notifications, mentions and identifier handling among them — live in its repository |
 | Component tests | 126 tests covering `MessageInput` (formatting, mentions, typing), `WorkspaceSidebar`, `ProfileModal`, `ChatArea`, `PrivacySettings`, `SearchPanel`, `NotificationMenu`, `MessageBubble`, the pinned-messages list and the dialog shell in `src/a11y/`; `src/test/matrix.tsx` renders anything that reads the context |
-| Browser regression | 52 tests: sign-up and session handling, two users exchanging messages, channel membership, direct messages, threads, reactions, replies, editing, deleting, pinning, history, privacy switches, search, mentions and typing, desktop notifications, the accessibility gate over eight screens, and keyboard operation |
+| Browser regression | 53 tests: sign-up and session handling, two users exchanging messages, channel membership, direct messages including hiding one and its return, threads, reactions, replies, editing, deleting, pinning, history, privacy switches, search, mentions and typing, desktop notifications, the accessibility gate over eight screens, and keyboard operation |
 | SDK smoke test | 15 checks, `just smoke` |
 | Documentation | Links, feature claims and roadmap drift, `just docs-check` |
 | Production image | What it serves, `just prod-check` |

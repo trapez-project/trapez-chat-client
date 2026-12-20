@@ -14,6 +14,13 @@ is different **for the person using Trapez** — not which files moved.
 
 ### Added
 
+- **A browser test for hiding a conversation and its return.** The README has claimed
+  archiving since before this release; the behaviour was covered by unit tests in the
+  shared library and by nothing that drove the actual interface. The new test hides a
+  conversation, checks that the other person sees no change — hiding is one person's
+  view — and then has them write, which brings it back. Proved it catches something by
+  breaking the return: the test failed, and passed again once it was restored.
+
 - **Search.** Press **Search messages** above the channel list, or **Ctrl+K**, and find
   something that was said — anywhere, or in one channel, or from one person. The search
   runs on the homeserver, which is the only way to reach a message this browser has
@@ -357,6 +364,12 @@ is different **for the person using Trapez** — not which files moved.
   permission check written in this client too.
 
 ### Changed
+
+- **Hiding a conversation is now called hiding, everywhere.** The control in the sidebar
+  said "Leave conversation", the dialog it opened said "Hide", and what actually happens
+  is neither: the conversation is tagged out of sight, both people stay in it, and it
+  comes back by itself when the other person writes. The control is named after what it
+  does.
 
 - **Changelog entries no longer collide when several people work at once.** Write
   `changelog.d/<your-branch>.md` instead of editing `CHANGELOG.md`, and

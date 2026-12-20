@@ -76,8 +76,8 @@ export default function DmItem({ room, selected, presenceStatus, onAddUser, onCo
         )}
         <button
           onClick={onLeave}
-          title="Leave conversation"
-          aria-label={`Leave conversation ${room.name}`}
+          title="Hide conversation"
+          aria-label={`Hide conversation ${room.name}`}
           className="flex h-6 w-6 items-center justify-center rounded-sm text-gray-400 hover:bg-gray-600 hover:text-gray-200"
         >
           <svg aria-hidden="true" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
