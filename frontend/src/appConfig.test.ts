@@ -93,3 +93,79 @@ describe('getAppConfig', () => {
     expect(fetch).toHaveBeenCalledTimes(1)
   })
 })
+
+/**
+ * The two policy switches.
+ *
+ * These are the settings a works-council agreement names, so the way a
+ * malformed file is read matters more here than anywhere else in this file.
+ * The rule is the same as the library's: anything we do not recognise is
+ * treated as `off`. A deployment that believes it switched read receipts off
+ * and is sending them is the failure worth preventing.
+ */
+describe('getAppConfig — the policy switches', () => {
+  it('starts with nothing forced and nothing new switched on', async () => {
+    respondWith({})
+
+    const config = await getAppConfig()
+
+    // An installation that has not decided must not decide for the person.
+    expect(config.readReceipts).toEqual({ mode: 'user', userDefault: false })
+    // Presence keeps the behaviour the client has today, so upgrading does
+    // not silently change what is published about anybody.
+    expect(config.presence).toEqual({ mode: 'user', userDefault: true })
+  })
+
+  it('reads both switches when the file sets them', async () => {
+    respondWith({
+      readReceipts: { mode: 'off', userDefault: false },
+      presence: { mode: 'on', userDefault: true },
+    })
+
+    const config = await getAppConfig()
+
+    expect(config.readReceipts.mode).toBe('off')
+    expect(config.presence.mode).toBe('on')
+  })
+
+  it('keeps them independent — they are two agreements, not one', async () => {
+    respondWith({ readReceipts: { mode: 'off' } })
+
+    const config = await getAppConfig()
+
+    expect(config.readReceipts.mode).toBe('off')
+    expect(config.presence.mode).toBe('user')
+  })
+
+  it('keeps userDefault when the file names only the mode', async () => {
+    respondWith({ presence: { mode: 'user' } })
+
+    expect((await getAppConfig()).presence.userDefault).toBe(true)
+  })
+
+  it('treats a mode it does not recognise as off', async () => {
+    respondWith({ readReceipts: { mode: 'disabled', userDefault: true } })
+
+    // Not `user`, and emphatically not `on`: a typo must not leave receipts
+    // being sent by a deployment that thinks it stopped them.
+    expect((await getAppConfig()).readReceipts.mode).toBe('off')
+  })
+
+  it('treats a userDefault that is not a boolean as not set', async () => {
+    respondWith({ presence: { mode: 'user', userDefault: 'yes' } })
+
+    // `"yes"` is truthy, and silently reading it as `true` would be a setting
+    // that works by accident until somebody writes `"no"`.
+    expect((await getAppConfig()).presence.userDefault).toBe(true)
+    expect(typeof (await getAppConfig()).presence.userDefault).toBe('boolean')
+  })
+
+  it('treats a switch that is not an object at all as unset', async () => {
+    respondWith({ readReceipts: 'off' })
+
+    expect((await getAppConfig()).readReceipts).toEqual({
+      mode: 'user',
+      userDefault: false,
+    })
+  })
+})

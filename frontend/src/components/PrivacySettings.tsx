@@ -1,0 +1,160 @@
+import { useEffect, useRef, useState } from 'react'
+import { useMatrix } from '../hooks/useMatrix'
+import Toggle from './ui/Toggle'
+import type { PrivacySwitch } from '../hooks/useReadState'
+
+/**
+ * The two switches a works council asks about.
+ *
+ * Read receipts and presence say when somebody read a message and when they
+ * were at their desk. Which of them a person may change is not this
+ * component's decision — the operator writes it in `config.json` and
+ * `resolvePolicy` works it out. All that happens here is drawing what was
+ * decided:
+ *
+ * - a switch the operator left to the person is a switch;
+ * - a switch the operator forced on is shown and locked, with a line saying
+ *   who decided, because somebody whose read receipts are being sent should
+ *   be able to find that out;
+ * - a switch the operator forced off is not here at all.
+ *
+ * When neither is shown there is nothing to open, so the button does not
+ * appear either.
+ */
+
+function SettingRow({
+  title,
+  description,
+  setting,
+}: {
+  title: string
+  description: string
+  setting: PrivacySwitch
+}) {
+  return (
+    <div className="flex items-start gap-3 py-3">
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium text-white">{title}</p>
+        <p className="mt-0.5 text-xs text-gray-300">{description}</p>
+        {!setting.changeable && (
+          <p className="mt-1 text-xs text-gray-300">
+            Set by your administrator. You cannot change this here.
+          </p>
+        )}
+      </div>
+      {setting.changeable ? (
+        <Toggle on={setting.enabled} onChange={() => setting.set(!setting.enabled)} label={title} />
+      ) : (
+        // Not a disabled switch: a control that cannot be operated should not
+        // be in the tab order pretending otherwise. The state is said in
+        // words instead, which is also what a screen reader reads out.
+        <span className="shrink-0 rounded-md bg-gray-700 px-2 py-1 text-xs text-gray-200">
+          {setting.enabled ? 'On' : 'Off'}
+        </span>
+      )}
+    </div>
+  )
+}
+
+export default function PrivacySettings() {
+  const { readReceiptsSetting: readReceipts, presenceSetting: presence } = useMatrix()
+  const [open, setOpen] = useState(false)
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const openerRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
+
+  // Opening with the keyboard has to put the focus inside, and closing has to
+  // give it back — otherwise the next Tab starts from the top of the page.
+  //
+  // `hasOpened` is not ceremony: without it this effect also runs on the
+  // first render, and the client would steal the focus to a Privacy button
+  // the moment anybody loads a page.
+  const hasOpened = useRef(false)
+  useEffect(() => {
+    if (open) {
+      hasOpened.current = true
+      dialogRef.current?.focus()
+    } else if (hasOpened.current) {
+      openerRef.current?.focus({ preventScroll: true })
+    }
+  }, [open])
+
+  if (!readReceipts.shown && !presence.shown) return null
+
+  return (
+    <div className="relative">
+      <button
+        ref={openerRef}
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-label="Privacy settings"
+        className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-800"
+      >
+        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M12 3l7 3v5c0 4.4-3 8.3-7 10-4-1.7-7-5.6-7-10V6l7-3z"
+          />
+        </svg>
+        <span>Privacy</span>
+      </button>
+
+      {open && (
+        <div
+          ref={dialogRef}
+          role="dialog"
+          aria-label="Privacy settings"
+          tabIndex={-1}
+          className="absolute right-0 top-full z-40 mt-1 w-80 rounded-xl bg-gray-800 p-4 shadow-2xl ring-1 ring-gray-700 focus:outline-hidden"
+        >
+          <h2 className="text-sm font-semibold text-white">Privacy</h2>
+          <p className="mt-1 text-xs text-gray-300">
+            What this client tells the server about you.
+          </p>
+
+          <div className="mt-2 divide-y divide-gray-700">
+            {readReceipts.shown && (
+              <SettingRow
+                title="Send read receipts"
+                description="Other people in a channel can see that you have read their message."
+                setting={readReceipts}
+              />
+            )}
+            {presence.shown && (
+              <SettingRow
+                title="Show when I am online"
+                description="Other people can see whether you are at your desk."
+                setting={presence}
+              />
+            )}
+          </div>
+
+          <p className="mt-3 text-xs text-gray-300">
+            These switches control this client. Another Matrix app signed in to the
+            same account has its own.
+          </p>
+
+          <div className="mt-3 flex justify-end">
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="rounded-md px-3 py-1.5 text-sm text-gray-200 transition-colors hover:bg-gray-700 hover:text-white"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

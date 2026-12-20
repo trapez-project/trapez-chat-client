@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
-import type { MatrixClient } from 'matrix-js-sdk'
-import { buildMessages, buildThreadMessages } from '../matrix/timeline'
+import type { MatrixClient, Room } from 'matrix-js-sdk'
+import {
+  buildMessages,
+  buildThreadMessages,
+  hasOlderMessages,
+  loadHistoryToStart,
+  loadOlderMessages,
+} from '../matrix/timeline'
+import type { OlderMessages } from '../matrix/timeline'
 import {
   sendEdit as sendEditEvent,
   sendFile as sendFileEvent,
@@ -25,6 +32,14 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
   const [threadEventId, setThreadEventId] = useState<string | null>(null)
   const [threadMessages, setThreadMessages] = useState<MatrixMessage[]>([])
 
+  // History: whether there is more of it, and whether we are fetching it.
+  const [canLoadOlder, setCanLoadOlder] = useState(false)
+  const [loadingOlder, setLoadingOlder] = useState(false)
+  // One request at a time. Two fetches in flight interleave their results
+  // and leave the scroll anchoring measuring against a list that moved
+  // underneath it — a jump that is almost impossible to reproduce on purpose.
+  const loadingOlderRef = useRef(false)
+
   useEffect(() => { currentRoomIdRef.current = currentRoomId }, [currentRoomId])
   useEffect(() => { threadEventIdRef.current = threadEventId }, [threadEventId])
 
@@ -33,10 +48,14 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
   useEffect(() => {
     if (!currentRoomId || !clientRef.current) {
       setMessages([])
+      setCanLoadOlder(false)
       return
     }
     const room = clientRef.current.getRoom(currentRoomId)
-    if (room) setMessages(buildMessages(room))
+    if (room) {
+      setMessages(buildMessages(room))
+      setCanLoadOlder(hasOlderMessages(room))
+    }
   }, [currentRoomId, clientRef])
 
   const refreshCurrentRoom = useCallback(() => {
@@ -45,9 +64,64 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
     const room = clientRef.current.getRoom(roomId)
     if (!room) return
     setMessages(buildMessages(room))
+    setCanLoadOlder(hasOlderMessages(room))
     const threadId = threadEventIdRef.current
     if (threadId) setThreadMessages(buildThreadMessages(room, threadId))
   }, [clientRef])
+
+  /**
+   * Fetch more history for the room that is open.
+   *
+   * `fetch` is handed in so that both buttons — one page, or all the way to
+   * the start — share the one piece of bookkeeping that matters: nothing else
+   * may be fetching, and the caller has to be told when it is over so it can
+   * put the scroll position back. The return value says whether anything was
+   * fetched at all, which is what the caller waits on before measuring.
+   */
+  const fetchOlder = useCallback(
+    async (
+      fetch: (client: MatrixClient, room: Room) => Promise<OlderMessages>,
+    ): Promise<boolean> => {
+      if (loadingOlderRef.current) return false
+      const roomId = currentRoomIdRef.current
+      const client = clientRef.current
+      if (!roomId || !client) return false
+      const room = client.getRoom(roomId)
+      if (!room) return false
+
+      loadingOlderRef.current = true
+      setLoadingOlder(true)
+      try {
+        const { messages: older, reachedStart } = await fetch(client, room)
+        // The room may have changed underneath us while the request was out.
+        if (currentRoomIdRef.current !== roomId) return false
+        setMessages(older)
+        setCanLoadOlder(!reachedStart)
+        return true
+      } catch (error) {
+        // A failed fetch is not the end of the history: leave the button
+        // there so the person can try again.
+        console.error('[timeline] could not load older messages', error)
+        return false
+      } finally {
+        loadingOlderRef.current = false
+        setLoadingOlder(false)
+      }
+    },
+    [clientRef],
+  )
+
+  /** One page of older messages. */
+  const loadOlder = useCallback(
+    () => fetchOlder((client, room) => loadOlderMessages(client, room)),
+    [fetchOlder],
+  )
+
+  /** Back to the first message anybody ever sent in this room. */
+  const loadToStart = useCallback(
+    () => fetchOlder((client, room) => loadHistoryToStart(client, room)),
+    [fetchOlder],
+  )
 
   const closeThread = useCallback(() => {
     setThreadEventId(null)
@@ -101,6 +175,7 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
   const reset = useCallback(() => {
     setCurrentRoomId(null)
     setMessages([])
+    setCanLoadOlder(false)
     closeThread()
   }, [closeThread])
 
@@ -110,6 +185,10 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
     messages,
     threadEventId,
     threadMessages,
+    canLoadOlder,
+    loadingOlder,
+    loadOlder,
+    loadToStart,
     selectRoom,
     openThread,
     closeThread,

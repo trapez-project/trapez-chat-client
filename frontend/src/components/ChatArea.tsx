@@ -1,8 +1,32 @@
-import { type ReactElement, FormEvent, useEffect, useRef, useState } from 'react'
+import {
+  type ReactElement,
+  FormEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import { useMatrix } from '../hooks/useMatrix'
 import MessageBubble from './MessageBubble'
 import MessageInput from './MessageInput'
+import PrivacySettings from './PrivacySettings'
+import UnreadDivider from './UnreadDivider'
+import { firstUnreadIndex, unreadCount } from '../matrix/timeline'
+import { anchoredScrollTop, isAtBottom, isNearTop } from '../utils/scroll'
 import type { PresenceStatus, RoomMember } from '../types/matrix'
+
+/** How far from the bottom still counts as being at it — about a line. */
+const BOTTOM_SLACK = 80
+
+/**
+ * How far from the top the next page is fetched.
+ *
+ * Early enough that the request is usually finished before the reader gets
+ * there, which is the difference between history that is simply present and
+ * history you wait for.
+ */
+const LOAD_OLDER_AT = 200
 
 function EmptyState({ roomSelected }: { roomSelected: boolean }) {
   return (
@@ -19,6 +43,61 @@ function EmptyState({ roomSelected }: { roomSelected: boolean }) {
           <p className="text-sm font-medium text-gray-500">Select a channel to start chatting</p>
         </>
       )}
+    </div>
+  )
+}
+
+/**
+ * The top of the conversation: more history, or the news that there is none.
+ *
+ * Scrolling fetches the next page on its own, so these buttons are not the
+ * only way. They are the way that works without a mouse wheel and the way a
+ * browser test can press, and "Go to the beginning" is a thing scrolling
+ * cannot offer at all — a year of a channel is a lot of wheel.
+ */
+function HistoryControls({
+  canLoadOlder,
+  loading,
+  onLoadOlder,
+  onLoadToStart,
+}: {
+  canLoadOlder: boolean
+  loading: boolean
+  onLoadOlder: () => void
+  onLoadToStart: () => void
+}) {
+  if (loading) {
+    return (
+      <p className="py-2 text-center text-xs text-gray-600" role="status">
+        Loading earlier messages…
+      </p>
+    )
+  }
+
+  if (!canLoadOlder) {
+    return (
+      <p className="py-2 text-center text-xs text-gray-600">
+        This is the beginning of the conversation.
+      </p>
+    )
+  }
+
+  return (
+    <div className="flex items-center justify-center gap-3 py-2">
+      <button
+        type="button"
+        onClick={onLoadOlder}
+        className="rounded-md px-2 py-1 text-xs font-medium text-purple-700 transition-colors hover:bg-purple-50"
+      >
+        Load earlier messages
+      </button>
+      <button
+        type="button"
+        onClick={onLoadToStart}
+        className="rounded-md px-2 py-1 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100"
+      >
+        Go to the beginning
+      </button>
     </div>
   )
 }
@@ -233,12 +312,39 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
     getRoomMembers,
     currentUserId,
     inviteToRoom,
+    canLoadOlder,
+    loadingOlder,
+    loadOlder,
+    loadToStart,
+    visitMarker,
+    markRoomRead,
   } = useMatrix()
 
-  const bottomRef = useRef<HTMLDivElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const dividerRef = useRef<HTMLDivElement>(null)
   const memberPanelRef = useRef<HTMLDivElement>(null)
   const [showMembers, setShowMembers] = useState(false)
   const [showInvite, setShowInvite] = useState(false)
+
+  /**
+   * Whether the newest message is on screen.
+   *
+   * A ref rather than state: it changes on every scroll event, and a render
+   * per wheel click is a render nobody asked for. Nothing is drawn from it —
+   * it only decides what the next layout effect does.
+   */
+  const stickToBottom = useRef(true)
+
+  /**
+   * Where the view was before a page of history was asked for.
+   *
+   * Prepending older messages makes the list taller, and a browser keeps
+   * `scrollTop` — so without this the reader is thrown forward by exactly the
+   * height of the history they just asked for, into text they have already
+   * read. Measured before the request, applied in the layout effect below,
+   * before the browser paints.
+   */
+  const anchor = useRef<{ scrollTop: number; scrollHeight: number } | null>(null)
 
   // Both lists, because the context keeps direct messages out of `rooms`.
   // Searching only `rooms` left every open conversation with a person without
@@ -272,20 +378,88 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
     setShowMembers(false)
   }, [currentRoomId])
 
+  // A different room starts at its newest message, whatever the reader was
+  // doing in the last one.
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+    stickToBottom.current = true
+    anchor.current = null
+  }, [currentRoomId])
+
+  /**
+   * Keep the reader where they were.
+   *
+   * Two cases, and they are opposites. After a page of history, hold the
+   * content still: the view moves down by however much the list grew. At the
+   * bottom of a live conversation, follow the newest message. In between —
+   * somebody reading back through yesterday — do nothing at all, which is the
+   * case the old code got wrong: it scrolled to the bottom on every change of
+   * the message list, so every message anybody sent tore the page away.
+   *
+   * A layout effect rather than an effect, because this has to happen before
+   * the browser paints. Afterwards is a visible jump.
+   */
+  useLayoutEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+
+    const held = anchor.current
+    if (held) {
+      anchor.current = null
+      el.scrollTop = anchoredScrollTop(held, el.scrollHeight)
+      return
+    }
+
+    if (stickToBottom.current) el.scrollTop = el.scrollHeight
   }, [messages])
+
+  const fetchOlder = useCallback(
+    async (toTheStart: boolean) => {
+      const el = scrollRef.current
+      if (!el || loadingOlder) return
+      anchor.current = { scrollTop: el.scrollTop, scrollHeight: el.scrollHeight }
+      const fetched = toTheStart ? await loadToStart() : await loadOlder()
+      // Nothing arrived — drop the measurement rather than letting it apply
+      // to some later, unrelated change of the list.
+      if (!fetched) anchor.current = null
+    },
+    [loadingOlder, loadOlder, loadToStart],
+  )
+
+  const handleScroll = useCallback(() => {
+    const el = scrollRef.current
+    if (!el) return
+    stickToBottom.current = isAtBottom(el, BOTTOM_SLACK)
+    if (canLoadOlder && !loadingOlder && isNearTop(el, LOAD_OLDER_AT)) void fetchOlder(false)
+  }, [canLoadOlder, loadingOlder, fetchOlder])
+
+  const unreadIndex = firstUnreadIndex(messages, visitMarker, currentUserId)
+  const unread = unreadCount(messages, visitMarker, currentUserId)
+
+  // Reading the newest message is reading the room. Anything above the fold
+  // is not read yet, so scrolling back through history does not mark it.
+  useEffect(() => {
+    if (!currentRoomId || messages.length === 0) return
+    if (!stickToBottom.current) return
+    markRoomRead(currentRoomId, messages)
+  }, [currentRoomId, messages, markRoomRead])
 
   const renderedMessages: ReactElement[] = []
   let lastDateStr = ''
-  for (const msg of messages) {
+  messages.forEach((msg, index) => {
     const dateStr = formatDate(msg.timestamp)
     if (dateStr !== lastDateStr) {
       lastDateStr = dateStr
       renderedMessages.push(<DateDivider key={`date-${msg.timestamp}`} date={dateStr} />)
     }
+    if (index === unreadIndex) {
+      renderedMessages.push(
+        <div key="unread-divider" ref={dividerRef}>
+          <UnreadDivider count={unread} />
+        </div>,
+      )
+    }
     renderedMessages.push(<MessageBubble key={msg.eventId} message={msg} />)
-  }
+  })
 
   const sortedMembers = sortMembers(members, presence)
 
@@ -371,10 +545,39 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
         ) : (
           <span className="text-sm text-gray-400">Trapez</span>
         )}
+
+        {/* What this client tells the server about you. It sits here rather
+            than in the profile dialog because it is about the session you
+            are in, and because it has to be reachable from the first screen
+            somebody sees — a setting nobody can find is not a choice. */}
+        <div className="ml-auto">
+          <PrivacySettings />
+        </div>
       </div>
+
+      {/* Unread, and a way straight to it */}
+      {unreadIndex >= 0 && (
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-red-200 bg-red-50 px-4 py-1.5">
+          <span className="text-xs font-medium text-red-800">
+            {unread === 1 ? '1 new message' : `${unread} new messages`}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              stickToBottom.current = false
+              dividerRef.current?.scrollIntoView({ block: 'center' })
+            }}
+            className="rounded-md px-2 py-1 text-xs font-medium text-red-800 underline transition-colors hover:bg-red-100"
+          >
+            Jump to the first unread message
+          </button>
+        </div>
+      )}
 
       {/* Messages */}
       <div
+        ref={scrollRef}
+        onScroll={handleScroll}
         className="chat-scroll flex-1 overflow-y-auto py-2"
         // WCAG 4.1.3: a screen reader has to learn that a message arrived
         // without the user going to look. `log` is the right role for a
@@ -393,8 +596,13 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
           <EmptyState roomSelected={!!currentRoomId} />
         ) : (
           <>
+            <HistoryControls
+              canLoadOlder={canLoadOlder}
+              loading={loadingOlder}
+              onLoadOlder={() => void fetchOlder(false)}
+              onLoadToStart={() => void fetchOlder(true)}
+            />
             {renderedMessages}
-            <div ref={bottomRef} />
           </>
         )}
       </div>

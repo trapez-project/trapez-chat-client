@@ -48,9 +48,9 @@ The things whose absence stops anyone from using Trapez daily.
 
 | | Item |
 |---|---|
-| 📋 | **Loading older messages.** Today only the last 30 events of a room are reachable. This is the most serious gap in the project |
+| ✅ | **Loading older messages.** Scrolling up fetches the previous batch and holds the reader's place while it arrives; a second control goes straight to the first message in the room. The client no longer stops at the last 30 events |
 | 📋 | Reactions (`m.reaction`) |
-| 📋 | Read receipts and unread counts, with an administrator policy switch (on / off / user decides) |
+| 🚧 | Read receipts and unread counts, with an administrator policy switch (on / off / user decides). Two separate switches, for receipts and for presence, resolved by `policy` in the shared library; the open channel shows a "new messages" line, a count and a way to it, and the person's own choice sits under **Privacy**. What is left: the unread badge in the channel list |
 | 📋 | Typing indicators |
 | 📋 | Search |
 | 📋 | Desktop notifications, per-room muting, mentions with autocomplete |

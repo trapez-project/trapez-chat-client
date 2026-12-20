@@ -1,4 +1,4 @@
-import type { MatrixEvent, Room } from 'matrix-js-sdk'
+import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk'
 import type { MatrixMessage } from '../types/matrix'
 import { sanitizeHtml } from '../utils/markdown'
 
@@ -162,6 +162,170 @@ export function buildMessages(room: Room): MatrixMessage[] {
           : undefined,
       )
     })
+}
+
+// ---------------------------------------------------------------------------
+// Older messages
+//
+// `startClient({ initialSyncLimit: 30 })` is where a room's timeline starts,
+// and until now it was also where it ended: nothing before those thirty
+// events could be reached at all. A channel that had been running a week was
+// a channel whose history did not exist.
+//
+// matrix-js-sdk already knows how to fetch more — `scrollback` asks the
+// server for the batch before the one we hold and puts it at the front of the
+// same live timeline. What was missing is anybody calling it, and a way to
+// know when there is nothing left to ask for.
+// ---------------------------------------------------------------------------
+
+/**
+ * Is there history before what is loaded?
+ *
+ * The SDK answers this with a token: `oldState.paginationToken` is what it
+ * would send to ask for the previous batch, and it becomes `null` once the
+ * server has said that was the beginning of the room. A room the SDK has not
+ * filled in yet has no `oldState` at all, which reads as "nothing to fetch"
+ * rather than as an exception — the caller is drawing a button, not making a
+ * decision that matters.
+ */
+export function hasOlderMessages(room: Room): boolean {
+  const oldState = (room as unknown as { oldState?: { paginationToken?: string | null } })
+    .oldState
+  return oldState?.paginationToken != null
+}
+
+/** One page of history, and whether that was the last one. */
+export interface OlderMessages {
+  messages: MatrixMessage[]
+  /** True when the room's first message is now loaded. */
+  reachedStart: boolean
+}
+
+/**
+ * Fetch the page before what is loaded and rebuild the conversation.
+ *
+ * The whole list is rebuilt rather than the new messages prepended, because
+ * an edit or a thread reply in the fetched page changes messages that were
+ * already on screen. Walking the timeline again is cheap and always right;
+ * merging two lists is neither.
+ */
+export async function loadOlderMessages(
+  client: MatrixClient,
+  room: Room,
+  limit = 50,
+): Promise<OlderMessages> {
+  await client.scrollback(room, limit)
+  return { messages: buildMessages(room), reachedStart: !hasOlderMessages(room) }
+}
+
+/**
+ * Fetch pages until the start of the conversation.
+ *
+ * What this is really about is the two ways it must not run for ever. A
+ * homeserver can answer with a pagination token and no events — a gap in the
+ * room, a batch entirely of state — and a loop that only watches for the
+ * token would then spin until the tab is closed. So it also stops when a page
+ * brought nothing, and in any case after `maxPages`. `reachedStart` is false
+ * in both of those cases, which is honest: the caller can offer the button
+ * again rather than claim the room begins here.
+ */
+export async function loadHistoryToStart(
+  client: MatrixClient,
+  room: Room,
+  { limit = 100, maxPages = 50 }: { limit?: number; maxPages?: number } = {},
+): Promise<OlderMessages> {
+  for (let page = 0; page < maxPages; page++) {
+    const before = room.getLiveTimeline().getEvents().length
+    const result = await loadOlderMessages(client, room, limit)
+    if (result.reachedStart) return result
+    if (room.getLiveTimeline().getEvents().length === before) return result
+  }
+  return { messages: buildMessages(room), reachedStart: !hasOlderMessages(room) }
+}
+
+// ---------------------------------------------------------------------------
+// What has not been read
+// ---------------------------------------------------------------------------
+
+/**
+ * How far somebody has read, as the client remembers it.
+ *
+ * The timestamp is not redundant. A marker outlives the event it names —
+ * redacted, or simply older than the window that is loaded — and without a
+ * second way to place it, a room that has been read for weeks would show up
+ * as entirely unread.
+ */
+export interface ReadMarker {
+  eventId: string
+  timestamp: number
+}
+
+/**
+ * The last message the person has read, as an index into `messages`.
+ *
+ * `-1` means they have read none of it.
+ *
+ * Two things can say a message has been read, and the later of them wins.
+ * The marker is one. The other is the person's own message: nobody writes
+ * into a conversation without having seen what is above it, and a client that
+ * ignores this shows "12 new messages" to somebody who has just answered all
+ * twelve.
+ */
+export function lastReadIndex(
+  messages: MatrixMessage[],
+  marker: ReadMarker | null,
+  currentUserId: string | null,
+): number {
+  let fromMarker = -1
+  if (marker) {
+    fromMarker = messages.findIndex((m) => m.eventId === marker.eventId)
+    if (fromMarker === -1) {
+      // Not in the list any more: place it by time instead.
+      for (let i = 0; i < messages.length; i++) {
+        if (messages[i].timestamp <= marker.timestamp) fromMarker = i
+      }
+    }
+  }
+
+  let fromOurselves = -1
+  if (currentUserId) {
+    for (let i = 0; i < messages.length; i++) {
+      if (messages[i].sender === currentUserId) fromOurselves = i
+    }
+  }
+
+  return Math.max(fromMarker, fromOurselves)
+}
+
+/**
+ * Where the "new messages" line goes, as an index into `messages`.
+ *
+ * `-1` when there is nothing new, which is also what the caller draws
+ * nothing for.
+ */
+export function firstUnreadIndex(
+  messages: MatrixMessage[],
+  marker: ReadMarker | null,
+  currentUserId: string | null,
+): number {
+  const next = lastReadIndex(messages, marker, currentUserId) + 1
+  return next < messages.length ? next : -1
+}
+
+/**
+ * How many messages are below that line.
+ *
+ * Derived from the same walk as `firstUnreadIndex`, deliberately: a count and
+ * a divider computed independently are a count and a divider that will one
+ * day disagree, and the disagreement is invisible until somebody counts the
+ * messages by hand.
+ */
+export function unreadCount(
+  messages: MatrixMessage[],
+  marker: ReadMarker | null,
+  currentUserId: string | null,
+): number {
+  return messages.length - 1 - lastReadIndex(messages, marker, currentUserId)
 }
 
 /** One thread: the replies to a single message, in order. */

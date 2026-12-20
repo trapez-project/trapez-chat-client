@@ -4,7 +4,10 @@ import { useInvites } from '../hooks/useInvites'
 import { useRoomActions } from '../hooks/useRoomActions'
 import { useRoomList } from '../hooks/useRoomList'
 import { useSession } from '../hooks/useSession'
+import { useReadState } from '../hooks/useReadState'
 import { useTimeline } from '../hooks/useTimeline'
+import type { PrivacySwitch } from '../hooks/useReadState'
+import type { ReadMarker } from '../matrix/timeline'
 import type {
   FederatedInvite,
   LoginState,
@@ -57,6 +60,32 @@ export interface MatrixContextValue {
   fetchUrlPreview: (url: string) => Promise<UrlPreviewResult | null>
   sendEdit: (roomId: string, eventId: string, newBody: string) => Promise<void>
   leaveRoom: (roomId: string) => Promise<void>
+
+  /** Is there history before what is on screen? */
+  canLoadOlder: boolean
+  /** Is a page of history on its way? */
+  loadingOlder: boolean
+  /** Fetch the page before what is on screen. */
+  loadOlder: () => Promise<boolean>
+  /** Fetch back to the first message in the room. */
+  loadToStart: () => Promise<boolean>
+
+  /** How far the person had read when they opened this room. */
+  visitMarker: ReadMarker | null
+  /** Everything on screen has been read. */
+  markRoomRead: (roomId: string, messages: MatrixMessage[]) => void
+  /** How many messages are unread in a room. */
+  unreadCountFor: (roomId: string) => number
+  /** Whether this client sends `m.read`, and who decides. */
+  readReceiptsSetting: PrivacySwitch
+  /**
+   * Whether this client publishes presence, and who decides.
+   *
+   * Named apart from `presence`, which is the other people's status this
+   * client has been told about. One is what we say, the other is what we
+   * hear, and a single name for both is how they would come to be confused.
+   */
+  presenceSetting: PrivacySwitch
 }
 
 export const Ctx = createContext<MatrixContextValue | null>(null)
@@ -76,6 +105,9 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
   const roomList = useRoomList(clientRef)
   const timeline = useTimeline(clientRef)
   const invites = useInvites(clientRef, roomList.refreshRooms)
+  // Reads the room that is open so it can freeze the "new messages" line
+  // where the person left off, before anything they do now moves it.
+  const readState = useReadState(clientRef, timeline.currentRoomId)
 
   const session = useSession(clientRef, {
     onSynced: roomList.refreshRooms,
@@ -89,6 +121,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
       roomList.reset()
       timeline.reset()
       invites.reset()
+      readState.reset()
     },
   })
 
@@ -157,6 +190,16 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         sendMessage: timeline.sendMessage,
         sendFile: timeline.sendFile,
         sendEdit: timeline.sendEdit,
+        canLoadOlder: timeline.canLoadOlder,
+        loadingOlder: timeline.loadingOlder,
+        loadOlder: timeline.loadOlder,
+        loadToStart: timeline.loadToStart,
+
+        visitMarker: readState.visitMarker,
+        markRoomRead: readState.markRoomRead,
+        unreadCountFor: readState.unreadCountFor,
+        readReceiptsSetting: readState.readReceipts,
+        presenceSetting: readState.presence,
 
         federatedInvites: invites.federatedInvites,
         acceptInvite: invites.acceptInvite,

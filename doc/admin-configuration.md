@@ -27,6 +27,14 @@ look again.
   },
   "urlPreview": {
     "enabled": true
+  },
+  "readReceipts": {
+    "mode": "user",
+    "userDefault": false
+  },
+  "presence": {
+    "mode": "user",
+    "userDefault": true
   }
 }
 ```
@@ -48,6 +56,95 @@ does not overwrite it.
 Default: `http://localhost:8008` — the development homeserver. A production
 instance that forgets to set this shows its users `localhost`, which is wrong
 in a way they can see, rather than wrong in a way that hides.
+
+---
+
+## Read receipts and presence — the two policy switches
+
+Read receipts say when somebody read a message. Presence says when they were
+at their desk. Both are *Verhaltenskontrolle* in the sense of
+§ 87 Abs. 1 Nr. 6 BetrVG: in a German company with a works council, their use
+is subject to co-determination, and the agreement that comes out of that
+negotiation can say three different things. So each is a switch with three
+states, and they are **two separate switches** — a works council that agrees
+to one has not agreed to the other.
+
+```json
+{
+  "readReceipts": { "mode": "user", "userDefault": false },
+  "presence":     { "mode": "user", "userDefault": true }
+}
+```
+
+| `mode` | What happens |
+|---|---|
+| `on` | On for everybody. The setting is shown in the client, with a line saying an administrator set it, and cannot be switched off there. |
+| `off` | Off for everybody. The setting does not appear in the client's interface at all. |
+| `user` | Each person decides. `userDefault` is what they start with, before they have chosen. |
+
+`userDefault` is read only in `user` mode. A `mode` Trapez does not recognise
+— a typo in a hand-edited file — is treated as `off`, hidden and unchangeable.
+That direction is deliberate: the failure worth preventing is a deployment
+that believes it switched read receipts off and is quietly sending them.
+
+Defaults, if you write neither: `user` for both, read receipts starting off
+and presence starting on. Those are what the client did before these switches
+existed, so upgrading changes nothing about anybody until somebody chooses.
+
+Where a person may choose, they do it under **Privacy** in the header of the
+conversation area. The choice is kept in that browser.
+
+### How far this reaches — read this before signing anything
+
+**Read receipts: a client promise, not a server guarantee.**
+
+With `mode: "off"`, this client does not send `m.read` for the account signed
+in to it. That is the whole of what it can promise. Matrix is a federated,
+multi-client protocol: the same account opened in Element, in a phone app or
+in any other Matrix client sends that client's receipts, and this
+configuration file has no reach over them. Synapse has no setting that
+switches read receipts off server-side — they are part of the client-server
+API, and a homeserver that refused them would not be a Matrix homeserver.
+
+So a works-council agreement covering read receipts has to rest on the
+organisation controlling which clients are used, not on this switch alone.
+Write it that way. An agreement that says "the system does not record who read
+what" would be wrong the first time somebody installs Element.
+
+**Presence: this switch, and a real one in Synapse.**
+
+With `mode: "off"`, this client tells Synapse `set_presence=offline` on every
+sync, so the server is never told the person is at their desk. That has the
+same limit as above — another client has its own behaviour. Unlike receipts,
+presence *can* be switched off properly, at the server, for everybody and
+every client:
+
+```yaml
+presence:
+  enabled: false
+```
+
+in `homeserver.yaml`, then restart Synapse:
+
+```bash
+docker compose restart matrix-backend                               # development
+docker compose -f docker-compose.prod.yml restart matrix-backend    # production
+```
+
+**Recommendation:** where presence is not wanted, set both — `"mode": "off"`
+here so the interface does not offer something that will not work, and
+`presence.enabled: false` in Synapse so it is actually true. Where read
+receipts are not wanted, set `"mode": "off"` here and say in the agreement
+that it holds for the Trapez client.
+
+### What stays working either way
+
+Unread counts and the "new messages" line do **not** depend on read receipts.
+Trapez remembers how far you have read in the browser you are reading in, and
+counts from that. A deployment with receipts switched off still shows you what
+arrived while you were away; it simply does not tell anybody else. The cost is
+that the count is per browser rather than per account — read a channel on your
+laptop and your phone will still show it as unread.
 
 ---
 

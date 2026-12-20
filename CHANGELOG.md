@@ -35,6 +35,49 @@ is different **for the person using Trapez** — not which files moved.
   an administrator who pins `latest` would get an upgrade nobody decided on. The
   procedure is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
+- **The rest of the conversation.** Until now a channel began at its last thirty
+  messages and there was nothing above them: a week-old question was simply gone, and
+  the roadmap called this the most serious gap in the project. Scrolling up now fetches
+  the messages before the ones on screen, and **your place is held while they arrive** —
+  the list grows above you and the text you were reading stays where it was. There is a
+  button for the same thing, for anyone not using a wheel, and a second one that goes
+  straight to the first message anybody ever sent in the channel. When there is nothing
+  older left, the client says so instead of offering a button that fetches nothing.
+
+  One thing quietly got better with it: the conversation no longer jumps to the newest
+  message every time anybody sends one. It follows the end only while you are already
+  at the end. Reading back through yesterday is no longer interrupted by today.
+
+- **A line where you stopped reading.** Come back to a channel and there is a marker
+  across it, a count of what is below — "3 new messages" — and a button that takes you
+  there. The line is fixed where you left off and does not creep down the screen as you
+  read, which is the thing it is for. Your own message counts as having read everything
+  above it, so answering twelve messages does not leave you looking at "12 new".
+
+  The count is worked out from a marker this client keeps, not from the server's
+  notification counts. That is deliberate: a deployment with read receipts switched off
+  never tells the server anything, so the server's counts would stay frozen for ever.
+  The cost is honest — the marker lives in the browser you read in, so reading a channel
+  on a laptop does not clear it on a phone.
+
+- **Read receipts, with the switch a works council will ask for.** Trapez can tell
+  other people in a channel that you have read their message. It does not, unless
+  somebody turns it on. Whether that choice is yours is an administrator's decision,
+  written in `config.json`, and it has **three** states rather than two: forced on,
+  forced off, or left to each person. Presence — whether others can see you are at your
+  desk — is a second switch of the same shape, because a works council that agreed to
+  one has not agreed to the other. Where the choice is yours, it is under **Privacy** in
+  the conversation header.
+
+  [doc/admin-configuration.md](doc/admin-configuration.md) says plainly how far the
+  switch reaches, because this is the kind of setting an agreement gets signed on.
+  Trapez can stop *this* client sending `m.read`. It cannot stop Element on the same
+  account, and there is no Synapse setting that can — read receipts are part of the
+  Matrix client-server API. Presence is different: it can be switched off properly, in
+  the homeserver, and the page says to do both. An agreement that reads "the system does
+  not record who read what" would be wrong the first time somebody installs another
+  Matrix app, and nobody should discover that afterwards.
+
 - **A way to run Trapez in production.** `docker-compose.prod.yml` brings up four
   containers — PostgreSQL, Synapse, the client, and Caddy getting TLS certificates on
   its own — and `.env.example` explains every setting it reads. The client is an nginx

@@ -112,6 +112,31 @@ export function fakeMatrix(overrides: Partial<MatrixContextValue> = {}): MatrixC
     getAccessToken: vi.fn().mockReturnValue('syt_fake_access_token'),
     fetchUrlPreview: vi.fn().mockResolvedValue(null),
 
+    // History: a room with nothing before what is on screen, which is the
+    // case a test that is not about pagination wants.
+    canLoadOlder: false,
+    loadingOlder: false,
+    loadOlder: vi.fn().mockResolvedValue(true),
+    loadToStart: vi.fn().mockResolvedValue(true),
+
+    // Read state: nothing read yet, and both privacy switches left to the
+    // person — the shape `config.json` has out of the box.
+    visitMarker: null,
+    markRoomRead: vi.fn(),
+    unreadCountFor: vi.fn().mockReturnValue(0),
+    readReceiptsSetting: {
+      enabled: false,
+      changeable: true,
+      shown: true,
+      set: vi.fn(),
+    },
+    presenceSetting: {
+      enabled: true,
+      changeable: true,
+      shown: true,
+      set: vi.fn(),
+    },
+
     ...overrides,
   }
 }
