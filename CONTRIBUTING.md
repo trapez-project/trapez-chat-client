@@ -141,6 +141,24 @@ Two commitments the project will not revisit, so you do not have to wonder:
 
 ---
 
+## Working on a branch of your own
+
+`just test`, `just lint` and `just typecheck` talk to the running development
+container, which is mounted on the main working directory. If you are working
+in a `git worktree` on your own branch, that container holds somebody else's
+code — so those recipes would check the wrong thing.
+
+```bash
+just check    # types, lint and unit tests in a throwaway container, against
+              # the directory you are standing in, plus the documentation check
+```
+
+The browser suite is deliberately not part of it: `just test-e2e` binds fixed
+ports, so two runs at once take each other's homeserver away. Run it from the
+main working directory, one branch at a time.
+
+---
+
 ## Releasing
 
 A tag is the only way to a release. Nothing is built or uploaded by hand, so

@@ -169,3 +169,22 @@ prod-check: prod-build
 	  sleep 0.5
 	done
 	python3 scripts/check-image.py http://localhost:8099
+
+# Alle schnellen Prüfungen in einem Wegwerf-Container gegen DIESES Verzeichnis.
+#
+# `just test` und Freunde sprechen den laufenden Entwicklungscontainer an, und
+# der kennt nur das Hauptarbeitsverzeichnis. Wer in einem git-worktree an einem
+# eigenen Zweig arbeitet, braucht eine Prüfung, die den Code nimmt, der hier
+# liegt — sonst prüft er den Stand von jemand anderem.
+#
+# Die Browser-Suite ist bewusst nicht dabei: sie belegt feste Ports, und zwei
+# gleichzeitige Läufe nehmen einander den Synapse weg.
+check:
+	#!/usr/bin/env bash
+	set -euo pipefail
+	docker run --rm -v "$PWD/frontend":/app -w /app trapez-frontend-dev sh -c "
+	  npm install --no-audit --no-fund &&
+	  npx tsc --noEmit &&
+	  npx eslint . &&
+	  npx vitest run --config vitest.config.ts"
+	python3 scripts/check-docs.py

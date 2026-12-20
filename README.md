@@ -172,6 +172,7 @@ Navigate to [http://localhost:5173](http://localhost:5173) and register a user.
 | `just e2e-down` | Tear the test stack down after an interrupted run |
 | `just npm-install <pkg>` | Install an NPM package inside the frontend container |
 | `just shell` | Open a shell in the frontend container |
+| `just check` | Types, lint, unit tests and docs in a throwaway container, against the directory you are in — for working on a branch in a `git worktree` |
 | `just rebuild` | Rebuild the development image (after a change to `Dockerfile.dev`) |
 | `just prod-build` | Build the production image |
 | `just prod-check` | Build it, start it, and check what it actually serves |
