@@ -164,10 +164,11 @@ is different **for the person using Trapez** — not which files moved.
     respected, so transitions and smooth scrolling stop for anyone who has asked their
     system for less movement.
 
-  **It is not conformant, and the documentation says so.** The formatting toolbar in
-  the message box and the control that opens a thread still cannot be reached with a
-  keyboard at all, a burst of twenty messages is still read out twenty times, and
-  nobody has yet sat down with NVDA or VoiceOver.
+  **It is not conformant, and the documentation says so.** The two controls that
+  could not be reached with a keyboard when this landed — the formatting toolbar in
+  the message box, and the one that opens a thread — have both since been fixed,
+  in this same release. A burst of twenty messages is still read out twenty times, and nobody
+  has yet sat down with NVDA or VoiceOver.
   [doc/accessibility.md](doc/accessibility.md) is exact about what holds, what the
   automated gate can and cannot see, and what is left — including the two things the
   gate has already been caught missing, a placeholder standing in for an unlinked
@@ -332,18 +333,19 @@ is different **for the person using Trapez** — not which files moved.
 
   **Pinned messages** are the channel's, not yours: one piece of room state holding
   the whole list, so everybody sees the same pins and whoever may change room state
-  may change them. A strip above the conversation says how many there are and opens
-  the list.
+  may change them. The channel header says how many there are, beside the member
+  count, and opens the list.
 
   Where the room would refuse — deleting somebody else's message, pinning without
   the power level for it — there is no button at all. A control that is offered and
   then refused by the server is worse than no control.
 
-  55 new unit tests and 38 component tests, plus six browser tests covering each
+  55 new unit tests and 40 component tests, plus six browser tests covering each
   path end to end. Reactions and reply quotes are recomputed when older history
-  arrives, so a message fetched by scrolling up carries both. Proven to catch something rather than merely pass: dropping the
-  thread guard from `replyTargets` and the one-person-one-reaction guard from
-  `aggregateReactions` failed exactly two tests and no others.
+  arrives, so a message fetched by scrolling up carries both. Proven to catch
+  something rather than merely pass: dropping the thread guard from `replyTargets`
+  and the one-person-one-reaction guard from `aggregateReactions` failed exactly two
+  tests and no others.
 
   Two bugs the browser tests found that no unit test could. A **redaction never
   reaches the timeline event everything else listens to**, so a deleted message

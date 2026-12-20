@@ -20,12 +20,13 @@ deliverable and will be written when there is something to state.
 | | |
 |---|---|
 | **Accessible names** | Every control in the sidebars, the dialogs and the sign-in form carries one. Icon buttons that used to be announced as "plus button", "right arrow" or a single letter now say what they do, and controls that repeat down a list — *Join*, *Leave channel* — name the channel they belong to |
-| **Dialogs** | `role="dialog"`, `aria-modal="true"`, a name from their own heading, Escape to close, the focus trapped while open and handed back to whatever opened it |
+| **Dialogs** | `role="dialog"`, `aria-modal="true"`, a name from their own heading, Escape to close, the focus trapped while open and handed back to whatever opened it — all of it from one shell, `src/a11y/Dialog.tsx`, including the list of a channel's pinned messages. The emoji picker is the exception on purpose: it is a popup beside the button that opens it rather than a modal, so Escape closes it and the page behind it stays reachable |
 | **Landmarks** | `main` around the conversation, named `nav` regions for the workspace rail and the channel list, a named `aside` for the thread panel |
 | **Headings** | The workspace name is the `h1`; the sidebar sections and the thread panel are `h2` |
 | **Skip link** | The first tab stop on the main screen jumps past both sidebars into the conversation |
 | **Live regions** | The channel timeline and the thread replies are `role="log"` with `aria-live="polite"` |
 | **Keyboard** | The sign-in form, the sidebars, the dialogs, the account menu and the message box's formatting row are fully operable. The account menu is an ARIA menu and the formatting row an ARIA toolbar, both on `src/a11y/useRovingFocus.ts`: one tab stop, arrow keys between the items, Escape to leave the menu. The formatting buttons used to carry `tabIndex={-1}` and could not be reached from a keyboard at all |
+| **The controls on a message** | Reacting, replying, opening a thread, editing, pinning and deleting are buttons in a row on the message itself, each named for what it does rather than for the icon on it. The row is in the document at all times and appears as soon as anything in it takes the focus, so Tab reaches every one of them. It used to be `hidden group-hover:flex` — absent from the page until a pointer arrived — and a thread could not be opened without a mouse |
 | **Focus indicator** | A violet 2px `:focus-visible` outline in the base stylesheet, so it holds on the dark sidebars and the white conversation alike |
 | **Target size** | The controls in the sidebars and dialogs are at least 24×24 px (WCAG 2.5.8) |
 | **Reduced motion** | `prefers-reduced-motion: reduce` turns off transitions, animations and smooth scrolling |
@@ -118,7 +119,6 @@ Nothing below is implemented. All of it belongs to
 | | |
 |---|---|
 | **Bursts in the live region** | `aria-live="polite"` announces every message that arrives. Twenty messages at once are read out twenty times, which is unusable. It needs to summarise — "three new messages" — and announce the detail on request |
-| **Starting a thread needs a mouse** | The *Thread* control on a message is `hidden group-hover:flex` — `display: none` until the pointer arrives, which means it is not in the document for the keyboard at all. **There is currently no way to open a thread without a mouse.** The sidebar's hover-only controls were given a `focus-within` rule and a visible focus state; the message bubble has not been touched |
 | **The conversation has no heading** | The channel name in the conversation header is a `span`. It should be the `h2` the sidebar sections already are |
 | **Placeholder contrast** | About 2.1:1, everywhere. See above |
 | **A screen-reader session** | NVDA and VoiceOver, by a person, on the real client. Nothing here substitutes for it, and until it has happened the client should not be described as usable with a screen reader |

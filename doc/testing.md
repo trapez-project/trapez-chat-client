@@ -118,17 +118,17 @@ filled in.
 **Rule:** every user-facing path has one. Two browser contexts where two people are
 involved.
 
-COUNTWORD tests: signing up and signing in, a refused password, a mistyped
+Fifty-two tests: signing up and signing in, a refused password, a mistyped
 confirmation, a reload that keeps the session and a logout that does not come back;
 two people exchanging messages, Markdown rendered and a script tag that is not, a
 task-list checkbox that rewrites the right message; invitations, leaving a channel,
-direct messages and group conversations; threads both ways; older history and read
-state; two people reacting to one
+direct messages and group conversations; threads both ways; two people reacting to one
 message and one of them taking it back, a reply that quotes what it answers, editing a
-message, deleting one, pinning one; the history above what is on screen and the privacy
-switches that decide what this client publishes; a search that finds a message on the
-homeserver and opens where it was said; a mention completed from the member list and
-the other person seeing that somebody is writing; a notification raised for a channel
+message, deleting one, pinning one; the history above what is on screen, the line
+where you stopped reading, and the privacy switches that decide what this client
+publishes; a search that finds a message on the homeserver and opens where it was
+said; a mention completed from the member list and the other person seeing that
+somebody is writing; a notification raised for a channel
 nobody is looking at, a permission prompt that appears only when somebody asks for one,
 and a mute that survives a reload; the accessibility gate; and operating the client from
 the keyboard alone. Run them with `just test-e2e`.
@@ -305,9 +305,9 @@ user path has a browser test. Coverage just makes it visible when that slips.
 
 | Layer | State |
 |---|---|
-| Unit tests | UNITN tests covering `utils/`, `src/matrix/` and the runtime configuration, against a stand-in for the SDK in `src/test/fakes.ts`. The shared library's own 209 — search, notifications and mentions among them — live in its repository |
-| Component tests | COMPN tests covering `MessageInput` (formatting, mentions, typing), `WorkspaceSidebar`, `ProfileModal`, `ChatArea`, `PrivacySettings`, `SearchPanel`, `NotificationMenu`, `MessageBubble`, the pinned-messages list and the dialog shell in `src/a11y/`; `src/test/matrix.tsx` renders anything that reads the context |
-| Browser regression | BROWN tests: sign-up and session handling, two users exchanging messages, channel membership, direct messages, threads, reactions, replies, editing, deleting, pinning, history, privacy switches, search, mentions and typing, desktop notifications, the accessibility gate over eight screens, and keyboard operation |
+| Unit tests | 236 tests covering `utils/`, `src/matrix/` and the runtime configuration, against a stand-in for the SDK in `src/test/fakes.ts`. The shared library's own 209 — search, notifications and mentions among them — live in its repository |
+| Component tests | 126 tests covering `MessageInput` (formatting, mentions, typing), `WorkspaceSidebar`, `ProfileModal`, `ChatArea`, `PrivacySettings`, `SearchPanel`, `NotificationMenu`, `MessageBubble`, the pinned-messages list and the dialog shell in `src/a11y/`; `src/test/matrix.tsx` renders anything that reads the context |
+| Browser regression | 52 tests: sign-up and session handling, two users exchanging messages, channel membership, direct messages, threads, reactions, replies, editing, deleting, pinning, history, privacy switches, search, mentions and typing, desktop notifications, the accessibility gate over eight screens, and keyboard operation |
 | SDK smoke test | 15 checks, `just smoke` |
 | Documentation | Links, feature claims and roadmap drift, `just docs-check` |
 | Production image | What it serves, `just prod-check` |

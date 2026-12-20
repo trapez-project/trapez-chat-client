@@ -156,9 +156,8 @@ customer otherwise is promising something this client does not do.
 ## Pinned messages
 
 A channel can pin messages — the door code, the release checklist, whatever a
-newcomer needs first. When a channel has any, a strip appears above the
-conversation saying how many; pressing it lists them, with a way to jump to each
-one.
+newcomer needs first. When a channel has any, the channel header says how many,
+beside the member count; pressing it lists them, with a way to jump to each one.
 
 - Pinning is **room state** (`m.room.pinned_events`), so the list belongs to the
   channel, not to you. Everybody sees the same pins.
