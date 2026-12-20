@@ -11,11 +11,33 @@
 # ---------------------------------------------------------------------------
 # Stage 1 — build the bundle
 # ---------------------------------------------------------------------------
-FROM node:22-alpine AS build
+#
+# Pinned to the *build* machine's architecture, not the target's. What this
+# stage produces is a directory of JavaScript, CSS and HTML, and those bytes
+# are the same whichever processor will later serve them. Left unpinned, a
+# build for arm64 would run `npm ci` and `vite build` under emulation to
+# produce files identical to the ones the native build already made — minutes
+# of emulated work for no difference in the result.
+#
+# Only the runtime stage below is built per target architecture, and it runs
+# nothing: it copies files into an nginx image. That is what makes an image
+# for a second architecture nearly free here.
+# BuildKit defines BUILDPLATFORM itself and overrides the default below. The
+# default is there for Docker's classic builder, which does not define it: a
+# bare `$BUILDPLATFORM` expands to nothing there and the build fails on this
+# very line. Not every machine has the buildx component installed, and
+# `just prod-build` has to keep working on the ones that do not.
+ARG BUILDPLATFORM=linux/amd64
+FROM --platform=$BUILDPLATFORM node:22-alpine AS build
+
+# Re-declared because an ARG from before the first FROM is not in scope inside
+# a stage. Only used by the line below, which puts the architecture the bundle
+# was built on into the build log rather than leaving it to be inferred.
+ARG BUILDPLATFORM
 
 # git, because the shared Matrix library is a git dependency until M3 gives it
 # a version number. See Dockerfile.dev for the longer story.
-RUN apk add --no-cache git
+RUN echo "Building the bundle on ${BUILDPLATFORM}." && apk add --no-cache git
 
 WORKDIR /app
 

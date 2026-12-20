@@ -82,8 +82,8 @@ services:
     # `.env.example` pins TRAPEZ_CLIENT_IMAGE to the published image of the
     # matching release, and with it set this stack pulls rather than building.
     # Comment that line out and the build section below takes over — which is
-    # what you want on an architecture the release does not publish, or when
-    # you are running a branch instead of a tag.
+    # what you want on an architecture a given release does not publish, or
+    # when you are running a branch instead of a tag.
     image: "${TRAPEZ_CLIENT_IMAGE:-trapez-client:local}"
     build:
       context: .

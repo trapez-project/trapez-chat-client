@@ -96,8 +96,18 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
+          # Intel/AMD servers and ARM ones — Hetzner's CAX machines, AWS
+          # Graviton, an Apple Silicon laptop. It costs almost nothing here:
+          # the Dockerfile builds the bundle on the runner's own architecture,
+          # because static files are the same bytes either way, and only the
+          # nginx stage is built per target. That stage runs no command, it
+          # copies files, so nothing is emulated.
+          platforms: linux/amd64,linux/arm64
           push: ${{ github.ref_type == 'tag' && github.event.inputs.dry_run != 'true' }}
-          load: ${{ github.ref_type != 'tag' || github.event.inputs.dry_run == 'true' }}
+          # Deliberately not loaded: a build for two architectures is a
+          # manifest list, and the local daemon cannot hold one. The step
+          # after this loads a single-architecture copy for the check, out of
+          # the cache this build just filled.
           tags: |
             ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ steps.version.outputs.version }}
           build-args: |
@@ -108,16 +118,39 @@ jobs:
           # Asked for at the first procurement review, and painful to produce
           # after the fact — so they are produced with the image or not at all.
           #
-          # Only when publishing: an image carrying attestations cannot be
-          # loaded into the local daemon, and a dry run has to load it in order
-          # to ask it what it serves.
+          # Only when publishing: a dry run pushes nothing, and attestations
+          # on an image that is never pushed are work for nobody to read.
           sbom: ${{ github.ref_type == 'tag' && github.event.inputs.dry_run != 'true' }}
           provenance: ${{ (github.ref_type == 'tag' && github.event.inputs.dry_run != 'true') && 'mode=max' || 'false' }}
+
+      # When nothing was pushed there is nothing to pull, so the check below
+      # would have no image to ask. This produces one: the same build, one
+      # architecture, served out of the cache the step above filled, which
+      # takes seconds rather than repeating the work.
+      - name: Load a copy to inspect
+        if: github.ref_type != 'tag' || github.event.inputs.dry_run == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ steps.version.outputs.version }}
+          build-args: |
+            TRAPEZ_VERSION=${{ steps.version.outputs.version }}
+            TRAPEZ_REVISION=${{ github.sha }}
+            TRAPEZ_CREATED=${{ github.event.repository.updated_at }}
+          sbom: false
+          provenance: false
 
       # No tag is moved to `latest`. An administrator who writes `latest` in a
       # compose file gets an upgrade nobody decided on, at a moment nobody
       # chose. If you want that, pin it yourself.
 
+      # Only ever the runner's own architecture. What the ARM image serves is
+      # the same files from the same bundle — the two differ in the base image
+      # under them, not in anything this check reads. Running the ARM one here
+      # would mean emulating it to learn nothing new.
       - name: Ask the built image what it serves
         run: |
           set -euo pipefail
