@@ -187,7 +187,12 @@ what is published is exactly what is in the repository at that tag.
    `## [X.Y.Z] — YYYY-MM-DD` and open a fresh empty `[Unreleased]` above it.
 2. Set the same version in `frontend/package.json`. The workflow refuses a tag
    that disagrees with the manifest.
-3. Tag and push:
+3. Set the same version in the `TRAPEZ_CLIENT_IMAGE` pin in `.env.example`,
+   which is what an administrator copies to `.env` and therefore what they end
+   up running. `just docs-check` refuses a pin that disagrees with the
+   manifest, so this step is not one you can forget quietly — but it is a step,
+   and it belongs in this list rather than in a failing check.
+4. Tag and push:
 
    ```bash
    git tag -a vX.Y.Z -m "Trapez X.Y.Z"
@@ -199,6 +204,12 @@ attestation to it, pushes it to `ghcr.io/trapez-project/trapez-client:X.Y.Z`,
 asks the published image what it serves, and creates a GitHub release whose
 body is that changelog section — the sentences somebody wrote for the reader,
 not a list of commit titles.
+
+One thing the workflow cannot do for you: a newly created package in the GitHub
+container registry is **private**, which is GitHub's default and not a mistake
+in the run. The first release of a repository therefore needs somebody to open
+the package's settings and make it public, or nobody outside the organisation
+can pull the image the release notes point at. It is a one-off per package.
 
 Two things it deliberately does not do:
 

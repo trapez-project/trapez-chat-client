@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Documentation checks, run both in CI and by `just docs-check`.
 
-Two checks:
+Three checks:
 
 1. Every internal link in every Markdown file resolves — the file exists, and
    where the link carries a `#fragment`, the target really has that heading.
 2. No feature is described in the present tense while the roadmap still lists
    it as planned.
+3. The versions the documentation names agree with the manifest: the roadmap's
+   dependency upgrades, and the client image pinned in `.env.example`.
 
 The second is coarse on purpose. It cannot read intent, and it is not meant
 to. It catches the one failure that made the rule necessary: a README that
@@ -221,6 +223,65 @@ def check_roadmap(root: pathlib.Path) -> list[str]:
     return problems
 
 
+# ---------------------------------------------------------------------------
+# The pinned image must agree with package.json
+# ---------------------------------------------------------------------------
+
+PINNED_IMAGE = re.compile(
+    r"^\s*TRAPEZ_CLIENT_IMAGE\s*=\s*\S*/trapez-client:(\S+)\s*$", re.MULTILINE
+)
+
+
+def project_version(root: pathlib.Path) -> str | None:
+    manifest = root / "frontend" / "package.json"
+    if not manifest.is_file():
+        return None
+    import json
+    return json.loads(manifest.read_text(encoding="utf-8")).get("version")
+
+
+def check_pinned_image(root: pathlib.Path) -> list[str]:
+    """Catch the pin in `.env.example` going stale.
+
+    `.env.example` names the published client image, pinned to a version, so
+    that an administrator who copies it gets a release rather than a build.
+    That is the right default and it carries a duty: the number has to move
+    when a release moves it, and nothing about cutting a release forces anyone
+    to remember. A pinned version that nobody updates is the same failure this
+    whole script exists for — documentation that was true once.
+
+    So the pin is compared against `frontend/package.json`, which the release
+    procedure already requires to carry the version being released. The two are
+    allowed to disagree for exactly as long as it takes to notice.
+
+    `latest` fails outright. The release workflow never moves it, so an
+    administrator who pinned it would be pinned to nothing.
+    """
+    example = root / ".env.example"
+    if not example.is_file():
+        return []
+
+    pins = PINNED_IMAGE.findall(example.read_text(encoding="utf-8"))
+    if not pins:
+        return []
+
+    version = project_version(root)
+    problems = []
+    for pin in pins:
+        if pin == "latest":
+            problems.append(
+                f"{example}: TRAPEZ_CLIENT_IMAGE is pinned to `latest`, which "
+                f"the release workflow never publishes. Pin a version."
+            )
+        elif version and pin != version:
+            problems.append(
+                f"{example}: the client image is pinned to {pin}, but "
+                f"frontend/package.json says {version}. A release moved one "
+                f"and not the other — see the release steps in CONTRIBUTING.md."
+            )
+    return problems
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--github", action="store_true",
@@ -242,7 +303,8 @@ def main() -> int:
               f"which is not the same as passing.", file=sys.stderr)
         return 1
 
-    problems = check_links(docs) + check_claims(root) + check_roadmap(root)
+    problems = (check_links(docs) + check_claims(root) + check_roadmap(root)
+                + check_pinned_image(root))
 
     for problem in problems:
         if args.github:
@@ -253,8 +315,8 @@ def main() -> int:
         return 1
 
     print(f"Checked {len(docs)} documents: every internal link resolves, "
-          f"nothing unbuilt is described as present, and the roadmap agrees "
-          f"with package.json.")
+          f"nothing unbuilt is described as present, and the roadmap and the "
+          f"pinned client image agree with package.json.")
     return 0
 
 

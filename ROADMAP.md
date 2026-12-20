@@ -37,7 +37,7 @@ depends on it.
 | ✅ | Dependabot, `npm audit` and CodeQL |
 | ✅ | Dependency upgrade: matrix-js-sdk 34 → 45, React 18 → 19, Vite 5 → 8, Vitest 3 → 5, Tailwind 3 → 4, ESLint 9 → 10, TypeScript 5 → 6. `npm audit` went from 26 findings to none. TypeScript stops at 6 because `typescript-eslint` cannot read the TypeScript 7 compiler API yet |
 | 🚧 | Repository split into `trapez-matrix-core`, `trapez-chat-client`, `trapez-archivar` — nine of eleven modules have moved to the library, which builds and tests in Node with no DOM; `timeline` and `messages` wait here until Markdown sanitising works headless. The archivar is a scaffold, as planned until M5 |
-| 🚧 | Release policy: semantic versioning, a hand-written changelog, and a workflow where a tag is the only way to a release — it builds the image, attaches a bill of materials and a build attestation, publishes it to `ghcr.io`, checks what the published image serves, and writes the release notes from the changelog. Nothing has been tagged yet, so no image is published yet |
+| ✅ | Release policy: semantic versioning, a hand-written changelog, and a workflow where a tag is the only way to a release — it builds the image, attaches a bill of materials and a build attestation, publishes it to `ghcr.io`, checks what the published image serves, and writes the release notes from the changelog. It has run: `v0.1.0`, published as `ghcr.io/trapez-project/trapez-client:0.1.0`, linux/amd64, which the production stack now pulls instead of building |
 | ✅ | Production packaging: an nginx image with no Node in it, a four-container production stack (PostgreSQL, Synapse, the client, Caddy for TLS), `.env.example`, and an installation guide that was walked through step by step on the stack it describes |
 
 ---
