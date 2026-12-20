@@ -67,7 +67,16 @@ the outside.
 ```bash
 git clone https://github.com/trapez-project/trapez-chat-client.git
 cd trapez-chat-client
+git checkout v0.1.0
 ```
+
+Check out the release rather than staying on `main`. The compose file, the
+Caddy configuration and the published client image belong to the same version,
+and `.env.example` pins the image that this checkout's stack expects. `main` is
+where development happens: between releases its pin names an image that may not
+be published yet. [The releases
+page](https://github.com/trapez-project/trapez-chat-client/releases) lists what
+there is; `v0.1.0` is the newest as this page is written.
 
 ## 2. Fill in the settings
 
@@ -222,8 +231,9 @@ restart. The full list of settings is in
 docker compose -f docker-compose.prod.yml up -d
 ```
 
-The first start builds the client image, which takes a few minutes. Then watch
-Caddy get its certificates:
+The first start pulls four images, the client among them — `.env.example` pins
+it to the release you checked out, so nothing is built here. Then watch Caddy
+get its certificates:
 
 ```bash
 docker compose -f docker-compose.prod.yml logs -f proxy
@@ -300,10 +310,25 @@ what is wrong.
 
 ```bash
 cd trapez-chat-client
-git pull
-docker compose -f docker-compose.prod.yml build client
+git fetch --tags
+git checkout vX.Y.Z                                  # the release you are moving to
+# then set TRAPEZ_CLIENT_IMAGE in .env to the same version
+docker compose -f docker-compose.prod.yml pull
 docker compose -f docker-compose.prod.yml up -d
 ```
+
+Read the release notes for the version you are moving to before you do it, and
+the ones for every version you are skipping over. They are on [the releases
+page](https://github.com/trapez-project/trapez-chat-client/releases) and are
+written for the reader, not generated from commit titles.
+
+The version lives in two places on purpose — the git tag, which decides what
+the compose file and the Caddy configuration look like, and
+`TRAPEZ_CLIENT_IMAGE`, which decides what runs. Moving one without the other
+leaves you running a client from one release behind a configuration from
+another. If you build the client yourself rather than pulling it, comment
+`TRAPEZ_CLIENT_IMAGE` out and the `pull` above becomes
+`build client`.
 
 Synapse upgrades itself on restart and migrates its own database. Read its
 release notes before a major jump — Synapse occasionally requires an
@@ -362,8 +387,9 @@ docker compose -f docker-compose.prod.yml logs -f matrix-backend
 
 - **Calls.** LiveKit, the MatrixRTC authorization service and coturn arrive
   with M2. They are deliberately absent rather than commented out.
-- **Published images.** The client image is built on the machine that runs it.
-  Tagged, published images are the last open item of M0.
+- **Images for anything but linux/amd64.** That is what the release builds, and
+  it is what the pin in `.env.example` names. On arm64 the stack still works:
+  comment the pin out and the client is built here instead.
 - **Monitoring, backups you did not write yourself, scaling guidance.** M6.
 
 See [ROADMAP.md](../../ROADMAP.md).
@@ -374,3 +400,13 @@ See [ROADMAP.md](../../ROADMAP.md).
 by step, on the stack it describes. Three of its steps were wrong on the first
 attempt and are fixed above. If a fourth is wrong for you, that is a bug in
 this page — please open an issue.*
+
+*That walkthrough built the client image locally, because at the time there was
+no published one. What has been checked since, on 2026-12-20: that the
+published image can be pulled by someone who is not signed in, that a service
+written like the `client` service here pulls a registry image rather than
+building it, and that the published image serves what the production image is
+supposed to serve. What nobody has done yet is run this page end to end on a
+fresh machine against the published image. It is the same stack either way, and
+the difference is one line in `.env` — but that is an argument, not a test, and
+this page says which of the two it is offering.*

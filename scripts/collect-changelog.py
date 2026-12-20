@@ -30,8 +30,18 @@ HEADING = re.compile(r"^### +(.+?)\s*$")
 SECTION = re.compile(r"^## +")
 
 
-def split_sections(body: str) -> dict[str, str]:
-    """Split a block of markdown into {heading: text} by its ### headings."""
+def split_sections(body: str, *, strict: bool = True) -> tuple[str, dict[str, str]]:
+    """Split a block of markdown into (preamble, {heading: text}) by its ### headings.
+
+    `strict` is for fragments, where an entry written above the first heading is a
+    mistake and saying so is more use than guessing which heading was meant.
+
+    The [Unreleased] section of CHANGELOG.md is read with `strict=False`, because a
+    release leaves a placeholder line there — "Nothing yet." — and a placeholder is
+    not an entry that went astray. It is returned rather than dropped quietly, so
+    that the caller can say what became of it.
+    """
+    preamble: list[str] = []
     sections: dict[str, str] = {}
     current: str | None = None
     buf: list[str] = []
@@ -45,13 +55,15 @@ def split_sections(body: str) -> dict[str, str]:
         elif current is not None:
             buf.append(line)
         elif line.strip():
-            raise SystemExit(
-                f"Text before the first '### ' heading: {line.strip()[:60]!r}. "
-                "Every entry belongs under a heading."
-            )
+            if strict:
+                raise SystemExit(
+                    f"Text before the first '### ' heading: {line.strip()[:60]!r}. "
+                    "Every entry belongs under a heading."
+                )
+            preamble.append(line)
     if current is not None:
         sections[current] = "\n".join(buf).strip("\n")
-    return sections
+    return "\n".join(preamble).strip("\n"), sections
 
 
 def order(headings: list[str]) -> list[str]:
@@ -82,10 +94,28 @@ def main() -> int:
         raise SystemExit("CHANGELOG.md has no '## [Unreleased]' section to fold into.")
     end = next((i for i in range(start + 1, len(lines)) if SECTION.match(lines[i])), len(lines))
 
-    merged = split_sections("\n".join(lines[start + 1 : end]))
+    block = lines[start + 1 : end]
+
+    # A horizontal rule before the next version belongs to the document's layout, not
+    # to the entries. Held back here so that it is neither read as a stray line of
+    # text nor lost when the section is rebuilt — it was both, on the first attempt.
+    suffix: list[str] = []
+    while block and not block[-1].strip():
+        suffix.insert(0, block.pop())
+    if block and block[-1].strip() == "---":
+        suffix.insert(0, block.pop())
+        while block and not block[-1].strip():
+            suffix.insert(0, block.pop())
+
+    preamble, merged = split_sections("\n".join(block), strict=False)
+    if preamble:
+        # Whatever stood under [Unreleased] without a heading is about to stop being
+        # true — the usual case is the "Nothing yet." a release cut leaves behind, and
+        # there are about to be entries. It goes, and it goes visibly.
+        print(f"  dropping the headingless text under [Unreleased]: {preamble.strip()[:60]!r}")
 
     for path in files:
-        fragment = split_sections(path.read_text(encoding="utf-8"))
+        _, fragment = split_sections(path.read_text(encoding="utf-8"))
         if not fragment:
             raise SystemExit(f"{path.relative_to(ROOT)} has no '### ' heading — nothing to fold in.")
         for heading, body in fragment.items():
@@ -99,7 +129,11 @@ def main() -> int:
         if merged[heading].strip():
             rebuilt += [f"### {heading}", "", merged[heading], ""]
 
-    result = "\n".join(lines[:start] + rebuilt + lines[end:]).rstrip("\n") + "\n"
+    # The rebuilt section already ends in a blank line; do not add a second one.
+    while suffix and not suffix[0].strip():
+        suffix.pop(0)
+
+    result = "\n".join(lines[:start] + rebuilt + suffix + lines[end:]).rstrip("\n") + "\n"
 
     if args.dry_run:
         print(f"\n--- {len(files)} fragment(s) would be folded in; CHANGELOG.md unchanged ---")

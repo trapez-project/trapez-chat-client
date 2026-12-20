@@ -215,6 +215,7 @@ The development stack above is Vite and SQLite: fine on a laptop, wrong
 everywhere else. Next to it there is a production path.
 
 ```bash
+git checkout v0.1.0      # the release the published image was built from
 cp .env.example .env     # every setting is explained in that file
 docker compose -f docker-compose.prod.yml up -d
 ```
@@ -224,6 +225,14 @@ and Caddy getting TLS certificates on its own. **No Node runs in production** �
 the image contains the built files and a web server, and nothing that built
 them.
 
+The client is pulled, not built: `.env.example` pins
+`ghcr.io/trapez-project/trapez-client:0.1.0`, which CI built from the tag with
+a bill of materials and a build attestation attached, and then checked by
+asking the finished image what it serves. `latest` is never moved, so an
+upgrade is something you decide rather than something that happens. The
+published image is **linux/amd64 only** — on anything else, comment the pin out
+and the same compose file builds the client on the machine instead.
+
 **Start with [doc/operations/installation.md](doc/operations/installation.md),
 not with the command above.** It goes from an empty virtual machine to a
 working instance, and it opens with the one decision that cannot be taken back:
@@ -231,9 +240,10 @@ the Matrix server name, which is fixed at the homeserver's first start and ends
 up inside every user ID, room ID and signature the server ever makes. There is
 no migration from a wrong one.
 
-What the production stack does not include yet: the call services (M2) and
-published, tagged images — until those exist, the stack builds the client image
-on the machine that runs it.
+What the production stack does not include yet: the call services — LiveKit,
+the MatrixRTC authorization service and coturn arrive with M2, and are left out
+rather than commented in, because a commented-out service that has never run is
+a promise and not a configuration.
 
 ---
 
