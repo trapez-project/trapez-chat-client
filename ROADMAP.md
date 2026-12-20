@@ -93,18 +93,25 @@ The things whose absence stops anyone from using Trapez daily.
 
 Target: WCAG 2.2 level AA, the benchmark used by EN 301 549.
 
+The groundwork was brought forward out of M4, because retrofitting it onto components
+three people were extending at the same time would have cost several times as much.
+[doc/accessibility.md](doc/accessibility.md) says exactly what holds today and what does
+not. **The client is not conformant**, and the conformance statement at the bottom of
+this table is still the last row for a reason.
+
 | | Item |
 |---|---|
-| 📋 | Accessible names for every control; today 52 buttons share 2 `aria-label`s |
-| 📋 | Dialogs with `role="dialog"`, focus trapping and focus restoration |
-| 📋 | Landmarks, heading hierarchy, skip link |
-| 📋 | Message list as a polite live region |
-| 📋 | Contrast, focus indicators and target sizes brought to AA |
+| 🚧 | Accessible names for every control. Done in the sidebars, the dialogs, the sign-in form and the account menu; the conversation header, the message bubble and the message box still have unnamed controls |
+| 🚧 | Dialogs with `role="dialog"`, focus trapping and focus restoration. Done for the five dialogs under `components/modals/` and `ProfileModal`, through a shared shell in `src/a11y/`; the two dialogs inside `ChatArea.tsx` — members and invite — are not converted yet |
+| 🚧 | Landmarks, heading hierarchy, skip link. `main`, named `nav` and `aside` regions, an `h1`/`h2` hierarchy in the sidebars and a working skip link; the channel name in the conversation header is still a `span` rather than a heading |
+| 🚧 | Message list as a polite live region. Both timelines are `role="log"` with `aria-live="polite"`; a burst of twenty messages is still announced twenty times, and summarising it is open |
+| 🚧 | Contrast, focus indicators and target sizes brought to AA. A `:focus-visible` indicator for the whole client, 24×24 targets and `prefers-reduced-motion` are in; placeholder text is still about 2.1:1, which axe does not measure |
 | 📋 | Low-vision mode: high contrast, font scaling, larger targets |
-| 📋 | Clear the colour-contrast debt the axe gate records in `e2e/fixtures/a11y-budget.ts` — 20 elements across five screens today, mostly `text-gray-400` on white at about 2.8:1 |
+| ✅ | Clear the colour-contrast debt the axe gate records in `e2e/fixtures/a11y-budget.ts` — 20 elements across five screens, mostly `text-gray-400` and `text-gray-500` on dark at about 2.8:1. The budget is empty; the ratchet stays |
 | 📋 | Read-aloud, using the browser's own speech synthesis — no cloud service |
-| 📋 | Full keyboard operation, documented |
+| 🚧 | Full keyboard operation, documented. `e2e/specs/keyboard.spec.ts` covers signing in, the skip link, dialog focus and hover-only controls in the sidebar. **The formatting toolbar and the control that opens a thread cannot be reached with a keyboard at all** |
 | 📋 | First-run onboarding, plain-language errors |
+| 📋 | A screen-reader session — NVDA and VoiceOver, by a person. Until it has happened, nothing here should be read as "works with a screen reader" |
 | 📋 | Accessibility statement |
 
 ---
