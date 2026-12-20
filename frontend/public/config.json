@@ -1,4 +1,7 @@
 {
+  "homeserver": {
+    "default": "http://localhost:8008"
+  },
   "urlPreview": {
     "enabled": true
   }

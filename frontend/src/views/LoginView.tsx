@@ -1,17 +1,41 @@
-import { FormEvent, useState } from 'react'
+import { FormEvent, useEffect, useRef, useState } from 'react'
 import { useMatrix } from '../hooks/useMatrix'
+import { getAppConfig } from '../appConfig'
 
+// Replaced by whatever `config.json` says as soon as it has been read. It is
+// only what the field holds for the moment before that, so it must be
+// something, and the development homeserver is the least surprising something.
 const DEFAULT_HS = 'http://localhost:8008'
 
 export default function LoginView() {
   const { login, register } = useMatrix()
   const [tab, setTab] = useState<'login' | 'register'>('login')
   const [homeserver, setHomeserver] = useState(DEFAULT_HS)
+  // The administrator sets the homeserver in config.json, so that nobody
+  // signing in has to know their own server's address. Only while the field is
+  // untouched: a person who has started typing keeps what they typed.
+  //
+  // A ref and not state, because the question is asked inside a promise
+  // callback. With state, that callback would hold whatever the value was when
+  // the effect ran — and someone who typed an address while the file was still
+  // loading would watch it be replaced.
+  const homeserverTouched = useRef(false)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    getAppConfig().then((config) => {
+      if (cancelled || homeserverTouched.current) return
+      setHomeserver(config.homeserver.default)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -94,7 +118,10 @@ export default function LoginView() {
                 id="login-homeserver"
                 type="url"
                 value={homeserver}
-                onChange={(e) => setHomeserver(e.target.value)}
+                onChange={(e) => {
+                  homeserverTouched.current = true
+                  setHomeserver(e.target.value)
+                }}
                 className="w-full rounded-lg bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-hidden ring-1 ring-gray-600 focus:ring-purple-500"
                 required
               />

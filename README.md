@@ -92,6 +92,7 @@ still in this repository. It is written down rather than glossed over.
 - **Shared logic:** `@trapez-project/matrix-core`, installed from git
 - **Backend (Containerized):** Synapse (Matrix Homeserver)
 - **Orchestration & CLI:** Docker Compose & `just` (Command Runner)
+- **In production:** nginx serving the built files — no Node, no dev server
 
 ---
 
@@ -171,9 +172,40 @@ Navigate to [http://localhost:5173](http://localhost:5173) and register a user.
 | `just e2e-down` | Tear the test stack down after an interrupted run |
 | `just npm-install <pkg>` | Install an NPM package inside the frontend container |
 | `just shell` | Open a shell in the frontend container |
+| `just rebuild` | Rebuild the development image (after a change to `Dockerfile.dev`) |
+| `just prod-build` | Build the production image |
+| `just prod-check` | Build it, start it, and check what it actually serves |
 
 Tests run inside the container, like every other npm command. See
 [doc/testing.md](doc/testing.md) for what is tested and how.
+
+---
+
+## Running it for real
+
+The development stack above is Vite and SQLite: fine on a laptop, wrong
+everywhere else. Next to it there is a production path.
+
+```bash
+cp .env.example .env     # every setting is explained in that file
+docker compose -f docker-compose.prod.yml up -d
+```
+
+Four containers: PostgreSQL, Synapse, the client as static files behind nginx,
+and Caddy getting TLS certificates on its own. **No Node runs in production** —
+the image contains the built files and a web server, and nothing that built
+them.
+
+**Start with [doc/operations/installation.md](doc/operations/installation.md),
+not with the command above.** It goes from an empty virtual machine to a
+working instance, and it opens with the one decision that cannot be taken back:
+the Matrix server name, which is fixed at the homeserver's first start and ends
+up inside every user ID, room ID and signature the server ever makes. There is
+no migration from a wrong one.
+
+What the production stack does not include yet: the call services (M2) and
+published, tagged images — until those exist, the stack builds the client image
+on the machine that runs it.
 
 ---
 

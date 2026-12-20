@@ -1,0 +1,20 @@
+# The development container: node:22-alpine with git.
+#
+# Why this file exists at all. The shared Matrix library is installed straight
+# from its git repository while Trapez is in M0–M2, and npm shells out to the
+# `git` binary to fetch it. node:22-alpine does not ship one. That used to be
+# solved by putting `apk add --no-cache git` in front of the container's
+# command in docker-compose.yml — which meant every container that was created
+# downloaded git again, at start-up, over the network, before the dev server
+# could come up. One second, and pointless: it is the same package every time.
+#
+# Here it is a build layer. Docker caches it, so it is fetched once per machine
+# and the container starts with git already present.
+#
+# This image is for development and for the browser tests. The production image
+# is `Dockerfile`, which contains no Node at all.
+FROM node:22-alpine
+
+RUN apk add --no-cache git
+
+WORKDIR /app

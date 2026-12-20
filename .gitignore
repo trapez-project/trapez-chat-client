@@ -6,6 +6,15 @@ node_modules/
 frontend/dist/
 frontend/.vite/
 
+# Coverage reports are generated, and they were tracked: every run that touched a
+# single line rewrote thousands of lines of HTML, in every commit, for a report
+# nobody reads from the repository. CI keeps it as a build artefact instead.
+frontend/coverage/
+
+# Playwright's own output, when a run is started from the repository root
+test-results/
+playwright-report/
+
 # Vite temp files
 vite.config.ts.timestamp-*
 
@@ -50,3 +59,8 @@ e2e/playwright-report/
 
 # Mount point Docker materialises inside the frontend tree; never has content
 frontend/e2e/
+
+# Production stack: the data directory holds the homeserver's configuration,
+# its signing key, the media store and the client's own settings. None of it
+# belongs in the repository. `.env.example` is tracked; `.env` is not (above).
+data/

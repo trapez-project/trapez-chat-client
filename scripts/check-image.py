@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Check what the production image actually serves.
+
+Run through `just prod-check`, which builds the image, starts it and points
+this script at it.
+
+Why a script and not a careful read of `deploy/nginx.conf`: nginx's
+`add_header` does not merge. A location block that sets one header throws away
+every header inherited from the server block, silently. The configuration
+looks right either way, and the only way to tell is to ask the running server
+what it sends. This script asks.
+"""
+
+import sys
+import urllib.error
+import urllib.request
+
+# Every response must carry these, whichever location served it.
+REQUIRED_HEADERS = {
+    "Content-Security-Policy": None,
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": None,
+}
+
+
+def fetch(url: str):
+    request = urllib.request.Request(url, headers={"User-Agent": "trapez-image-check"})
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:
+            return response.status, dict(response.headers), response.read()
+    except urllib.error.HTTPError as error:
+        return error.code, dict(error.headers), error.read()
+
+
+def check_headers(where: str, headers: dict, problems: list[str]) -> None:
+    for name, expected in REQUIRED_HEADERS.items():
+        value = headers.get(name)
+        if value is None:
+            problems.append(f"{where}: no {name}. An add_header in a location block drops the inherited ones.")
+        elif expected is not None and value != expected:
+            problems.append(f"{where}: {name} is {value!r}, expected {expected!r}")
+
+
+def main() -> int:
+    base = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8099").rstrip("/")
+    problems: list[str] = []
+
+    # 1. The page itself.
+    status, headers, body = fetch(f"{base}/")
+    if status != 200:
+        problems.append(f"/: {status}, expected 200")
+    if b"<div id=\"root\"" not in body and b"<div id='root'" not in body:
+        problems.append("/: does not look like the built index.html")
+    check_headers("/", headers, problems)
+
+    # 2. A path only the application knows about. Without the single-page
+    #    fallback this is a 404, and every deep link into Trapez breaks.
+    status, headers, _ = fetch(f"{base}/some/room/that/only/the/app/knows")
+    if status != 200:
+        problems.append(f"deep link: {status}, expected 200 — the SPA fallback is not working")
+    check_headers("deep link", headers, problems)
+
+    # 3. The administrator's settings. Cached, an edit appears whenever the
+    #    browser feels like it.
+    status, headers, body = fetch(f"{base}/config.json")
+    if status != 200:
+        problems.append(f"/config.json: {status}, expected 200")
+    if "no-store" not in headers.get("Cache-Control", ""):
+        problems.append(f"/config.json: Cache-Control is {headers.get('Cache-Control')!r}, expected no-store")
+    check_headers("/config.json", headers, problems)
+
+    # 4. index.html must not be the stale part after an upgrade. Keep the body:
+    #    the asset checked below is read out of it, rather than guessed.
+    status, headers, body = fetch(f"{base}/index.html")
+    if "no-cache" not in headers.get("Cache-Control", ""):
+        problems.append(f"/index.html: Cache-Control is {headers.get('Cache-Control')!r}, expected no-cache")
+    check_headers("/index.html", headers, problems)
+
+    # 5. A hashed asset, taken from index.html rather than guessed.
+    asset = None
+    for piece in body.decode("utf-8", "replace").split('"'):
+        if piece.startswith("/assets/") and piece.endswith(".js"):
+            asset = piece
+            break
+    if asset is None:
+        problems.append("index.html names no /assets/*.js — did the build produce anything?")
+    else:
+        status, headers, _ = fetch(f"{base}{asset}")
+        if status != 200:
+            problems.append(f"{asset}: {status}, expected 200")
+        if "immutable" not in headers.get("Cache-Control", ""):
+            problems.append(f"{asset}: Cache-Control is {headers.get('Cache-Control')!r}, expected immutable")
+        check_headers(asset, headers, problems)
+
+    # 6. Dotfiles are never part of the build output.
+    status, _, _ = fetch(f"{base}/.env")
+    if status != 403:
+        problems.append(f"/.env: {status}, expected 403")
+
+    # 7. The version of the web server is nobody's business.
+    _, headers, _ = fetch(f"{base}/")
+    server = headers.get("Server", "")
+    if any(character.isdigit() for character in server):
+        problems.append(f"Server header gives a version away: {server!r}")
+
+    for problem in problems:
+        print(problem, file=sys.stderr)
+    if problems:
+        print(f"\n{len(problems)} problem(s) with what the image serves.", file=sys.stderr)
+        return 1
+
+    print("The production image serves what it should: the application on every "
+          "path, settings that are never cached, assets that are cached forever, "
+          "security headers on all of them, and no dotfiles.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

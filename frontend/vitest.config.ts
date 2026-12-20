@@ -18,7 +18,9 @@ export default defineConfig({
       reporter: ['text', 'html', 'lcov'],
       // Only the code we have decided to hold to a standard. Raising this list is
       // the point of M0; see ROADMAP.md.
-      include: ['src/utils/**', 'src/matrix/**'],
+      // appConfig.ts is here because an administrator edits the file it reads,
+      // by hand, on a production machine — the same reason its tests exist.
+      include: ['src/utils/**', 'src/matrix/**', 'src/appConfig.ts'],
       thresholds: {
         lines: 90,
         functions: 90,

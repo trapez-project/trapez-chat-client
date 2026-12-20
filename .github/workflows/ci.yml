@@ -144,6 +144,44 @@ jobs:
           fi
           echo "Build output is clean."
 
+  # The thing we actually ship. The `build` job above proves the bundle
+  # compiles; this one proves the image around it serves that bundle correctly
+  # — which is a separate question, and one that fails silently.
+  image:
+    name: Production image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build the image
+        run: |
+          docker build \
+            --build-arg TRAPEZ_VERSION="ci" \
+            --build-arg TRAPEZ_REVISION="${GITHUB_SHA}" \
+            --build-arg TRAPEZ_CREATED="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            -t trapez-client:ci .
+
+      - name: Ask the running image what it serves
+        # nginx's add_header does not merge: a location block that sets one
+        # header throws away every header inherited from the server block,
+        # without a word. Reading the configuration cannot catch that; asking
+        # the server can.
+        run: |
+          set -euo pipefail
+          docker run -d --name trapez-image-check -p 8099:80 trapez-client:ci
+          for _ in $(seq 1 30); do
+            curl -sf -o /dev/null http://localhost:8099/ && break
+            sleep 1
+          done
+          python3 scripts/check-image.py http://localhost:8099
+
+      - name: Stop it
+        if: always()
+        run: docker rm -f trapez-image-check || true
+
   # The documentation rule from agents.md, enforced rather than hoped for.
   docs:
     name: Documentation

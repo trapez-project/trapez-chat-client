@@ -15,7 +15,7 @@ anything new.
 | Repository | What its CI runs |
 |---|---|
 | [trapez-matrix-core](https://github.com/trapez-project/trapez-matrix-core) | Unit tests for the shared Matrix logic, types with no DOM library, lint, and a script that imports the built package in plain Node. Under a minute, no browser |
-| **trapez-chat-client** (here) | Component tests, the browser suite against a real Synapse, the accessibility gate, the production build, documentation — and a separate job that builds against the library's `main` so a break there is visible here at once |
+| **trapez-chat-client** (here) | Component tests, the browser suite against a real Synapse, the accessibility gate, the production build and the image around it, documentation — and a separate job that builds against the library's `main` so a break there is visible here at once |
 | [trapez-archivar](https://github.com/trapez-project/trapez-archivar) | Types, lint and documentation. It has no behaviour yet, so it has no tests yet |
 
 The tests for anything in `@trapez-project/matrix-core` belong in that
@@ -35,6 +35,13 @@ just typecheck   # tsc --noEmit
 just lint        # ESLint
 just smoke       # SDK integration smoke test against the dev Synapse
 just docs-check  # documentation links, claims and roadmap drift
+```
+
+One more does not use the containers at all, because it tests the container we
+ship:
+
+```bash
+just prod-check  # build the production image and ask it what it serves
 ```
 
 The browser tests bring up their own stack and do not use the development one:
@@ -162,6 +169,24 @@ matrix-js-sdk upgrade, before trusting the upgrade.
 The users it leaves behind are named `probe_a_<timestamp>` and `probe_b_<timestamp>`.
 `just wipe-db` clears them.
 
+### Another: what the production image serves
+
+`just prod-check` builds the production image, starts it, and asks it for seven
+things: the application on `/`, the application on a path only the router knows
+about, `config.json` with `Cache-Control: no-store`, `index.html` with
+`no-cache`, a hashed asset marked immutable, a `403` for a dotfile, and the
+five security headers on every one of those responses.
+
+It exists because of one nginx rule that catches everybody: `add_header` does
+not merge. A `location` block that sets a single header silently throws away
+every header inherited from the server block. The configuration looks correct
+either way, and no page in a browser reports the loss — the Content-Security
+Policy is simply gone for that path.
+
+Proven to catch it rather than merely pass: the `include` was taken out of one
+location block and the check reported all five missing headers on exactly that
+path, naming the cause. The same check runs in CI on every push.
+
 ---
 
 ## What a good test looks like here
@@ -201,8 +226,9 @@ those goes red, do not relax the expectation.
 
 ## Coverage
 
-Coverage is measured for `src/utils/` and `src/matrix/` only — the code we have decided
-to hold to a standard — with thresholds of 90% lines and 90% functions.
+Coverage is measured for `src/utils/`, `src/matrix/` and `src/appConfig.ts` only — the
+code we have decided to hold to a standard — with thresholds of 90% lines and 90%
+functions.
 
 The number is not the goal. The goal is that every pure function has tests and every
 user path has a browser test. Coverage just makes it visible when that slips.
@@ -213,12 +239,13 @@ user path has a browser test. Coverage just makes it visible when that slips.
 
 | Layer | State |
 |---|---|
-| Unit tests | 218 tests covering `utils/` and `src/matrix/`, against a stand-in for the SDK in `src/test/fakes.ts` |
+| Unit tests | 158 tests covering `utils/`, `src/matrix/` and the runtime configuration, against a stand-in for the SDK in `src/test/fakes.ts`. The shared library's own 111 live in its repository |
 | Component tests | 17 tests covering `MessageInput`; Testing Library is set up for the rest |
 | Browser regression | 21 tests: sign-up and session handling, two users exchanging messages, channel membership, direct messages, threads, and the accessibility gate |
 | SDK smoke test | 15 checks, `just smoke` |
 | Documentation | Links, feature claims and roadmap drift, `just docs-check` |
+| Production image | What it serves, `just prod-check` |
 | Accessibility | axe over five screens; contrast on a recorded budget, everything else hard |
-| CI | Types, lint, unit tests, build, docs, browser suite and security checks on every push |
+| CI | Types, lint, unit tests, build, the production image, docs, browser suite and security checks on every push |
 
 See [ROADMAP.md](../ROADMAP.md).

@@ -14,6 +14,45 @@ is different **for the person using Trapez** — not which files moved.
 
 ### Added
 
+- **A way to run Trapez in production.** `docker-compose.prod.yml` brings up four
+  containers — PostgreSQL, Synapse, the client, and Caddy getting TLS certificates on
+  its own — and `.env.example` explains every setting it reads. The client is an nginx
+  image containing the built files and nothing that built them: **no Node runs in
+  production**. It carries OCI labels saying which commit it came from, because the
+  first thing anyone asks about an image is what is in it.
+
+  [doc/operations/installation.md](doc/operations/installation.md) goes from an empty
+  virtual machine to a working instance. It was walked through on the stack it
+  describes rather than written from memory, which is how three mistakes in it were
+  found: a step that fails with a permission error, a file an administrator cannot
+  edit without `sudo`, and — the one that mattered — a homeserver that **refuses to
+  start** if link previews are on without `url_preview_ip_range_blacklist`. Synapse is
+  right to refuse: without that list, anyone who can post a message can make the
+  homeserver fetch an address inside your own network.
+
+  The guide opens with the decision that cannot be taken back. The Matrix server name
+  is fixed at the homeserver's first start and is then part of every user ID, every
+  room ID and every signature the server has made. There is no migration from a wrong
+  one — only a new server, leaving every account and room behind. Both options and what
+  each costs are spelled out before the first command.
+
+- **`homeserver.default` in `config.json`.** Administrators can set which homeserver the
+  sign-in screen offers, so nobody signing in has to know their own server's address.
+  The field stays editable, so somebody from another federated server can still sign in
+  — and if you have started typing, a configuration file that arrives late no longer
+  overwrites what you typed. A configuration file that sets only some settings now
+  keeps the defaults for the rest instead of blanking them, which is what a hand-edited
+  file on a production machine actually looks like. Six tests.
+
+- **`just prod-check`**, which also runs in CI: it builds the production image, starts
+  it, and asks it what it serves — the application on every path, settings that are
+  never cached, assets cached forever, a refused dotfile, and five security headers on
+  all of it. It is there for one nginx rule that catches everybody: `add_header` does
+  not merge, so a `location` block that sets a single header silently discards every
+  header inherited above it. Proven to catch that, by removing one `include` and
+  watching it name all five missing headers on exactly that path.
+
+
 - **An accessibility gate in CI.** axe-core now runs over the login form, the
   registration form, a channel with a conversation in it, and both tabs of the channel
   dialog, against WCAG 2.0 A/AA and WCAG 2.1 AA. Any violation fails the build —
@@ -91,6 +130,19 @@ is different **for the person using Trapez** — not which files moved.
   including administrators.
 
 ### Changed
+
+- **Generated coverage reports are no longer in the repository.** Every run that
+  touched one line rewrote thousands of lines of HTML, in every commit, for a report
+  nobody reads from a git checkout. CI keeps it as a build artefact instead.
+
+- **The development container no longer downloads git every time it is created.** git is
+  needed because the shared Matrix library is installed straight from its repository,
+  and it used to be fetched over the network by the container's start-up command. It is
+  now a cached layer in `Dockerfile.dev`. Nothing was being fetched from the library's
+  `main` at start-up — the lockfile pins a commit, and `npm install` on an existing
+  container takes about half a second — but the package manager had no business reaching
+  out at every start either. Use `just rebuild` after changing that file.
+
 
 - **Dependabot now leaves TypeScript on 6 in all three repositories.** It
   proposed TypeScript 7 in both new ones within minutes of their existing, and

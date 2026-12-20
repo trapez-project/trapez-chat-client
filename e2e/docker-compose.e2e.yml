@@ -33,7 +33,12 @@ services:
       start_period: 5s
 
   frontend-e2e:
-    image: node:22-alpine
+    # The development image: node with git. See the development compose file
+    # and Dockerfile.dev for why git has to be there at all.
+    build:
+      context: ..
+      dockerfile: Dockerfile.dev
+    image: trapez-frontend-dev
     working_dir: /app
     volumes:
       - ../frontend:/app
@@ -49,9 +54,7 @@ services:
     # A production build served statically, not the dev server: it is what the
     # user will actually run, it has no hot-reload to race with, and it starts
     # faster than Vite's dependency optimiser.
-    # git: the shared Matrix library is a git dependency. See the development
-    # compose file.
-    command: sh -c "apk add --no-cache git >/dev/null && npm install --no-audit --no-fund && npm run build && npx vite preview --host --port 5173"
+    command: sh -c "npm install --no-audit --no-fund && npm run build && npx vite preview --host --port 5173"
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:5173/ || exit 1"]
       interval: 2s

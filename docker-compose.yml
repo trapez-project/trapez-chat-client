@@ -29,7 +29,19 @@ services:
     #   - db
 
   frontend:
-    image: node:22-alpine
+    # Built from Dockerfile.dev, which is node:22-alpine with git added. git is
+    # needed because the shared Matrix library is installed straight from its
+    # repository while Trapez is in M0–M2, and npm shells out to it. It used to
+    # be installed by the container's command, which meant fetching the same
+    # package over the network every time a container was created. Now it is a
+    # cached build layer.
+    #
+    # Docker builds it the first time `just up` runs. After a change to
+    # Dockerfile.dev, run `just rebuild`.
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    image: trapez-frontend-dev
     container_name: trapez_frontend_dev
     working_dir: /app
     volumes:
@@ -41,11 +53,12 @@ services:
       - ./e2e:/app/e2e
     ports:
       - "5173:5173"
-    # git, because the shared Matrix library is installed straight from its
-    # repository while Trapez is in M0–M2 and npm needs git to fetch it. It is
-    # not in node:22-alpine, and without it `npm install` fails with a bare
-    # ENOENT that says nothing about git.
-    command: sh -c "apk add --no-cache git >/dev/null && npm install && npm run dev -- --host"
+    # `npm install` and not `npm ci`: the lockfile is mounted from the host and
+    # a developer adding a package expects it to stay added. It is a no-op of
+    # about half a second once node_modules is in place, so it costs nothing to
+    # leave in the start-up path — and it is what makes a `git pull` that
+    # brings a new dependency simply work.
+    command: sh -c "npm install && npm run dev -- --host"
     depends_on:
       - matrix-backend
 

@@ -1,0 +1,128 @@
+# The production stack.
+#
+# Four containers: PostgreSQL, Synapse, the Trapez client as static files
+# behind nginx, and Caddy terminating TLS in front of both. Nothing here runs
+# Node, and nothing here runs a development server.
+#
+#   cp .env.example .env     # then fill it in — every value is explained there
+#   docker compose -f docker-compose.prod.yml up -d
+#
+# The step-by-step version, starting from an empty virtual machine, is
+# doc/operations/installation.md. Read that first; this file is the reference,
+# not the instructions.
+#
+# What is NOT here, and will be: the call services (LiveKit, the MatrixRTC
+# authorization service, coturn). Calls are planned for M2 — see ROADMAP.md.
+# They are left out rather than commented in, because a commented-out service
+# that has never run is a promise, not a configuration.
+
+name: trapez
+
+services:
+  # ---------------------------------------------------------------------------
+  # The database
+  # ---------------------------------------------------------------------------
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB:-synapse}"
+      POSTGRES_USER: "${POSTGRES_USER:-synapse}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}"
+      # Synapse refuses a database with any other collation, and it is right
+      # to: with a locale-aware one, the ordering of event IDs depends on the
+      # server's language settings. This can only be set when the cluster is
+      # created — getting it wrong means dumping and reloading later.
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --lc-collate=C --lc-ctype=C"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-synapse} -d ${POSTGRES_DB:-synapse}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    # No ports. The database is reachable from the other containers and from
+    # nowhere else.
+
+  # ---------------------------------------------------------------------------
+  # The homeserver
+  # ---------------------------------------------------------------------------
+  matrix-backend:
+    image: "matrixdotorg/synapse:${SYNAPSE_VERSION:-latest}"
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Only read by `generate`, which is run once before the first start.
+      SYNAPSE_SERVER_NAME: "${TRAPEZ_SERVER_NAME:?set TRAPEZ_SERVER_NAME in .env}"
+      SYNAPSE_REPORT_STATS: "${SYNAPSE_REPORT_STATS:-no}"
+    volumes:
+      # Configuration, signing key, media store. This one directory is what a
+      # backup has to contain besides the database — see
+      # doc/operations/installation.md.
+      - "${TRAPEZ_DATA_DIR:-./data}/synapse:/data"
+    command:
+      - "run"
+      - "--config-path=/data/homeserver.yaml"
+      - "--config-path=/data/secrets.yaml"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8008/_matrix/client/versions || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    # No published ports either: Caddy reaches it over the compose network.
+
+  # ---------------------------------------------------------------------------
+  # The client
+  # ---------------------------------------------------------------------------
+  client:
+    # Build it here until the release workflow publishes images — that is the
+    # last item of M0 still open (ROADMAP.md). Set TRAPEZ_CLIENT_IMAGE in .env
+    # to use a published one instead, and this stack will pull rather than
+    # build.
+    image: "${TRAPEZ_CLIENT_IMAGE:-trapez-client:local}"
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    volumes:
+      # The administrator's settings, replacing the file inside the image.
+      # Read-only: the client has no business writing to its own configuration,
+      # and the production nginx serves it with `Cache-Control: no-store`, so
+      # an edit here is live on the next page load.
+      - "${TRAPEZ_DATA_DIR:-./data}/client-config.json:/usr/share/nginx/html/config.json:ro"
+
+  # ---------------------------------------------------------------------------
+  # TLS and routing
+  # ---------------------------------------------------------------------------
+  proxy:
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    depends_on:
+      - client
+      - matrix-backend
+    ports:
+      - "80:80"
+      - "443:443"
+      # Matrix federation. Leave it published even if you do not federate yet:
+      # closing it later is a one-line change, while opening it after the fact
+      # means re-reading this file at the moment you are in a hurry.
+      - "8448:8448"
+    environment:
+      TRAPEZ_DOMAIN: "${TRAPEZ_DOMAIN:?set TRAPEZ_DOMAIN in .env}"
+      TRAPEZ_MATRIX_DOMAIN: "${TRAPEZ_MATRIX_DOMAIN:?set TRAPEZ_MATRIX_DOMAIN in .env}"
+      TRAPEZ_ACME_EMAIL: "${TRAPEZ_ACME_EMAIL:?set TRAPEZ_ACME_EMAIL in .env}"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # The certificates and the ACME account key. Losing this volume means
+      # asking Let's Encrypt for everything again, and there are rate limits.
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,28 @@
+# What the Docker daemon never needs to see.
+#
+# Without this file the build context is the whole repository, node_modules and
+# all — several hundred megabytes sent to the daemon on every build, for a
+# Dockerfile that copies two manifests and a source tree. It also keeps build
+# artefacts from the host out of the image, which is the more important half:
+# a `dist/` built on somebody's laptop must never be what we ship.
+
+.git
+.github
+.vscode
+.claude
+
+**/node_modules
+**/dist
+**/coverage
+**/test-results
+**/playwright-report
+
+# The development stack's data and secrets. Neither belongs in an image.
+synapse-config
+e2e/synapse-config
+.env
+
+# Documentation and tests play no part in the production image.
+doc
+**/e2e
+*.md

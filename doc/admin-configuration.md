@@ -4,19 +4,50 @@ This page covers feature flags and privacy-relevant settings for Trapez administ
 
 ---
 
-## Runtime configuration — `frontend/public/config.json`
+## Runtime configuration — `config.json`
 
-Trapez reads a JSON file at startup that lets administrators toggle features without rebuilding the frontend container. Edit the file and reload the page (no container restart required).
+Trapez reads one JSON file at startup. Edit it and reload the page: no rebuild,
+no container restart.
+
+Where the file is depends on how you are running Trapez:
+
+| | Path |
+|---|---|
+| Development | `frontend/public/config.json` |
+| Production | the file you mount at `/usr/share/nginx/html/config.json` — `data/client-config.json` in [the installation guide](operations/installation.md) |
+
+In production it is served with `Cache-Control: no-store`, so an edit takes
+effect on the very next page load rather than whenever a browser decides to
+look again.
 
 ```json
 {
+  "homeserver": {
+    "default": "https://matrix.example.org"
+  },
   "urlPreview": {
     "enabled": true
   }
 }
 ```
 
-If the file is missing or malformed, all features fall back to their default (enabled) state.
+If the file is missing or malformed, every setting falls back to its default.
+A file that sets only some of them keeps the defaults for the rest, so you can
+write just the one line you care about.
+
+### `homeserver.default`
+
+What the homeserver field on the sign-in screen is filled in with. Set it, and
+nobody signing in has to know their own server's address.
+
+It is a default, not a restriction: the field stays editable, which is what
+lets somebody with an account on another federated server sign in here. If
+someone has started typing their own address, a config file that arrives late
+does not overwrite it.
+
+Default: `http://localhost:8008` — the development homeserver. A production
+instance that forgets to set this shows its users `localhost`, which is wrong
+in a way they can see, rather than wrong in a way that hides.
 
 ---
 
@@ -43,7 +74,7 @@ Two independent levels of control exist. Use the server-side toggle to completel
 
 **Level 1 — Frontend (no rebuild required)**
 
-Set `urlPreview.enabled` to `false` in `frontend/public/config.json`:
+Set `urlPreview.enabled` to `false` in `config.json`:
 
 ```json
 {
@@ -57,16 +88,23 @@ Reload the page. The preview card will never appear and no preview API calls wil
 
 **Level 2 — Synapse server (recommended for full data minimisation)**
 
-In `synapse-config/homeserver.yaml`, set:
+In `homeserver.yaml`, set:
 
 ```yaml
 url_preview_enabled: false
 ```
 
+The other way round, leaving previews on, Synapse refuses to start unless you
+also give it `url_preview_ip_range_blacklist`. That is not a formality: without
+it, anyone who can post a message can make your homeserver fetch an address
+inside your own network on their behalf. The list to paste is in
+[the installation guide](operations/installation.md).
+
 Then restart the Synapse container:
 
 ```bash
-docker compose restart synapse
+docker compose restart matrix-backend                               # development
+docker compose -f docker-compose.prod.yml restart matrix-backend    # production
 ```
 
 With this setting, Synapse returns a 403 for any `preview_url` request. The frontend already handles this gracefully (no card, no error shown to the user). This is the stronger guarantee: even if a client or third-party Matrix app ignores the frontend config, Synapse will never reach out to external sites for previews.

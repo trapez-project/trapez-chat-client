@@ -136,3 +136,36 @@ test-e2e: e2e-config
 # E2E-Stapel abräumen, falls ein Lauf hängen geblieben ist
 e2e-down:
 	cd e2e && docker compose -f docker-compose.e2e.yml down -v --remove-orphans
+
+# Baut das Entwicklungs-Image neu (nötig nach einer Änderung an Dockerfile.dev)
+rebuild:
+	docker compose build frontend
+	docker compose up -d
+
+# Baut das Produktions-Image: nginx mit den gebauten Dateien, ohne Node
+prod-build:
+	#!/usr/bin/env bash
+	set -euo pipefail
+	# Die Labels beschreiben, woraus das Image entstanden ist. Ohne sie ist
+	# später nicht mehr feststellbar, welcher Stand in einem Image steckt —
+	# und genau das fragt ein Auditor als Erstes.
+	docker build \
+	  --build-arg TRAPEZ_VERSION="$(node -p "require('./frontend/package.json').version" 2>/dev/null || echo 0.1.0-dev)" \
+	  --build-arg TRAPEZ_REVISION="$(git rev-parse HEAD)" \
+	  --build-arg TRAPEZ_CREATED="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+	  -t trapez-client:local .
+	echo
+	echo "Gebaut: trapez-client:local"
+
+# Prüft das Produktions-Image: startet es und sieht nach, was es ausliefert
+prod-check: prod-build
+	#!/usr/bin/env bash
+	set -euo pipefail
+	name="trapez_prod_check_$$"
+	trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+	docker run -d --name "$name" -p 8099:80 trapez-client:local >/dev/null
+	for _ in $(seq 1 30); do
+	  if curl -sf -o /dev/null http://localhost:8099/; then break; fi
+	  sleep 0.5
+	done
+	python3 scripts/check-image.py http://localhost:8099

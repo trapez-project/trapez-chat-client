@@ -1,0 +1,47 @@
+# TLS and routing for the production stack.
+#
+# Caddy is here for one reason: it gets and renews Let's Encrypt certificates
+# on its own, which is the part of a first installation that most often goes
+# wrong. If you already run a reverse proxy — nginx, Traefik, HAProxy — delete
+# the `proxy` service from docker-compose.prod.yml, publish the `client` and
+# `matrix-backend` ports on localhost instead, and point your proxy at them.
+# Nothing else in the stack depends on Caddy.
+#
+# The names come from .env: TRAPEZ_DOMAIN is where people open Trapez,
+# TRAPEZ_MATRIX_DOMAIN is where the homeserver answers.
+
+{
+	# Let's Encrypt writes here when a certificate is about to expire and
+	# renewal has been failing. It is the only warning you get before a site
+	# goes dark, so use an address somebody reads.
+	email {$TRAPEZ_ACME_EMAIL}
+}
+
+# ---------------------------------------------------------------------------
+# The client
+# ---------------------------------------------------------------------------
+{$TRAPEZ_DOMAIN} {
+	encode zstd gzip
+
+	# The security headers are set by the client's own nginx, inside the
+	# image, where they live next to the thing they protect. Caddy does not
+	# add or remove any — one place to look, not two.
+	reverse_proxy client:80
+}
+
+# ---------------------------------------------------------------------------
+# The homeserver
+# ---------------------------------------------------------------------------
+# Two addresses, one site: 443 for clients and 8448 for federation. Other
+# homeservers try 8448 when there is no delegation telling them otherwise, so
+# serving both is what makes federation work without a .well-known file.
+{$TRAPEZ_MATRIX_DOMAIN}, {$TRAPEZ_MATRIX_DOMAIN}:8448 {
+	# Synapse decides what may be uploaded (`max_upload_size` in
+	# homeserver.yaml). The proxy must not quietly impose a smaller limit, or
+	# uploads fail with an error that points at the wrong place.
+	request_body {
+		max_size 100MB
+	}
+
+	reverse_proxy matrix-backend:8008
+}

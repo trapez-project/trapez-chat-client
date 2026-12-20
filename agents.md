@@ -18,7 +18,15 @@ This project is a 100% open-source, federated enterprise chat platform named **T
 1. **Single-Tenant per Design:** No centralized multi-tenant database. Every customer instance runs physically isolated. The agent must never write code that forces multi-tenancy at the backend layer.
 2. **Containerized Package Management:** Any installation of NPM packages must be executed INSIDE the running frontend container (e.g., via `docker compose exec frontend npm install ...`). Never run NPM commands directly on the host.
 3. **Cryptographic Abstraction:** *(planned — M3, see ROADMAP.md. There is currently no cryptography in the client.)* Complex Matrix key management (E2EE) must run automatically in the background of the UI, keeping it completely transparent for the end-user. Multi-device access is solved with cross-signing and Secure Secret Storage (4S), where the server holds only ciphertext.
-4. **Compliance-Compliant Deletion:** *(planned — M1, see ROADMAP.md. Deleting messages is not implemented.)* Message deletion must use Matrix `Redaction` events. For file attachments, the client must additionally trigger physical media deletion from the repository via the Admin API.
+4. **No Node in production.** The production image is nginx and the built files.
+   Nothing that produced them — no package manager, no source, no toolchain — is
+   allowed to remain in it. The development stack and the production stack are two
+   separate compose files and stay that way.
+5. **Operational changes come with their page.** Adding a service, a port, an
+   environment variable or a volume means saying so in `doc/operations/` in the same
+   pull request. A stack nobody can install is not finished, however well it runs on
+   the author's machine.
+6. **Compliance-Compliant Deletion:** *(planned — M1, see ROADMAP.md. Deleting messages is not implemented.)* Message deletion must use Matrix `Redaction` events. For file attachments, the client must additionally trigger physical media deletion from the repository via the Admin API.
 
 ## 3. UI/UX Directives (The Delphi Bridge)
 - Follow Slack's three-column layout: Workspaces (Spaces) -> Channels (Rooms) -> Chat Timeline.
@@ -83,4 +91,8 @@ lost, so the rule is now explicit:
 - **Every repository carries its own documentation**: README, `doc/`, `CHANGELOG.md`,
   `CONTRIBUTING.md` and a CI that checks them. The roadmap is the one exception — it
   lives here, once, and the others link to it.
+- **DO NOT** write an installation or operations page without walking through it. The
+  installation guide was run step by step on the stack it describes, and three of its
+  steps were wrong — including one that produced a homeserver which refuses to start.
+  None of them were visible by re-reading.
 - **DO NOT** describe something as working because it is about to be written.
