@@ -28,6 +28,46 @@ html, body, #root {
   padding: 0;
 }
 
+/*
+  Two base rules, not component styling — the project writes its components in
+  Tailwind utilities and that does not change. These are here because they
+  have to hold for every element on every screen, including ones nobody has
+  written yet, and a utility class can only promise what somebody remembered
+  to type.
+*/
+@layer base {
+  /*
+    WCAG 2.4.11: a visible focus indicator, everywhere.
+
+    The client is two palettes at once — near-black sidebars beside a white
+    conversation — and the browser's own ring is drawn for one or the other.
+    Violet at 2px with an offset is visible on both, and `:focus-visible`
+    keeps it off a mouse click, which is what people object to when they ask
+    for focus rings to be removed.
+  */
+  :focus-visible {
+    outline: 2px solid #a78bfa;
+    outline-offset: 2px;
+  }
+
+  /*
+    WCAG 2.3.3. Someone who has asked their system for less motion means it:
+    vestibular disorders make sliding panels and pulsing placeholders
+    genuinely unpleasant, not merely busy. Everything still happens — it just
+    happens at once.
+  */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
 /* Custom scrollbar for dark sidebars */
 .sidebar-scroll::-webkit-scrollbar {
   width: 4px;
