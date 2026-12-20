@@ -92,6 +92,31 @@ is different **for the person using Trapez** — not which files moved.
 
 ### Changed
 
+- **The Matrix logic now lives in its own repository.**
+  [`@trapez-project/matrix-core`](https://github.com/trapez-project/trapez-matrix-core)
+  holds nine of the eleven modules — rooms, members, profiles, channels,
+  membership, conversations, identifiers, sessions and client setup — with 111
+  tests, and this client installs it like any other dependency. The point is
+  the [archivar](https://github.com/trapez-project/trapez-archivar): an archive
+  that renders a message differently from the client is not evidence of
+  anything, so both read the same code.
+
+  The library proves it runs outside a browser rather than claiming it: its
+  compiler has no DOM library configured, lint bans browser globals, and a
+  script imports the built package in plain Node and calls into it. This
+  client's CI additionally builds against the library's `main` on every run,
+  so a break there shows up here within the hour.
+
+  Two notes for anyone running the stack: the development and test containers
+  now install `git`, because npm needs it to fetch the library, and
+  `just workspace` checks all three repositories out side by side when you want
+  to work on them together.
+
+  **Two modules did not move.** `timeline` and `messages` go through DOMPurify
+  to sanitise HTML, which needs a DOM, so they stay here until that works
+  headless. The archivar needs them too; it is written down in the library's
+  architecture note rather than quietly left out.
+
 - **`MatrixContext.tsx` is 171 lines, from 1025.** The last of it became five hooks
   under `src/hooks/`: the room list, the open room and its timeline, pending
   invitations, the session, and the actions that create and leave rooms. Each knows

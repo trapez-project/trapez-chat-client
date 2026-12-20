@@ -1,14 +1,16 @@
 import { useCallback } from 'react'
 import type { RefObject } from 'react'
 import type { MatrixClient } from 'matrix-js-sdk'
-import { createChannel as makeChannel, listPublicRooms } from '../matrix/channels'
 import {
   addToGroupDm,
+  createChannel as makeChannel,
+  inviteToRoom as invite,
+  leaveOrArchive,
+  listPublicRooms,
   nameGroupDm,
   openOrCreateDm,
   openOrCreateGroupDm,
-} from '../matrix/dms'
-import { inviteToRoom as invite, leaveOrArchive } from '../matrix/membership'
+} from '@trapez-project/matrix-core'
 import type { PublicRoom } from '../types/matrix'
 
 /**

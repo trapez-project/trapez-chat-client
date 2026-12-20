@@ -48,6 +48,10 @@ lost, so the rule is now explicit:
 - **Pure functions are written test-first.** Everything in `trapez-matrix-core` and
   `src/utils/` — room mapping, timeline building, Markdown rendering, identifier
   normalisation. These have no browser dependency and no excuse.
+- **A test belongs to the repository that owns the code.** The shared library's unit
+  tests run in `trapez-matrix-core`; this repository runs component tests, the browser
+  suite, the accessibility gate and the build. Do not run the same tests in two places:
+  it doubles the wait and finds nothing new.
 - **Every user-facing path gets a Playwright test.** Two browser contexts where the
   scenario involves two people.
 - **The accessibility gate is a gate.** `@axe-core/playwright` violations fail the build.
@@ -69,5 +73,14 @@ lost, so the rule is now explicit:
 - **DO NOT** build a custom Node.js/Python backend for business logic. Everything belongs in the Matrix standard or the frontend state.
 - **DO NOT** write complex, manual CSS files; exclusively use Tailwind utility classes directly within the React components.
 - **DO NOT** import React, `react-dom` or DOM globals into `trapez-matrix-core`. It has to
-  run in Node as well, because `trapez-archivar` uses it.
+  run in Node as well, because `trapez-archivar` uses it. The library checks this three
+  ways — no DOM library in its compiler, lint rules, and a plain-Node check — so the
+  failure is loud, not subtle.
+- **DO NOT** add a module to `src/matrix/` that could live in `trapez-matrix-core`.
+  Only two are left here, `timeline` and `messages`, and only because Markdown
+  sanitising still needs a DOM. Anything new that is about Matrix rather than about the
+  screen belongs in the library, with its tests.
+- **Every repository carries its own documentation**: README, `doc/`, `CHANGELOG.md`,
+  `CONTRIBUTING.md` and a CI that checks them. The roadmap is the one exception — it
+  lives here, once, and the others link to it.
 - **DO NOT** describe something as working because it is about to be written.

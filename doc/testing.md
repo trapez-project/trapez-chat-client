@@ -6,6 +6,22 @@ test, how, and which parts are written test-first.
 
 ---
 
+## Three repositories, one share of the work each
+
+Trapez is three repositories, and each checks what it owns. Nothing is checked
+twice: duplicating the slow parts would double the wait without finding
+anything new.
+
+| Repository | What its CI runs |
+|---|---|
+| [trapez-matrix-core](https://github.com/trapez-project/trapez-matrix-core) | Unit tests for the shared Matrix logic, types with no DOM library, lint, and a script that imports the built package in plain Node. Under a minute, no browser |
+| **trapez-chat-client** (here) | Component tests, the browser suite against a real Synapse, the accessibility gate, the production build, documentation — and a separate job that builds against the library's `main` so a break there is visible here at once |
+| [trapez-archivar](https://github.com/trapez-project/trapez-archivar) | Types, lint and documentation. It has no behaviour yet, so it has no tests yet |
+
+The tests for anything in `@trapez-project/matrix-core` belong in that
+repository. What stays here are the tests that need a screen, a browser or a
+homeserver.
+
 ## Running the tests
 
 All npm commands run inside the frontend container — never on the host. The `just`

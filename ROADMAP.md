@@ -36,7 +36,7 @@ depends on it.
 | ✅ | CI on every push and pull request — types, lint, unit tests, build, documentation, the browser suite and the axe accessibility gate |
 | ✅ | Dependabot, `npm audit` and CodeQL |
 | ✅ | Dependency upgrade: matrix-js-sdk 34 → 45, React 18 → 19, Vite 5 → 8, Vitest 3 → 5, Tailwind 3 → 4, ESLint 9 → 10, TypeScript 5 → 6. `npm audit` went from 26 findings to none. TypeScript stops at 6 because `typescript-eslint` cannot read the TypeScript 7 compiler API yet |
-| 📋 | Repository split into `trapez-matrix-core`, `trapez-chat-client`, `trapez-archivar` |
+| 🚧 | Repository split into `trapez-matrix-core`, `trapez-chat-client`, `trapez-archivar` — nine of eleven modules have moved to the library, which builds and tests in Node with no DOM; `timeline` and `messages` wait here until Markdown sanitising works headless. The archivar is a scaffold, as planned until M5 |
 | 📋 | Release policy: semantic versioning, changelog, tagged container images |
 | 📋 | Production packaging: nginx image, production compose file |
 

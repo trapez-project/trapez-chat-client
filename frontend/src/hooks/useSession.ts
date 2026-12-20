@@ -1,19 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import type { MatrixClient } from 'matrix-js-sdk'
-import { getOwnProfile, startSession } from '../matrix/client'
-import type { PendingInvite } from '../matrix/membership'
-import { getRoomMembers as listRoomMembers } from '../matrix/members'
-import { fetchUrlPreview as fetchPreview } from '../matrix/messages'
-import { mxcToHttp as mxcUrlToHttp, updateProfile as setProfile } from '../matrix/profile'
 import {
   clearSession,
   endSession,
+  getOwnProfile,
+  getRoomMembers as listRoomMembers,
   loadSession,
+  mxcToHttp as mxcUrlToHttp,
   saveSession,
   signIn,
   signUp,
-} from '../matrix/session'
+  startSession,
+  updateProfile as setProfile,
+} from '@trapez-project/matrix-core'
+import type { PendingInvite } from '@trapez-project/matrix-core'
+import { fetchUrlPreview as fetchPreview } from '../matrix/messages'
 import { browserStore } from '../utils/browserStore'
 import type { LoginState, PresenceStatus, RoomMember, UrlPreviewResult } from '../types/matrix'
 

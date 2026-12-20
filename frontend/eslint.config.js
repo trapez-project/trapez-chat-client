@@ -57,7 +57,7 @@ export default tseslint.config(
             {
               name: 'react',
               message:
-                'src/matrix/ is extracted into trapez-matrix-core and must run outside a browser. Put React code in a hook under src/hooks/ instead.',
+                'What is left in src/matrix/ is on its way to @trapez-project/matrix-core and must run outside a browser. Put React code in a hook under src/hooks/ instead.',
             },
             {
               name: 'react-dom',

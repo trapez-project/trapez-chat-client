@@ -12,7 +12,7 @@
 // `sanitizeHtml` and `toHtml` go through DOMPurify. See TODO.md.
 import { describe, expect, it } from 'vitest'
 import { buildMessages, buildThreadMessages, latestEdits, withEdit } from './timeline'
-import { fakeEdit, fakeEvent, fakeMessage, fakeRoom, fakeThreadReply } from '../test/fakes'
+import { fakeEdit, fakeEvent, fakeMessage, fakeRoom, fakeThreadReply } from '@trapez-project/matrix-core/test'
 
 /**
  * The bug this file exists for shipped once already: edits were sent and never

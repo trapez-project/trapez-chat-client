@@ -8,6 +8,11 @@ import { toHtml } from '../utils/markdown'
  * Every message this client sends carries both the Markdown the person typed
  * and the HTML it renders to, because a Matrix client that does not speak this
  * client's Markdown should still show something sensible.
+ *
+ * **Why this is still in the client.** Formatting a message goes through
+ * DOMPurify, which needs a DOM, so this module cannot run in Node yet. It
+ * belongs in `@trapez-project/matrix-core` with the rest, once sanitising
+ * works headless.
  */
 
 export interface ThreadOptions {

@@ -11,6 +11,11 @@ import { sanitizeHtml } from '../utils/markdown'
  * thread and only reaches the channel if its sender said so, and HTML from a
  * federated server nobody here controls has to be sanitised before it is
  * anywhere near the DOM.
+ *
+ * **Why this is still in the client.** Sanitising goes through DOMPurify,
+ * which needs a DOM, so this module cannot run in Node yet — and until it
+ * can, it cannot move to `@trapez-project/matrix-core` where the archivar
+ * needs it. See the library's doc/architecture.md.
  */
 
 type EventContent = ReturnType<MatrixEvent['getContent']>

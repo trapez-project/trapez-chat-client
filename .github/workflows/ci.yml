@@ -71,6 +71,42 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+  # The shared library is a git dependency pinned in the lockfile, so the job
+  # above builds against whatever commit was pinned last. This one builds
+  # against trapez-matrix-core's *current* main, which is what makes a break
+  # there visible here within the hour instead of at the next bump.
+  #
+  # Types and build only: the library's own tests run in its own repository,
+  # and running them again here would buy nothing.
+  core-main:
+    name: Against the shared library's main
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install, with the shared library straight from main
+        run: |
+          npm install --no-audit --no-fund
+          npm install --no-audit --no-fund \
+            'github:trapez-project/trapez-matrix-core#main'
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+
   # A build that does not compile is a broken build, whatever the tests say.
   build:
     name: Production build

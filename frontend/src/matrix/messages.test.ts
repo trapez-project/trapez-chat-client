@@ -12,7 +12,7 @@ import {
   sendFile,
   sendText,
 } from './messages'
-import { fakeClient } from '../test/fakes'
+import { fakeClient } from '@trapez-project/matrix-core/test'
 
 const ROOM = '!room:example.org'
 

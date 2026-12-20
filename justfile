@@ -71,6 +71,35 @@ smoke:
 docs-check:
 	python3 scripts/check-docs.py
 
+# Die drei Trapez-Repos nebeneinander auschecken (core und archivar als Geschwister)
+workspace:
+	#!/usr/bin/env bash
+	set -euo pipefail
+	cd ..
+	for repo in trapez-matrix-core trapez-archivar; do
+	  if [ -d "$repo" ]; then
+	    echo "$repo ist da."
+	  else
+	    echo "Hole $repo …"
+	    git clone "git@github.com:trapez-project/$repo.git"
+	  fi
+	done
+	echo
+	echo "Der Client bindet die Bibliothek als Git-Abhängigkeit ein, nicht über diese"
+	echo "Verzeichnisse — sie sind zum Daranarbeiten da, nicht zum Bauen."
+
+# Prüfungen der Bibliothek, im Container (Unit-Tests, Typen, Lint, Node-Probe)
+core-check:
+	#!/usr/bin/env bash
+	set -euo pipefail
+	if [ ! -d ../trapez-matrix-core ]; then
+	  echo "../trapez-matrix-core fehlt. Erst 'just workspace'." >&2
+	  exit 1
+	fi
+	cd ../trapez-matrix-core
+	docker run --rm -v "$PWD":/core -w /core node:22-alpine \
+	  sh -c "npm install --no-audit --no-fund && npm run typecheck && npm run lint && npm test && npm run build && npm run node-check"
+
 # E2E-Synapse-Konfiguration erzeugen (einmalig; test-e2e ruft das selbst auf)
 e2e-config:
 	#!/usr/bin/env bash

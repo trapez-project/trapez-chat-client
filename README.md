@@ -61,9 +61,35 @@ Two decisions that will not be revisited, so that nobody has to wonder:
   which everyone in the room can see in the member list. A back door is not an option,
   because a back door that exists for the right people exists for everyone.
 
+## Three repositories
+
+Trapez is split along a line that matters: what needs a browser, and what must
+not have one.
+
+| Repository | What it is |
+|---|---|
+| **trapez-chat-client** (this one) | The React client: components, hooks, styling, the browser tests |
+| [trapez-matrix-core](https://github.com/trapez-project/trapez-matrix-core) | The Matrix logic as plain functions — rooms, members, sessions, invitations. No React, no DOM. Installed from git while the API still moves |
+| [trapez-archivar](https://github.com/trapez-project/trapez-archivar) | The recording member described above. A scaffold today; implementation follows M5 |
+
+The second exists because the third needs it: an archive that renders a message
+differently from the client is not evidence of anything. The boundary is
+checked in that repository three ways — no DOM library in the compiler, lint
+rules against browser globals, and a script that imports the built package in
+plain Node.
+
+Each repository checks what it owns and does not repeat the others: unit tests
+for the shared logic live in core, components, the browser suite and the
+accessibility gate live here. See [doc/testing.md](doc/testing.md).
+
+**Message rendering has not moved yet.** `toHtml` and `sanitizeHtml` go through
+DOMPurify, which needs a DOM, so they and the two modules that use them are
+still in this repository. It is written down rather than glossed over.
+
 ## Tech Stack
 
 - **Frontend (Containerized):** React, TypeScript, Vite, Tailwind CSS, `matrix-js-sdk`
+- **Shared logic:** `@trapez-project/matrix-core`, installed from git
 - **Backend (Containerized):** Synapse (Matrix Homeserver)
 - **Orchestration & CLI:** Docker Compose & `just` (Command Runner)
 

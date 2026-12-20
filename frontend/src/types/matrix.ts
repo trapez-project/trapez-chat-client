@@ -1,64 +1,34 @@
-export interface MatrixMessage {
-  eventId: string
-  roomId: string
-  sender: string
-  senderDisplayName: string
-  senderAvatarUrl?: string
-  body: string
-  formattedBody?: string  // sanitized HTML for rendering
-  msgtype: string
-  timestamp: number
-  threadRootEventId?: string
-  replyCount: number
-  // non-text messages (m.image / m.file / m.video / m.audio)
-  fileUrl?: string
-  fileName?: string
-  mimeType?: string
-  fileSize?: number
-  imageWidth?: number
-  imageHeight?: number
-}
+/**
+ * The types the interface works with.
+ *
+ * Most of them describe Matrix itself and therefore belong to
+ * `@trapez-project/matrix-core`, which the archivar uses as well. They are
+ * re-exported here so that components keep importing from one place, and so
+ * that this file shows at a glance which types are the client's own.
+ */
 
-export interface UrlPreviewResult {
-  title?: string
-  description?: string
-  imageUrl?: string   // mxc:// URL stored by Synapse
-  canonicalUrl?: string
-}
+export type {
+  MatrixMessage,
+  MatrixRoom,
+  PresenceStatus,
+  PublicRoom,
+  RoomMember,
+  UrlPreviewResult,
+} from '@trapez-project/matrix-core'
 
-export interface MatrixRoom {
-  roomId: string
-  name: string
-  topic?: string
-  isSpace: boolean
-  memberCount: number
-  dmPeerUserId?: string
-  isGroupDm?: boolean
-  isPrivate?: boolean
-}
-
-export type PresenceStatus = 'online' | 'offline' | 'unavailable'
-
+/** Where the interface is: still looking, signed out, or signed in. */
 export type LoginState = 'loading' | 'logged_out' | 'logged_in'
 
+/**
+ * An invitation from another homeserver, waiting for an answer.
+ *
+ * The library's `PendingInvite` says rather more — including whether an
+ * invitation is federated at all, which is how one ends up here. This is
+ * what the interface needs to draw it.
+ */
 export interface FederatedInvite {
   roomId: string
   roomName: string
   inviterId: string
   isDirect: boolean
-}
-
-export interface PublicRoom {
-  roomId: string
-  name: string
-  topic?: string
-  memberCount: number
-  alias?: string
-  alreadyJoined: boolean
-  isPrivate?: boolean
-}
-
-export interface RoomMember {
-  userId: string
-  displayName: string
 }

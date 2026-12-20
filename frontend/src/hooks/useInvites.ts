@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import type { MatrixClient } from 'matrix-js-sdk'
-import { acceptInvite as takeInvite, type PendingInvite } from '../matrix/membership'
+import {
+  acceptInvite as takeInvite,
+  type PendingInvite,
+} from '@trapez-project/matrix-core'
 import type { FederatedInvite } from '../types/matrix'
 
 /**

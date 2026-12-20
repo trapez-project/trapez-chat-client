@@ -1,7 +1,9 @@
 import { useCallback, useState } from 'react'
 import type { RefObject } from 'react'
 import type { MatrixClient } from 'matrix-js-sdk'
-import { sortRooms } from '../matrix/rooms'
+import {
+  sortRooms,
+} from '@trapez-project/matrix-core'
 import type { MatrixRoom } from '../types/matrix'
 
 /**

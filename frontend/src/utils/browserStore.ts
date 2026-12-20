@@ -1,4 +1,4 @@
-import type { SessionStore } from '../matrix/session'
+import type { SessionStore } from '@trapez-project/matrix-core'
 
 /**
  * The browser's own storage, as a `SessionStore`.
