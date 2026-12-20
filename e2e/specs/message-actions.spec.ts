@@ -250,7 +250,12 @@ test.describe('Pinned messages', () => {
     })
 
     await page.getByRole('button', { name: /1 pinned message/ }).click()
-    await page.getByRole('button', { name: /^Unpin/ }).click()
+    // From the list, not from the message. Both offer it once a message is
+    // pinned, and either would do — but naming which one keeps the test
+    // honest about what it is exercising.
+    await page.getByRole('dialog', { name: 'Pinned messages' })
+      .getByRole('button', { name: /^Unpin/ })
+      .click()
     await expect(page.getByRole('button', { name: /pinned message/ })).toHaveCount(0, {
       timeout: 20_000,
     })
