@@ -7,12 +7,9 @@ import { toggleCheckbox } from '../utils/markdown'
 import AuthImg from './AuthImg'
 import EmojiPicker from './EmojiPicker'
 import UrlPreview from './UrlPreview'
+import { initialsOf } from '../utils/names'
 
 const URL_RE = /https?:\/\/[^\s<>"']+/g
-
-function initials(name: string) {
-  return name.split(/[\s_-]/).map((p) => p[0]).join('').toUpperCase().slice(0, 2)
-}
 
 function formatTime(ts: number) {
   return new Date(ts).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
@@ -423,7 +420,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
     >
       {/* Avatar */}
       <div className="relative mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-purple-600 text-xs font-bold text-white">
-        {initials(message.senderDisplayName)}
+        {initialsOf(message.senderDisplayName)}
         {message.senderAvatarUrl && (
           <div className="absolute inset-0">
             <AuthImg mxcUrl={message.senderAvatarUrl} size={64} className="h-full w-full object-cover" alt={message.senderDisplayName} />

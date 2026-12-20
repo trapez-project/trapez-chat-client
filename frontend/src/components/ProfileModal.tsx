@@ -2,16 +2,7 @@ import { ChangeEvent, useRef, useState } from 'react'
 import { useMatrix } from '../hooks/useMatrix'
 import AuthImg from './AuthImg'
 import Dialog from '../a11y/Dialog'
-
-function initials(name: string) {
-  return (name || '?')
-    .split(/[\s_@:-]/)
-    .filter(Boolean)
-    .map((p) => p[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2)
-}
+import { displayNameFor, initialsOf } from '../utils/names'
 
 export default function ProfileModal({ onClose }: { onClose: () => void }) {
   const { displayName, avatarUrl, updateProfile, currentUserId } = useMatrix()
@@ -23,9 +14,7 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const fallbackInitials = initials(
-    name || currentUserId?.split(':')[0].replace('@', '') || '?',
-  )
+  const fallbackInitials = initialsOf(displayNameFor(name, currentUserId, '?'))
 
   function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]

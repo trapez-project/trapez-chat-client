@@ -10,6 +10,7 @@ import LeaveRoomModal from './modals/LeaveRoomModal'
 import JoinOrCreateModal from './modals/JoinOrCreateModal'
 import AddUserToGroupDmModal from './modals/AddUserToGroupDmModal'
 import ConvertGroupDmModal from './modals/ConvertGroupDmModal'
+import { displayNameFor } from '../utils/names'
 
 export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRoomSelect?: () => void; onOpenWorkspace?: () => void }) {
   const {
@@ -36,8 +37,7 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
       ? (spaces.find((s) => s.roomId === selectedSpaceId)?.name ?? 'Workspace')
       : 'Trapez'
 
-  const userDisplayName =
-    displayName ?? currentUserId?.split(':')[0].replace('@', '') ?? 'you'
+  const userDisplayName = displayNameFor(displayName, currentUserId, 'you')
 
   return (
     <>

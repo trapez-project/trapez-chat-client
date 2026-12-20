@@ -2,21 +2,19 @@ import { FormEvent, KeyboardEvent, useLayoutEffect, useRef, useState } from 'rea
 import { completeMention, mentionCandidates, mentionQueryAt } from '@trapez-project/matrix-core'
 import { useRovingFocus } from '../a11y/useRovingFocus'
 import { applyInline, type FormatAction } from '../utils/formatting'
-import { useComposerExtras } from '../hooks/useComposerExtras'
 import type { RoomMember } from '../types/matrix'
 
 interface Props {
   placeholder?: string
   onSend: (body: string) => Promise<void>
   onFile?: (file: File) => Promise<void>
-  /**
-   * Who can be mentioned. Falls back to the open room's members.
-   * @see useComposerExtras — why there is a fallback at all.
-   */
+  /** Who can be mentioned. Nobody, when the box is rendered on its own. */
   members?: RoomMember[]
-  /** Say that somebody is typing. Falls back to the open room. */
+  /** Who is signed in, so that they are not offered their own name. */
+  myUserId?: string | null
+  /** Say that somebody is typing. */
   onTyping?: (typing: boolean) => void
-  /** Who else is typing, by name. Falls back to the open room. */
+  /** Who else is typing, by the name the room knows them under. */
   typingNames?: string[]
 }
 
@@ -41,9 +39,10 @@ export default function MessageInput({
   placeholder = 'Send a message…',
   onSend,
   onFile,
-  members,
-  onTyping,
-  typingNames,
+  members = [],
+  myUserId = null,
+  onTyping = () => {},
+  typingNames = [],
 }: Props) {
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
@@ -59,13 +58,8 @@ export default function MessageInput({
   const { containerRef: toolbarRef, onKeyDown: onToolbarKey } =
     useRovingFocus<HTMLDivElement>()
 
-  const fallback = useComposerExtras()
-  const mentionable = members ?? fallback.members
-  const tellTyping = onTyping ?? fallback.onTyping
-  const othersTyping = typingNames ?? fallback.typingNames
-
   const candidates = mention
-    ? mentionCandidates(mentionable, mention.query, { exclude: fallback.myUserId ?? undefined })
+    ? mentionCandidates(members, mention.query, { exclude: myUserId ?? undefined })
     : []
   const showMentions = candidates.length > 0
 
@@ -111,7 +105,7 @@ export default function MessageInput({
     if (!body || sending) return
     setSending(true)
     setMention(null)
-    tellTyping(false)
+    onTyping(false)
     try {
       await onSend(body)
       // Only if nothing new has been typed in the meantime. The box stays
@@ -192,12 +186,12 @@ export default function MessageInput({
       {/* Who else is writing. `m.typing` is ephemeral, so this is only ever
           about the present moment — there is nothing to restore on a reload.
           A polite live region: worth hearing, never worth interrupting. */}
-      {othersTyping.length > 0 && (
+      {typingNames.length > 0 && (
         <p className="mb-1 truncate text-xs text-gray-600" aria-live="polite">
-          {othersTyping.length === 1
-            ? `${othersTyping[0]} is typing…`
-            : othersTyping.length === 2
-              ? `${othersTyping[0]} and ${othersTyping[1]} are typing…`
+          {typingNames.length === 1
+            ? `${typingNames[0]} is typing…`
+            : typingNames.length === 2
+              ? `${typingNames[0]} and ${typingNames[1]} are typing…`
               : 'Several people are typing…'}
         </p>
       )}
@@ -297,7 +291,7 @@ export default function MessageInput({
             refreshMention(e.target.value, e.target.selectionStart)
             // The room hears about this at most once every few seconds —
             // `useTyping` decides, not this component.
-            tellTyping(e.target.value.length > 0)
+            onTyping(e.target.value.length > 0)
           }}
           // Moving the cursor with the arrow keys or the mouse can take it
           // into — or out of — a name that is half typed.

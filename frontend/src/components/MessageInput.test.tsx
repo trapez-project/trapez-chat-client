@@ -159,10 +159,9 @@ describe('MessageInput', () => {
   /**
    * Mentions and typing.
    *
-   * Both are passed in as props here, which is how the component is meant to
-   * be used. It can also fall back to the Matrix context when a prop is not
-   * given — see `useComposerExtras` — but a test that relies on that would be
-   * a test about the context, not about the message box.
+   * Both are passed in as props, which is the only way the component takes
+   * them. It reaches for no Matrix client of its own, which is why every test
+   * in this file renders it bare, with no provider above it.
    */
   describe('mentions', () => {
     const members = [

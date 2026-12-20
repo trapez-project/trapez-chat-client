@@ -305,7 +305,7 @@ user path has a browser test. Coverage just makes it visible when that slips.
 
 | Layer | State |
 |---|---|
-| Unit tests | 236 tests covering `utils/`, `src/matrix/` and the runtime configuration, against a stand-in for the SDK in `src/test/fakes.ts`. The shared library's own 209 — search, notifications and mentions among them — live in its repository |
+| Unit tests | 244 tests covering `utils/`, `src/matrix/` and the runtime configuration, against a stand-in for the SDK in `src/test/fakes.ts`. The shared library's own 214 — search, notifications, mentions and identifier handling among them — live in its repository |
 | Component tests | 126 tests covering `MessageInput` (formatting, mentions, typing), `WorkspaceSidebar`, `ProfileModal`, `ChatArea`, `PrivacySettings`, `SearchPanel`, `NotificationMenu`, `MessageBubble`, the pinned-messages list and the dialog shell in `src/a11y/`; `src/test/matrix.tsx` renders anything that reads the context |
 | Browser regression | 52 tests: sign-up and session handling, two users exchanging messages, channel membership, direct messages, threads, reactions, replies, editing, deleting, pinning, history, privacy switches, search, mentions and typing, desktop notifications, the accessibility gate over eight screens, and keyboard operation |
 | SDK smoke test | 15 checks, `just smoke` |

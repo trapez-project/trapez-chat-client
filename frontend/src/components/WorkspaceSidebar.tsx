@@ -3,6 +3,7 @@ import { useMatrix } from '../hooks/useMatrix'
 import AuthImg from './AuthImg'
 import ProfileModal from './ProfileModal'
 import { useRovingFocus } from '../a11y/useRovingFocus'
+import { displayNameFor, initialsOf } from '../utils/names'
 
 const WORKSPACE_COLORS = [
   'bg-purple-600',
@@ -49,8 +50,8 @@ export default function WorkspaceSidebar() {
     }
   }, [showMenu])
 
-  const userInitial = currentUserId?.split(':')[0].replace('@', '').slice(0, 1).toUpperCase() ?? '?'
-  const userDisplayName = displayName ?? currentUserId?.split(':')[0].replace('@', '') ?? ''
+  const userDisplayName = displayNameFor(displayName, currentUserId)
+  const userInitial = initialsOf(userDisplayName).slice(0, 1)
 
   return (
     <>

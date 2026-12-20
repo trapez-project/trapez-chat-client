@@ -372,6 +372,26 @@ is different **for the person using Trapez** — not which files moved.
   [agents.md](agents.md) section 8 now says who owns the shared layout files during a
   wave, in what order branches are merged, and why a number in the documentation is
   recounted from a run rather than reconciled with another stale number.
+- **The same thing is no longer written in several places.** A pass over the client
+  before the next round of work, looking for the one kind of fault that no test catches
+  because both copies run: a rule written out more than once.
+
+  `initials` existed twice, in two components, and the two did not agree — for somebody
+  with no display name one drew a question mark and the other drew an avatar with no
+  letter in it. A third spelling sat inline in the sidebar. All three took their letters
+  from the whole user id, so `@alice:example.org` was shown as **AE**, where the E is the
+  homeserver. There is now one `initialsOf`, it uses only the name part, and the letter
+  in the sidebar follows the display name like every other avatar in the client.
+
+  The rule "the name they chose, else the name part of their id, else something else"
+  existed three times with three different fallbacks; it is now `displayNameFor`, and the
+  fallback is the parameter. Taking an identifier apart is the library's job: six call
+  sites did it by hand, one of them a verbatim copy of the library's own `serverOf`.
+
+- **The message box no longer reaches for a Matrix client of its own.** It was given one
+  during the parallel work, as a fallback, because the component that renders it belonged
+  to a different package at the time. It takes everything as props again — one way in
+  instead of two — and `useComposerExtras` is gone.
 
 - **`main` now requires a pull request and a green run.** Both were deliberately left
   off while work landed on `main` directly — a status check cannot have run on a commit
@@ -509,6 +529,12 @@ is different **for the person using Trapez** — not which files moved.
   presence was unimplemented was wrong — presence has worked since the DM work.
 
 ### Fixed
+
+- **Loading a channel's whole history no longer gets slower the more there is.** It
+  rebuilt the entire conversation after every page it fetched, and threw all but the last
+  one away: the work grew with the square of the history. On a room with five thousand
+  messages that is fifty walks of twenty-five hundred events each, to show one result. It
+  now fetches, then builds once.
 
 - **The formatting buttons can be reached from a keyboard.** The eight buttons above the
   message box — bold, italic, code and the rest — carried `tabIndex={-1}`, which suits a

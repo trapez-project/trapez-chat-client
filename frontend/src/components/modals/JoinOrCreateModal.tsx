@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from 'react'
 import type { PublicRoom } from '../../types/matrix'
 import Toggle from '../ui/Toggle'
 import Dialog from '../../a11y/Dialog'
+import { localpartOf } from '@trapez-project/matrix-core'
 
 /**
  * Finding a channel, or making one.
@@ -54,7 +55,7 @@ export default function JoinOrCreateModal({ onClose, onCreate, onJoin, fetchPubl
     ? publicRooms.find((r) => {
         if (r.name.toLowerCase() === nameTrimmed.toLowerCase()) return true
         // Also match against the stored alias localpart (e.g. "#general:localhost" → "general")
-        const storedAlias = r.alias?.split(':')[0].replace(/^#/, '')
+        const storedAlias = r.alias ? localpartOf(r.alias) : undefined
         return !!storedAlias && storedAlias === computedAlias
       })
     : undefined
