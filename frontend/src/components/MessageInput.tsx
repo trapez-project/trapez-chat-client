@@ -1,4 +1,4 @@
-import { FormEvent, KeyboardEvent, useRef, useState } from 'react'
+import { FormEvent, KeyboardEvent, useLayoutEffect, useRef, useState } from 'react'
 import { completeMention, mentionCandidates, mentionQueryAt } from '@trapez-project/matrix-core'
 import { applyInline, type FormatAction } from '../utils/formatting'
 import { useComposerExtras } from '../hooks/useComposerExtras'
@@ -51,6 +51,7 @@ export default function MessageInput({
   const [highlighted, setHighlighted] = useState(0)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const pendingCaret = useRef<number | null>(null)
 
   const fallback = useComposerExtras()
   const mentionable = members ?? fallback.members
@@ -69,16 +70,33 @@ export default function MessageInput({
     setHighlighted(0)
   }
 
+  /**
+   * Puts the cursor where a completion left it, before anything else can run.
+   *
+   * Not `requestAnimationFrame`, which is what the formatting buttons use.
+   * The next thing after picking a name is almost always the next word, and
+   * a frame is long enough for several characters to arrive and be inserted
+   * at the position the cursor had *before* the completion. That produced
+   * `@Bob  you thereare` — not often, but often enough to fail a test on a
+   * loaded machine, which is what a race looks like from the outside.
+   */
+  useLayoutEffect(() => {
+    const caret = pendingCaret.current
+    if (caret === null) return
+    pendingCaret.current = null
+    const ta = textareaRef.current
+    if (!ta) return
+    ta.focus()
+    ta.setSelectionRange(caret, caret)
+  }, [text])
+
   function pickMention(member: RoomMember) {
     const ta = textareaRef.current
     if (!ta || !mention) return
     const result = completeMention(text, mention.start, ta.selectionStart, member)
+    pendingCaret.current = result.caret
     setText(result.text)
     setMention(null)
-    requestAnimationFrame(() => {
-      ta.focus()
-      ta.setSelectionRange(result.caret, result.caret)
-    })
   }
 
   async function submit() {
