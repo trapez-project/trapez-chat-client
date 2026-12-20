@@ -34,6 +34,15 @@ run in containers, so nothing is installed on the developer's machine.
 - **Federated invitations** — an invitation from another Matrix server asks before it
   joins you to anything, rather than silently adding you
 - **Presence** — online, away, offline
+- **The whole history of a channel** — scrolling up fetches the messages before the
+  ones on screen, keeping your place while they arrive, and one button goes straight to
+  the first message anybody ever sent
+- **What you missed** — a line across the conversation where you stopped reading last
+  time, a count of what is below it, and a way straight to it
+- **Read receipts, off unless somebody turns them on**, with an administrator switch
+  that can force them on, force them off, or leave the choice to each person — the same
+  for presence, and the two are separate. What that switch can and cannot promise is
+  written out in [the administration page](doc/admin-configuration.md)
 - **Profiles** with display name and avatar
 
 ## What does not exist yet
@@ -46,8 +55,8 @@ roadmap entry that says when it is meant to arrive.
 | **End-to-end encryption** | Planned — [M3](ROADMAP.md#m3--security-and-compliance). There is currently no cryptography in this client at all |
 | **Voice and video calls, screen sharing** | Planned — [M2](ROADMAP.md#m2--calls) |
 | **Audit trail and session recording** | Planned — after [M6](ROADMAP.md#after-m6). The recording service will be separate software, not part of this client |
-| **Loading older messages** | Planned — [M1](ROADMAP.md#m1--core-chat). Today only the most recent 30 events of a room are reachable. This is the most serious gap in the project |
-| **Reactions, read receipts, typing indicators, search, notifications** | Planned — [M1](ROADMAP.md#m1--core-chat) |
+| **Unread channels in the sidebar** | Planned — [M1](ROADMAP.md#m1--core-chat). The count exists and the open channel shows what is new; the channel list does not carry a badge yet |
+| **Reactions, typing indicators, search, notifications** | Planned — [M1](ROADMAP.md#m1--core-chat) |
 | **Accessibility** | Planned — [M4](ROADMAP.md#m4--usability-and-accessibility). The client has not been tested against WCAG and is currently not usable with a screen reader |
 
 ## Design commitments
