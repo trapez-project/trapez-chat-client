@@ -70,7 +70,12 @@ def markdown_files(root: pathlib.Path) -> list[pathlib.Path]:
     # are generated artefacts, not documentation: left in, a failing browser
     # test would quietly change what this script checks — and the count it
     # prints — which is how the omission was noticed.
-    skip = {"node_modules", ".git", "dist", "test-results", "playwright-report"}
+    # `.claude` holds tool state, and in particular the worktrees that parallel
+    # agents work in — each a full checkout of somebody else's branch. Left in,
+    # this script would report their problems as ours, and the number of
+    # documents it says it checked would depend on who happened to be working.
+    skip = {"node_modules", ".git", ".claude", "dist", "test-results",
+            "playwright-report"}
     return sorted(
         p for p in root.rglob("*.md") if not skip.intersection(p.parts)
     )
