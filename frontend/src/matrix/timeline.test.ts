@@ -11,8 +11,22 @@
 // `utils/markdown.ts` is the single thing standing in the way — both
 // `sanitizeHtml` and `toHtml` go through DOMPurify. See TODO.md.
 import { describe, expect, it } from 'vitest'
-import { buildMessages, buildThreadMessages, latestEdits, withEdit } from './timeline'
+import {
+  buildMessages,
+  buildThreadMessages,
+  firstUnreadIndex,
+  hasOlderMessages,
+  lastReadIndex,
+  latestEdits,
+  loadHistoryToStart,
+  loadOlderMessages,
+  unreadCount,
+  withEdit,
+} from './timeline'
+import type { ReadMarker } from './timeline'
 import { fakeEdit, fakeEvent, fakeMessage, fakeRoom, fakeThreadReply } from '@trapez-project/matrix-core/test'
+import type { MatrixClient, Room } from 'matrix-js-sdk'
+import type { MatrixMessage } from '../types/matrix'
 
 /**
  * The bug this file exists for shipped once already: edits were sent and never
@@ -238,5 +252,254 @@ describe('buildThreadMessages', () => {
 
   it('is empty for a thread nobody has replied to', () => {
     expect(buildThreadMessages(fakeRoom({ events }), '$untouched')).toEqual([])
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Loading older messages, and knowing what has not been read
+//
+// Everything below was written before the functions existed. The fakes are
+// local rather than from `@trapez-project/matrix-core/test`, because what is
+// exercised here — a pagination token, a room that grows when you ask it to —
+// is not something the library's own tests need and the library is another
+// agent's ground this week.
+// ---------------------------------------------------------------------------
+
+/**
+ * A room whose history can be asked for.
+ *
+ * `pages` are the batches a server would hand back, oldest last — the order
+ * `scrollback` delivers them in. `token` going null is how matrix-js-sdk says
+ * "that was the beginning of the room".
+ */
+function paginatingRoom(options: {
+  pages: ReturnType<typeof fakeMessage>[][]
+  live?: ReturnType<typeof fakeMessage>[]
+  /** Hand back a token for ever, with nothing attached to it. */
+  endless?: boolean
+}) {
+  const pages = [...options.pages]
+  let events = [...(options.live ?? [])]
+  const room = {
+    ...fakeRoom(),
+    oldState: { paginationToken: 'first-token' as string | null },
+    getLiveTimeline: () => ({ getEvents: () => events }),
+  } as unknown as Room
+
+  const asked: number[] = []
+  const client = {
+    scrollback: (_room: Room, limit?: number) => {
+      asked.push(limit ?? 30)
+      const page = pages.shift()
+      if (page) events = [...page, ...events]
+      if (!pages.length && !options.endless) {
+        ;(room as unknown as { oldState: { paginationToken: string | null } })
+          .oldState.paginationToken = null
+      }
+      return Promise.resolve(room)
+    },
+  } as unknown as MatrixClient
+
+  return { room, client, asked }
+}
+
+describe('hasOlderMessages', () => {
+  it('is true while the server still has a token for us', () => {
+    const { room } = paginatingRoom({ pages: [[fakeMessage('older')]] })
+    expect(hasOlderMessages(room)).toBe(true)
+  })
+
+  it('is false once the token is gone — that is the start of the room', () => {
+    const room = { oldState: { paginationToken: null } } as unknown as Room
+    expect(hasOlderMessages(room)).toBe(false)
+  })
+
+  it('is false for a room the SDK has not filled in yet, rather than throwing', () => {
+    expect(hasOlderMessages({} as unknown as Room)).toBe(false)
+  })
+})
+
+describe('loadOlderMessages', () => {
+  it('puts the older messages in front of the ones already there', async () => {
+    const { room, client } = paginatingRoom({
+      pages: [[fakeMessage('older one'), fakeMessage('older two')]],
+      live: [fakeMessage('the newest')],
+    })
+
+    const { messages } = await loadOlderMessages(client, room)
+
+    expect(messages.map((m) => m.body)).toEqual(['older one', 'older two', 'the newest'])
+  })
+
+  it('asks for as many as it was told to', async () => {
+    const { room, client, asked } = paginatingRoom({ pages: [[fakeMessage('older')]] })
+    await loadOlderMessages(client, room, 75)
+    expect(asked).toEqual([75])
+  })
+
+  it('says when that was the start of the conversation', async () => {
+    const { room, client } = paginatingRoom({ pages: [[fakeMessage('the very first')]] })
+    expect((await loadOlderMessages(client, room)).reachedStart).toBe(true)
+  })
+
+  it('says when there is more behind it', async () => {
+    const { room, client } = paginatingRoom({
+      pages: [[fakeMessage('a page')], [fakeMessage('another page')]],
+    })
+    expect((await loadOlderMessages(client, room)).reachedStart).toBe(false)
+  })
+})
+
+describe('loadHistoryToStart', () => {
+  it('keeps going until the beginning of the room', async () => {
+    const { room, client } = paginatingRoom({
+      pages: [[fakeMessage('page three')], [fakeMessage('page two')], [fakeMessage('page one')]],
+      live: [fakeMessage('now')],
+    })
+
+    const { messages, reachedStart } = await loadHistoryToStart(client, room)
+
+    expect(reachedStart).toBe(true)
+    expect(messages.map((m) => m.body))
+      .toEqual(['page one', 'page two', 'page three', 'now'])
+  })
+
+  it('gives up rather than looping for ever when a page brings nothing', async () => {
+    // The hazard this function exists to contain: a homeserver that keeps
+    // answering with a token and no events. Without the guard this is a tab
+    // that spins until it is closed.
+    const { room, client, asked } = paginatingRoom({ pages: [], endless: true })
+
+    const { reachedStart } = await loadHistoryToStart(client, room)
+
+    expect(reachedStart).toBe(false)
+    expect(asked.length).toBe(1)
+  })
+
+  it('stops at the page limit it was given, however much history there is', async () => {
+    const pages = Array.from({ length: 10 }, (_, i) => [fakeMessage(`page ${i}`)])
+    const { room, client, asked } = paginatingRoom({ pages })
+
+    const { reachedStart } = await loadHistoryToStart(client, room, { maxPages: 3 })
+
+    expect(asked.length).toBe(3)
+    expect(reachedStart).toBe(false)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// What has not been read
+// ---------------------------------------------------------------------------
+
+const message = (overrides: Partial<MatrixMessage>): MatrixMessage => ({
+  eventId: '$x',
+  roomId: '!room:example.org',
+  sender: '@zoe:example.org',
+  senderDisplayName: 'Zoe',
+  body: 'hello',
+  msgtype: 'm.text',
+  timestamp: 1_000,
+  replyCount: 0,
+  ...overrides,
+})
+
+/** Four messages from somebody else, one second apart. */
+const fromOthers: MatrixMessage[] = [
+  message({ eventId: '$a', timestamp: 1_000 }),
+  message({ eventId: '$b', timestamp: 2_000 }),
+  message({ eventId: '$c', timestamp: 3_000 }),
+  message({ eventId: '$d', timestamp: 4_000 }),
+]
+
+const marker = (eventId: string, timestamp: number): ReadMarker => ({ eventId, timestamp })
+
+describe('lastReadIndex', () => {
+  it('is before the first message when there is no marker and nothing of ours', () => {
+    expect(lastReadIndex(fromOthers, null, '@alice:example.org')).toBe(-1)
+  })
+
+  it('is the message the marker names', () => {
+    expect(lastReadIndex(fromOthers, marker('$b', 2_000), '@alice:example.org')).toBe(1)
+  })
+
+  it('falls back to the time when the marked event is no longer in the list', () => {
+    // A marker can outlive the event it names — redacted, or simply older
+    // than the window that is loaded. Reading that as "nothing has been read"
+    // would show the whole room as unread, which is the bug people notice.
+    expect(lastReadIndex(fromOthers, marker('$gone', 2_500), '@alice:example.org')).toBe(1)
+  })
+
+  it('treats our own message as proof we had read everything before it', () => {
+    const mixed = [
+      ...fromOthers.slice(0, 2),
+      message({ eventId: '$mine', timestamp: 2_500, sender: '@alice:example.org' }),
+      ...fromOthers.slice(2),
+    ]
+    expect(lastReadIndex(mixed, null, '@alice:example.org')).toBe(2)
+  })
+
+  it('takes whichever is later, the marker or our own last message', () => {
+    const mixed = [
+      ...fromOthers.slice(0, 2),
+      message({ eventId: '$mine', timestamp: 2_500, sender: '@alice:example.org' }),
+      ...fromOthers.slice(2),
+    ]
+    // Marker behind our own message: our message wins.
+    expect(lastReadIndex(mixed, marker('$a', 1_000), '@alice:example.org')).toBe(2)
+    // Marker ahead of it: the marker wins.
+    expect(lastReadIndex(mixed, marker('$d', 4_000), '@alice:example.org')).toBe(4)
+  })
+
+  it('does not take somebody else\'s message as ours', () => {
+    expect(lastReadIndex(fromOthers, null, '@alice:example.org')).toBe(-1)
+  })
+
+  it('copes with nobody being signed in', () => {
+    expect(lastReadIndex(fromOthers, null, null)).toBe(-1)
+  })
+})
+
+describe('firstUnreadIndex and unreadCount', () => {
+  it('agree with each other, always', () => {
+    // The invariant worth asserting: the divider goes above the first unread
+    // message, and the count says how many messages are below the divider.
+    // Two separate walks of the same list is how those two came apart in
+    // every client that has ever had this feature.
+    const cases: (ReadMarker | null)[] = [
+      null,
+      marker('$a', 1_000),
+      marker('$c', 3_000),
+      marker('$d', 4_000),
+      marker('$gone', 2_500),
+    ]
+    for (const m of cases) {
+      const first = firstUnreadIndex(fromOthers, m, '@alice:example.org')
+      const count = unreadCount(fromOthers, m, '@alice:example.org')
+      if (first === -1) expect(count).toBe(0)
+      else expect(count).toBe(fromOthers.length - first)
+    }
+  })
+
+  it('counts everything when nothing has been read', () => {
+    expect(unreadCount(fromOthers, null, '@alice:example.org')).toBe(4)
+    expect(firstUnreadIndex(fromOthers, null, '@alice:example.org')).toBe(0)
+  })
+
+  it('counts nothing once the marker is on the last message', () => {
+    expect(unreadCount(fromOthers, marker('$d', 4_000), '@alice:example.org')).toBe(0)
+    expect(firstUnreadIndex(fromOthers, marker('$d', 4_000), '@alice:example.org')).toBe(-1)
+  })
+
+  it('never counts our own messages as unread', () => {
+    const mine = [
+      message({ eventId: '$a', timestamp: 1_000 }),
+      message({ eventId: '$mine', timestamp: 2_000, sender: '@alice:example.org' }),
+    ]
+    expect(unreadCount(mine, null, '@alice:example.org')).toBe(0)
+  })
+
+  it('has nothing to say about an empty room', () => {
+    expect(unreadCount([], null, '@alice:example.org')).toBe(0)
+    expect(firstUnreadIndex([], null, '@alice:example.org')).toBe(-1)
   })
 })
