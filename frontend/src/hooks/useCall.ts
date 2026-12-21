@@ -1,24 +1,33 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { RefObject } from 'react'
-import { ClientEvent } from 'matrix-js-sdk'
-import type { MatrixClient, Room } from 'matrix-js-sdk'
+import { ClientEvent, EventType, RoomEvent } from 'matrix-js-sdk'
+import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk'
+import { RoomStickyEventsEvent } from 'matrix-js-sdk/lib/models/room-sticky-events'
 import {
   MatrixRTCSessionEvent,
+  getCallNotificationExpiry,
+  parseCallNotificationContent,
   type CallMembership,
   type MatrixRTCSession,
 } from 'matrix-js-sdk/lib/matrixrtc'
 import {
   CallError,
+  RING_LIFETIME_MS,
   canJoinCalls,
   membersMayJoinCalls,
   explainCallProblem,
   includesSelf,
   livekitUrlFrom,
   memberIdFor,
+  nextRingExpiry,
   participantsFrom,
   peopleInCall,
   powerLevelsAllowingCalls,
+  ringToAnswer,
+  withRing,
+  withoutRing,
   type CallParticipant,
+  type IncomingCall,
 } from '../matrix/rtc'
 import { roomCreators } from '../matrix/powerLevels'
 import type { PowerLevels } from '../matrix/powerLevels'
@@ -79,6 +88,7 @@ export function useCall(
   const [roomCallMemberships, setRoomCallMemberships] = useState<CallMembership[]>([])
   const [callProblem, setCallProblem] = useState<string | null>(null)
   const [joining, setJoining] = useState(false)
+  const [rings, setRings] = useState<IncomingCall[]>([])
 
   // Who this device is, as the call sees it. Both halves come from the
   // session rather than from the client, because a value read off the client
@@ -191,6 +201,11 @@ export function useCall(
 
       setCallProblem(null)
       setJoining(true)
+      // A ring for this call is spent the moment we act on it — whether we
+      // pressed Answer or walked into the channel and pressed Join. Leaving
+      // it in the list would ring us again the moment we hang up, which is
+      // the one thing hanging up is supposed to stop.
+      setRings((previous) => previous.filter((ring) => ring.roomId !== roomId))
       try {
         let url: string
         try {
@@ -208,11 +223,27 @@ export function useCall(
         const memberId = memberIdFor(userId, deviceId)
         const transport = { type: 'm.livekit', url }
 
+        // The slot is the call itself — the address everybody else meets at.
+        // It has to exist before anybody is told to come, because the rule
+        // for accepting a ring is "is there an open call to accept into".
+        try {
+          await session.ensureRtcSlotOpen()
+        } catch (cause) {
+          throw new CallError('not-allowed', { cause })
+        }
+
         // Matrix first: it is what tells the others somebody is there. If the
         // sound takes two seconds to arrive, they see the call start anyway.
         session.join({ userId, deviceId, memberId }, [transport], {
           callIntent: 'm.audio',
           callCapabilities: ['m.render_audio'],
+          // Ring the room, but only if we are the first one in — the SDK
+          // works that out for itself and stays quiet for everybody after.
+          notificationType: 'ring',
+          notificationLifetimeMs: RING_LIFETIME_MS,
+          // Memberships as sticky events, which is what carries the call id
+          // a ring points at. See doc/calls.md on what this costs.
+          unstableSendStickyEvents: true,
         })
         joinedSession.current = session
 
@@ -308,6 +339,159 @@ export function useCall(
   )
 
   /**
+   * Hearing a call ring.
+   *
+   * The homeserver delivers an `rtc.notification` event; whether we should
+   * ring for it is a question with eight parts — is it mine, has it run out,
+   * does it name me, am I already in that call, did I say no to it — and the
+   * SDK answers all eight in `parseCallNotificationContent`. We do not
+   * second-guess it: a rule we got wrong here would either ring for calls
+   * that are not ours or stay silent for calls that are.
+   *
+   * Two ways in, because there are two ways the event can arrive. A sticky
+   * event (MSC4354) is re-delivered after a gap in the sync, so a device that
+   * was asleep still rings; a plain timeline event is not. Today every
+   * notification takes the second path — see `doc/calls.md` — and listening
+   * for both means ringing keeps working on the day that changes.
+   */
+  useEffect(() => {
+    const client = clientRef.current
+    if (client === null || currentUserId === null) return
+
+    const consider = (event: MatrixEvent, room: Room | undefined): void => {
+      if (event.getType() !== EventType.RTCNotification || room === undefined) return
+      void parseCallNotificationContent(event, { room, userId: currentUserId })
+        .then((content) => {
+          const notificationId = event.getId()
+          const callerId = event.getSender()
+          if (notificationId === undefined || callerId === undefined) return
+          setRings((previous) =>
+            withRing(previous, {
+              roomId: room.roomId,
+              notificationId,
+              callerId,
+              expiresAt: getCallNotificationExpiry(content, event.getTs()),
+              intent: content['m.call.intent'] ?? 'm.audio',
+            }),
+          )
+        })
+        .catch(() => {
+          // Not a ring for us. That is the ordinary case — every call rings
+          // the whole room, and most of them are already answered, already
+          // declined, or already ours.
+        })
+    }
+
+    const onTimeline = (event: MatrixEvent, room: Room | undefined): void => consider(event, room)
+    client.on(RoomEvent.Timeline, onTimeline)
+
+    // Sticky events are not re-emitted by the client, only by the room that
+    // holds them, so every room has to be listened to one at a time.
+    const stop: (() => void)[] = []
+    const watchSticky = (room: Room): void => {
+      const onSticky = (
+        added: MatrixEvent[],
+        updated: { current: MatrixEvent }[],
+      ): void => {
+        for (const event of added) consider(event, room)
+        for (const { current } of updated) consider(current, room)
+      }
+      room.on(RoomStickyEventsEvent.Update, onSticky)
+      stop.push(() => room.off(RoomStickyEventsEvent.Update, onSticky))
+    }
+    for (const room of client.getRooms()) watchSticky(room)
+    const onRoom = (room: Room): void => watchSticky(room)
+    client.on(ClientEvent.Room, onRoom)
+
+    return () => {
+      client.off(RoomEvent.Timeline, onTimeline)
+      client.off(ClientEvent.Room, onRoom)
+      for (const off of stop) off()
+    }
+  }, [clientRef, currentUserId])
+
+  /**
+   * A ring stops ringing when it runs out.
+   *
+   * One timer for the whole list, set to whichever ring expires first, and
+   * the only place expiry is decided. A timer each would be the same answer
+   * for more code, and asking every second would be the same answer for more
+   * wakeups.
+   */
+  useEffect(() => {
+    if (rings.length === 0) return
+    const now = Date.now()
+    const at = nextRingExpiry(rings, now)
+    // Nothing left to wait for. Anything still in the list has run out, and
+    // `ringToAnswer` passes over it without needing it swept away first.
+    if (at === undefined) return
+    const timer = setTimeout(
+      () => setRings((previous) => previous.filter((ring) => ring.expiresAt > Date.now())),
+      at - now,
+    )
+    return () => clearTimeout(timer)
+  }, [rings])
+
+  /**
+   * A ring stops ringing when the call it points at empties out.
+   *
+   * Hanging up before anybody picks up should stop the ringing, and the
+   * proper way to say so is to withdraw the notification — which needs the
+   * event to have been delivered as a sticky one, and today it is not. So we
+   * read it off the call instead: nobody in it, nothing to be called into.
+   * This is honest either way and will not need taking out later.
+   */
+  useEffect(() => {
+    const client = clientRef.current
+    if (client === null || rings.length === 0) return
+
+    const stop: (() => void)[] = []
+    for (const roomId of new Set(rings.map((ring) => ring.roomId))) {
+      const room = client.getRoom(roomId)
+      if (!room) continue
+      const session = client.matrixRTC.getRoomSession(room)
+      const check = (): void => {
+        if (session.memberships.length > 0) return
+        setRings((previous) => previous.filter((ring) => ring.roomId !== roomId))
+      }
+      // Not on arrival: the first calculation is asynchronous, and an empty
+      // list before it has run means "not known yet", not "nobody there".
+      void session.initialMembershipCalculated.then(check, () => {})
+      session.on(MatrixRTCSessionEvent.MembershipsChanged, check)
+      stop.push(() => session.off(MatrixRTCSessionEvent.MembershipsChanged, check))
+    }
+    return () => {
+      for (const off of stop) off()
+    }
+  }, [clientRef, rings])
+
+  /** The one call to put in front of the person, if any. */
+  const incomingCall = useMemo(() => ringToAnswer(rings), [rings])
+
+  /** Takes the call that is ringing: joins it, and stops the ringing. */
+  const answerCall = useCallback(async (): Promise<void> => {
+    if (incomingCall === undefined) return
+    setRings((previous) => withoutRing(previous, incomingCall.notificationId))
+    await joinCall(incomingCall.roomId)
+  }, [incomingCall, joinCall])
+
+  /**
+   * Says no to the call that is ringing.
+   *
+   * The decline is sent as well as remembered, so that the caller sees the
+   * answer and this person's other devices stop ringing too. If sending it
+   * fails there is still nothing more to do here — the ringing stops on this
+   * device either way, which is what the person just asked for.
+   */
+  const declineCall = useCallback(async (): Promise<void> => {
+    if (incomingCall === undefined) return
+    setRings((previous) => withoutRing(previous, incomingCall.notificationId))
+    await clientRef.current
+      ?.sendRtcDecline(incomingCall.roomId, incomingCall.notificationId)
+      .catch(() => {})
+  }, [clientRef, incomingCall])
+
+  /**
    * Draws one person's camera into an element until it is taken away again.
    *
    * Handed through as it is, so that a component can return it straight out
@@ -393,11 +577,15 @@ export function useCall(
     callSharingScreen: mediaState.sharingScreen,
     /** What went wrong, in words, or `null`. */
     callProblem,
+    /** A call ringing on this device, waiting to be answered, or `undefined`. */
+    incomingCall,
     /** How many people are in the open room's call. Zero means no call. */
     roomCallPeople: peopleInCall(roomCallMemberships),
     /** Whether this device is already in the open room's call. */
     inRoomCall: includesSelf(roomCallMemberships, me),
     joinCall,
+    answerCall,
+    declineCall,
     leaveCall,
     toggleMute,
     selectMicrophone,

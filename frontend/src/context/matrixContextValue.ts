@@ -3,7 +3,7 @@ import type { NotificationPermissionState } from '../hooks/useNotifications'
 import type { PrivacySwitch } from '../hooks/useReadState'
 import type { ReactionGroup } from '../matrix/messages'
 import type { ReadMarker } from '../matrix/timeline'
-import type { CallParticipant } from '../matrix/rtc'
+import type { CallParticipant, IncomingCall } from '../matrix/rtc'
 import type { CallStatus, DeviceChoice, VideoSource } from '../matrix/callMedia'
 import type {
   FederatedInvite,
@@ -158,7 +158,13 @@ export interface MatrixContextValue {
   roomCallPeople: number
   /** Whether this device is already in the open room's call. */
   inRoomCall: boolean
+  /** A call ringing on this device, waiting to be answered. */
+  incomingCall: IncomingCall | undefined
   joinCall: (roomId: string) => Promise<void>
+  /** Joins the call that is ringing, and stops the ringing. */
+  answerCall: () => Promise<void>
+  /** Says no to the call that is ringing, so the caller knows. */
+  declineCall: () => Promise<void>
   leaveCall: () => Promise<void>
   toggleMute: () => Promise<void>
   selectMicrophone: (deviceId: string) => Promise<void>

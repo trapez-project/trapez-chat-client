@@ -59,6 +59,12 @@ experimental_features:
   msc4502_enabled: true
   # Lets the homeserver pass /rtc/livekit/* to the token service (MSC4512).
   msc4512_enabled: true
+  # The three ringing needs: the call slot a ring points at (MSC4143), the
+  # sticky events memberships are published as (MSC4354), and the ring
+  # itself (MSC4075). Without them a call can be joined but never announced.
+  msc4143_enabled: true
+  msc4354_enabled: true
+  msc4075_enabled: true
 
 # MatrixRTC leaves the call with a delayed event, so the membership goes away
 # when a browser is closed rather than lingering until it expires.

@@ -17,7 +17,10 @@ import { createChannel, joinChannel, openChannel, signIn } from '../fixtures/app
  * who is in the call but never becomes audible.
  */
 
-const CALL = { name: 'Call' } as const
+// Exact, because the ringing panel is a region called "Incoming call" and
+// Playwright matches an accessible name by substring unless told otherwise.
+// Without this, the bar and the ring are the same locator.
+const CALL = { name: 'Call', exact: true } as const
 
 /** The call bar, which is above everything and belongs to no channel. */
 function callBar(page: Page) {
@@ -299,6 +302,142 @@ test.describe('Calls', () => {
         timeout: 30_000,
       })
       await expect(callBar(bobPage).getByRole('status')).toHaveText('Connected')
+    } finally {
+      await aliceContext.close()
+      await bobContext.close()
+    }
+  })
+
+  test('a call rings on the other side, and can be answered', async ({ browser }) => {
+    test.setTimeout(180_000)
+
+    const [alice, bob] = await Promise.all([registerUser('ringer'), registerUser('ringee')])
+    const channel = `ring-${Date.now().toString(36)}`
+
+    const aliceContext = await browser.newContext()
+    const bobContext = await browser.newContext()
+    const alicePage = await aliceContext.newPage()
+    const bobPage = await bobContext.newPage()
+
+    try {
+      await signIn(alicePage, alice)
+      await signIn(bobPage, bob)
+
+      await createChannel(alicePage, channel, { isPublic: true })
+      await joinChannel(bobPage, channel)
+      await openChannel(alicePage, channel)
+
+      // Bob walks off to somewhere else. The whole point of ringing is that
+      // he finds out about the call without watching the channel it is in.
+      const elsewhere = `elsewhere-${Date.now().toString(36)}`
+      await createChannel(bobPage, elsewhere, { isPublic: false })
+      await expect(bobPage.getByPlaceholder(`Message #${elsewhere}`)).toBeVisible()
+
+      await alicePage.getByRole('button', { name: 'Start call' }).click()
+      await expect(callBar(alicePage).getByRole('status')).toHaveText('Connected', {
+        timeout: 30_000,
+      })
+
+      // It rings, in a channel Bob is not looking at, and says who and where.
+      const ring = bobPage.getByRole('region', { name: 'Incoming call' })
+      await expect(ring).toBeVisible({ timeout: 30_000 })
+      await expect(ring).toContainText(alice.username)
+      await expect(ring).toContainText(channel)
+
+      await ring.getByRole('button', { name: 'Answer' }).click()
+
+      // Answering joins the call — the real one, in the channel it rang from.
+      await expect(callBar(bobPage).getByRole('status')).toHaveText('Connected', {
+        timeout: 30_000,
+      })
+      await expect(participant(alicePage, bob.username)).toBeVisible({ timeout: 30_000 })
+      await expect(participant(alicePage, bob.username)).not.toContainText('joining', {
+        timeout: 30_000,
+      })
+      // And the ringing stops.
+      await expect(ring).toHaveCount(0)
+    } finally {
+      await aliceContext.close()
+      await bobContext.close()
+    }
+  })
+
+  test('a call that is declined stops ringing and the caller is told', async ({ browser }) => {
+    test.setTimeout(180_000)
+
+    const [alice, bob] = await Promise.all([registerUser('decliner'), registerUser('declinee')])
+    const channel = `decline-${Date.now().toString(36)}`
+
+    const aliceContext = await browser.newContext()
+    const bobContext = await browser.newContext()
+    const alicePage = await aliceContext.newPage()
+    const bobPage = await bobContext.newPage()
+
+    try {
+      await signIn(alicePage, alice)
+      await signIn(bobPage, bob)
+
+      await createChannel(alicePage, channel, { isPublic: true })
+      await joinChannel(bobPage, channel)
+      await openChannel(alicePage, channel)
+
+      await alicePage.getByRole('button', { name: 'Start call' }).click()
+      await expect(callBar(alicePage).getByRole('status')).toHaveText('Connected', {
+        timeout: 30_000,
+      })
+
+      const ring = bobPage.getByRole('region', { name: 'Incoming call' })
+      await expect(ring).toBeVisible({ timeout: 30_000 })
+      await ring.getByRole('button', { name: 'Decline' }).click()
+
+      // Gone, and it stays gone — a decline that is only remembered on
+      // screen would let the next sync bring the same ring straight back.
+      await expect(ring).toHaveCount(0)
+      await bobPage.waitForTimeout(5_000)
+      await expect(ring).toHaveCount(0)
+
+      // Alice is still in her call, alone, waiting.
+      await expect(callBar(alicePage)).toBeVisible()
+      await expect(participant(alicePage, bob.username)).toHaveCount(0)
+    } finally {
+      await aliceContext.close()
+      await bobContext.close()
+    }
+  })
+
+  test('ringing stops when the caller gives up before anybody answers', async ({ browser }) => {
+    test.setTimeout(180_000)
+
+    const [alice, bob] = await Promise.all([registerUser('giverup'), registerUser('missed')])
+    const channel = `missed-${Date.now().toString(36)}`
+
+    const aliceContext = await browser.newContext()
+    const bobContext = await browser.newContext()
+    const alicePage = await aliceContext.newPage()
+    const bobPage = await bobContext.newPage()
+
+    try {
+      await signIn(alicePage, alice)
+      await signIn(bobPage, bob)
+
+      await createChannel(alicePage, channel, { isPublic: true })
+      await joinChannel(bobPage, channel)
+      await openChannel(alicePage, channel)
+
+      await alicePage.getByRole('button', { name: 'Start call' }).click()
+      await expect(callBar(alicePage).getByRole('status')).toHaveText('Connected', {
+        timeout: 30_000,
+      })
+
+      const ring = bobPage.getByRole('region', { name: 'Incoming call' })
+      await expect(ring).toBeVisible({ timeout: 30_000 })
+
+      // Alice changes her mind. The ring must not keep offering a call that
+      // nobody is in — answering it would drop Bob into an empty room.
+      await callBar(alicePage).getByRole('button', { name: 'Leave' }).click()
+      await expect(callBar(alicePage)).toHaveCount(0)
+
+      await expect(ring).toHaveCount(0, { timeout: 30_000 })
     } finally {
       await aliceContext.close()
       await bobContext.close()

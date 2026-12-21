@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { CallMembership, Transport } from 'matrix-js-sdk/lib/matrixrtc'
 import { mediaPresence } from '../test/fakeCallMedia'
 import {
-  CALL_MEMBERSHIP_EVENT_TYPES,
+  CALL_EVENT_TYPES,
   CallError,
   canJoinCalls,
   explainCallProblem,
@@ -13,11 +13,16 @@ import {
   onCamera,
   participantsFrom,
   peopleInCall,
+  nextRingExpiry,
   powerLevelsAllowingCalls,
+  ringToAnswer,
   screenShareIn,
   speakerToShow,
+  withRing,
+  withoutRing,
   type CallProblem,
   type CallParticipant,
+  type IncomingCall,
   type MediaPresence,
 } from './rtc'
 
@@ -246,7 +251,11 @@ describe('what a room has to allow', () => {
     const allowed = {
       state_default: 50,
       users_default: 0,
-      events: { 'org.matrix.msc3401.call.member': 0, 'm.rtc.member': 0 },
+      events: {
+        'org.matrix.msc3401.call.member': 0,
+        'm.rtc.member': 0,
+        'org.matrix.msc4143.rtc.slot': 0,
+      },
     }
     expect(membersMayJoinCalls(allowed)).toBe(true)
     expect(powerLevelsAllowingCalls(allowed)).toBeNull()
@@ -267,18 +276,32 @@ describe('what a room has to allow', () => {
         'm.room.name': 100,
         'org.matrix.msc3401.call.member': 0,
         'm.rtc.member': 0,
+        'org.matrix.msc4143.rtc.slot': 0,
       },
     })
   })
 
-  it('covers both names the membership event goes by', () => {
+  it('covers every event a call needs, under both names membership goes by', () => {
     // The format is changing. A room told about only one of them would stop
     // allowing calls the day the client switches, and nobody would connect
-    // the two events.
+    // the two events. The slot is here for a different reason: without it
+    // nobody but the channel's creator can open a call at all.
     const fixed = powerLevelsAllowingCalls({ state_default: 50 })
-    for (const type of CALL_MEMBERSHIP_EVENT_TYPES) {
+    for (const type of CALL_EVENT_TYPES) {
       expect(fixed?.events?.[type]).toBe(0)
     }
+  })
+
+  it('does not call a channel open when only the memberships are', () => {
+    // Everybody may say they are in a call, nobody may open one. That is a
+    // channel where the second person to try gets in and the first does not.
+    expect(
+      membersMayJoinCalls({
+        state_default: 50,
+        users_default: 0,
+        events: { 'org.matrix.msc3401.call.member': 0, 'm.rtc.member': 0 },
+      }),
+    ).toBe(false)
   })
 
   it('does not undo a room that deliberately allows calls at some level', () => {
@@ -288,7 +311,11 @@ describe('what a room has to allow', () => {
       membersMayJoinCalls({
         state_default: 50,
         users_default: 25,
-        events: { 'org.matrix.msc3401.call.member': 25, 'm.rtc.member': 25 },
+        events: {
+          'org.matrix.msc3401.call.member': 25,
+          'm.rtc.member': 25,
+          'org.matrix.msc4143.rtc.slot': 25,
+        },
       }),
     ).toBe(true)
   })
@@ -363,5 +390,75 @@ describe('who belongs on the stage', () => {
   it('has nobody to show when no camera is on', () => {
     expect(speakerToShow([someone('a', { camera: false })], null)).toBeUndefined()
     expect(speakerToShow([], null)).toBeUndefined()
+  })
+})
+
+describe('a call ringing', () => {
+  const ring = (fields: Partial<IncomingCall> = {}): IncomingCall => ({
+    roomId: '!room:example.org',
+    notificationId: '$ring1',
+    callerId: '@anna:example.org',
+    expiresAt: 2_000,
+    intent: 'm.audio',
+    ...fields,
+  })
+
+  it('offers the one that has been waiting longest', () => {
+    // Not the newest. Somebody twenty seconds into a ring should not be
+    // pushed aside by somebody one second in — and a ring that jumps to the
+    // newest call is a ring that gets answered by accident.
+    const early = ring({ notificationId: '$early', expiresAt: 2_000 })
+    const late = ring({ notificationId: '$late', expiresAt: 5_000 })
+    expect(ringToAnswer([late, early])?.notificationId).toBe('$early')
+  })
+
+  it('offers nothing when nothing is ringing', () => {
+    expect(ringToAnswer([])).toBeUndefined()
+  })
+
+  it('does not reorder the list it was handed', () => {
+    // It is read straight out of React state, and sorting in place would be
+    // changing state behind React's back.
+    const rings = [ring({ notificationId: '$late', expiresAt: 5_000 }), ring({ notificationId: '$early' })]
+    ringToAnswer(rings)
+    expect(rings[0].notificationId).toBe('$late')
+  })
+
+  it('rings once for a notification that arrives twice', () => {
+    // It can reach us down the timeline and again as a sticky event. Ringing
+    // twice for one call would be worse than missing it.
+    const once = withRing([], ring())
+    expect(withRing(once, ring())).toBe(once)
+    expect(once).toHaveLength(1)
+  })
+
+  it('tells two calls apart', () => {
+    const both = withRing(withRing([], ring()), ring({ notificationId: '$ring2' }))
+    expect(both).toHaveLength(2)
+  })
+
+  it('takes a ring away by notification, and leaves the list alone otherwise', () => {
+    const rings = withRing([], ring())
+    expect(withoutRing(rings, '$ring1')).toHaveLength(0)
+    // Same array back: a state updater must not re-render for a ring that
+    // was never there.
+    expect(withoutRing(rings, '$other')).toBe(rings)
+  })
+
+  it('asks to be woken at the soonest expiry', () => {
+    const rings = [ring({ notificationId: '$a', expiresAt: 9_000 }), ring({ notificationId: '$b', expiresAt: 3_000 })]
+    expect(nextRingExpiry(rings, 1_000)).toBe(3_000)
+  })
+
+  it('ignores expiries that have already passed when choosing the moment', () => {
+    // Otherwise the timer is set for the past, fires at once, finds the same
+    // spent ring, and sets itself again — forever.
+    const rings = [ring({ notificationId: '$gone', expiresAt: 500 }), ring({ notificationId: '$live', expiresAt: 4_000 })]
+    expect(nextRingExpiry(rings, 1_000)).toBe(4_000)
+  })
+
+  it('asks for no timer when nothing is left to expire', () => {
+    expect(nextRingExpiry([], 1_000)).toBeUndefined()
+    expect(nextRingExpiry([ring({ expiresAt: 500 })], 1_000)).toBeUndefined()
   })
 })
