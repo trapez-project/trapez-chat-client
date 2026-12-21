@@ -28,7 +28,7 @@
 # very line. Not every machine has the buildx component installed, and
 # `just prod-build` has to keep working on the ones that do not.
 ARG BUILDPLATFORM=linux/amd64
-FROM --platform=$BUILDPLATFORM node:22-alpine AS build
+FROM --platform=$BUILDPLATFORM node:26-alpine AS build
 
 # Re-declared because an ARG from before the first FROM is not in scope inside
 # a stage. Only used by the line below, which puts the architecture the bundle
