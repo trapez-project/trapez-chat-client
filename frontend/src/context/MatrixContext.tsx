@@ -15,7 +15,7 @@ import type { ReadMarker } from '../matrix/timeline'
 import { useTyping } from '../hooks/useTyping'
 import { useCall } from '../hooks/useCall'
 import type { CallParticipant } from '../matrix/rtc'
-import type { CallStatus, MicrophoneChoice } from '../matrix/callMedia'
+import type { CallStatus, DeviceChoice } from '../matrix/callMedia'
 import type {
   FederatedInvite,
   LoginState,
@@ -147,8 +147,11 @@ export interface MatrixContextValue {
   /** The browser is holding the sound back until the person asks for it. */
   callAudioBlocked: boolean
   /** The microphones to choose between, once the browser will name them. */
-  callMicrophones: readonly MicrophoneChoice[]
+  callMicrophones: readonly DeviceChoice[]
   callMicrophoneId: string | null
+  callCameraOn: boolean
+  callCameras: readonly DeviceChoice[]
+  callCameraId: string | null
   /** What went wrong with the call, in words a person can act on. */
   callProblem: string | null
   /** How many people are in the open room's call. Zero means none. */
@@ -159,6 +162,10 @@ export interface MatrixContextValue {
   leaveCall: () => Promise<void>
   toggleMute: () => Promise<void>
   selectMicrophone: (deviceId: string) => Promise<void>
+  toggleCamera: () => Promise<void>
+  selectCamera: (deviceId: string) => Promise<void>
+  /** Draws somebody's camera into this element; the result takes it away. */
+  attachCallVideo: (identity: string, element: HTMLVideoElement) => () => void
   /** Lets sound through after the browser blocked it. Needs a user action. */
   startCallAudio: () => Promise<void>
   /** Where the other people's audio elements are put. */

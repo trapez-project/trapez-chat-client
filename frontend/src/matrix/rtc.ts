@@ -32,6 +32,7 @@ export type CallProblem =
   | 'no-transport'
   | 'no-token'
   | 'no-microphone'
+  | 'no-camera'
   | 'connection'
   | 'room-not-ready'
   | 'insecure-page'
@@ -69,6 +70,8 @@ export function explainCallProblem(problem: CallProblem): string {
       return 'The server would not let you into this call. You may no longer be a member of this channel.'
     case 'no-microphone':
       return 'No microphone was available. Check that the browser is allowed to use one, and that nothing else has it.'
+    case 'no-camera':
+      return 'No camera was available. Check that the browser is allowed to use one, and that nothing else has it. The call carries on in sound only.'
     case 'connection':
       return 'The media server could not be reached. The call cannot carry sound until it is.'
     case 'room-not-ready':
@@ -122,6 +125,14 @@ export interface MediaPresence {
   muted: boolean
   /** They are being heard right now. */
   speaking: boolean
+  /**
+   * Their camera is on and sending.
+   *
+   * A flag and not the picture itself: this module has to run in Node, and a
+   * video track is a browser object. The picture is wired up by `callMedia`,
+   * which is the half that is allowed to touch the DOM.
+   */
+  camera: boolean
 }
 
 /** One device taking part in a call. */
@@ -140,6 +151,14 @@ export interface CallParticipant {
    * arrive over different connections and never at the same moment.
    */
   media?: MediaPresence
+  /**
+   * The name the media server knows them by, when it has seen them.
+   *
+   * Carried because it is the only handle with which the interface can ask
+   * for their camera picture, and working it out a second time in the
+   * component would mean duplicating the matching rule below.
+   */
+  mediaIdentity?: string
 }
 
 /**
@@ -181,6 +200,7 @@ export function participantsFrom(
         isSelf: membership.userId === me.userId && membership.deviceId === me.deviceId,
         joinedTs: membership.createdTs(),
         media: identity === undefined ? undefined : media.get(identity),
+        mediaIdentity: identity,
       }
     })
     .sort((a, b) => a.joinedTs - b.joinedTs || a.memberId.localeCompare(b.memberId))

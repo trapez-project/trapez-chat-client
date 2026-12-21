@@ -15,8 +15,8 @@ Last reviewed: 2026-12-20
 
 Trapez is an early-stage prototype. It is a working Matrix client: you can register,
 create channels and DMs, send formatted messages and files, and use threads. It is
-**not** yet a product. There is no encryption, calls carry voice but no video,
-and until very recently there were no automated tests.
+**not** yet a product. There is no encryption, calls carry voice and video but
+cannot share a screen, and until very recently there were no automated tests.
 
 The sections below are honest about that.
 
@@ -67,7 +67,7 @@ The things whose absence stops anyone from using Trapez daily.
 |---|---|
 | 🚧 | MatrixRTC with a self-hosted LiveKit SFU and authorization service. The development stack runs both, the homeserver advertises the stable MSC4195 endpoints, and the chain is checked end to end by `just smoke-rtc` — including the part that matters, that somebody who is not in the room is refused a token. No coturn: LiveKit's own TURN replaces it. What is left here is the production stack, which does not carry the call services yet ([doc/calls.md](doc/calls.md)) |
 | ✅ | **Voice calls**: start, join, leave, mute, microphone selection. Two people in two browsers join one call and hear each other, under test ([doc/calls.md](doc/calls.md)) |
-| 📋 | Video calls: camera, tile grid, speaker view, simulcast |
+| 🚧 | **Video calls**: camera on and off, a choice of camera, a tile for everybody whose camera is on, and simulcast with adaptive streaming so a small tile is not sent at full resolution. A browser test proves frames actually arrive on the far side. Still to come: a speaker view, and showing only the active speaker once a call has more people in it than tiles can usefully hold |
 | 📋 | **Screen sharing** |
 | ✅ | Call bar that survives switching channels, with who is speaking, muted or listening |
 | 📋 | Ringing, answering, declining, missed-call events |
@@ -129,6 +129,7 @@ this table is still the last row for a reason.
 | 📋 | Scheduled send and reminders |
 | 📋 | Message permalinks, code-block copy button, raw event view |
 | 📋 | Saved messages, custom status, per-channel file browser |
+| 📋 | **Background blur and virtual backgrounds** in video calls, the thing people know from Teams and Zoom. Jitsi shows it can be done in a browser, and LiveKit has it as `@livekit/track-processors`, so the code is a small piece of work. What is not small: it runs on MediaPipe, and the library loads the WebAssembly from jsDelivr and the segmentation model from Google's storage **by default**. For Trapez that is not acceptable, so both have to be vendored and served from our own image — which brings licensing and the SBOM with it. Whether Safari and Firefox carry it is unverified, and the segmentation step blocks the main thread for tens of milliseconds a frame. Deliberately not in M2 for those reasons, not because it is hard |
 | 💭 | Topic-based threads, in the spirit of Zulip, replacing the thread sidebar |
 | 💭 | Shared notes per channel |
 
@@ -149,6 +150,7 @@ this table is still the last row for a reason.
 | | Item |
 |---|---|
 | 📋 | `trapez-archivar`: the compliance recording service. A visible room member with its own verified device that decrypts along with everyone else and writes a write-once archive. Needs its own threat model before any code is written |
+| 📋 | **Bringing the history in from somewhere else.** Nobody replaces Slack, Teams or Mattermost on the promise that the last three years stay behind, so there has to be a way to read an existing service's export and land it in our homeserver once, at the start. This needs a concept before it needs code, and the concept is the hard part: which channels and people map onto which rooms and users, what happens to attachments and to threads, how a message keeps its original author and timestamp without pretending that person sent it from here, what an import does in a room that is encrypted, and what the GDPR position is when an import carries messages from people who never agreed to be on this server. Source formats worth planning for: Slack and Mattermost exports, a Microsoft Teams / Graph export, and a Matrix room export from another homeserver |
 | 📋 | Session recording, with a consent flow and a retention rule designed first |
 | 📋 | Remote control (input injection over a data channel), with its own threat model |
 | 📋 | Removing stored media when an attachment is deleted. The redaction works today; removing the file needs the Synapse Admin API, which needs server-administrator rights an ordinary user neither has nor should be given. It needs a privileged component with its own threat model |

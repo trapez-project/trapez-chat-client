@@ -22,14 +22,19 @@ describe('how a connection reads in the interface', () => {
     expect(statusOf(ConnectionState.SignalReconnecting)).toBe('reconnecting')
   })
 
-  it('starts from a state that shows no call and claims no microphone', () => {
-    expect(IDLE_STATE).toEqual({
-      status: 'idle',
-      muted: false,
-      people: new Map(),
-      microphones: [],
-      microphoneId: null,
-      audioBlocked: false,
-    })
+  it('starts from a state in which nothing is on and nothing is claimed', () => {
+    // Said as a property rather than as a copy of the object, so that adding
+    // something a person can do in a call does not mean editing this test.
+    // What matters is that the interface starts at rest.
+    expect(IDLE_STATE.status).toBe('idle')
+    expect(IDLE_STATE.people.size).toBe(0)
+
+    const switchedOn = Object.entries(IDLE_STATE).filter(([, value]) => value === true)
+    expect(switchedOn).toEqual([])
+
+    const claimed = Object.entries(IDLE_STATE).filter(
+      ([, value]) => Array.isArray(value) && value.length > 0,
+    )
+    expect(claimed).toEqual([])
   })
 })

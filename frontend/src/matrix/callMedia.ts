@@ -25,8 +25,8 @@ import { CallError, type MediaPresence } from './rtc'
 
 export type CallStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'failed'
 
-/** A microphone the person can pick. */
-export interface MicrophoneChoice {
+/** A microphone or a camera the person can pick. */
+export interface DeviceChoice {
   deviceId: string
   label: string
 }
@@ -40,9 +40,14 @@ export interface CallMediaState {
    * homeserver derived for them. `rtc.ts` joins this to the Matrix side.
    */
   people: ReadonlyMap<string, MediaPresence>
-  microphones: readonly MicrophoneChoice[]
+  microphones: readonly DeviceChoice[]
   /** The microphone in use, or `null` while the browser's default is. */
   microphoneId: string | null
+  /** Whether our own camera is on and sending. */
+  cameraOn: boolean
+  cameras: readonly DeviceChoice[]
+  /** The camera in use, or `null` while the browser's default is. */
+  cameraId: string | null
   /**
    * The browser is refusing to play sound until the person asks it to.
    *
@@ -62,6 +67,20 @@ export interface CallMedia {
   disconnect(): Promise<void>
   setMuted(muted: boolean): Promise<void>
   selectMicrophone(deviceId: string): Promise<void>
+  setCameraEnabled(on: boolean): Promise<void>
+  selectCamera(deviceId: string): Promise<void>
+  /**
+   * Draws somebody's camera into this element for as long as it is wanted.
+   *
+   * Imperative, and deliberately so. A video track is a browser object, and
+   * handing one out through state would drag it through `rtc.ts`, which has
+   * to run in Node. The caller gets a function that takes the picture away
+   * again, which is exactly what a React effect wants to return.
+   *
+   * It is safe to call before the track exists: the element is remembered and
+   * filled when the picture arrives.
+   */
+  attachVideo(identity: string, element: HTMLVideoElement): () => void
   /** Lets sound through after the browser blocked it. Needs a user action. */
   startAudio(): Promise<void>
   /** Where the `<audio>` elements of the other people are put. */
@@ -74,6 +93,9 @@ export const IDLE_STATE: CallMediaState = {
   people: new Map(),
   microphones: [],
   microphoneId: null,
+  cameraOn: false,
+  cameras: [],
+  cameraId: null,
   audioBlocked: false,
 }
 
@@ -92,6 +114,43 @@ export function statusOf(state: ConnectionState): CallStatus {
   }
 }
 
+/**
+ * The devices of one kind, named so that a person can choose between them.
+ *
+ * Not being able to list them does not stop a call: the one in use is
+ * whichever the browser picked, and that still works. So a failure here is an
+ * empty list and no picker, not an error.
+ */
+async function listDevices(
+  kind: 'audioinput' | 'videoinput',
+  fallbackName: string,
+): Promise<DeviceChoice[]> {
+  try {
+    const devices = await LivekitRoom.getLocalDevices(kind)
+    return devices.map((device, index) => ({
+      deviceId: device.deviceId,
+      // Before permission is granted the browser hands out empty labels. A
+      // list of blanks helps nobody; number them instead.
+      label: device.label === '' ? `${fallbackName} ${index + 1}` : device.label,
+    }))
+  } catch {
+    return []
+  }
+}
+
+/** The camera picture of one participant, if there is one to draw right now. */
+function cameraTrackOf(room: LivekitRoom, identity: string): Track | undefined {
+  const participant =
+    room.localParticipant.identity === identity
+      ? room.localParticipant
+      : [...room.remoteParticipants.values()].find((one) => one.identity === identity)
+  const publication = participant?.getTrackPublication(Track.Source.Camera)
+  // A publication exists from the moment somebody announces a camera, which
+  // is before the picture arrives and still after they switch it off.
+  if (publication?.isMuted !== false) return undefined
+  return publication.track
+}
+
 /** The real thing: a LiveKit room, wrapped so the rest of the client sees it as state. */
 export class LivekitCallMedia implements CallMedia {
   private room: LivekitRoom | null = null
@@ -100,6 +159,10 @@ export class LivekitCallMedia implements CallMedia {
   private container: HTMLElement | null = null
   /** The elements we created, so that detaching takes exactly them away. */
   private attached = new Map<RemoteTrack, HTMLMediaElement[]>()
+  /** Where each `<video>` wants its picture from. Filled by `attachVideo`. */
+  private videoTargets = new Map<HTMLVideoElement, string>()
+  /** What is currently drawn into each of them, so a change can be undone. */
+  private videoAttached = new Map<HTMLVideoElement, Track>()
 
   getState(): CallMediaState {
     return this.state
@@ -132,10 +195,13 @@ export class LivekitCallMedia implements CallMedia {
     if (this.room !== null) await this.disconnect()
 
     const room = new LivekitRoom({
-      // No video in this client yet, so nothing to adapt or simulcast. Both
-      // get switched on with the camera, not before.
-      adaptiveStream: false,
-      dynacast: false,
+      // Both exist for video and cost nothing in a call that has none.
+      // `adaptiveStream` asks the server only for the resolution an element
+      // is actually showing, so a face in a 160-pixel tile is not sent as
+      // 720p; `dynacast` stops sending a layer nobody is looking at. Without
+      // them a call with eight cameras saturates a domestic line.
+      adaptiveStream: true,
+      dynacast: true,
     })
     this.room = room
     this.update({ ...IDLE_STATE, status: 'connecting' })
@@ -154,11 +220,13 @@ export class LivekitCallMedia implements CallMedia {
       .on(RoomEvent.LocalTrackUnpublished, () => this.refreshPeople())
       .on(RoomEvent.TrackSubscribed, this.onTrackSubscribed)
       .on(RoomEvent.TrackUnsubscribed, this.onTrackUnsubscribed)
+      .on(RoomEvent.TrackPublished, () => this.refreshPeople())
+      .on(RoomEvent.TrackUnpublished, () => this.refreshPeople())
       .on(RoomEvent.AudioPlaybackStatusChanged, () => {
         this.update({ audioBlocked: !room.canPlaybackAudio })
       })
       .on(RoomEvent.MediaDevicesChanged, () => {
-        void this.refreshMicrophones()
+        void this.refreshDevices()
       })
       .on(RoomEvent.Disconnected, () => {
         this.update({ status: 'idle', people: new Map() })
@@ -183,7 +251,7 @@ export class LivekitCallMedia implements CallMedia {
     } finally {
       this.update({ audioBlocked: !room.canPlaybackAudio })
       this.refreshPeople()
-      await this.refreshMicrophones()
+      await this.refreshDevices()
     }
   }
 
@@ -191,6 +259,8 @@ export class LivekitCallMedia implements CallMedia {
     const room = this.room
     this.room = null
     for (const track of [...this.attached.keys()]) this.detach(track)
+    for (const [element, track] of this.videoAttached) track.detach(element)
+    this.videoAttached.clear()
     if (room !== null) await room.disconnect()
     this.update(IDLE_STATE)
   }
@@ -216,6 +286,48 @@ export class LivekitCallMedia implements CallMedia {
       this.update({ microphoneId: deviceId })
     } catch (cause) {
       throw new CallError('no-microphone', { cause })
+    }
+  }
+
+  async setCameraEnabled(on: boolean): Promise<void> {
+    const room = this.room
+    if (room === null) return
+    try {
+      await room.localParticipant.setCameraEnabled(on)
+      this.update({ cameraOn: on })
+    } catch (cause) {
+      // Unlike the microphone this is never fatal to a call: the person
+      // carries on in sound only, which is what they had a moment ago.
+      this.update({ cameraOn: false })
+      throw new CallError('no-camera', { cause })
+    } finally {
+      this.refreshPeople()
+      this.syncVideo()
+      await this.refreshDevices()
+    }
+  }
+
+  async selectCamera(deviceId: string): Promise<void> {
+    const room = this.room
+    if (room === null) return
+    try {
+      await room.switchActiveDevice('videoinput', deviceId)
+      this.update({ cameraId: deviceId })
+    } catch (cause) {
+      throw new CallError('no-camera', { cause })
+    }
+  }
+
+  attachVideo(identity: string, element: HTMLVideoElement): () => void {
+    this.videoTargets.set(element, identity)
+    this.syncVideo()
+    return () => {
+      this.videoTargets.delete(element)
+      const track = this.videoAttached.get(element)
+      if (track !== undefined) {
+        this.videoAttached.delete(element)
+        track.detach(element)
+      }
     }
   }
 
@@ -271,28 +383,44 @@ export class LivekitCallMedia implements CallMedia {
       people.set(participant.identity, {
         muted: !participant.isMicrophoneEnabled,
         speaking: participant.isSpeaking,
+        camera: participant.isCameraEnabled,
       })
     }
     add(room.localParticipant)
     for (const participant of room.remoteParticipants.values()) add(participant)
     this.update({ people })
+    this.syncVideo()
   }
 
-  private async refreshMicrophones(): Promise<void> {
-    try {
-      const devices = await LivekitRoom.getLocalDevices('audioinput')
-      this.update({
-        microphones: devices.map((device, index) => ({
-          deviceId: device.deviceId,
-          // Before permission is granted the browser hands out empty labels.
-          // A list of blanks helps nobody; number them instead.
-          label: device.label === '' ? `Microphone ${index + 1}` : device.label,
-        })),
-      })
-    } catch {
-      // Not being able to list the microphones does not stop the call. The
-      // one in use is whichever the browser chose, and that still works.
-      this.update({ microphones: [] })
+  private async refreshDevices(): Promise<void> {
+    this.update({
+      microphones: await listDevices('audioinput', 'Microphone'),
+      cameras: await listDevices('videoinput', 'Camera'),
+    })
+  }
+
+  /**
+   * Draws the right picture into every element that asked for one.
+   *
+   * Like `refreshPeople`, this reads the room rather than following each
+   * change. A camera can be turned on, off, swapped or republished, and an
+   * element can be handed over before the track exists; working out the
+   * difference each time is how a tile ends up frozen on somebody who left.
+   */
+  private syncVideo(): void {
+    const room = this.room
+    for (const [element, identity] of this.videoTargets) {
+      const wanted = room === null ? undefined : cameraTrackOf(room, identity)
+      const current = this.videoAttached.get(element)
+      if (current === wanted) continue
+      if (current !== undefined) {
+        current.detach(element)
+        this.videoAttached.delete(element)
+      }
+      if (wanted !== undefined) {
+        wanted.attach(element)
+        this.videoAttached.set(element, wanted)
+      }
     }
   }
 }

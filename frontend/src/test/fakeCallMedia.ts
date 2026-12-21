@@ -1,6 +1,11 @@
 import { IDLE_STATE, type CallMedia, type CallMediaState } from '../matrix/callMedia'
 import type { MediaPresence } from '../matrix/rtc'
 
+/** A person doing nothing in particular, with whatever the test cares about. */
+export function mediaPresence(overrides: Partial<MediaPresence> = {}): MediaPresence {
+  return { muted: false, speaking: false, camera: false, ...overrides }
+}
+
 /**
  * A media connection that answers without a microphone or a socket.
  *
@@ -20,6 +25,10 @@ export class FakeCallMedia implements CallMedia {
   container: HTMLElement | null = null
   /** Set to make the next `connect` fail, as a server that refuses would. */
   failConnect: Error | null = null
+  /** Set to make switching the camera on fail, as a machine without one does. */
+  failCamera: Error | null = null
+  /** Which identity each `<video>` was told to draw. */
+  readonly videoAttached = new Map<HTMLVideoElement, string>()
 
   getState(): CallMediaState {
     return this.state
@@ -38,9 +47,18 @@ export class FakeCallMedia implements CallMedia {
     for (const listener of this.listeners) listener()
   }
 
-  /** Says that somebody is in the call, and what they are doing. */
-  sees(identity: string, presence: MediaPresence): void {
-    this.emit({ people: new Map([...this.state.people, [identity, presence]]) })
+  /**
+   * Says that somebody is in the call, and what they are doing.
+   *
+   * Takes only the part that the test cares about: a call where everything
+   * else is at rest is what almost every test wants, and spelling the rest
+   * out means every test has to be edited the next time somebody can do
+   * something new in a call.
+   */
+  sees(identity: string, presence: Partial<MediaPresence>): void {
+    this.emit({
+      people: new Map([...this.state.people, [identity, mediaPresence(presence)]]),
+    })
   }
 
   async connect(url: string, token: string): Promise<void> {
@@ -64,6 +82,26 @@ export class FakeCallMedia implements CallMedia {
 
   async selectMicrophone(deviceId: string): Promise<void> {
     this.emit({ microphoneId: deviceId })
+  }
+
+  async setCameraEnabled(on: boolean): Promise<void> {
+    if (this.failCamera !== null) {
+      const failure = this.failCamera
+      this.emit({ cameraOn: false })
+      throw failure
+    }
+    this.emit({ cameraOn: on })
+  }
+
+  async selectCamera(deviceId: string): Promise<void> {
+    this.emit({ cameraId: deviceId })
+  }
+
+  attachVideo(identity: string, element: HTMLVideoElement): () => void {
+    this.videoAttached.set(element, identity)
+    return () => {
+      this.videoAttached.delete(element)
+    }
   }
 
   async startAudio(): Promise<void> {

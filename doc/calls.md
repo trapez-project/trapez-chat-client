@@ -1,10 +1,10 @@
 # Calls
 
-> **Voice calls work. Video and screen sharing do not yet.** The call button in
-> a channel's header starts or joins a call, the bar across the top of the
-> window shows who is in it, and the call survives walking into another
-> channel. Nobody's camera is used, and nothing shares a screen. See
-> [ROADMAP.md](../ROADMAP.md#m2--calls) for the rest.
+> **Voice and video calls work. Screen sharing does not yet.** The call button
+> in a channel's header starts or joins a call, the bar across the top of the
+> window shows who is in it and carries the pictures of whoever has a camera
+> on, and the call survives walking into another channel. Nothing shares a
+> screen. See [ROADMAP.md](../ROADMAP.md#m2--calls) for the rest.
 
 ## Starting a call
 
@@ -39,6 +39,48 @@ Three things the bar says out loud, because they are the questions people ask:
 - **What went wrong**, in a sentence, with no error codes and no mention of
   LiveKit or MSC numbers. A person who cannot start a call needs to know
   whether to check their microphone, reload the page or ask an administrator.
+
+## Cameras
+
+The camera is off when a call starts, always, and stays off until somebody
+presses **Turn camera on**. Nobody's camera is opened on their behalf.
+
+Only cameras that are on get a tile. Somebody taking part in sound alone stays
+in the row of names below, where they were before video existed — an empty
+rectangle with a name in it would take space from the people who can actually
+be seen, and in most calls most people are not on camera. When nobody has a
+camera on, there are no tiles at all and the call looks exactly as it did
+before.
+
+Who is on camera is also said in words, in the row of names, because the tiles
+are no use to somebody who cannot see them.
+
+### Where the quality comes from
+
+The media server sends each person's picture at several resolutions at once,
+and two LiveKit settings decide which one anybody actually receives:
+
+- **adaptiveStream** asks only for the resolution the `<video>` element on
+  screen is really showing. A face in a small tile is not sent as 720p.
+- **dynacast** stops the *sending* side from producing a resolution that
+  nobody is subscribed to.
+
+Both are on. Without them a call with eight cameras saturates a domestic
+connection for everybody in it.
+
+The thing to know about adaptiveStream is how it fails. It decides from the
+elements in the page, so an element that is hidden, of zero size, or scrolled
+out of view has its picture **paused** — correctly, and silently. If a tile is
+ever black with no error, that is the first thing to suspect, and it is the
+kind of fault that does not appear in a test with two browsers on one machine.
+The browser test therefore checks `videoWidth`, which stays at zero until a
+frame has actually been decoded, rather than merely checking that a tile is
+on the page. The manual checklist below has the rest.
+
+Neither setting touches audio: both are about video tracks, and the two
+voice-call browser tests still pass with them on. That is worth saying because
+turning them on changed something for every call, including the ones with no
+camera in them.
 
 ## Two things the browser insists on
 
@@ -257,12 +299,24 @@ Calls touch the parts of a browser where the differences are real:
 `getUserMedia`, autoplay policy, device enumeration, WebRTC. So this is a
 checklist somebody walks through, not a claim.
 
-| Browser | Voice call | Microphone picker | Notes |
-|---|---|---|---|
-| Chrome / Chromium | — | — | |
-| Firefox | — | — | |
-| Safari (macOS) | — | — | Expected to need *Let the sound through* |
-| Safari (iOS) | — | — | Needs real TLS; a tunnel is not enough |
+| Browser | Voice call | Camera | Device pickers | Notes |
+|---|---|---|---|---|
+| Chrome / Chromium | — | — | — | |
+| Firefox | — | — | — | |
+| Safari (macOS) | — | — | — | Expected to need *Let the sound through* |
+| Safari (iOS) | — | — | — | Needs real TLS; a tunnel is not enough |
+
+While walking a row, these are the three things worth doing on purpose,
+because none of them can go wrong in the automated suite:
+
+1. **Make the window small**, and then large again, with two people on camera.
+   A tile that goes black and stays black is adaptive streaming pausing a
+   picture it thinks nobody is looking at.
+2. **Walk into another channel** and back while on camera. The call bar is
+   meant to stay, pictures and all.
+3. **Pull the network out** for a few seconds. The bar should say
+   *Reconnecting…* and then *Connected*, and the pictures should come back on
+   their own.
 
 Four rows, and they are the four that matter. Anything more exotic —
 another engine, an older release, a phone nobody here owns — is a report we

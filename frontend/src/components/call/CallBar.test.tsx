@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event'
 import CallBar from './CallBar'
 import { renderWithMatrix } from '../../test/matrix'
 import type { CallParticipant } from '../../matrix/rtc'
+import { mediaPresence } from '../../test/fakeCallMedia'
 
 /**
  * The bar that stands above everything while a call is running.
@@ -79,8 +80,8 @@ describe('the call bar', () => {
     renderWithMatrix(<CallBar />, {
       ...inACall,
       callParticipants: [
-        participant({ userId: '@alice:example.org', isSelf: true, media: { muted: false, speaking: true } }),
-        participant({ userId: '@bob:example.org', media: { muted: true, speaking: false } }),
+        participant({ userId: '@alice:example.org', isSelf: true, media: mediaPresence({ speaking: true }) }),
+        participant({ userId: '@bob:example.org', media: mediaPresence({ muted: true }) }),
       ],
     })
     const people = screen.getAllByRole('listitem')
@@ -180,5 +181,44 @@ describe('the call bar', () => {
     const bar = screen.getByRole('region', { name: 'Call' })
     await userEvent.click(within(bar).getByRole('button', { name: 'Leave' }))
     expect(leaveCall).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers the camera, and says which way it is pointing', async () => {
+    const toggleCamera = vi.fn().mockResolvedValue(undefined)
+    renderWithMatrix(<CallBar />, { ...inACall, toggleCamera })
+
+    const button = screen.getByRole('button', { name: 'Turn camera on' })
+    expect(button).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(button)
+    expect(toggleCamera).toHaveBeenCalledTimes(1)
+  })
+
+  it('says the camera is on once it is', () => {
+    renderWithMatrix(<CallBar />, { ...inACall, callCameraOn: true })
+    expect(screen.getByRole('button', { name: 'Turn camera off' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
+  it('offers a choice of camera only when there is a choice to make', async () => {
+    renderWithMatrix(<CallBar />, {
+      ...inACall,
+      callCameras: [{ deviceId: 'one', label: 'Built-in' }],
+    })
+    expect(screen.queryByLabelText('Camera')).not.toBeInTheDocument()
+
+    const selectCamera = vi.fn().mockResolvedValue(undefined)
+    const { unmount } = renderWithMatrix(<CallBar />, {
+      ...inACall,
+      selectCamera,
+      callCameras: [
+        { deviceId: 'one', label: 'Built-in' },
+        { deviceId: 'two', label: 'The good one' },
+      ],
+    })
+    await userEvent.selectOptions(screen.getByLabelText('Camera'), 'two')
+    expect(selectCamera).toHaveBeenCalledWith('two')
+    unmount()
   })
 })

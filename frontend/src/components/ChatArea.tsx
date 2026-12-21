@@ -68,14 +68,6 @@ function HistoryControls({
   onLoadOlder: () => void
   onLoadToStart: () => void
 }) {
-  if (loading) {
-    return (
-      <p className="py-2 text-center text-xs text-gray-600" role="status">
-        Loading earlier messages…
-      </p>
-    )
-  }
-
   if (!canLoadOlder) {
     return (
       <p className="py-2 text-center text-xs text-gray-600">
@@ -84,22 +76,35 @@ function HistoryControls({
     )
   }
 
+  /*
+    The buttons stay put while a page is on its way, disabled rather than
+    replaced by the status line. Scrolling fetches on its own, so a fetch can
+    begin at the moment somebody is reaching for "Go to the beginning" — and
+    a control that disappears from under the pointer is how a click lands on
+    whatever slid into its place. It is also what made the browser test for
+    this flake.
+  */
   return (
     <div className="flex items-center justify-center gap-3 py-2">
       <button
         type="button"
         onClick={onLoadOlder}
-        className="rounded-md px-2 py-1 text-xs font-medium text-purple-700 transition-colors hover:bg-purple-50"
+        disabled={loading}
+        className="rounded-md px-2 py-1 text-xs font-medium text-purple-700 transition-colors hover:bg-purple-50 disabled:opacity-50"
       >
         Load earlier messages
       </button>
       <button
         type="button"
         onClick={onLoadToStart}
-        className="rounded-md px-2 py-1 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100"
+        disabled={loading}
+        className="rounded-md px-2 py-1 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100 disabled:opacity-50"
       >
         Go to the beginning
       </button>
+      <span role="status" className="text-xs text-gray-600">
+        {loading ? 'Loading earlier messages…' : ''}
+      </span>
     </div>
   )
 }

@@ -72,8 +72,17 @@ describe('ChatArea — older messages', () => {
     })
 
     expect(screen.getByRole('status').textContent).toBe('Loading earlier messages…')
-    // And does not offer to start a second fetch on top of the first.
-    expect(screen.queryByRole('button', { name: 'Load earlier messages' })).toBeNull()
+    // And does not accept a second fetch on top of the first. The buttons
+    // stay where they are rather than vanishing: a control that disappears
+    // from under the pointer sends the click to whatever takes its place.
+    expect(screen.getByRole('button', { name: 'Load earlier messages' })).toHaveProperty(
+      'disabled',
+      true,
+    )
+    expect(screen.getByRole('button', { name: 'Go to the beginning' })).toHaveProperty(
+      'disabled',
+      true,
+    )
   })
 })
 

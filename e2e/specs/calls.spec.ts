@@ -24,9 +24,17 @@ function callBar(page: Page) {
   return page.getByRole('region', CALL)
 }
 
-/** What the bar says about one person: their name and what they are doing. */
+/**
+ * What the bar says about one person: their name and what they are doing.
+ *
+ * Scoped to the list of people, because the bar also holds a list of
+ * pictures, and somebody with their camera on is in both.
+ */
 function participant(page: Page, name: string) {
-  return callBar(page).getByRole('listitem').filter({ hasText: name })
+  return page
+    .getByRole('list', { name: 'In this call' })
+    .getByRole('listitem')
+    .filter({ hasText: name })
 }
 
 test.describe('Calls', () => {
@@ -151,5 +159,86 @@ test.describe('Calls', () => {
     // And the bar is the way back.
     await callBar(page).getByRole('button', { name: calling }).click()
     await expect(page.getByRole('button', { name: 'Leave call' })).toBeVisible()
+  })
+
+  test('a camera switched on is seen as a moving picture on the other side', async ({
+    browser,
+  }) => {
+    // Two browsers negotiating a video track, on top of everything the audio
+    // test already does.
+    test.setTimeout(180_000)
+
+    const [alice, bob] = await Promise.all([registerUser('seer'), registerUser('seen')])
+    const channel = `video-${Date.now().toString(36)}`
+
+    const aliceContext = await browser.newContext()
+    const bobContext = await browser.newContext()
+    const alicePage = await aliceContext.newPage()
+    const bobPage = await bobContext.newPage()
+
+    try {
+      await signIn(alicePage, alice)
+      await signIn(bobPage, bob)
+      await createChannel(alicePage, channel, { isPublic: true })
+      await joinChannel(bobPage, channel)
+      await openChannel(alicePage, channel)
+
+      await alicePage.getByRole('button', { name: 'Start call' }).click()
+      await expect(callBar(alicePage).getByRole('status')).toHaveText('Connected', {
+        timeout: 30_000,
+      })
+      await bobPage.getByRole('button', { name: /^Join call/ }).click({ timeout: 30_000 })
+      await expect(callBar(bobPage).getByRole('status')).toHaveText('Connected', {
+        timeout: 30_000,
+      })
+
+      // Until somebody turns a camera on there is nothing to show, and the
+      // call looks exactly as it did before video existed.
+      await expect(alicePage.getByRole('list', { name: 'Cameras' })).toHaveCount(0)
+
+      await alicePage.getByRole('button', { name: 'Turn camera on' }).click()
+
+      // Her own picture first: the tile exists on the side that owns the
+      // camera without anything crossing the network.
+      await expect(
+        alicePage.getByRole('list', { name: 'Cameras' }).getByRole('listitem'),
+      ).toHaveCount(1, { timeout: 30_000 })
+
+      // And then on Bob's side, which is the half that can actually fail.
+      await expect(
+        bobPage.getByRole('list', { name: 'Cameras' }).getByRole('listitem'),
+      ).toHaveCount(1, { timeout: 30_000 })
+      await expect(bobPage.getByRole('list', { name: 'Cameras' })).toContainText(alice.username)
+
+      // The tile is not merely present: frames are arriving and being
+      // decoded. `videoWidth` is zero until the first one has been, so this
+      // is the difference between a picture and a black rectangle — which is
+      // exactly how adaptive streaming fails when an element is the wrong
+      // size or not visible. Nothing else in the suite would notice.
+      await expect
+        .poll(
+          async () =>
+            bobPage.evaluate(() => {
+              const video = document.querySelector<HTMLVideoElement>('video')
+              return video === null ? 0 : video.videoWidth
+            }),
+          { timeout: 30_000 },
+        )
+        .toBeGreaterThan(0)
+
+      // Somebody who cannot see the tiles is told in words.
+      await expect(participant(bobPage, alice.username)).toContainText('camera on')
+
+      // Switching it off takes the picture away on both sides, and leaves the
+      // call running in sound.
+      await alicePage.getByRole('button', { name: 'Turn camera off' }).click()
+      await expect(bobPage.getByRole('list', { name: 'Cameras' })).toHaveCount(0, {
+        timeout: 30_000,
+      })
+      await expect(callBar(bobPage).getByRole('status')).toHaveText('Connected')
+    } finally {
+      await aliceContext.close()
+      await bobContext.close()
+    }
   })
 })

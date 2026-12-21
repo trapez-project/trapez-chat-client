@@ -347,4 +347,44 @@ describe('useCall', () => {
     hook.rerender({ userId: null })
     await waitFor(() => expect(media.disconnects).toBeGreaterThan(0))
   })
+
+  it('turns the camera on and off without touching the call', async () => {
+    const { hook, media } = setUp()
+    await act(async () => {
+      await hook.result.current.joinCall('!room:localhost')
+    })
+
+    await act(async () => {
+      await hook.result.current.toggleCamera()
+    })
+    expect(hook.result.current.callCameraOn).toBe(true)
+
+    await act(async () => {
+      await hook.result.current.toggleCamera()
+    })
+    expect(hook.result.current.callCameraOn).toBe(false)
+    // The connection was never torn down to do it.
+    expect(media.disconnects).toBe(0)
+    expect(hook.result.current.callRoomId).toBe('!room:localhost')
+  })
+
+  it('stays in the call when the machine turns out to have no camera', async () => {
+    // A camera is not what somebody joined for. Losing it has to cost them
+    // the picture and nothing else — hanging up would be a far worse answer
+    // than carrying on in sound.
+    const { hook, media } = setUp()
+    await act(async () => {
+      await hook.result.current.joinCall('!room:localhost')
+    })
+    media.failCamera = new Error('NotFoundError')
+
+    await act(async () => {
+      await hook.result.current.toggleCamera()
+    })
+
+    expect(hook.result.current.callRoomId).toBe('!room:localhost')
+    expect(hook.result.current.callCameraOn).toBe(false)
+    expect(hook.result.current.callProblem).toMatch(/camera/i)
+    expect(media.disconnects).toBe(0)
+  })
 })

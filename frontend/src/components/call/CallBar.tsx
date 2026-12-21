@@ -1,4 +1,5 @@
 import { useMatrix } from '../../hooks/useMatrix'
+import CallStage from './CallStage'
 import type { CallParticipant } from '../../matrix/rtc'
 
 /**
@@ -18,6 +19,9 @@ export default function CallBar() {
     callAudioBlocked,
     callMicrophones,
     callMicrophoneId,
+    callCameraOn,
+    callCameras,
+    callCameraId,
     callProblem,
     rooms,
     dmRooms,
@@ -27,6 +31,8 @@ export default function CallBar() {
     leaveCall,
     toggleMute,
     selectMicrophone,
+    toggleCamera,
+    selectCamera,
     startCallAudio,
     setCallAudioContainer,
   } = useMatrix()
@@ -42,8 +48,11 @@ export default function CallBar() {
   return (
     <section
       aria-label="Call"
-      className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-purple-800 bg-purple-900 px-3 py-2 text-sm text-purple-50"
+      className="flex min-h-0 shrink-0 flex-col border-b border-purple-800 bg-purple-900 text-sm text-purple-50"
     >
+      <CallStage participants={callParticipants} nameOf={nameOf} />
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2">
       <div className="flex items-center gap-2">
         <span aria-hidden="true" className="text-base">
           📞
@@ -71,7 +80,12 @@ export default function CallBar() {
         </span>
       </div>
 
-      <ul className="flex flex-wrap items-center gap-2">
+      {/*
+        Named, because there are now two lists in this bar: the pictures and
+        the people. A screen reader announcing "list" twice tells nobody
+        which one they have landed in.
+      */}
+      <ul aria-label="In this call" className="flex flex-wrap items-center gap-2">
         {callParticipants.map((participant) => (
           <li key={participant.memberId}>
             <ParticipantChip participant={participant} name={nameOf(participant.userId)} />
@@ -101,6 +115,37 @@ export default function CallBar() {
           </>
         )}
 
+        {callCameras.length > 1 && (
+          <>
+            <label className="sr-only" htmlFor="call-camera">
+              Camera
+            </label>
+            <select
+              id="call-camera"
+              value={callCameraId ?? ''}
+              onChange={(event) => void selectCamera(event.target.value)}
+              className="max-w-40 min-h-6 truncate rounded-md border border-purple-700 bg-purple-800 px-2 py-1 text-xs text-purple-50"
+            >
+              <option value="">Default camera</option>
+              {callCameras.map((camera) => (
+                <option key={camera.deviceId} value={camera.deviceId}>
+                  {camera.label}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+
+        <button
+          type="button"
+          onClick={() => void toggleCamera()}
+          aria-pressed={callCameraOn}
+          className="flex min-h-6 items-center gap-1 rounded-md bg-purple-800 px-2 py-1 text-xs font-medium transition-colors hover:bg-purple-700"
+        >
+          <span aria-hidden="true">{callCameraOn ? '📹' : '📷'}</span>
+          {callCameraOn ? 'Turn camera off' : 'Turn camera on'}
+        </button>
+
         <button
           type="button"
           onClick={() => void toggleMute()}
@@ -120,8 +165,10 @@ export default function CallBar() {
         </button>
       </div>
 
+      </div>
+
       {callAudioBlocked && (
-        <div className="flex w-full items-center gap-2 rounded-md bg-purple-800 px-2 py-1 text-xs">
+        <div className="mx-3 mb-2 flex items-center gap-2 rounded-md bg-purple-800 px-2 py-1 text-xs">
           <span>Your browser is holding the sound back until you ask for it.</span>
           <button
             type="button"
@@ -134,7 +181,7 @@ export default function CallBar() {
       )}
 
       {callProblem !== null && (
-        <p role="alert" className="w-full rounded-md bg-red-900 px-2 py-1 text-xs text-red-50">
+        <p role="alert" className="mx-3 mb-2 rounded-md bg-red-900 px-2 py-1 text-xs text-red-50">
           {callProblem}
         </p>
       )}
@@ -171,6 +218,9 @@ function ParticipantChip({ participant, name }: { participant: CallParticipant; 
   // Nothing from the media server yet: they are in the call, we simply
   // cannot say anything about them. Saying "muted" would be a guess.
   const state = participant.media === undefined ? 'joining' : muted ? 'muted' : speaking ? 'speaking' : 'listening'
+  // The tiles above say who is on camera by showing them, which is no help
+  // to somebody using a screen reader. The chip says it in words.
+  const camera = participant.media?.camera === true ? ', camera on' : ''
 
   return (
     <span
@@ -181,7 +231,10 @@ function ParticipantChip({ participant, name }: { participant: CallParticipant; 
       <span aria-hidden="true">{participant.media === undefined ? '⏳' : muted ? '🔇' : '🎙️'}</span>
       {name}
       {participant.isSelf && <span className="text-purple-300">(you)</span>}
-      <span className="sr-only">, {state}</span>
+      <span className="sr-only">
+        , {state}
+        {camera}
+      </span>
     </span>
   )
 }
