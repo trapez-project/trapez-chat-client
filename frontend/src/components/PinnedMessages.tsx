@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMatrix } from '../hooks/useMatrix'
 import Dialog from '../a11y/Dialog'
-import { jumpToMessage } from './MessageBubble'
+import { jumpToMessage } from '../utils/jumpToMessage'
 
 /**
  * What a channel has pinned.

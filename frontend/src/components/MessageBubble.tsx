@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { jumpToMessage } from '../utils/jumpToMessage'
 import type { MatrixMessage } from '../types/matrix'
 import { useMatrix } from '../hooks/useMatrix'
 import { isRemoved } from '../matrix/messages'
@@ -168,24 +169,6 @@ function FileAttachment({ message }: { message: MatrixMessage }) {
 }
 
 // ── The controls on a message ────────────────────────────────────────────────
-
-/**
- * The marks a jumped-to message wears for a moment.
- *
- * Both utilities are used elsewhere in the client as literal class names, so
- * Tailwind generates them; adding one here that appears nowhere else would
- * silently do nothing.
- */
-const FLASH = ['ring-2', 'ring-purple-500']
-
-/** Scrolls to a message and marks it briefly, so the eye can find it again. */
-export function jumpToMessage(eventId: string) {
-  const element = document.getElementById(`message-${eventId}`)
-  if (!element) return
-  element.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  element.classList.add(...FLASH)
-  window.setTimeout(() => element.classList.remove(...FLASH), 1500)
-}
 
 /** The display name this room knows a sender by, falling back to their id. */
 function nameFor(userId: string, messages: MatrixMessage[]): string {

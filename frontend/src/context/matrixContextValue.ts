@@ -1,0 +1,176 @@
+import { createContext } from 'react'
+import type { NotificationPermissionState } from '../hooks/useNotifications'
+import type { PrivacySwitch } from '../hooks/useReadState'
+import type { ReactionGroup } from '../matrix/messages'
+import type { ReadMarker } from '../matrix/timeline'
+import type { CallParticipant } from '../matrix/rtc'
+import type { CallStatus, DeviceChoice, VideoSource } from '../matrix/callMedia'
+import type {
+  FederatedInvite,
+  LoginState,
+  MatrixMessage,
+  MatrixRoom,
+  NotificationMode,
+  PresenceStatus,
+  PublicRoom,
+  RoomMember,
+  SearchOutcome,
+  SearchQuery,
+  UrlPreviewResult,
+} from '../types/matrix'
+
+/**
+ * What the provider hands down, and the context it travels through.
+ *
+ * Kept apart from the provider itself for one practical reason: a module
+ * that exports anything other than components cannot be hot-reloaded with
+ * its state intact. Vite has no way to know who else is holding the exported
+ * value, so it reloads the whole page — and editing the provider then costs
+ * the session you were in the middle of. One file of components, one file of
+ * everything else.
+ */
+export interface MatrixContextValue {
+  loginState: LoginState
+  currentUserId: string | null
+  rooms: MatrixRoom[]
+  dmRooms: MatrixRoom[]
+  spaces: MatrixRoom[]
+  currentRoomId: string | null
+  selectedSpaceId: string | null
+  messages: MatrixMessage[]
+  threadEventId: string | null
+  threadMessages: MatrixMessage[]
+  /** The reactions on each message of the open room, by message id. */
+  reactions: Record<string, ReactionGroup[]>
+  /** Which message each reply answers: reply id → the message it quotes. */
+  replyTargets: Record<string, string>
+  /** What the open room has pinned, in the order it was pinned. */
+  pinnedEventIds: string[]
+  login: (homeserver: string, user: string, password: string) => Promise<void>
+  register: (homeserver: string, user: string, password: string) => Promise<void>
+  logout: () => void
+  selectRoom: (roomId: string | null) => void
+  selectSpace: (spaceId: string | null) => void
+  sendMessage: (body: string, threadRootId?: string, alsoInChannel?: boolean) => Promise<void>
+  sendFile: (file: File, threadRootId?: string, alsoInChannel?: boolean) => Promise<void>
+  openThread: (eventId: string) => void
+  closeThread: () => void
+  createDm: (userInput: string) => Promise<void>
+  createChannel: (name: string, topic: string | undefined, isPublic: boolean, federate: boolean) => Promise<void>
+  fetchPublicRooms: () => Promise<PublicRoom[]>
+  joinChannel: (roomId: string) => Promise<void>
+  presence: Record<string, PresenceStatus>
+  federatedInvites: FederatedInvite[]
+  acceptInvite: (roomId: string) => Promise<void>
+  declineInvite: (roomId: string) => Promise<void>
+  inviteToRoom: (roomId: string, userInput: string) => Promise<void>
+  getRoomMembers: (roomId: string) => RoomMember[]
+  createGroupDm: (userInputs: string[]) => Promise<void>
+  addUserToGroupDm: (roomId: string, userInput: string) => Promise<void>
+  convertGroupDmToChannel: (roomId: string, name: string) => Promise<void>
+  displayName: string | null
+  avatarUrl: string | null
+  updateProfile: (newDisplayName: string, avatarFile?: File) => Promise<void>
+  mxcToHttp: (mxcUrl: string, width?: number, height?: number) => string | null
+  getAccessToken: () => string | null
+  fetchUrlPreview: (url: string) => Promise<UrlPreviewResult | null>
+  sendEdit: (roomId: string, eventId: string, newBody: string) => Promise<void>
+  /** Answers a message inline in the channel. Not a thread; see `openThread`. */
+  sendReply: (body: string, replyToEventId: string) => Promise<void>
+  /** Adds your reaction to a message, or takes it back. */
+  toggleReaction: (eventId: string, key: string) => Promise<void>
+  /** Deletes a message, by redacting it. */
+  deleteMessage: (roomId: string, eventId: string) => Promise<void>
+  /** Pins a message in the open room, or unpins it. */
+  togglePinned: (eventId: string) => Promise<void>
+  /** Whether the room would accept your deleting a message this person wrote. */
+  canDeleteMessage: (senderId: string) => boolean
+  /** Whether the room would accept your changing what is pinned. */
+  canPinMessages: boolean
+  leaveRoom: (roomId: string) => Promise<void>
+
+  /** Is there history before what is on screen? */
+  canLoadOlder: boolean
+  /** Is a page of history on its way? */
+  loadingOlder: boolean
+  /** Fetch the page before what is on screen. */
+  loadOlder: () => Promise<boolean>
+  /** Fetch back to the first message in the room. */
+  loadToStart: () => Promise<boolean>
+
+  /** How far the person had read when they opened this room. */
+  visitMarker: ReadMarker | null
+  /** Everything on screen has been read. */
+  markRoomRead: (roomId: string, messages: MatrixMessage[]) => void
+  /** How many messages are unread in a room. */
+  unreadCountFor: (roomId: string) => number
+  /** Whether this client sends `m.read`, and who decides. */
+  readReceiptsSetting: PrivacySwitch
+  /**
+   * Whether this client publishes presence, and who decides.
+   *
+   * Named apart from `presence`, which is the other people's status this
+   * client has been told about. One is what we say, the other is what we
+   * hear, and a single name for both is how they would come to be confused.
+   */
+  presenceSetting: PrivacySwitch
+  /** Finds messages, through the homeserver. */
+  searchMessages: (query: SearchQuery) => Promise<SearchOutcome>
+
+  /** Who is typing in the open room, excluding you. */
+  typingUserIds: string[]
+  /** Say that you are typing in the open room, or have stopped. */
+  setTyping: (typing: boolean) => void
+
+  /** What the browser has been asked, and answered, about notifications. */
+  notificationPermission: NotificationPermissionState
+  /** What the user asked to be told about. */
+  notificationMode: NotificationMode
+  /** Asks the browser's permission. Only ever call this from a user action. */
+  enableNotifications: (mode?: 'all' | 'mentions') => Promise<NotificationPermissionState>
+  disableNotifications: () => void
+  /** Rooms this account has muted, as push rules on the homeserver. */
+  mutedRoomIds: string[]
+  setRoomMuted: (roomId: string, muted: boolean) => Promise<void>
+
+  /** The room whose call this device is in — not the room on screen. */
+  callRoomId: string | null
+  /** Everyone in that call, oldest join first. */
+  callParticipants: CallParticipant[]
+  /** How the connection to the media server is doing. */
+  callStatus: CallStatus
+  /** A join is under way. */
+  callJoining: boolean
+  /** This device's microphone is off. */
+  callMuted: boolean
+  /** The browser is holding the sound back until the person asks for it. */
+  callAudioBlocked: boolean
+  /** The microphones to choose between, once the browser will name them. */
+  callMicrophones: readonly DeviceChoice[]
+  callMicrophoneId: string | null
+  callCameraOn: boolean
+  callCameras: readonly DeviceChoice[]
+  callCameraId: string | null
+  callSharingScreen: boolean
+  /** What went wrong with the call, in words a person can act on. */
+  callProblem: string | null
+  /** How many people are in the open room's call. Zero means none. */
+  roomCallPeople: number
+  /** Whether this device is already in the open room's call. */
+  inRoomCall: boolean
+  joinCall: (roomId: string) => Promise<void>
+  leaveCall: () => Promise<void>
+  toggleMute: () => Promise<void>
+  selectMicrophone: (deviceId: string) => Promise<void>
+  toggleCamera: () => Promise<void>
+  selectCamera: (deviceId: string) => Promise<void>
+  toggleScreenShare: () => Promise<void>
+  /** Draws somebody's camera into this element; the result takes it away. */
+  attachCallVideo: (identity: string, source: VideoSource, element: HTMLVideoElement) => () => void
+  /** Lets sound through after the browser blocked it. Needs a user action. */
+  startCallAudio: () => Promise<void>
+  /** Where the other people's audio elements are put. */
+  setCallAudioContainer: (container: HTMLElement | null) => void
+}
+
+export const Ctx = createContext<MatrixContextValue | null>(null)
