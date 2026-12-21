@@ -11,6 +11,7 @@ import { useMatrix } from '../hooks/useMatrix'
 import MessageBubble from './MessageBubble'
 import MessageInput from './MessageInput'
 import PinnedMessages from './PinnedMessages'
+import CallButton from './call/CallButton'
 import PrivacySettings from './PrivacySettings'
 import UnreadDivider from './UnreadDivider'
 import { firstUnreadIndex, unreadCount } from '../matrix/timeline'
@@ -514,6 +515,9 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
             <div className="ml-auto">
               <PinnedMessages />
             </div>
+
+            {/* Starting, joining or leaving the call in this channel. */}
+            {currentRoomId && <CallButton roomId={currentRoomId} />}
 
             {/* Invite user button */}
             <button

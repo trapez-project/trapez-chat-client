@@ -13,6 +13,9 @@ import type { PrivacySwitch } from '../hooks/useReadState'
 import type { ReactionGroup } from '../matrix/messages'
 import type { ReadMarker } from '../matrix/timeline'
 import { useTyping } from '../hooks/useTyping'
+import { useCall } from '../hooks/useCall'
+import type { CallParticipant } from '../matrix/rtc'
+import type { CallStatus, MicrophoneChoice } from '../matrix/callMedia'
 import type {
   FederatedInvite,
   LoginState,
@@ -130,6 +133,36 @@ export interface MatrixContextValue {
   /** Rooms this account has muted, as push rules on the homeserver. */
   mutedRoomIds: string[]
   setRoomMuted: (roomId: string, muted: boolean) => Promise<void>
+
+  /** The room whose call this device is in — not the room on screen. */
+  callRoomId: string | null
+  /** Everyone in that call, oldest join first. */
+  callParticipants: CallParticipant[]
+  /** How the connection to the media server is doing. */
+  callStatus: CallStatus
+  /** A join is under way. */
+  callJoining: boolean
+  /** This device's microphone is off. */
+  callMuted: boolean
+  /** The browser is holding the sound back until the person asks for it. */
+  callAudioBlocked: boolean
+  /** The microphones to choose between, once the browser will name them. */
+  callMicrophones: readonly MicrophoneChoice[]
+  callMicrophoneId: string | null
+  /** What went wrong with the call, in words a person can act on. */
+  callProblem: string | null
+  /** How many people are in the open room's call. Zero means none. */
+  roomCallPeople: number
+  /** Whether this device is already in the open room's call. */
+  inRoomCall: boolean
+  joinCall: (roomId: string) => Promise<void>
+  leaveCall: () => Promise<void>
+  toggleMute: () => Promise<void>
+  selectMicrophone: (deviceId: string) => Promise<void>
+  /** Lets sound through after the browser blocked it. Needs a user action. */
+  startCallAudio: () => Promise<void>
+  /** Where the other people's audio elements are put. */
+  setCallAudioContainer: (container: HTMLElement | null) => void
 }
 
 export const Ctx = createContext<MatrixContextValue | null>(null)
@@ -203,6 +236,14 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
 
   const search = useSearch(clientRef)
   const typing = useTyping(clientRef, session.currentUserId, timeline.currentRoomId)
+  // The call is deliberately not tied to the room on screen: `currentRoomId`
+  // only decides whose call the channel header offers to join.
+  const call = useCall(
+    clientRef,
+    session.currentUserId,
+    session.currentDeviceId,
+    timeline.currentRoomId,
+  )
   const notifications = useNotifications(clientRef, {
     currentUserId: session.currentUserId,
     myDisplayName: session.displayName,
@@ -268,6 +309,8 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
 
         typingUserIds: typing.typingUserIds,
         setTyping: typing.setTyping,
+
+        ...call,
 
         ...notifications,
 

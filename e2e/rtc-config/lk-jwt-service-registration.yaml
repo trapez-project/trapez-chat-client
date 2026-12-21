@@ -1,0 +1,17 @@
+# The token service, registered with the test homeserver as an application
+# service. Both tokens are published test values; see README.md here.
+id: lk-jwt-service
+as_token: e2e-only-as-token-not-a-secret
+hs_token: e2e-only-hs-token-not-a-secret
+sender_localpart: _lk_jwt_service
+namespaces:
+  users:
+    - exclusive: false
+      regex: ".*"
+url: null
+# Ask the homeserver whether somebody is in a room, and nothing else (MSC4502).
+io.element.msc4502.scopes:
+  - "urn:matrix:client:io.element.msc4502:rooms:is_joined"
+# The homeserver passes /rtc/livekit/* through to this service (MSC4512).
+io.element.msc4512.proxy_prefix: "rtc/livekit"
+io.element.msc4512.proxy_url: "http://livekit-e2e:8080"

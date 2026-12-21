@@ -15,6 +15,10 @@ services:
     volumes:
       - ./synapse-config:/data
       - ./synapse-test.yaml:/synapse-test.yaml:ro
+      # The token service's registration. Read-only, and read by Synapse as
+      # uid 991, which is why it is committed with ordinary permissions
+      # rather than generated at 0600.
+      - ./rtc-config:/rtc:ro
     ports:
       - "8018:8008"
     command:
@@ -31,6 +35,45 @@ services:
       timeout: 3s
       retries: 30
       start_period: 5s
+
+  # ---------------------------------------------------------------------------
+  # The call services, in the same arrangement as the development stack.
+  # Nothing is published to the host: the only client is the browser inside
+  # the Playwright container, which reaches both by service name.
+  # ---------------------------------------------------------------------------
+  livekit-e2e:
+    image: livekit/livekit-server:v1.14.1
+    command: ["--config", "/config/livekit.yaml"]
+    volumes:
+      - ./rtc-config:/config:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:7880/ || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 3s
+
+  lk-jwt-service-e2e:
+    image: ghcr.io/element-hq/lk-jwt-service:0.11.0
+    # The same network namespace as the SFU, so that the webhook address in
+    # livekit.yaml and the proxy address in the registration both resolve.
+    network_mode: "service:livekit-e2e"
+    environment:
+      LIVEKIT_URL: "ws://livekit-e2e:7880"
+      # The same pair as `keys:` in livekit.yaml. Given here rather than as a
+      # key file, for the reason written at the top of that file.
+      LIVEKIT_KEY: lk-jwt-service
+      LIVEKIT_SECRET: e2e-only-this-value-is-public-and-throwaway
+      LIVEKIT_HS_SERVER_NAME: localhost
+      LIVEKIT_AS_REGISTRATION_FILE: /config/lk-jwt-service-registration.yaml
+      # The test homeserver calls itself `localhost`; this is where that
+      # name actually answers on this network.
+      LIVEKIT_CS_API_URL_OVERRIDES: "localhost=http://synapse-e2e:8008"
+    volumes:
+      - ./rtc-config:/config:ro
+    depends_on:
+      livekit-e2e:
+        condition: service_healthy
 
   frontend-e2e:
     # The development image: node with git. See the development compose file
@@ -69,15 +112,28 @@ services:
     # use the browsers that are already in the image.
     image: mcr.microsoft.com/playwright:v1.66.1-noble
     working_dir: /e2e
+    # The frontend's network namespace, so that the browser reaches the client
+    # at `http://localhost:5173`.
+    #
+    # Not a convenience: a browser gives out a microphone, and a working
+    # `crypto.subtle`, only to a secure context — HTTPS or `localhost`. Calls
+    # need both, and over a service name they fail quietly. See the comment at
+    # the top of playwright.config.ts.
+    #
+    # Everything else is still reached by service name; the namespace belongs
+    # to a container on this network, so compose's DNS still answers.
+    network_mode: "service:frontend-e2e"
     volumes:
       - .:/e2e
     environment:
       CI: "${CI:-}"
-      TRAPEZ_E2E_FRONTEND: "http://frontend-e2e:5173"
+      TRAPEZ_E2E_FRONTEND: "http://localhost:5173"
       TRAPEZ_E2E_SYNAPSE: "http://synapse-e2e:8008"
     command: sh -c "npm install --no-audit --no-fund && npx playwright test"
     depends_on:
       synapse-e2e:
         condition: service_healthy
       frontend-e2e:
+        condition: service_healthy
+      livekit-e2e:
         condition: service_healthy

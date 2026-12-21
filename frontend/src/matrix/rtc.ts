@@ -1,0 +1,287 @@
+import type { CallMembership, Transport } from 'matrix-js-sdk/lib/matrixrtc'
+import { selectLivekitTransport } from 'matrix-js-sdk/lib/matrixrtc'
+import { powerLevelOf } from './powerLevels'
+import type { PowerLevels } from './powerLevels'
+
+/**
+ * Who is in a call, and how to reach the server that carries it.
+ *
+ * Matrix says who is in a call — one `m.rtc.member` event per device — and
+ * LiveKit carries the audio. This module is the Matrix half: picking the
+ * server, naming ourselves to it, and turning memberships into the list a
+ * person sees. It holds no connection and touches no microphone; that is
+ * `callMedia.ts`, which is the half that needs a browser.
+ *
+ * **Why this is in the client and not in `@trapez-project/matrix-core`.** It
+ * could move there — nothing here needs a DOM. It stays until the shape of a
+ * call has settled, because the archivar has no use for it yet and a library
+ * API that changes every week is worse than one repository too few.
+ *
+ * See [doc/calls.md](../../../doc/calls.md).
+ */
+
+/**
+ * What went wrong, in terms a person can act on.
+ *
+ * The homeserver and LiveKit both answer in error codes, and a code in the
+ * interface is a dead end for whoever reads it. Every failure this client can
+ * see is mapped onto one of these, and `explainCallProblem` says it in words.
+ */
+export type CallProblem =
+  | 'no-rtc-support'
+  | 'no-transport'
+  | 'no-token'
+  | 'no-microphone'
+  | 'connection'
+  | 'room-not-ready'
+  | 'insecure-page'
+  | 'not-allowed'
+
+/** A failure with a cause the interface can explain. */
+export class CallError extends Error {
+  readonly problem: CallProblem
+  /**
+   * What the library or the homeserver actually said.
+   *
+   * Declared here rather than inherited: `Error.cause` is ES2022 and this
+   * project's TypeScript library target predates it. Keeping the original
+   * failure is worth a field of our own — without it, "connection" is all
+   * anybody ever learns from a console.
+   */
+  readonly cause?: unknown
+
+  constructor(problem: CallProblem, options?: { cause?: unknown }) {
+    super(`Call failed: ${problem}`)
+    this.name = 'CallError'
+    this.problem = problem
+    this.cause = options?.cause
+  }
+}
+
+/** What to put in front of the person when a call will not start. */
+export function explainCallProblem(problem: CallProblem): string {
+  switch (problem) {
+    case 'no-rtc-support':
+      return 'This server does not offer calls yet. Ask whoever runs it to turn them on.'
+    case 'no-transport':
+      return 'This server offers calls but has no media server configured, so there is nowhere to call.'
+    case 'no-token':
+      return 'The server would not let you into this call. You may no longer be a member of this channel.'
+    case 'no-microphone':
+      return 'No microphone was available. Check that the browser is allowed to use one, and that nothing else has it.'
+    case 'connection':
+      return 'The media server could not be reached. The call cannot carry sound until it is.'
+    case 'room-not-ready':
+      return 'This channel is still loading. Try again in a moment.'
+    case 'not-allowed':
+      return (
+        'This channel does not allow calls yet, and you are not allowed to change that. ' +
+        'Ask somebody who can manage the channel to start a call once.'
+      )
+    case 'insecure-page':
+      return (
+        'Calls need a secure connection. Open Trapez over https, or over the address ' +
+        'localhost on this machine — over a plain address a browser gives out neither a ' +
+        'microphone nor the means to identify who is in the call.'
+      )
+  }
+}
+
+/**
+ * The address of the media server to call through.
+ *
+ * The homeserver advertises its own, under `/rtc/transports`. Only a transport
+ * with a WebSocket `url` is usable: the older shape, which names the token
+ * service instead and leaves the client to discover the server from it, is
+ * what MSC4195 moved away from and what this client never spoke.
+ *
+ * @throws CallError `no-transport` when there is nothing to connect to.
+ */
+export function livekitUrlFrom(transports: Transport[]): string {
+  const transport = selectLivekitTransport(transports)
+  const url = transport && 'url' in transport ? transport.url : undefined
+  if (typeof url !== 'string' || url === '') throw new CallError('no-transport')
+  return url
+}
+
+/**
+ * What we call ourselves in the call.
+ *
+ * One person on two devices is two participants, so the name has to carry the
+ * device. This is the form the Matrix SDK writes into a membership state event
+ * when it is not given one, and the homeserver hands LiveKit an identity
+ * derived from it — so it has to be this and not something of our own.
+ */
+export function memberIdFor(userId: string, deviceId: string): string {
+  return `${userId}:${deviceId}`
+}
+
+/** What the media server can tell us about one person in the call. */
+export interface MediaPresence {
+  /** They are sending no audio, either muted or not yet publishing. */
+  muted: boolean
+  /** They are being heard right now. */
+  speaking: boolean
+}
+
+/** One device taking part in a call. */
+export interface CallParticipant {
+  /** Stable across renders: the member id, which carries the device. */
+  memberId: string
+  userId: string
+  deviceId: string
+  /** This device, as opposed to somebody else's. */
+  isSelf: boolean
+  /** When they joined, so the list does not reshuffle while people talk. */
+  joinedTs: number
+  /**
+   * What the media server says about them, or `undefined` while Matrix knows
+   * they joined and the media server has not seen them yet. Those two facts
+   * arrive over different connections and never at the same moment.
+   */
+  media?: MediaPresence
+}
+
+/**
+ * The identity LiveKit knows a member by.
+ *
+ * A membership can carry more than one, because the identity format changed
+ * and a client may publish both while the change settles. Any of them is the
+ * same person.
+ */
+function identitiesOf(membership: CallMembership): string[] {
+  const identities = [...membership.backendIdentities]
+  if (membership.rtcBackendIdentity && !identities.includes(membership.rtcBackendIdentity)) {
+    identities.push(membership.rtcBackendIdentity)
+  }
+  return identities
+}
+
+/**
+ * The people in a call, oldest join first.
+ *
+ * Matrix provides the list and LiveKit provides what each of them is doing;
+ * the two are joined here by the identity the homeserver derives for each
+ * member, which is the only thing both sides agree on. A member LiveKit has
+ * not seen yet keeps their place in the list without a `media` — they are in
+ * the call, they are just not audible.
+ */
+export function participantsFrom(
+  memberships: CallMembership[],
+  me: { userId: string; deviceId: string },
+  media: ReadonlyMap<string, MediaPresence>,
+): CallParticipant[] {
+  return memberships
+    .map((membership) => {
+      const identity = identitiesOf(membership).find((candidate) => media.has(candidate))
+      return {
+        memberId: membership.memberId,
+        userId: membership.userId,
+        deviceId: membership.deviceId,
+        isSelf: membership.userId === me.userId && membership.deviceId === me.deviceId,
+        joinedTs: membership.createdTs(),
+        media: identity === undefined ? undefined : media.get(identity),
+      }
+    })
+    .sort((a, b) => a.joinedTs - b.joinedTs || a.memberId.localeCompare(b.memberId))
+}
+
+/**
+ * How many people are in a call, counting a person once however many devices
+ * they brought.
+ *
+ * The participant list counts devices, because each one is a separate stream.
+ * What a channel header should say is how many *people* are in there, and
+ * somebody who joined from a laptop and a phone is one person waiting.
+ */
+export function peopleInCall(memberships: CallMembership[]): number {
+  return new Set(memberships.map((membership) => membership.userId)).size
+}
+
+/** Whether this device is one of the members of a call. */
+export function includesSelf(
+  memberships: CallMembership[],
+  me: { userId: string; deviceId: string },
+): boolean {
+  return memberships.some(
+    (membership) => membership.userId === me.userId && membership.deviceId === me.deviceId,
+  )
+}
+
+// ── What a room has to allow before anyone can be in a call ──────────────────
+
+/**
+ * The state events a device sends to say it is in a call.
+ *
+ * Two, because the format is changing. The SDK sends the first today and will
+ * send the second once sticky events are the norm; a room whose power levels
+ * mention only the first would quietly stop allowing calls the day that
+ * switch happens, and nobody would connect the two events.
+ */
+export const CALL_MEMBERSHIP_EVENT_TYPES = [
+  'org.matrix.msc3401.call.member',
+  'm.rtc.member',
+] as const
+
+/** The level this room demands before somebody may say they are in a call. */
+function levelToJoinCalls(levels: PowerLevels | undefined): number {
+  return Math.max(
+    ...CALL_MEMBERSHIP_EVENT_TYPES.map(
+      (type) => levels?.events?.[type] ?? levels?.state_default ?? 50,
+    ),
+  )
+}
+
+/**
+ * Whether this person may take part in a call here at all.
+ *
+ * Being in a call is a *state* event in the room, and a room's default for
+ * state events is moderator level. So in an ordinary channel everybody except
+ * the person who made it is refused — which is not what anybody means by
+ * "this channel has calls". The client raises the permission when it can; see
+ * `powerLevelsAllowingCalls`.
+ */
+export function canJoinCalls(
+  levels: PowerLevels | undefined,
+  userId: string | null | undefined,
+  creators: string[] = [],
+): boolean {
+  return powerLevelOf(levels, userId, creators) >= levelToJoinCalls(levels)
+}
+
+/**
+ * Whether an ordinary member — somebody with no rank in the room — may be in
+ * a call here.
+ *
+ * This, and not whether *you* may, is what decides if the channel has calls.
+ * The person starting the first one is usually the one who made the channel,
+ * and they can always send state events; asking only about them would leave
+ * everybody they invite unable to join, which is the failure this is here to
+ * prevent.
+ */
+export function membersMayJoinCalls(levels: PowerLevels | undefined): boolean {
+  return (levels?.users_default ?? 0) >= levelToJoinCalls(levels)
+}
+
+/**
+ * The room's power levels, changed so that every member can join a call.
+ *
+ * Returns `null` when nothing needs changing, so that the caller sends no
+ * event in the ordinary case. Everything else in the content is left exactly
+ * as it was: this is a read-modify-write of somebody else's settings, and the
+ * only honest change is the one being asked for.
+ */
+export function powerLevelsAllowingCalls(
+  levels: PowerLevels | undefined,
+): PowerLevels | null {
+  const events = { ...(levels?.events ?? {}) }
+  let changed = false
+  for (const type of CALL_MEMBERSHIP_EVENT_TYPES) {
+    const required = events[type] ?? levels?.state_default ?? 50
+    if (required > 0) {
+      events[type] = 0
+      changed = true
+    }
+  }
+  return changed ? { ...levels, events } : null
+}

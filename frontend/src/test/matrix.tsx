@@ -166,6 +166,25 @@ export function fakeMatrix(overrides: Partial<MatrixContextValue> = {}): MatrixC
     mutedRoomIds: [],
     setRoomMuted: vi.fn().mockResolvedValue(undefined),
 
+    // No call running, which is the state almost every test is in.
+    callRoomId: null,
+    callParticipants: [],
+    callStatus: 'idle',
+    callJoining: false,
+    callMuted: false,
+    callAudioBlocked: false,
+    callMicrophones: [],
+    callMicrophoneId: null,
+    callProblem: null,
+    roomCallPeople: 0,
+    inRoomCall: false,
+    joinCall: vi.fn().mockResolvedValue(undefined),
+    leaveCall: vi.fn().mockResolvedValue(undefined),
+    toggleMute: vi.fn().mockResolvedValue(undefined),
+    selectMicrophone: vi.fn().mockResolvedValue(undefined),
+    startCallAudio: vi.fn().mockResolvedValue(undefined),
+    setCallAudioContainer: vi.fn(),
+
     ...overrides,
   }
 }

@@ -141,6 +141,21 @@ def check_config():
                 f"tell the token service that somebody hung up."
             )
 
+        # LiveKit refuses to start when anyone but the owner can read its key
+        # file — "key file others permissions must be set to 0". It says so
+        # once, on stdout, and then restarts forever, which is a slow way to
+        # find out. A running SFU does not notice a later change, so the stack
+        # can look healthy for days and fail on the next restart. That is
+        # exactly how this got into the repository in the first place.
+        mode = keys.stat().st_mode & 0o777
+        if mode & 0o007:
+            problems.append(
+                f"rtc-config/keys.yaml is mode {mode:04o}: readable by other users on this "
+                f"machine. LiveKit will refuse to start — `chmod 600 rtc-config/keys.yaml`. "
+                f"(The registration file beside it is 0644 on purpose; Synapse runs as "
+                f"another user and has to read it.)"
+            )
+
     for problem in problems:
         print(f"FAILED: {problem}", file=sys.stderr)
     if problems:

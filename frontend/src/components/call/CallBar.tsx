@@ -1,0 +1,187 @@
+import { useMatrix } from '../../hooks/useMatrix'
+import type { CallParticipant } from '../../matrix/rtc'
+
+/**
+ * The bar that stands above everything while a call is running.
+ *
+ * It lives above the three columns rather than inside the conversation,
+ * because a call outlives the channel it started in: walking into another
+ * channel to look something up must not hang up on anybody. That is the
+ * whole reason this is a separate component and not part of the header.
+ */
+export default function CallBar() {
+  const {
+    callRoomId,
+    callParticipants,
+    callStatus,
+    callMuted,
+    callAudioBlocked,
+    callMicrophones,
+    callMicrophoneId,
+    callProblem,
+    rooms,
+    dmRooms,
+    currentRoomId,
+    selectRoom,
+    getRoomMembers,
+    leaveCall,
+    toggleMute,
+    selectMicrophone,
+    startCallAudio,
+    setCallAudioContainer,
+  } = useMatrix()
+
+  if (callRoomId === null) return null
+
+  const room = [...rooms, ...dmRooms].find((candidate) => candidate.roomId === callRoomId)
+  const roomName = room?.name ?? 'this channel'
+  const members = getRoomMembers(callRoomId)
+  const nameOf = (userId: string): string =>
+    members.find((member) => member.userId === userId)?.displayName ?? userId
+
+  return (
+    <section
+      aria-label="Call"
+      className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-purple-800 bg-purple-900 px-3 py-2 text-sm text-purple-50"
+    >
+      <div className="flex items-center gap-2">
+        <span aria-hidden="true" className="text-base">
+          📞
+        </span>
+        <span className="font-semibold">
+          {callRoomId === currentRoomId ? (
+            roomName
+          ) : (
+            <button
+              type="button"
+              onClick={() => selectRoom(callRoomId)}
+              className="underline underline-offset-2 hover:text-white"
+            >
+              {roomName}
+            </button>
+          )}
+        </span>
+        {/*
+          Announced, not just drawn. Somebody who cannot see the bar still
+          needs to know when the call drops and comes back, and the status is
+          the only place that says so.
+        */}
+        <span role="status" className="text-xs text-purple-200">
+          {statusText(callStatus)}
+        </span>
+      </div>
+
+      <ul className="flex flex-wrap items-center gap-2">
+        {callParticipants.map((participant) => (
+          <li key={participant.memberId}>
+            <ParticipantChip participant={participant} name={nameOf(participant.userId)} />
+          </li>
+        ))}
+      </ul>
+
+      <div className="ml-auto flex items-center gap-2">
+        {callMicrophones.length > 1 && (
+          <>
+            <label className="sr-only" htmlFor="call-microphone">
+              Microphone
+            </label>
+            <select
+              id="call-microphone"
+              value={callMicrophoneId ?? ''}
+              onChange={(event) => void selectMicrophone(event.target.value)}
+              className="max-w-40 min-h-6 truncate rounded-md border border-purple-700 bg-purple-800 px-2 py-1 text-xs text-purple-50"
+            >
+              <option value="">Default microphone</option>
+              {callMicrophones.map((microphone) => (
+                <option key={microphone.deviceId} value={microphone.deviceId}>
+                  {microphone.label}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+
+        <button
+          type="button"
+          onClick={() => void toggleMute()}
+          aria-pressed={callMuted}
+          className="flex min-h-6 items-center gap-1 rounded-md bg-purple-800 px-2 py-1 text-xs font-medium transition-colors hover:bg-purple-700"
+        >
+          <span aria-hidden="true">{callMuted ? '🔇' : '🎙️'}</span>
+          {callMuted ? 'Unmute' : 'Mute'}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => void leaveCall()}
+          className="min-h-6 rounded-md bg-red-600 px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-red-500"
+        >
+          Leave
+        </button>
+      </div>
+
+      {callAudioBlocked && (
+        <div className="flex w-full items-center gap-2 rounded-md bg-purple-800 px-2 py-1 text-xs">
+          <span>Your browser is holding the sound back until you ask for it.</span>
+          <button
+            type="button"
+            onClick={() => void startCallAudio()}
+            className="min-h-6 rounded-md bg-purple-600 px-2 py-1 font-semibold text-white hover:bg-purple-500"
+          >
+            Let the sound through
+          </button>
+        </div>
+      )}
+
+      {callProblem !== null && (
+        <p role="alert" className="w-full rounded-md bg-red-900 px-2 py-1 text-xs text-red-50">
+          {callProblem}
+        </p>
+      )}
+
+      {/*
+        Where the other people's audio elements go. They are created by the
+        media library rather than by React, because a `<audio>` that React
+        re-creates on a render drops the stream attached to it. It is hidden
+        rather than absent: an element outside the document plays nothing.
+      */}
+      <div ref={setCallAudioContainer} className="hidden" aria-hidden="true" />
+    </section>
+  )
+}
+
+function statusText(status: string): string {
+  switch (status) {
+    case 'connecting':
+      return 'Connecting…'
+    case 'reconnecting':
+      return 'Reconnecting…'
+    case 'connected':
+      return 'Connected'
+    case 'failed':
+      return 'Not connected'
+    default:
+      return ''
+  }
+}
+
+function ParticipantChip({ participant, name }: { participant: CallParticipant; name: string }) {
+  const speaking = participant.media?.speaking === true
+  const muted = participant.media?.muted === true
+  // Nothing from the media server yet: they are in the call, we simply
+  // cannot say anything about them. Saying "muted" would be a guess.
+  const state = participant.media === undefined ? 'joining' : muted ? 'muted' : speaking ? 'speaking' : 'listening'
+
+  return (
+    <span
+      className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs ${
+        speaking ? 'bg-green-500 text-green-950' : 'bg-purple-800 text-purple-100'
+      }`}
+    >
+      <span aria-hidden="true">{participant.media === undefined ? '⏳' : muted ? '🔇' : '🎙️'}</span>
+      {name}
+      {participant.isSelf && <span className="text-purple-300">(you)</span>}
+      <span className="sr-only">, {state}</span>
+    </span>
+  )
+}

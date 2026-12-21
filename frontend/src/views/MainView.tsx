@@ -5,6 +5,7 @@ import ChannelSidebar from '../components/ChannelSidebar'
 import ChannelToolbar from '../components/ChannelToolbar'
 import ChatArea from '../components/ChatArea'
 import ThreadSidebar from '../components/ThreadSidebar'
+import CallBar from '../components/call/CallBar'
 
 export default function MainView() {
   const { threadEventId, currentRoomId } = useMatrix()
@@ -17,7 +18,11 @@ export default function MainView() {
   }, [currentRoomId])
 
   return (
-    <div className="flex h-full w-full overflow-hidden bg-gray-900">
+    // A column, so that the call bar can stand above the three panels
+    // rather than inside one of them. A call outlives the channel it
+    // started in, and anything drawn inside the conversation would go
+    // away with it.
+    <div className="flex h-full w-full flex-col overflow-hidden bg-gray-900">
       {/*
         The first thing Tab reaches, and invisible until it is reached.
         Without it, getting from the top of the page to the conversation means
@@ -36,61 +41,69 @@ export default function MainView() {
         Skip to the conversation
       </a>
 
-      {/* WorkspaceSidebar
-          Desktop (lg+): always visible in the normal flex layout
-          Mobile/tablet: hidden by default; slides in as a fixed drawer when open */}
-      <div className={
-        showWorkspaceDrawer
-          ? 'fixed inset-y-0 left-0 z-50 flex lg:static lg:z-auto'
-          : 'hidden lg:flex'
-      }>
-        <WorkspaceSidebar />
-      </div>
-
-      {/* Backdrop — closes the drawer when tapped, mobile only */}
-      {showWorkspaceDrawer && (
-        <div
-          className="fixed inset-0 z-40 bg-black/60 lg:hidden"
-          onClick={() => setShowWorkspaceDrawer(false)}
-        />
-      )}
-
-      {/* ChannelSidebar — full-width on mobile unless chat is active */}
-      <div className={`shrink-0 flex-col w-full sm:w-60 ${mobileShowChat ? 'hidden sm:flex' : 'flex'}`}>
-        <ChannelToolbar />
-        {/* The sidebar below is `h-full`, so it needs a box of its own to be
-            the height of: `min-h-0` lets this column shrink instead of
-            pushing the toolbar off the top. */}
-        <div className="min-h-0 flex-1">
-          <ChannelSidebar
-            onRoomSelect={() => setMobileShowChat(true)}
-            onOpenWorkspace={() => setShowWorkspaceDrawer(true)}
-          />
+      {/*
+        Below the skip link on purpose. The call bar carries buttons, and if
+        it came first then every Tab from the top of a page with a call
+        running would land on them before the way out of the sidebars.
+      */}
+      <CallBar />
+      <div className="flex min-h-0 w-full flex-1 overflow-hidden">
+        {/* WorkspaceSidebar
+            Desktop (lg+): always visible in the normal flex layout
+            Mobile/tablet: hidden by default; slides in as a fixed drawer when open */}
+        <div className={
+          showWorkspaceDrawer
+            ? 'fixed inset-y-0 left-0 z-50 flex lg:static lg:z-auto'
+            : 'hidden lg:flex'
+        }>
+          <WorkspaceSidebar />
         </div>
-      </div>
 
-      {/* Chat + Thread — full-screen on mobile when chat is active */}
-      <div className={`flex-1 overflow-hidden relative ${mobileShowChat ? 'flex' : 'hidden sm:flex'}`}>
-        {/*
-          The `main` landmark, and the target of the skip link. It wraps the
-          conversation and not the thread panel beside it: the thread is a
-          complementary region of its own, and nesting it here would make the
-          two indistinguishable in a landmark list.
+        {/* Backdrop — closes the drawer when tapped, mobile only */}
+        {showWorkspaceDrawer && (
+          <div
+            className="fixed inset-0 z-40 bg-black/60 lg:hidden"
+            onClick={() => setShowWorkspaceDrawer(false)}
+          />
+        )}
 
-          `tabIndex={-1}` so that following the skip link actually moves the
-          focus. Without it the browser scrolls to the element and leaves the
-          focus at the top of the document, so the next Tab goes back to the
-          workspace rail — which is the failure mode that makes people think
-          skip links do not work.
-        */}
-        <main
-          id="main-content"
-          tabIndex={-1}
-          className="flex min-w-0 flex-1 overflow-hidden focus:outline-hidden"
-        >
-          <ChatArea onMobileBack={() => setMobileShowChat(false)} />
-        </main>
-        {threadEventId && <ThreadSidebar />}
+        {/* ChannelSidebar — full-width on mobile unless chat is active */}
+        <div className={`shrink-0 flex-col w-full sm:w-60 ${mobileShowChat ? 'hidden sm:flex' : 'flex'}`}>
+          <ChannelToolbar />
+          {/* The sidebar below is `h-full`, so it needs a box of its own to be
+              the height of: `min-h-0` lets this column shrink instead of
+              pushing the toolbar off the top. */}
+          <div className="min-h-0 flex-1">
+            <ChannelSidebar
+              onRoomSelect={() => setMobileShowChat(true)}
+              onOpenWorkspace={() => setShowWorkspaceDrawer(true)}
+            />
+          </div>
+        </div>
+
+        {/* Chat + Thread — full-screen on mobile when chat is active */}
+        <div className={`flex-1 overflow-hidden relative ${mobileShowChat ? 'flex' : 'hidden sm:flex'}`}>
+          {/*
+            The `main` landmark, and the target of the skip link. It wraps the
+            conversation and not the thread panel beside it: the thread is a
+            complementary region of its own, and nesting it here would make the
+            two indistinguishable in a landmark list.
+
+            `tabIndex={-1}` so that following the skip link actually moves the
+            focus. Without it the browser scrolls to the element and leaves the
+            focus at the top of the document, so the next Tab goes back to the
+            workspace rail — which is the failure mode that makes people think
+            skip links do not work.
+          */}
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="flex min-w-0 flex-1 overflow-hidden focus:outline-hidden"
+          >
+            <ChatArea onMobileBack={() => setMobileShowChat(false)} />
+          </main>
+          {threadEventId && <ThreadSidebar />}
+        </div>
       </div>
     </div>
   )

@@ -1,0 +1,32 @@
+# LiveKit for the browser tests.
+#
+# The same shape as the development configuration, with two differences: the
+# API key is written in here rather than in a file beside it, and nothing is
+# exposed to the host — the only client is the browser inside the Playwright
+# container, which reaches this by service name over the compose network.
+#
+# **The key is in this file on purpose, and it is not a secret.** A key *file*
+# would have to be mode 0600 — LiveKit refuses to start if anyone else can
+# read it — and git does not carry that, so a fresh clone would get an SFU
+# that will not start. Writing the test value here avoids the problem
+# entirely. See README.md in this directory.
+port: 7880
+rtc:
+  udp_port: 7882
+  tcp_port: 7881
+  # The container's own address is the one the Playwright container can reach.
+  # Asking a STUN server for an external address would hand the browser an
+  # address that only exists outside the test.
+  use_external_ip: false
+keys:
+  lk-jwt-service: e2e-only-this-value-is-public-and-throwaway
+room:
+  # Rooms are created by the token service, from a Matrix room that exists.
+  # Anything else arriving here is a mistake, and should look like one.
+  auto_create: false
+webhook:
+  api_key: lk-jwt-service
+  urls:
+    - http://localhost:8080/sfu_webhook
+logging:
+  level: info
