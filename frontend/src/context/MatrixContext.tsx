@@ -105,6 +105,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         presence: session.presence,
         displayName: session.displayName,
         avatarUrl: session.avatarUrl,
+        cryptoProblem: session.cryptoProblem,
         login: session.login,
         register: session.register,
         logout: session.logout,

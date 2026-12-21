@@ -83,6 +83,7 @@ The things whose absence stops anyone from using Trapez daily.
 | | Item |
 |---|---|
 | ✅ | **A client that remembers.** What has been synced is kept in IndexedDB instead of being fetched again on every page load — and deleted when you sign out. The groundwork encryption needs, see [doc/security.md](doc/security.md) |
+| ✅ | **The encryption engine runs**, and a message this device cannot read says so instead of vanishing. No room is encrypted yet, and [doc/encryption.md](doc/encryption.md) says why the order matters |
 | 📋 | End-to-end encryption for DMs and private rooms |
 | 📋 | Cross-signing and device verification |
 | 📋 | Secure Secret Storage (4S) so a second device can read the history |

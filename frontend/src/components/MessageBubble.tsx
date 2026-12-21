@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { jumpToMessage } from '../utils/jumpToMessage'
 import type { MatrixMessage } from '../types/matrix'
 import { useMatrix } from '../hooks/useMatrix'
+import UnreadableMessage from './UnreadableMessage'
 import { isRemoved } from '../matrix/messages'
 import type { ReactionGroup } from '../matrix/messages'
 import { toggleCheckbox } from '../utils/markdown'
@@ -491,6 +492,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
           />
         ) : (
           <>
+            {message.unreadable && <UnreadableMessage />}
             {message.msgtype === 'm.text' && (
               message.formattedBody
                 ? (

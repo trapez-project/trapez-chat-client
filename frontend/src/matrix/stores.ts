@@ -39,6 +39,33 @@ export function syncDatabaseName(userId: string): string {
 }
 
 /**
+ * The name the encryption engine builds its two databases from.
+ *
+ * Per account, which it is not by default. Left alone, matrix-js-sdk calls
+ * them `matrix-js-sdk::matrix-sdk-crypto` and `…-meta` for everybody, so two
+ * accounts on one machine would be writing their device keys into the same
+ * place. The sync store is already kept apart; the keys deserve it more.
+ */
+export function cryptoStorePrefix(userId: string): string {
+  return `trapez-crypto-${encodeURIComponent(userId)}`
+}
+
+/**
+ * Every database this account owns.
+ *
+ * One list, because signing out has to empty all of them and a list that is
+ * kept in two places is a list that will disagree with itself.
+ */
+export function databasesFor(userId: string): string[] {
+  const crypto = cryptoStorePrefix(userId)
+  return [
+    syncDatabaseName(userId),
+    `${crypto}::matrix-sdk-crypto`,
+    `${crypto}::matrix-sdk-crypto-meta`,
+  ]
+}
+
+/**
  * A store for this account, opened and proven to work — or nothing.
  *
  * Nothing is a legal answer, not an error. Firefox in private browsing exposes
@@ -74,30 +101,36 @@ export async function openSyncStore(
 }
 
 /**
- * Deletes this account's store.
+ * Deletes everything this account left on the machine.
  *
  * Called when somebody signs out, and the reason is not tidiness. Without it,
  * the rooms, the member lists and the messages of whoever used this browser
- * last stay on the disk, readable by the next person to open the developer
- * tools. Signing out has to mean the data is gone, not hidden.
+ * last stay on the disk — and so do this device's encryption keys, which is
+ * the worse half. Signing out has to mean the data is gone, not hidden.
  *
- * Resolves whatever happens — a sign-out that hangs because a database would
- * not delete is worse than one that leaves something behind and says nothing.
+ * Resolves whatever happens, and tries every database even if one refuses: a
+ * sign-out that hangs because a database would not delete is worse than one
+ * that leaves something behind and says nothing.
  */
-export async function forgetSyncStore(userId: string): Promise<void> {
+export async function forgetStoredData(userId: string): Promise<void> {
   const db = globalThis.indexedDB
   if (!db) return
 
-  await new Promise<void>((resolve) => {
-    try {
-      const request = db.deleteDatabase(syncDatabaseName(userId))
-      request.onsuccess = () => resolve()
-      request.onerror = () => resolve()
-      // Another tab still has the database open. It will be deleted when that
-      // tab lets go; there is nothing to wait for here.
-      request.onblocked = () => resolve()
-    } catch {
-      resolve()
-    }
-  })
+  await Promise.all(
+    databasesFor(userId).map(
+      (name) =>
+        new Promise<void>((resolve) => {
+          try {
+            const request = db.deleteDatabase(name)
+            request.onsuccess = () => resolve()
+            request.onerror = () => resolve()
+            // Another tab still has it open. It goes when that tab lets go;
+            // there is nothing to wait for here.
+            request.onblocked = () => resolve()
+          } catch {
+            resolve()
+          }
+        }),
+    ),
+  )
 }

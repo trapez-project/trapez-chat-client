@@ -2,7 +2,9 @@ import { describe, expect, it, vi, afterEach } from 'vitest'
 import { IndexedDBStore } from 'matrix-js-sdk'
 import {
   SYNC_DB_PREFIX,
-  forgetSyncStore,
+  cryptoStorePrefix,
+  databasesFor,
+  forgetStoredData,
   openSyncStore,
   syncDatabaseName,
   syncStoreKey,
@@ -35,6 +37,34 @@ describe('naming the database a user syncs into', () => {
     expect(syncDatabaseName('@alice:example.org')).toBe(
       `${SYNC_DB_PREFIX}${syncStoreKey('@alice:example.org')}`,
     )
+  })
+})
+
+describe('naming the database the keys go in', () => {
+  it('gives two accounts two prefixes', () => {
+    expect(cryptoStorePrefix('@alice:example.org')).not.toBe(
+      cryptoStorePrefix('@bob:example.org'),
+    )
+  })
+
+  it('does not collide the way a cleaned-up user id would', () => {
+    expect(cryptoStorePrefix('@a:b.org')).not.toBe(cryptoStorePrefix('@a_b.org'))
+  })
+
+  it('is not the default matrix-js-sdk would use, which is shared by everybody', () => {
+    expect(cryptoStorePrefix('@alice:example.org')).not.toBe('matrix-js-sdk')
+  })
+})
+
+describe('everything one account owns', () => {
+  it('lists the synced data and both halves of the key store', () => {
+    expect(databasesFor('@alice:example.org')).toHaveLength(3)
+  })
+
+  it('shares nothing with another account', () => {
+    const mine = databasesFor('@alice:example.org')
+    const theirs = databasesFor('@bob:example.org')
+    expect(mine.filter((name) => theirs.includes(name))).toEqual([])
   })
 })
 
@@ -85,7 +115,7 @@ describe('opening a store', () => {
   })
 })
 
-describe('forgetting a store', () => {
+describe('forgetting what was stored', () => {
   const realIndexedDB = globalThis.indexedDB
 
   afterEach(() => {
@@ -115,10 +145,15 @@ describe('forgetting a store', () => {
   it('deletes the database belonging to that user and no other', async () => {
     const { deleteDatabase } = fakeIndexedDB()
 
-    await forgetSyncStore('@alice:example.org')
+    await forgetStoredData('@alice:example.org')
 
-    expect(deleteDatabase).toHaveBeenCalledTimes(1)
-    expect(deleteDatabase).toHaveBeenCalledWith(syncDatabaseName('@alice:example.org'))
+    // All three: what was synced, and the two the encryption engine keeps the
+    // device's keys in. Leaving the keys behind would be the worse half.
+    expect(deleteDatabase.mock.calls.flat()).toEqual(
+      expect.arrayContaining(databasesFor('@alice:example.org')),
+    )
+    expect(deleteDatabase).toHaveBeenCalledTimes(3)
+    expect(deleteDatabase).not.toHaveBeenCalledWith(syncDatabaseName('@bob:example.org'))
   })
 
   it('settles rather than hanging when there is no IndexedDB to delete from', async () => {
@@ -128,6 +163,6 @@ describe('forgetting a store', () => {
       writable: true,
     })
 
-    await expect(forgetSyncStore('@alice:example.org')).resolves.toBeUndefined()
+    await expect(forgetStoredData('@alice:example.org')).resolves.toBeUndefined()
   })
 })

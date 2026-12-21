@@ -1,6 +1,7 @@
 import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk'
 import type { MatrixMessage } from '../types/matrix'
 import { sanitizeHtml } from '../utils/markdown'
+import { unreadableReason } from './crypto'
 
 /**
  * Turning a room's timeline into messages.
@@ -141,6 +142,12 @@ export function buildMessages(room: Room): MatrixMessage[] {
 
   return events
     .filter((e) => {
+      // An event that arrived encrypted and stayed that way. The SDK decrypts
+      // in place, so anything still calling itself `m.room.encrypted` is one
+      // this device has no key for. Kept rather than dropped: until now it
+      // vanished, and being invited into an encrypted room showed an empty
+      // channel with no reason given — which reads as a broken client.
+      if (unreadableReason(e)) return true
       if (e.getType() !== 'm.room.message') return false
       const rel = e.getContent()?.['m.relates_to']
       if (rel?.rel_type === 'm.replace') return false // an edit, applied below
@@ -150,6 +157,15 @@ export function buildMessages(room: Room): MatrixMessage[] {
       return !!rel['m.in_reply_to']
     })
     .map((e) => {
+      const unreadable = unreadableReason(e)
+      if (unreadable) {
+        return {
+          ...toMessage(room, e, {}, 0, undefined),
+          body: '',
+          msgtype: 'm.room.encrypted',
+          unreadable,
+        }
+      }
       const original = e.getContent() ?? {}
       const rel = original['m.relates_to']
       return toMessage(
