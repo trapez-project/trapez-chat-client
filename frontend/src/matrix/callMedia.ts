@@ -78,7 +78,7 @@ export const IDLE_STATE: CallMediaState = {
 }
 
 /** How a LiveKit connection state reads in the interface. */
-function statusOf(state: ConnectionState): CallStatus {
+export function statusOf(state: ConnectionState): CallStatus {
   switch (state) {
     case ConnectionState.Connecting:
       return 'connecting'

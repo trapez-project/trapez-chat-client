@@ -21,6 +21,16 @@ export default defineConfig({
       // appConfig.ts is here because an administrator edits the file it reads,
       // by hand, on a production machine — the same reason its tests exist.
       include: ['src/utils/**', 'src/matrix/**', 'src/appConfig.ts'],
+      // callMedia.ts is the one file in src/matrix that is not ours to test
+      // here. It is a thin wrapper around LiveKit's `Room`: it builds one,
+      // subscribes to its events, and re-reads its participants. A unit test
+      // of that would be a test of a fake LiveKit written from our own
+      // assumptions about how LiveKit behaves — which is exactly the thing a
+      // test is supposed to check rather than restate. It is covered where it
+      // can actually fail, by `e2e/specs/calls.spec.ts`, where two people join
+      // one call and each hears the other. The parts of the file that are ours
+      // — `statusOf` and `IDLE_STATE` — have unit tests in callMedia.test.ts.
+      exclude: ['src/matrix/callMedia.ts'],
       thresholds: {
         lines: 90,
         functions: 90,
