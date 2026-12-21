@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { MatrixClient } from 'matrix-js-sdk'
 import { encodeRecoveryKey } from 'matrix-js-sdk/lib/crypto-api/recovery-key'
 import {
   formatRecoveryKey,
@@ -6,7 +7,10 @@ import {
   recoveryKeyBytes,
   makeKeyHolder,
   pickKeyId,
+  recoveryState,
   recoveryStateFrom,
+  setUpRecovery,
+  unlockRecovery,
 } from './recovery'
 
 const aRealKey = (): string => {
@@ -187,5 +191,185 @@ describe('the key handed over during setup', () => {
       'current',
       bytes,
     ])
+  })
+})
+
+/**
+ * Just enough engine to drive the two long functions.
+ *
+ * Every method is a spy that succeeds, so each test below overrides only the
+ * one failure it is about and the rest of the path stays honest.
+ */
+type UploadAuth = (auth: unknown) => void
+interface CrossSigningOpts {
+  authUploadDeviceSigningKeys?: (makeRequest: UploadAuth) => Promise<void>
+}
+
+const fakeCrypto = () => ({
+  bootstrapCrossSigning: vi.fn(async (_opts: CrossSigningOpts) => {}),
+  bootstrapSecretStorage: vi.fn(async () => {}),
+  createRecoveryKeyFromPassphrase: vi.fn(async () => ({ encodedPrivateKey: aRealKey() })),
+  resetKeyBackup: vi.fn(async () => {}),
+  loadSessionBackupPrivateKeyFromSecretStorage: vi.fn(async () => {}),
+  restoreKeyBackup: vi.fn(async () => {}),
+  getSecretStorageStatus: vi.fn(async () => ({ defaultKeyId: 'k' })),
+  getCrossSigningStatus: vi.fn(async () => ({
+    privateKeysCachedLocally: { masterKey: true, selfSigningKey: true, userSigningKey: true },
+  })),
+})
+
+type FakeCrypto = ReturnType<typeof fakeCrypto>
+
+const clientWith = (crypto: FakeCrypto | null, userId: string | null = '@ann:trapez.test') =>
+  ({ getCrypto: () => crypto, getUserId: () => userId }) as unknown as MatrixClient
+
+const httpError = (httpStatus: number) => Object.assign(new Error('nope'), { httpStatus })
+
+beforeEach(() => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+})
+
+describe('setting recovery up', () => {
+  it('hands back a key and says the history is backed up', async () => {
+    const crypto = fakeCrypto()
+    const result = await setUpRecovery(clientWith(crypto), 'hunter2')
+
+    expect(result).toEqual({ key: expect.any(String), historyBackedUp: true })
+    expect(crypto.resetKeyBackup).toHaveBeenCalled()
+  })
+
+  it('proves the account with the password it was given', async () => {
+    // The homeserver asks because uploading signing keys changes who the
+    // account trusts. If this ever stopped happening, setup would fail with a
+    // bare 401 and no way to tell why.
+    const crypto = fakeCrypto()
+    const sent: unknown[] = []
+    crypto.bootstrapCrossSigning.mockImplementation(async (opts) => {
+      await opts.authUploadDeviceSigningKeys?.((auth) => sent.push(auth))
+    })
+
+    await setUpRecovery(clientWith(crypto), 'hunter2')
+
+    expect(sent).toEqual([
+      {
+        type: 'm.login.password',
+        identifier: { type: 'm.id.user', user: '@ann:trapez.test' },
+        password: 'hunter2',
+      },
+    ])
+  })
+
+  it('calls a refused login a wrong password, not a general failure', async () => {
+    for (const status of [401, 403]) {
+      const crypto = fakeCrypto()
+      crypto.bootstrapCrossSigning.mockRejectedValue(httpError(status))
+
+      await expect(setUpRecovery(clientWith(crypto), 'wrong')).resolves.toEqual({
+        problem: 'wrong-password',
+      })
+    }
+  })
+
+  it('calls anything else a failure', async () => {
+    const crypto = fakeCrypto()
+    crypto.bootstrapCrossSigning.mockRejectedValue(httpError(500))
+
+    await expect(setUpRecovery(clientWith(crypto), 'hunter2')).resolves.toEqual({
+      problem: 'failed',
+    })
+  })
+
+  it('says so when the key store could not be created', async () => {
+    const crypto = fakeCrypto()
+    crypto.bootstrapSecretStorage.mockRejectedValue(new Error('no storage'))
+
+    await expect(setUpRecovery(clientWith(crypto), 'hunter2')).resolves.toEqual({
+      problem: 'storage-failed',
+    })
+  })
+
+  it('still hands over the key when only the history backup fails', async () => {
+    // The dangerous case: recovery is set up, so swallowing this into "that
+    // did not work" would leave the account changed and nobody holding a key.
+    const crypto = fakeCrypto()
+    crypto.resetKeyBackup.mockRejectedValue(new Error('no backup'))
+
+    const result = await setUpRecovery(clientWith(crypto), 'hunter2')
+
+    expect(result).toEqual({ key: expect.any(String), historyBackedUp: false })
+  })
+
+  it('fails when the engine gives back no key', async () => {
+    const crypto = fakeCrypto()
+    crypto.createRecoveryKeyFromPassphrase.mockResolvedValue({ encodedPrivateKey: '' })
+
+    await expect(setUpRecovery(clientWith(crypto), 'hunter2')).resolves.toEqual({
+      problem: 'failed',
+    })
+  })
+
+  it('fails when a key cannot be generated at all', async () => {
+    const crypto = fakeCrypto()
+    crypto.createRecoveryKeyFromPassphrase.mockRejectedValue(new Error('no entropy'))
+
+    await expect(setUpRecovery(clientWith(crypto), 'hunter2')).resolves.toEqual({
+      problem: 'failed',
+    })
+  })
+
+  it('does nothing without an engine, or without an account', async () => {
+    await expect(setUpRecovery(clientWith(null), 'hunter2')).resolves.toEqual({
+      problem: 'no-crypto',
+    })
+    await expect(setUpRecovery(clientWith(fakeCrypto(), null), 'hunter2')).resolves.toEqual({
+      problem: 'no-crypto',
+    })
+  })
+})
+
+describe('unlocking this device', () => {
+  const holder = () => ({ remember: vi.fn(), forget: vi.fn(), answer: vi.fn() })
+
+  it('takes the key and pulls the account back in', async () => {
+    const crypto = fakeCrypto()
+    const held = holder()
+
+    await expect(unlockRecovery(clientWith(crypto), aRealKey(), held)).resolves.toBeNull()
+    expect(held.remember).toHaveBeenCalled()
+    expect(crypto.restoreKeyBackup).toHaveBeenCalled()
+  })
+
+  it('refuses a key that is not one, without touching the account', async () => {
+    const crypto = fakeCrypto()
+    const held = holder()
+
+    await expect(unlockRecovery(clientWith(crypto), 'not a key', held)).resolves.toBe('wrong-key')
+    expect(held.remember).not.toHaveBeenCalled()
+    expect(crypto.bootstrapCrossSigning).not.toHaveBeenCalled()
+  })
+
+  it('forgets a key of the right shape that does not open the storage', async () => {
+    // Left held, it would be answered to every later request and one would
+    // fail in a way that looks like a server problem.
+    const crypto = fakeCrypto()
+    crypto.bootstrapCrossSigning.mockRejectedValue(new Error('wrong key'))
+    const held = holder()
+
+    await expect(unlockRecovery(clientWith(crypto), aRealKey(), held)).resolves.toBe('wrong-key')
+    expect(held.forget).toHaveBeenCalled()
+  })
+
+  it('does nothing without an engine', async () => {
+    await expect(unlockRecovery(clientWith(null), aRealKey(), holder())).resolves.toBe('no-crypto')
+  })
+})
+
+describe('asking the engine where the account stands', () => {
+  it('reads both halves and combines them', async () => {
+    await expect(recoveryState(clientWith(fakeCrypto()))).resolves.toBe('ready')
+  })
+
+  it('is not set up when there is no engine', async () => {
+    await expect(recoveryState(clientWith(null))).resolves.toBe('not-set-up')
   })
 })
