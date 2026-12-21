@@ -26,8 +26,8 @@ import userEvent from '@testing-library/user-event'
 import type { UserEvent } from '@testing-library/user-event'
 import type { ReactElement } from 'react'
 import { vi } from 'vitest'
-import { Ctx } from '../context/MatrixContext'
-import type { MatrixContextValue } from '../context/MatrixContext'
+import { Ctx } from '../context/matrixContextValue'
+import type { MatrixContextValue } from '../context/matrixContextValue'
 import type { MatrixMessage, MatrixRoom } from '../types/matrix'
 
 /** A room, with everything you did not care about filled in. */

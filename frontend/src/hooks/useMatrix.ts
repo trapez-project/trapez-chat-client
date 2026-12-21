@@ -1,6 +1,6 @@
 import { useContext } from 'react'
-import { Ctx } from '../context/MatrixContext'
-import type { MatrixContextValue } from '../context/MatrixContext'
+import { Ctx } from '../context/matrixContextValue'
+import type { MatrixContextValue } from '../context/matrixContextValue'
 
 export function useMatrix(): MatrixContextValue {
   const ctx = useContext(Ctx)
