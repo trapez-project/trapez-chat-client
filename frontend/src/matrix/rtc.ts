@@ -303,10 +303,26 @@ export const CALL_MEMBERSHIP_EVENT_TYPES = [
   'm.rtc.member',
 ] as const
 
+/**
+ * The event that opens a call in a channel, for everybody else to join.
+ *
+ * It is a state event, so the same moderator-level default applies to it as
+ * to a membership — and with the same consequence. Somebody who may announce
+ * themselves but may not open the call can only ever join one that is already
+ * running, which in an empty channel means never.
+ */
+export const CALL_SLOT_EVENT_TYPE = 'org.matrix.msc4143.rtc.slot'
+
+/** Every event type somebody must be allowed to send to take part in a call. */
+export const CALL_EVENT_TYPES = [
+  ...CALL_MEMBERSHIP_EVENT_TYPES,
+  CALL_SLOT_EVENT_TYPE,
+] as const
+
 /** The level this room demands before somebody may say they are in a call. */
 function levelToJoinCalls(levels: PowerLevels | undefined): number {
   return Math.max(
-    ...CALL_MEMBERSHIP_EVENT_TYPES.map(
+    ...CALL_EVENT_TYPES.map(
       (type) => levels?.events?.[type] ?? levels?.state_default ?? 50,
     ),
   )
@@ -356,7 +372,7 @@ export function powerLevelsAllowingCalls(
 ): PowerLevels | null {
   const events = { ...(levels?.events ?? {}) }
   let changed = false
-  for (const type of CALL_MEMBERSHIP_EVENT_TYPES) {
+  for (const type of CALL_EVENT_TYPES) {
     const required = events[type] ?? levels?.state_default ?? 50
     if (required > 0) {
       events[type] = 0
@@ -364,4 +380,89 @@ export function powerLevelsAllowingCalls(
     }
   }
   return changed ? { ...levels, events } : null
+}
+
+/**
+ * A call ringing on this device, waiting to be answered.
+ *
+ * One per notification: the caller sends a single `rtc.notification` event
+ * when they are the first into the call, and that event is what this stands
+ * for. The event id matters beyond identity — declining refers back to it.
+ */
+export interface IncomingCall {
+  /** Where the call is. Rarely the room on screen. */
+  roomId: string
+  /** The notification event. What a decline points at. */
+  notificationId: string
+  /** Who started it. */
+  callerId: string
+  /** When this stops being offered, in ms since the epoch. */
+  expiresAt: number
+  /** What they set out to do: `m.audio`, `m.video`, or something else. */
+  intent: string
+}
+
+/**
+ * How long we ring somebody before giving up.
+ *
+ * Sixty seconds: long enough to walk to a desk, short enough that a call
+ * nobody is near stops bothering the room. MSC4075 allows two minutes and
+ * caps anything longer, so this is well inside what every client will accept.
+ */
+export const RING_LIFETIME_MS = 60_000
+
+/**
+ * The call to put in front of the person, out of everything ringing.
+ *
+ * The oldest ring wins. Somebody who has been waiting twenty seconds should
+ * not be pushed aside by somebody who has waited one — and a ring that jumps
+ * to the newest call is a ring that gets answered by accident.
+ *
+ * Expiry is deliberately not checked here. A ring is dropped from the list
+ * when it runs out, by the one timer that watches for it; checking again
+ * would be the same rule written twice, and two copies of a rule are two
+ * chances to disagree.
+ */
+export function ringToAnswer(rings: IncomingCall[]): IncomingCall | undefined {
+  return [...rings].sort((a, b) => a.expiresAt - b.expiresAt)[0]
+}
+
+/**
+ * The same list with one ring taken out, by notification.
+ *
+ * Returns the list it was given when nothing matched, so that a caller using
+ * this as a state updater does not re-render for a ring that was not there.
+ */
+export function withoutRing(rings: IncomingCall[], notificationId: string): IncomingCall[] {
+  const next = rings.filter((ring) => ring.notificationId !== notificationId)
+  return next.length === rings.length ? rings : next
+}
+
+/**
+ * The same list with one ring added, unless that call is already ringing.
+ *
+ * A notification can reach us twice — once down the timeline and once as a
+ * sticky event — and ringing twice for one call would be worse than missing
+ * it. Identity is the notification's event id, which is the same on both
+ * paths. A ring already in the list is returned unchanged rather than
+ * replaced: nothing in it can have moved, and a new array would re-render
+ * the interface for no reason.
+ */
+export function withRing(rings: IncomingCall[], ring: IncomingCall): IncomingCall[] {
+  const known = rings.some((other) => other.notificationId === ring.notificationId)
+  return known ? rings : [...rings, ring]
+}
+
+/**
+ * When to look at the ring list again, or `undefined` for never.
+ *
+ * The soonest expiry. A single timer at that moment is enough to keep the
+ * list honest; a timer per ring, or a poll every second, would both be more
+ * code for the same answer.
+ */
+export function nextRingExpiry(rings: IncomingCall[], now: number): number | undefined {
+  return rings
+    .map((ring) => ring.expiresAt)
+    .filter((at) => at > now)
+    .sort((a, b) => a - b)[0]
 }

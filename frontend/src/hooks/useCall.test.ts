@@ -2,9 +2,37 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { MatrixClient } from 'matrix-js-sdk'
+import { parseCallNotificationContent } from 'matrix-js-sdk/lib/matrixrtc'
 import { useCall } from './useCall'
 import { FakeCallMedia } from '../test/fakeCallMedia'
 import { CallError } from '../matrix/rtc'
+
+/**
+ * The SDK's rules for whether a ring is ours are left to the SDK.
+ *
+ * There are eight of them, they are the whole of MSC4075's receiving side,
+ * and re-stating them here would test our restatement rather than the rule.
+ * What is ours, and what these tests are about, is the wiring either side of
+ * it: hearing the event, offering one call at a time, and the two answers.
+ * The rules themselves are proved end to end, between two real browsers, in
+ * `e2e/specs/calls.spec.ts`.
+ */
+vi.mock('matrix-js-sdk/lib/matrixrtc', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  parseCallNotificationContent: vi.fn(),
+}))
+const acceptsRings = (yes: boolean): void => {
+  vi.mocked(parseCallNotificationContent).mockImplementation(async () => {
+    if (!yes) throw new Error('not for us')
+    return {
+      'slot_id': 'm.call#ROOM',
+      'm.mentions': { room: true },
+      'm.call.intent': 'm.audio',
+      'sender_ts': Date.now(),
+      'lifetime': 60_000,
+    } as never
+  })
+}
 
 /**
  * A homeserver that offers calls, and a session that remembers what it was
@@ -31,15 +59,28 @@ function fakeClient(
     initialMembershipCalculated: Promise.resolve(),
     join: vi.fn(),
     leave: vi.fn().mockResolvedValue(true),
+    ensureRtcSlotOpen: vi.fn().mockResolvedValue(undefined),
     on: vi.fn((_event: string, handler: () => void) => listeners.add(handler)),
     off: vi.fn((_event: string, handler: () => void) => listeners.delete(handler)),
   }
-  const roomListeners = new Set<() => void>()
+  // Kept apart by event name, as the real client keeps them. The hook now
+  // listens for two different things here — a room arriving and a message
+  // going past — and one shared set would deliver each to both.
+  const clientListeners = new Map<string, Set<(...args: never[]) => void>>()
+  // A room as the hook holds it while listening for a ring: it subscribes to
+  // the room's sticky events and unsubscribes again, and nothing else.
+  const fakeRoom = (): unknown => ({ roomId: '!room:localhost', on: vi.fn(), off: vi.fn() })
   const client = {
     // The hook waits for a room that is not in the store yet, so it listens
     // on the client as well as on the session.
-    on: vi.fn((_event: string, handler: () => void) => roomListeners.add(handler)),
-    off: vi.fn((_event: string, handler: () => void) => roomListeners.delete(handler)),
+    on: vi.fn((event: string, handler: (...args: never[]) => void) => {
+      const forEvent = clientListeners.get(event) ?? new Set()
+      forEvent.add(handler)
+      clientListeners.set(event, forEvent)
+    }),
+    off: vi.fn((event: string, handler: (...args: never[]) => void) =>
+      clientListeners.get(event)?.delete(handler),
+    ),
     getUserId: () => '@alice:localhost',
     getDeviceId: () => 'LAPTOP',
     sendStateEvent: vi.fn().mockResolvedValue({ event_id: '$pl' }),
@@ -51,7 +92,11 @@ function fakeClient(
             ? {
                 getContent: () =>
                   overrides.powerLevels ?? {
-                    events: { 'org.matrix.msc3401.call.member': 0, 'm.rtc.member': 0 },
+                    events: {
+                      'org.matrix.msc3401.call.member': 0,
+                      'm.rtc.member': 0,
+                      'org.matrix.msc4143.rtc.slot': 0,
+                    },
                   },
               }
             : undefined,
@@ -63,13 +108,20 @@ function fakeClient(
       return overrides.transports ?? [{ type: 'm.livekit', url: 'ws://sfu.test:7880' }]
     }),
     getLivekitToken: vi.fn(overrides.token ?? (async () => ({ jwt: 'a-jwt' }))),
+    // Every room the client knows, so the hook can listen for a ring in
+    // each. Empty here: ringing has its own tests, with real rooms.
+    getRooms: () => [] as unknown[],
+    sendRtcDecline: vi.fn().mockResolvedValue({ event_id: '$decline' }),
     matrixRTC: { getRoomSession: () => session },
   }
   return {
     client: client as unknown as MatrixClient,
     session,
     /** Pretend a room has just arrived in the store. */
-    announceRoom: () => roomListeners.forEach((handler) => handler()),
+    announceRoom: () =>
+      clientListeners
+        .get('Room')
+        ?.forEach((handler) => (handler as (room: unknown) => void)(fakeRoom())),
   }
 }
 
@@ -421,5 +473,158 @@ describe('useCall', () => {
     expect(hook.result.current.callProblem).toMatch(/screen/i)
     expect(hook.result.current.callRoomId).toBe('!room:localhost')
     expect(media.disconnects).toBe(0)
+  })
+})
+
+describe('a call ringing', () => {
+  /** A notification event as the hook reads it. */
+  const notification = (fields: { id?: string; sender?: string; ts?: number } = {}) =>
+    ({
+      getType: () => 'org.matrix.msc4075.rtc.notification',
+      getId: () => fields.id ?? '$ring',
+      getSender: () => fields.sender ?? '@anna:localhost',
+      getTs: () => fields.ts ?? Date.now(),
+      getContent: () => ({}),
+    }) as never
+
+  /** The room the ring comes from, as the hook holds it. */
+  const ringingRoom = () => ({ roomId: '!call:localhost', on: vi.fn(), off: vi.fn() }) as never
+
+  /**
+   * Somebody rings.
+   *
+   * The session is given a member first, because a ring for a call with
+   * nobody in it is one this hook deliberately drops — hanging up before
+   * anybody picks up has to stop the ringing.
+   */
+  function ringUp(
+    client: MatrixClient,
+    session: { memberships: unknown[] },
+    event = notification(),
+  ) {
+    session.memberships = [
+      {
+        memberId: '@anna:localhost:PHONE',
+        userId: '@anna:localhost',
+        deviceId: 'PHONE',
+        backendIdentities: [],
+        createdTs: () => 1000,
+      },
+    ]
+    const on = vi.mocked((client as unknown as { on: ReturnType<typeof vi.fn> }).on)
+    const timeline = on.mock.calls.find(([name]) => name === 'Room.timeline')?.[1] as (
+      event: unknown,
+      room: unknown,
+    ) => void
+    act(() => timeline(event, ringingRoom()))
+  }
+
+  it('offers a call that rings', async () => {
+    acceptsRings(true)
+    const { hook, client, session } = setUp()
+    ringUp(client, session)
+    await waitFor(() => expect(hook.result.current.incomingCall?.callerId).toBe('@anna:localhost'))
+    expect(hook.result.current.incomingCall?.roomId).toBe('!call:localhost')
+  })
+
+  it('stays quiet about a ring the rules turn down', async () => {
+    // Already in the call, already declined, expired, somebody else's — the
+    // SDK says no in all of them, and no is no.
+    acceptsRings(false)
+    const { hook, client, session } = setUp()
+    ringUp(client, session)
+    await act(async () => {})
+    expect(hook.result.current.incomingCall).toBeUndefined()
+  })
+
+  it('rings once for a notification that arrives twice', async () => {
+    // It can come down the timeline and again as a sticky event.
+    acceptsRings(true)
+    const { hook, client, session } = setUp()
+    ringUp(client, session)
+    await waitFor(() => expect(hook.result.current.incomingCall).toBeDefined())
+    const first = hook.result.current.incomingCall
+    ringUp(client, session)
+    await act(async () => {})
+    expect(hook.result.current.incomingCall).toBe(first)
+  })
+
+  it('joins the call when the ring is answered, and stops ringing', async () => {
+    acceptsRings(true)
+    const { hook, client, session } = setUp()
+    ringUp(client, session)
+    await waitFor(() => expect(hook.result.current.incomingCall).toBeDefined())
+
+    await act(async () => {
+      await hook.result.current.answerCall()
+    })
+    expect(session.join).toHaveBeenCalled()
+    expect(hook.result.current.callRoomId).toBe('!call:localhost')
+    expect(hook.result.current.incomingCall).toBeUndefined()
+  })
+
+  it('tells the caller when the ring is declined, and stops ringing', async () => {
+    acceptsRings(true)
+    const { hook, client, session } = setUp()
+    ringUp(client, session)
+    await waitFor(() => expect(hook.result.current.incomingCall).toBeDefined())
+
+    await act(async () => {
+      await hook.result.current.declineCall()
+    })
+    const decline = (client as unknown as { sendRtcDecline: ReturnType<typeof vi.fn> })
+      .sendRtcDecline
+    expect(decline).toHaveBeenCalledWith('!call:localhost', '$ring')
+    expect(hook.result.current.incomingCall).toBeUndefined()
+    // Saying no does not join anything.
+    expect(session.join).not.toHaveBeenCalled()
+  })
+
+  it('does not ring again for a call that was joined from the channel and then left', async () => {
+    // Found in the browser: the ring was only hidden while we were in the
+    // call, so hanging up brought it straight back — and hanging up is the
+    // one thing that is supposed to stop a call bothering you.
+    acceptsRings(true)
+    const { hook, client, session } = setUp()
+    ringUp(client, session)
+    await waitFor(() => expect(hook.result.current.incomingCall).toBeDefined())
+
+    // Joined by pressing Join in the channel, not by answering the ring.
+    await act(async () => {
+      await hook.result.current.joinCall('!call:localhost')
+    })
+    await act(async () => {
+      await hook.result.current.leaveCall()
+    })
+    expect(hook.result.current.callRoomId).toBeNull()
+    expect(hook.result.current.incomingCall).toBeUndefined()
+  })
+
+  it('stops ringing by itself once the ring runs out', async () => {
+    vi.useFakeTimers()
+    try {
+      acceptsRings(true)
+      const { hook, client, session } = setUp()
+      ringUp(client, session)
+      await act(async () => {})
+      expect(hook.result.current.incomingCall).toBeDefined()
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(61_000)
+      })
+      expect(hook.result.current.incomingCall).toBeUndefined()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('offers the ring that has been waiting longest when two come in', async () => {
+    acceptsRings(true)
+    const { hook, client, session } = setUp()
+    ringUp(client, session, notification({ id: '$early', sender: '@anna:localhost' }))
+    await waitFor(() => expect(hook.result.current.incomingCall).toBeDefined())
+    ringUp(client, session, notification({ id: '$late', sender: '@bob:localhost' }))
+    await act(async () => {})
+    expect(hook.result.current.incomingCall?.callerId).toBe('@anna:localhost')
   })
 })

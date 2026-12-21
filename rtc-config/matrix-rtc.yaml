@@ -36,6 +36,21 @@ experimental_features:
   # trust, under /_matrix/client/.../rtc/livekit/*, instead of it needing a
   # public address of its own.
   msc4512_enabled: true
+  # The three below are what ringing needs. Without them a client can send a
+  # notification and no client will accept one: the rules for receiving an
+  # invite are checked against a slot event and the sticky event map, and
+  # neither exists when the server is not keeping them.
+  #
+  # MatrixRTC's core, which is what makes the server keep `m.rtc.slot` events.
+  msc4143_enabled: true
+  # Sticky events: the mechanism by which a ring can be withdrawn or replaced
+  # rather than sitting in the timeline forever. Note that events stored
+  # before this is switched on are not treated as sticky afterwards, so a
+  # homeserver that has been running without it wants a fresh start or an
+  # understanding that old calls look odd.
+  msc4354_enabled: true
+  # The notifications themselves.
+  msc4075_enabled: true
 
 # Delayed events (MSC4140). A participant's call membership is accompanied by a
 # withdrawal scheduled for later, so a browser that vanishes without saying

@@ -6,6 +6,7 @@ import ChannelToolbar from '../components/ChannelToolbar'
 import ChatArea from '../components/ChatArea'
 import ThreadSidebar from '../components/ThreadSidebar'
 import CallBar from '../components/call/CallBar'
+import CallInvite from '../components/call/CallInvite'
 
 export default function MainView() {
   const { threadEventId, currentRoomId } = useMatrix()
@@ -46,6 +47,7 @@ export default function MainView() {
         it came first then every Tab from the top of a page with a call
         running would land on them before the way out of the sidebars.
       */}
+      <CallInvite />
       <CallBar />
       <div className="flex min-h-0 w-full flex-1 overflow-hidden">
         {/* WorkspaceSidebar

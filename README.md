@@ -61,7 +61,8 @@ run in containers, so nothing is installed on the developer's machine.
   for presence, and the two are separate. What that switch can and cannot promise is
   written out in [the administration page](doc/admin-configuration.md)
 - **Voice and video calls, and sharing a screen** — one call per channel, started
-  from the channel header. Mute, a microphone and camera picker, and who is speaking,
+  from the channel header. Starting one rings everybody else in the channel,
+  wherever they are looking, with Answer and Decline. Mute, a microphone and camera picker, and who is speaking,
   muted or listening. The camera is off until you turn it on, and only cameras that
   are on get a picture, so a call in sound alone looks exactly as it did before video
   existed. A shared screen takes the stage; everybody is the same size until there
@@ -80,7 +81,8 @@ roadmap entry that says when it is meant to arrive.
 | | Status |
 |---|---|
 | **End-to-end encryption** | Planned — [M3](ROADMAP.md#m3--security-and-compliance). There is currently no cryptography in this client at all |
-| **Ringing** | Planned — [M2](ROADMAP.md#m2--calls). A call is a place in a channel that people walk into; nobody is summoned to one |
+| **Being seen by other Matrix clients in a call** | Not planned. Ringing needs call memberships in the newer MSC4354 format, so a Trapez user and an Element user in one room may not see each other in a call. Federation in Trapez is server to server; the client is ours ([why](doc/calls.md#what-this-costs-and-the-one-thing-that-does-not-work-yet)) |
+| **A missed call left behind in the channel** | Planned — [M2](ROADMAP.md#m2--calls). Ringing works; a call nobody answered leaves no trace yet |
 | **Audit trail and session recording** | Planned — after [M6](ROADMAP.md#after-m6). The recording service will be separate software, not part of this client |
 | **Unread channels in the sidebar** | Planned — [M1](ROADMAP.md#m1--core-chat). The count exists and the open channel shows what is new; the channel list does not carry a badge yet |
 | **Channel bookmarks** | Planned — [M1](ROADMAP.md#m1--core-chat) |
@@ -143,7 +145,7 @@ roadmap does not mark it **Done**, the other document is wrong — please open a
 |---|---|
 | **M0** Foundation | Tests, CI, dependency upgrades, repository split, honest documentation |
 | **M1** Core chat | Message history, reactions, read receipts, search, notifications |
-| **M2** Calls | MatrixRTC with LiveKit — voice, video and screen sharing |
+| **M2** Calls | MatrixRTC with LiveKit — voice, video, screen sharing and ringing |
 | **M3** Security | End-to-end encryption, device verification, key backup, per-room modes |
 | **M4** Accessibility | WCAG 2.2 AA, low-vision mode, read-aloud, keyboard operation |
 | **M5** Differentiators | Playbooks, polls, slash commands, webhooks, scheduled send |

@@ -1,11 +1,10 @@
 # Calls
 
-> **Voice and video calls work, screens can be shared.** The call button in a
-> channel's header starts or joins a call, the bar across the top of the
-> window shows who is in it and carries the pictures, and the call survives
-> walking into another channel. What is still missing from
-> [M2](../ROADMAP.md#m2--calls) is ringing: a call is a place people walk
-> into, and nobody is summoned to one.
+> **Voice and video calls work, screens can be shared, and a call rings.**
+> The call button in a channel's header starts or joins a call, the bar
+> across the top of the window shows who is in it and carries the pictures,
+> and the call survives walking into another channel. Starting one rings
+> everybody else in the channel, wherever they happen to be looking.
 
 ## Starting a call
 
@@ -18,10 +17,10 @@ pressing it will do:
 | **Join call · 2** | Two people are already in one |
 | **Leave call** | You are in it |
 
-There is no ringing and nobody is summoned. A call is a place in the channel
-that people walk into, the way Slack's huddles work — which suits a team that
-is already talking in the channel, and would suit a cold call badly. Ringing is
-in [M2's remainder](../ROADMAP.md#m2--calls).
+A call is still a place in the channel that people walk into, the way Slack's
+huddles work: the button is always there, and joining one that is already
+running needs no invitation. Ringing is what the first person into a call adds
+on top — see [Ringing](#ringing) below.
 
 While you are in one, a bar runs across the top of the window with the
 channel's name, who is in the call, a microphone picker when the machine has
@@ -182,6 +181,86 @@ runs in the same stack as the homeserver, and no part of a Trapez call travels
 through anyone else's infrastructure. Element stopped offering a free shared
 backend for other people's homeservers in April 2025, but that is not why we
 self-host — it is the same reason the homeserver is self-hosted at all.
+
+## Ringing
+
+The first person into a call rings the channel. Everybody else sees a panel
+across the top of the window — above the call bar, where it cannot be missed —
+saying who is calling and from where, with **Answer** and **Decline**. Only
+the first person rings: somebody joining a call that is already running
+announces nothing, because the people in it can already see them arrive.
+
+A ring stops for four reasons, and all four matter:
+
+| It stops when | Because |
+|---|---|
+| It is answered | You are in the call |
+| It is declined | A decline event goes back, so the caller sees the answer and your other devices stop ringing |
+| Sixty seconds pass | Nobody is near the machine |
+| The call empties out | The caller hung up before anybody picked up |
+
+The last one is ours rather than the specification's, and it is here because
+of a gap described under [What a ring is made of](#what-a-ring-is-made-of).
+
+Only ever one ring is shown at a time, the one that has been waiting longest.
+Two calls at once is rare; a stack of ringing panels would turn a rare moment
+into a confusing one, and the second ring is still there afterwards.
+
+### What a ring is made of
+
+Three events, none of which existed in the client before:
+
+| Event | What it does |
+|---|---|
+| `org.matrix.msc4143.rtc.slot` | Opens the call. A state event, and the thing a ring points at: a ring to a call that does not exist is refused by every client |
+| `org.matrix.msc4075.rtc.notification` | The ring itself |
+| `org.matrix.msc4310.rtc.decline` | Saying no, as a reference back to the ring |
+
+The homeserver needs `msc4143_enabled`, `msc4354_enabled` and `msc4075_enabled`
+under `experimental_features`. They are set in `rtc-config/matrix-rtc.yaml` for
+development and in `e2e/synapse-test.yaml` for the tests. Without them a call
+can be joined but never announced, and the failure is silent on both sides.
+
+**Whether somebody should be rung is decided by the SDK, not by us.** There are
+eight rules — is it mine, has it expired, does it name me, is the call open, am
+I already in it, did I decline it, did I leave after it was sent, is it the
+current one — and `parseCallNotificationContent` applies all eight. Restating
+them here would mean maintaining a second copy that can disagree with the
+first.
+
+### What this costs, and the one thing that does not work yet
+
+Ringing needs memberships published as **sticky events** (MSC4354), which also
+means they go out as `m.rtc.member` rather than the older
+`org.matrix.msc3401.call.member`. The SDK's own note on the option reads
+*"not all clients will support it"*, and that is accurate: a Trapez user and an
+Element user in the same room may not see each other in a call. That was a
+deliberate choice. Federation in Trapez means server to server; the client is
+ours, and holding the older format to stay compatible with somebody else's
+client would mean never ringing at all.
+
+**The ring itself is not actually delivered as a sticky event**, and that is a
+bug in matrix-js-sdk 45.4.0 rather than a decision. `_unstable_sendStickyEvent`
+passes the sticky duration as a query parameter, but an event carrying a
+relation is routed through the client's send scheduler, which drops the query
+parameters. The ring and the decline both carry a relation; the membership
+events do not, which is why those are sticky and these are not. Reproduced down
+to two sends that differ only in the relation:
+
+```
+no relation:   msc4354_sticky = {"duration_ms":60000}
+with relation: msc4354_sticky = undefined
+```
+
+Two consequences, both small and both known:
+
+- A device that was offline when the ring was sent does not ring when it comes
+  back. A ring lasts sixty seconds, so this matters less than it sounds.
+- A ring cannot be withdrawn. Hence the fourth rule above: we watch the call
+  instead, and stop ringing when nobody is in it.
+
+When the SDK is fixed, neither rule has to be taken out — both become
+belt and braces rather than the only thing holding it up.
 
 ## Who is allowed to hear a call
 
