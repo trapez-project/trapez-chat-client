@@ -222,10 +222,27 @@ serving the certificate it loaded at start, until it is told otherwise, so the
 renewal command has to reload it:
 
 ```bash
-dehydrated --cron && docker compose exec -T proxy caddy reload --config /etc/caddy/Caddyfile
+dehydrated --cron && docker compose exec -T proxy caddy reload --force --config /etc/caddy/Caddyfile
 ```
 
 A reload is not a restart: open connections are kept.
+
+**`--force` is the whole point of that line.** A renewal changes the
+certificate files and nothing else, so the configuration Caddy adapts is byte
+for byte the one it is already running — and a reload of an unchanged
+configuration does nothing at all, certificates included. Without the flag the
+command appears to work, says nothing, and goes on serving the old certificate
+until something restarts the container. This was found by doing it: a renewed
+certificate on disk, the expired one still on the wire. The failure it produces
+arrives ninety days later as a site that has gone dark, which is as far from
+the cause as a failure can get.
+
+A way to check rather than hope, from anywhere:
+
+```bash
+echo | openssl s_client -connect example.org:443 -servername example.org 2>/dev/null \
+  | openssl x509 -noout -dates
+```
 
 ---
 

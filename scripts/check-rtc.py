@@ -27,7 +27,12 @@ import time
 import urllib.error
 import urllib.request
 
-HOMESERVER = "http://localhost:8008"
+# The development stack, by default. TRAPEZ_HOMESERVER points this at another
+# one — a deployed instance reached through a forwarded port, say. The checks
+# below register two users, so whatever it points at has to allow registration:
+# this is a check for a stack being brought up, not one to run against a server
+# people are using.
+HOMESERVER = __import__("os").environ.get("TRAPEZ_HOMESERVER", "http://localhost:8008")
 PASSWORD = "smoke-test-password-not-a-secret"
 
 ROOT = __import__("pathlib").Path(__file__).resolve().parent.parent
@@ -493,6 +498,20 @@ CAUSES = {
         "LIVEKIT_CS_API_URL_OVERRIDES in docker-compose.yml. The service "
         "refuses everybody when it cannot check, which is the right way round."
     ),
+    # Not a membership problem, despite the errcode it shares with one. The
+    # token service creates the LiveKit room before it signs anything — rooms
+    # are not auto-created — and it reaches the SFU at LIVEKIT_URL, the same
+    # public address the browser uses. So this is the service failing to reach
+    # or trust that address from inside its own container. Seen for real when a
+    # certificate did not verify; a name that does not resolve there produces
+    # the same line.
+    "SFU_UNREACHABLE": (
+        "The token service could not reach the SFU's own API. It uses "
+        "LIVEKIT_URL for that as well as for comparing what the client asked "
+        "for, so that address has to work from inside its container: the name "
+        "has to resolve there, and the certificate has to verify there. "
+        "`docker compose logs lk-jwt-service` names which of the two it was."
+    ),
     "M_UNRECOGNIZED": (
         "The homeserver does not know this endpoint at all. Check that Synapse "
         "is at least 1.167.0 and that matrix_rtc is configured."
@@ -521,6 +540,11 @@ def diagnose(body):
         )
     if "SFU of this server" in str(body.get("error", "")):
         return NOT_PROXIED
+    # Checked before the errcode, because this one arrives as M_UNKNOWN —
+    # the same code as "could not ask who is in the room", with a cause that
+    # has nothing to do with it.
+    if "on SFU" in str(body.get("error", "")):
+        return CAUSES["SFU_UNREACHABLE"]
     cause = CAUSES.get(body.get("errcode"))
     if cause:
         return cause
