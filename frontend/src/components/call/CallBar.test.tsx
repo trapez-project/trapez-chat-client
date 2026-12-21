@@ -221,4 +221,38 @@ describe('the call bar', () => {
     expect(selectCamera).toHaveBeenCalledWith('two')
     unmount()
   })
+
+  it('offers the screen, and says when it is being shown', async () => {
+    const toggleScreenShare = vi.fn().mockResolvedValue(undefined)
+    const { unmount } = renderWithMatrix(<CallBar />, { ...inACall, toggleScreenShare })
+
+    const button = screen.getByRole('button', { name: 'Share screen' })
+    expect(button).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(button)
+    expect(toggleScreenShare).toHaveBeenCalledTimes(1)
+    unmount()
+
+    renderWithMatrix(<CallBar />, { ...inACall, callSharingScreen: true })
+    expect(screen.getByRole('button', { name: 'Stop sharing' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
+  it('says in words who is showing a screen', () => {
+    // The stage shows it, which is no use to somebody who cannot see it.
+    renderWithMatrix(<CallBar />, {
+      ...inACall,
+      callParticipants: [
+        participant({
+          userId: '@bob:example.org',
+          media: mediaPresence({ sharing: true }),
+          mediaIdentity: '@bob:example.org:D',
+        }),
+      ],
+    })
+    expect(screen.getByRole('list', { name: 'In this call' })).toHaveTextContent(
+      'showing their screen',
+    )
+  })
 })

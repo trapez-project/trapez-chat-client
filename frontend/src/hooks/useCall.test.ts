@@ -387,4 +387,39 @@ describe('useCall', () => {
     expect(hook.result.current.callProblem).toMatch(/camera/i)
     expect(media.disconnects).toBe(0)
   })
+
+  it('says nothing when the person closes the screen picker without choosing', async () => {
+    // Opening the picker and then deciding against it is an answer, not a
+    // fault. Putting an error in front of somebody for changing their mind
+    // is how an interface teaches people to distrust its messages.
+    const { hook, media } = setUp()
+    await act(async () => {
+      await hook.result.current.joinCall('!room:localhost')
+    })
+    media.declineScreenShare = true
+
+    await act(async () => {
+      await hook.result.current.toggleScreenShare()
+    })
+
+    expect(hook.result.current.callSharingScreen).toBe(false)
+    expect(hook.result.current.callProblem).toBeNull()
+    expect(hook.result.current.callRoomId).toBe('!room:localhost')
+  })
+
+  it('stays in the call when the screen cannot be shared at all', async () => {
+    const { hook, media } = setUp()
+    await act(async () => {
+      await hook.result.current.joinCall('!room:localhost')
+    })
+    media.failScreenShare = new Error('NotSupportedError')
+
+    await act(async () => {
+      await hook.result.current.toggleScreenShare()
+    })
+
+    expect(hook.result.current.callProblem).toMatch(/screen/i)
+    expect(hook.result.current.callRoomId).toBe('!room:localhost')
+    expect(media.disconnects).toBe(0)
+  })
 })

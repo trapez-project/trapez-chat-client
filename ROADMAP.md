@@ -15,8 +15,8 @@ Last reviewed: 2026-12-20
 
 Trapez is an early-stage prototype. It is a working Matrix client: you can register,
 create channels and DMs, send formatted messages and files, and use threads. It is
-**not** yet a product. There is no encryption, calls carry voice and video but
-cannot share a screen, and until very recently there were no automated tests.
+**not** yet a product. There is no encryption, nobody is rung when a call
+starts, and until very recently there were no automated tests.
 
 The sections below are honest about that.
 
@@ -67,8 +67,9 @@ The things whose absence stops anyone from using Trapez daily.
 |---|---|
 | 🚧 | MatrixRTC with a self-hosted LiveKit SFU and authorization service. The development stack runs both, the homeserver advertises the stable MSC4195 endpoints, and the chain is checked end to end by `just smoke-rtc` — including the part that matters, that somebody who is not in the room is refused a token. No coturn: LiveKit's own TURN replaces it. What is left here is the production stack, which does not carry the call services yet ([doc/calls.md](doc/calls.md)) |
 | ✅ | **Voice calls**: start, join, leave, mute, microphone selection. Two people in two browsers join one call and hear each other, under test ([doc/calls.md](doc/calls.md)) |
-| 🚧 | **Video calls**: camera on and off, a choice of camera, a tile for everybody whose camera is on, and simulcast with adaptive streaming so a small tile is not sent at full resolution. A browser test proves frames actually arrive on the far side. Still to come: a speaker view, and showing only the active speaker once a call has more people in it than tiles can usefully hold |
-| 📋 | **Screen sharing** |
+| ✅ | **Video calls**: camera on and off, a choice of camera, a tile for everybody whose camera is on, and simulcast with adaptive streaming so a small tile is not sent at full resolution. A browser test proves frames actually arrive on the far side |
+| ✅ | **The stage**: everybody the same size while six or fewer cameras are on, one person large past that, and a shared screen above all of it. Who stands on the stage is sticky, so it does not jump on every utterance ([doc/calls.md](doc/calls.md)) |
+| ✅ | **Screen sharing**, with the browser's own picker and no error when somebody closes it without choosing. Sound from the shared screen is not carried: only Chromium-family browsers can capture it, and only for a tab |
 | ✅ | Call bar that survives switching channels, with who is speaking, muted or listening |
 | 📋 | Ringing, answering, declining, missed-call events |
 | 📋 | A manual browser pass — Chrome, Firefox, Safari on macOS, Safari on iOS — and a call between two machines over a real network. Neither can be done by the browser suite, which has no network in it. The iOS row additionally needs real certificates |

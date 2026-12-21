@@ -25,6 +25,9 @@ import { CallError, type MediaPresence } from './rtc'
 
 export type CallStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'failed'
 
+/** Which of somebody's two possible pictures is meant. */
+export type VideoSource = 'camera' | 'screen'
+
 /** A microphone or a camera the person can pick. */
 export interface DeviceChoice {
   deviceId: string
@@ -45,6 +48,8 @@ export interface CallMediaState {
   microphoneId: string | null
   /** Whether our own camera is on and sending. */
   cameraOn: boolean
+  /** Whether we are showing our screen. */
+  sharingScreen: boolean
   cameras: readonly DeviceChoice[]
   /** The camera in use, or `null` while the browser's default is. */
   cameraId: string | null
@@ -68,6 +73,14 @@ export interface CallMedia {
   setMuted(muted: boolean): Promise<void>
   selectMicrophone(deviceId: string): Promise<void>
   setCameraEnabled(on: boolean): Promise<void>
+  /**
+   * Starts or stops showing our screen.
+   *
+   * Returns whether it is on afterwards, because turning it on is a question
+   * the browser asks the person, and "no" is an ordinary answer rather than
+   * a failure.
+   */
+  setScreenShareEnabled(on: boolean): Promise<boolean>
   selectCamera(deviceId: string): Promise<void>
   /**
    * Draws somebody's camera into this element for as long as it is wanted.
@@ -80,7 +93,7 @@ export interface CallMedia {
    * It is safe to call before the track exists: the element is remembered and
    * filled when the picture arrives.
    */
-  attachVideo(identity: string, element: HTMLVideoElement): () => void
+  attachVideo(identity: string, source: VideoSource, element: HTMLVideoElement): () => void
   /** Lets sound through after the browser blocked it. Needs a user action. */
   startAudio(): Promise<void>
   /** Where the `<audio>` elements of the other people are put. */
@@ -94,6 +107,7 @@ export const IDLE_STATE: CallMediaState = {
   microphones: [],
   microphoneId: null,
   cameraOn: false,
+  sharingScreen: false,
   cameras: [],
   cameraId: null,
   audioBlocked: false,
@@ -138,13 +152,26 @@ async function listDevices(
   }
 }
 
-/** The camera picture of one participant, if there is one to draw right now. */
-function cameraTrackOf(room: LivekitRoom, identity: string): Track | undefined {
+/**
+ * Whether the person closed the browser's picker instead of choosing.
+ *
+ * Browsers disagree about which of the two names they use, and neither is
+ * reliably a `DOMException`, so this looks at the name and nothing else.
+ */
+function wasDeclined(cause: unknown): boolean {
+  const name = (cause as { name?: unknown })?.name
+  return name === 'NotAllowedError' || name === 'AbortError'
+}
+
+/** One of a participant's pictures, if there is one to draw right now. */
+function trackOf(room: LivekitRoom, identity: string, source: VideoSource): Track | undefined {
   const participant =
     room.localParticipant.identity === identity
       ? room.localParticipant
       : [...room.remoteParticipants.values()].find((one) => one.identity === identity)
-  const publication = participant?.getTrackPublication(Track.Source.Camera)
+  const publication = participant?.getTrackPublication(
+    source === 'camera' ? Track.Source.Camera : Track.Source.ScreenShare,
+  )
   // A publication exists from the moment somebody announces a camera, which
   // is before the picture arrives and still after they switch it off.
   if (publication?.isMuted !== false) return undefined
@@ -160,7 +187,7 @@ export class LivekitCallMedia implements CallMedia {
   /** The elements we created, so that detaching takes exactly them away. */
   private attached = new Map<RemoteTrack, HTMLMediaElement[]>()
   /** Where each `<video>` wants its picture from. Filled by `attachVideo`. */
-  private videoTargets = new Map<HTMLVideoElement, string>()
+  private videoTargets = new Map<HTMLVideoElement, { identity: string; source: VideoSource }>()
   /** What is currently drawn into each of them, so a change can be undone. */
   private videoAttached = new Map<HTMLVideoElement, Track>()
 
@@ -307,6 +334,27 @@ export class LivekitCallMedia implements CallMedia {
     }
   }
 
+  async setScreenShareEnabled(on: boolean): Promise<boolean> {
+    const room = this.room
+    if (room === null) return false
+    try {
+      await room.localParticipant.setScreenShareEnabled(on)
+      this.update({ sharingScreen: on })
+      return on
+    } catch (cause) {
+      this.update({ sharingScreen: false })
+      // Turning it on opens the browser's own picker, and closing that picker
+      // without choosing is how a person says "actually, no". That is an
+      // answer, not a fault, and putting an error in front of them for it
+      // would be telling them off for changing their mind.
+      if (wasDeclined(cause)) return false
+      throw new CallError('no-screen', { cause })
+    } finally {
+      this.refreshPeople()
+      this.syncVideo()
+    }
+  }
+
   async selectCamera(deviceId: string): Promise<void> {
     const room = this.room
     if (room === null) return
@@ -318,8 +366,8 @@ export class LivekitCallMedia implements CallMedia {
     }
   }
 
-  attachVideo(identity: string, element: HTMLVideoElement): () => void {
-    this.videoTargets.set(element, identity)
+  attachVideo(identity: string, source: VideoSource, element: HTMLVideoElement): () => void {
+    this.videoTargets.set(element, { identity, source })
     this.syncVideo()
     return () => {
       this.videoTargets.delete(element)
@@ -384,6 +432,7 @@ export class LivekitCallMedia implements CallMedia {
         muted: !participant.isMicrophoneEnabled,
         speaking: participant.isSpeaking,
         camera: participant.isCameraEnabled,
+        sharing: participant.isScreenShareEnabled,
       })
     }
     add(room.localParticipant)
@@ -409,8 +458,8 @@ export class LivekitCallMedia implements CallMedia {
    */
   private syncVideo(): void {
     const room = this.room
-    for (const [element, identity] of this.videoTargets) {
-      const wanted = room === null ? undefined : cameraTrackOf(room, identity)
+    for (const [element, { identity, source }] of this.videoTargets) {
+      const wanted = room === null ? undefined : trackOf(room, identity, source)
       const current = this.videoAttached.get(element)
       if (current === wanted) continue
       if (current !== undefined) {

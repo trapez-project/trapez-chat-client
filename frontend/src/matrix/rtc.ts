@@ -33,6 +33,7 @@ export type CallProblem =
   | 'no-token'
   | 'no-microphone'
   | 'no-camera'
+  | 'no-screen'
   | 'connection'
   | 'room-not-ready'
   | 'insecure-page'
@@ -72,6 +73,8 @@ export function explainCallProblem(problem: CallProblem): string {
       return 'No microphone was available. Check that the browser is allowed to use one, and that nothing else has it.'
     case 'no-camera':
       return 'No camera was available. Check that the browser is allowed to use one, and that nothing else has it. The call carries on in sound only.'
+    case 'no-screen':
+      return 'The screen could not be shared. Check that the browser is allowed to record the screen. The call carries on without it.'
     case 'connection':
       return 'The media server could not be reached. The call cannot carry sound until it is.'
     case 'room-not-ready':
@@ -133,6 +136,8 @@ export interface MediaPresence {
    * which is the half that is allowed to touch the DOM.
    */
   camera: boolean
+  /** They are showing their screen. At most one person usefully is. */
+  sharing: boolean
 }
 
 /** One device taking part in a call. */
@@ -204,6 +209,61 @@ export function participantsFrom(
       }
     })
     .sort((a, b) => a.joinedTs - b.joinedTs || a.memberId.localeCompare(b.memberId))
+}
+
+/**
+ * How many cameras fit on the stage before it stops being worth showing them
+ * all.
+ *
+ * Past this many, faces are too small to read and the connection is carrying
+ * pictures nobody is looking at. Six is two rows of three, which is as far as
+ * a tile stays large enough to tell who is nodding.
+ */
+export const TILE_LIMIT = 6
+
+/** The person showing their screen, if anybody is. */
+export function screenShareIn(participants: CallParticipant[]): CallParticipant | undefined {
+  // More than one at a time is possible and nobody benefits from it. The
+  // first by join order wins, so the choice does not flicker between them.
+  return participants.find((participant) => participant.media?.sharing === true)
+}
+
+/** Everybody whose camera is on and whose picture can actually be fetched. */
+export function onCamera(participants: CallParticipant[]): CallParticipant[] {
+  return participants.filter(
+    (participant) => participant.media?.camera === true && participant.mediaIdentity !== undefined,
+  )
+}
+
+/**
+ * Who to show large when there are too many cameras to show them all.
+ *
+ * The rule is deliberately sticky. Picking whoever is loudest at this instant
+ * makes the stage jump on every "mhm", which is unwatchable and is the thing
+ * people complain about in other clients. So: somebody who is speaking takes
+ * the stage, and when nobody is speaking the last person who was keeps it.
+ *
+ * `previous` is who held it a moment ago. Returns `undefined` only when there
+ * is nobody on camera at all.
+ */
+export function speakerToShow(
+  participants: CallParticipant[],
+  previous: string | null,
+): CallParticipant | undefined {
+  const visible = onCamera(participants)
+  if (visible.length === 0) return undefined
+
+  const held = visible.find((participant) => participant.memberId === previous)
+  // Whoever still holds the stage keeps it while they are talking, so two
+  // people in conversation do not trade it back and forth mid-sentence.
+  if (held?.media?.speaking === true) return held
+
+  const speaking = visible.find((participant) => participant.media?.speaking === true)
+  if (speaking !== undefined) return speaking
+
+  // Silence: nothing changes. Somebody who stopped talking is still the one
+  // worth looking at, right up until somebody else starts.
+  return held ?? visible[0]
 }
 
 /**

@@ -98,8 +98,9 @@ describe('the pictures in a call', () => {
     })
 
     expect(attachCallVideo).toHaveBeenCalledTimes(1)
-    const [identity, element] = attachCallVideo.mock.calls[0]
+    const [identity, source, element] = attachCallVideo.mock.calls[0]
     expect(identity).toBe('@alice:example.org:D')
+    expect(source).toBe('camera')
     expect(element).toBeInstanceOf(HTMLVideoElement)
 
     // Without this a call that ends leaves the media library writing into an
@@ -126,5 +127,74 @@ describe('the pictures in a call', () => {
     })
     const people = screen.getByRole('list', { name: 'In this call' })
     expect(within(people).getByRole('listitem')).toHaveTextContent('camera on')
+  })
+
+  it('gives the stage to a shared screen, and puts the cameras beneath it', () => {
+    // Whatever is on somebody's screen is what the call is about at that
+    // moment. Leaving it the same size as a face would be the wrong way
+    // round.
+    renderWithMatrix(<CallBar />, {
+      ...inACall,
+      callParticipants: [
+        onCamera('@alice:example.org'),
+        participant({
+          userId: '@bob:example.org',
+          media: mediaPresence({ sharing: true }),
+          mediaIdentity: '@bob:example.org:D',
+        }),
+      ],
+      attachCallVideo: vi.fn().mockReturnValue(() => {}),
+    })
+
+    expect(screen.getByText('Bob is showing their screen')).toBeInTheDocument()
+    // Alice's camera is still there, in the strip rather than the grid.
+    const others = screen.getByRole('list', { name: 'Other cameras' })
+    expect(within(others).getAllByRole('listitem')).toHaveLength(1)
+  })
+
+  it('keeps everybody the same size while they all fit', () => {
+    // Six is the limit. A meeting of equals should look like one, so nobody
+    // is singled out until there is a reason to.
+    const six = ['a', 'b', 'c', 'd', 'e', 'f'].map((name) => onCamera(`@${name}:example.org`))
+    renderWithMatrix(<CallBar />, { ...inACall, callParticipants: six })
+
+    expect(screen.getByRole('list', { name: 'Cameras' })).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Other cameras' })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'Cameras' })).getAllByRole('listitem')).toHaveLength(6)
+  })
+
+  it('singles out one person once there are more than fit', () => {
+    const seven = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((name, index) =>
+      onCamera(`@${name}:example.org`, {
+        media: mediaPresence({ camera: true, speaking: index === 3 }),
+        memberId: `@${name}:example.org:D`,
+      }),
+    )
+    renderWithMatrix(<CallBar />, { ...inACall, callParticipants: seven })
+
+    // The one talking is on the stage, and the other six are in the strip.
+    const others = screen.getByRole('list', { name: 'Other cameras' })
+    expect(within(others).getAllByRole('listitem')).toHaveLength(6)
+    expect(within(others).queryByText('@d:example.org')).not.toBeInTheDocument()
+  })
+
+  it('asks for a screen as a screen, not as a camera', () => {
+    const attachCallVideo = vi.fn().mockReturnValue(() => {})
+    renderWithMatrix(<CallBar />, {
+      ...inACall,
+      attachCallVideo,
+      callParticipants: [
+        participant({
+          userId: '@bob:example.org',
+          media: mediaPresence({ sharing: true }),
+          mediaIdentity: '@bob:example.org:D',
+        }),
+      ],
+    })
+    expect(attachCallVideo).toHaveBeenCalledWith(
+      '@bob:example.org:D',
+      'screen',
+      expect.any(HTMLVideoElement),
+    )
   })
 })

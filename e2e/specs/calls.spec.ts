@@ -241,4 +241,67 @@ test.describe('Calls', () => {
       await bobContext.close()
     }
   })
+
+  test('a shared screen takes the stage on the other side', async ({ browser }) => {
+    test.setTimeout(180_000)
+
+    const [alice, bob] = await Promise.all([registerUser('sharer'), registerUser('watcher')])
+    const channel = `screen-${Date.now().toString(36)}`
+
+    const aliceContext = await browser.newContext()
+    const bobContext = await browser.newContext()
+    const alicePage = await aliceContext.newPage()
+    const bobPage = await bobContext.newPage()
+
+    try {
+      await signIn(alicePage, alice)
+      await signIn(bobPage, bob)
+      await createChannel(alicePage, channel, { isPublic: true })
+      await joinChannel(bobPage, channel)
+      await openChannel(alicePage, channel)
+
+      await alicePage.getByRole('button', { name: 'Start call' }).click()
+      await expect(callBar(alicePage).getByRole('status')).toHaveText('Connected', {
+        timeout: 30_000,
+      })
+      await bobPage.getByRole('button', { name: /^Join call/ }).click({ timeout: 30_000 })
+      await expect(callBar(bobPage).getByRole('status')).toHaveText('Connected', {
+        timeout: 30_000,
+      })
+
+      await alicePage.getByRole('button', { name: 'Share screen' }).click()
+      await expect(alicePage.getByRole('button', { name: 'Stop sharing' })).toBeVisible({
+        timeout: 30_000,
+      })
+
+      // Bob sees it as the thing on the stage, named as a screen rather than
+      // as a face.
+      await expect(bobPage.getByText(`${alice.username} is showing their screen`)).toBeVisible({
+        timeout: 30_000,
+      })
+      await expect(participant(bobPage, alice.username)).toContainText('showing their screen')
+
+      // And frames are arriving, not just an element on the page.
+      await expect
+        .poll(
+          async () =>
+            bobPage.evaluate(() => {
+              const video = document.querySelector<HTMLVideoElement>('video')
+              return video === null ? 0 : video.videoWidth
+            }),
+          { timeout: 30_000 },
+        )
+        .toBeGreaterThan(0)
+
+      // Stopping takes the stage away and leaves the call running.
+      await alicePage.getByRole('button', { name: 'Stop sharing' }).click()
+      await expect(bobPage.getByText(`${alice.username} is showing their screen`)).toHaveCount(0, {
+        timeout: 30_000,
+      })
+      await expect(callBar(bobPage).getByRole('status')).toHaveText('Connected')
+    } finally {
+      await aliceContext.close()
+      await bobContext.close()
+    }
+  })
 })

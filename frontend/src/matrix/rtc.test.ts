@@ -10,10 +10,14 @@ import {
   livekitUrlFrom,
   memberIdFor,
   membersMayJoinCalls,
+  onCamera,
   participantsFrom,
   peopleInCall,
   powerLevelsAllowingCalls,
+  screenShareIn,
+  speakerToShow,
   type CallProblem,
+  type CallParticipant,
   type MediaPresence,
 } from './rtc'
 
@@ -295,5 +299,69 @@ describe('what a room has to allow', () => {
     expect(canJoinCalls(levels, '@someone:example.org')).toBe(false)
     // A room's creator outranks whatever the room says.
     expect(canJoinCalls(levels, '@maker:example.org', ['@maker:example.org'])).toBe(true)
+  })
+})
+
+describe('who belongs on the stage', () => {
+  const someone = (
+    name: string,
+    media: Partial<MediaPresence> = {},
+  ): CallParticipant => ({
+    memberId: `@${name}:x:D`,
+    userId: `@${name}:x`,
+    deviceId: 'D',
+    isSelf: false,
+    joinedTs: 1,
+    media: { muted: false, speaking: false, camera: true, sharing: false, ...media },
+    mediaIdentity: `@${name}:x:D`,
+  })
+
+  it('finds the one person showing a screen', () => {
+    const people = [someone('a'), someone('b', { sharing: true }), someone('c')]
+    expect(screenShareIn(people)?.userId).toBe('@b:x')
+  })
+
+  it('settles on one screen when two people share at once', () => {
+    // Possible, and useless to everybody. Picking by join order means the
+    // choice does not flicker between the two of them.
+    const people = [someone('a', { sharing: true }), someone('b', { sharing: true })]
+    expect(screenShareIn(people)?.userId).toBe('@a:x')
+  })
+
+  it('leaves out a camera whose picture cannot be fetched', () => {
+    // Matrix says the camera is on; the media server has not placed them.
+    // There is nothing to draw, so there should be no tile.
+    const unplaced = { ...someone('ghost'), mediaIdentity: undefined }
+    expect(onCamera([someone('a'), unplaced]).map((p) => p.userId)).toEqual(['@a:x'])
+  })
+
+  it('gives the stage to whoever is talking', () => {
+    const people = [someone('a'), someone('b', { speaking: true })]
+    expect(speakerToShow(people, null)?.userId).toBe('@b:x')
+  })
+
+  it('leaves the stage where it is while nobody is talking', () => {
+    // This is the whole point of the rule. Handing the stage to whoever is
+    // loudest at this instant makes it jump on every "mhm", and a silence
+    // is not a reason to look at somebody else.
+    const people = [someone('a'), someone('b')]
+    expect(speakerToShow(people, '@b:x:D')?.userId).toBe('@b:x')
+  })
+
+  it('does not take the stage away from somebody mid-sentence', () => {
+    // Two people talking at once: the one who already has it keeps it, so a
+    // conversation does not swing back and forth between them.
+    const people = [someone('a', { speaking: true }), someone('b', { speaking: true })]
+    expect(speakerToShow(people, '@b:x:D')?.userId).toBe('@b:x')
+  })
+
+  it('moves on when the person holding the stage turns their camera off', () => {
+    const people = [someone('a'), someone('b', { camera: false })]
+    expect(speakerToShow(people, '@b:x:D')?.userId).toBe('@a:x')
+  })
+
+  it('has nobody to show when no camera is on', () => {
+    expect(speakerToShow([someone('a', { camera: false })], null)).toBeUndefined()
+    expect(speakerToShow([], null)).toBeUndefined()
   })
 })
