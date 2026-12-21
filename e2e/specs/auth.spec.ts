@@ -86,7 +86,7 @@ test.describe('Getting in and out', () => {
       await expectSignedOut(page)
     })
 
-  test('what was synced is on the disk, and logging out takes it away',
+  test('what this account stored is on the disk, and logging out takes it away',
     async ({ page }) => {
       const user = await registerUser('forgetful')
       await signIn(page, user)
@@ -96,19 +96,32 @@ test.describe('Getting in and out', () => {
           (await indexedDB.databases()).map((db) => db.name ?? ''),
         )
 
-      // Signed in, the rooms and messages this account has seen are kept in a
-      // database named after it, so that the next visit does not start by
-      // asking the homeserver for everything again.
-      const mine = `matrix-js-sdk:trapez-${encodeURIComponent(user.userId)}`
-      await expect.poll(databases, { timeout: 15_000 }).toContain(mine)
+      // Signed in, two databases appear, each named after this account: the
+      // rooms and messages it has seen, and the one the encryption engine
+      // keeps this device's keys in.
+      const encoded = encodeURIComponent(user.userId)
+      const mine = [
+        `matrix-js-sdk:trapez-${encoded}`,
+        `trapez-crypto-${encoded}::matrix-sdk-crypto`,
+      ]
+      // Not `…-crypto-meta`: the encryption engine opens that one only when
+      // the key store is itself encrypted with a passphrase, which is the next
+      // package. It stays on the list of things a sign-out deletes, because
+      // deleting a database that is not there costs nothing and forgetting to
+      // add it later would cost a great deal.
+      for (const name of mine) {
+        await expect.poll(databases, { timeout: 20_000 }).toContain(name)
+      }
 
       await page.getByRole('button', { name: 'Your account' }).click()
       await page.getByRole('menuitem', { name: 'Log out' }).click()
       await expectSignedOut(page)
 
-      // And signing out has to mean it is gone. Left behind, every room, every
-      // member list and every message this person read would still be on the
-      // machine for whoever opens the developer tools next.
-      await expect.poll(databases, { timeout: 15_000 }).not.toContain(mine)
+      // And signing out has to mean they are gone — the keys above all. Left
+      // behind, every room this person read and every key their device held
+      // would still be on the machine for whoever opens the developer tools.
+      for (const name of mine) {
+        await expect.poll(databases, { timeout: 20_000 }).not.toContain(name)
+      }
     })
 })

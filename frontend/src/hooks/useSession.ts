@@ -17,7 +17,8 @@ import {
 } from '@trapez-project/matrix-core'
 import type { PendingInvite } from '@trapez-project/matrix-core'
 import { fetchUrlPreview as fetchPreview } from '../matrix/messages'
-import { forgetSyncStore, openSyncStore } from '../matrix/stores'
+import { startCrypto, type CryptoProblem } from '../matrix/crypto'
+import { forgetStoredData, openSyncStore } from '../matrix/stores'
 import { browserStore } from '../utils/browserStore'
 import type { LoginState, PresenceStatus, RoomMember, UrlPreviewResult } from '../types/matrix'
 
@@ -56,6 +57,7 @@ export function useSession(
   const [currentDeviceId, setCurrentDeviceId] = useState<string | null>(null)
   const [presence, setPresence] = useState<Record<string, PresenceStatus>>({})
   const [displayName, setDisplayName] = useState<string | null>(null)
+  const [cryptoProblem, setCryptoProblem] = useState<CryptoProblem | null>(null)
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
 
   // The callbacks change identity with every render of the provider; the
@@ -88,7 +90,16 @@ export function useSession(
           invitationFailed: (roomId, err) =>
             console.error('[invite] could not join', roomId, err),
         },
-        { store },
+        {
+          store,
+          // Before the first sync, not after: events are then decrypted as
+          // they land. A problem is remembered rather than thrown, because a
+          // browser that cannot encrypt should still show the channels it can
+          // read.
+          beforeSync: async (fresh) => {
+            setCryptoProblem(await startCrypto(fresh, userId))
+          },
+        },
       )
       clientRef.current = client
 
@@ -167,11 +178,12 @@ export function useSession(
     endSession(client, browserStore)
 
     // Signing out has to mean the data is gone, not hidden. Everything this
-    // account synced sits in an IndexedDB database that outlives the page, and
-    // the next person at this machine can open it in the developer tools.
+    // account synced sits in databases that outlive the page — and so do this
+    // device's encryption keys, which is the worse half. The next person at
+    // this machine can open both in the developer tools.
     // Not awaited: the screen should go back to the sign-in form now, and
     // `forgetSyncStore` resolves whatever happens.
-    if (who) void forgetSyncStore(who)
+    if (who) void forgetStoredData(who)
 
     setLoginState('logged_out')
     setCurrentUserId(null)
@@ -229,6 +241,7 @@ export function useSession(
     presence,
     displayName,
     avatarUrl,
+    cryptoProblem,
     login,
     register,
     logout,

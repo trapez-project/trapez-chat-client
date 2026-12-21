@@ -14,6 +14,7 @@ desk after somebody closes the lid.
 |---|---|---|---|
 | `localStorage` | The session: server, user id, access token, device id | yes | **no** — deleted |
 | IndexedDB | Everything synced: rooms, members, messages, sync position | yes | **no** — deleted |
+| IndexedDB | This device's encryption keys | yes | **no** — deleted |
 
 ## Why there is a database at all
 
@@ -27,9 +28,11 @@ without somewhere durable to keep this device's identity keys and the Megolm
 sessions it has been given — so encryption, the rest of M3, could not begin
 before this.
 
-## One database per account
+## One set of databases per account
 
-The name is `matrix-js-sdk:trapez-<the user id, percent-encoded>`.
+The names are `matrix-js-sdk:trapez-<user id>` for what has been synced, and
+`trapez-crypto-<user id>::matrix-sdk-crypto` for the keys — the user id
+percent-encoded in both.
 
 Per account, not per browser: two colleagues sharing a machine must not share a
 store, and neither must one person's two accounts.
@@ -41,12 +44,18 @@ would then open one database, and the second to sign in would be reading the
 first one's rooms. Percent-encoding is reversible, so it cannot collide. There
 is a test that says so.
 
+The key store needs this more than the synced data does, and does not get it by
+default: matrix-js-sdk names that database the same for every account, so two
+people on one machine would be writing device keys into one place. Trapez names
+it after the account instead.
+
 ## Signing out deletes it
 
 Not tidiness — the point. Everything this account synced sits in a database that
-outlives the page, and the next person at this machine can open it in the
-developer tools. So signing out deletes the database, and a browser test checks
-that it is gone afterwards rather than merely out of sight.
+outlives the page, and so do this device's encryption keys; the next person at
+this machine can open both in the developer tools. So signing out deletes every database belonging to that account — the keys
+above all — and a browser test checks that they are gone afterwards rather than
+merely out of sight.
 
 What it cannot do is reach another tab: if the same account is open elsewhere,
 the deletion happens when that tab lets go. The sign-out does not wait for it.

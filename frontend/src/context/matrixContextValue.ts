@@ -3,6 +3,7 @@ import type { NotificationPermissionState } from '../hooks/useNotifications'
 import type { PrivacySwitch } from '../hooks/useReadState'
 import type { ReactionGroup } from '../matrix/messages'
 import type { ReadMarker } from '../matrix/timeline'
+import type { CryptoProblem } from '../matrix/crypto'
 import type { CallParticipant, IncomingCall } from '../matrix/rtc'
 import type { CallStatus, DeviceChoice, VideoSource } from '../matrix/callMedia'
 import type {
@@ -158,6 +159,14 @@ export interface MatrixContextValue {
   roomCallPeople: number
   /** Whether this device is already in the open room's call. */
   inRoomCall: boolean
+  /**
+   * Why encryption did not start on this device, or null when it did.
+   *
+   * Read by the placeholder shown in place of a message this device cannot
+   * decrypt: a reader is owed the actual reason, and "encryption never started
+   * here" is a different problem from "this message was not for you".
+   */
+  cryptoProblem: CryptoProblem | null
   /** A call ringing on this device, waiting to be answered. */
   incomingCall: IncomingCall | undefined
   joinCall: (roomId: string) => Promise<void>
