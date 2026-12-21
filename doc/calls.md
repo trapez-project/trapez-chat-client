@@ -1,10 +1,11 @@
 # Calls
 
-> **Voice and video calls work. Screen sharing does not yet.** The call button
-> in a channel's header starts or joins a call, the bar across the top of the
-> window shows who is in it and carries the pictures of whoever has a camera
-> on, and the call survives walking into another channel. Nothing shares a
-> screen. See [ROADMAP.md](../ROADMAP.md#m2--calls) for the rest.
+> **Voice and video calls work, screens can be shared.** The call button in a
+> channel's header starts or joins a call, the bar across the top of the
+> window shows who is in it and carries the pictures, and the call survives
+> walking into another channel. What is still missing from
+> [M2](../ROADMAP.md#m2--calls) is ringing: a call is a place people walk
+> into, and nobody is summoned to one.
 
 ## Starting a call
 
@@ -54,6 +55,54 @@ before.
 
 Who is on camera is also said in words, in the row of names, because the tiles
 are no use to somebody who cannot see them.
+
+### Sharing a screen
+
+**Share screen** hands the job to the browser, which asks the person what to
+show — a window, a tab, the whole display. That picker belongs to the browser
+and no page can pre-answer it, which is the point: nothing can start showing
+somebody's screen on their behalf.
+
+Closing the picker without choosing is an ordinary answer and produces no
+error message. An interface that tells somebody off for changing their mind
+is one whose warnings people stop reading.
+
+A shared screen takes the stage, and the cameras move to a strip beneath it:
+what is on somebody's screen is what the call is about while it is there, and
+leaving it the size of a face would be the wrong way round. It is drawn whole
+rather than cropped to fit, because a screen with its edges cut off is a
+screen with the toolbar missing.
+
+Sound from the shared screen is not carried. Only Chromium-family browsers
+can capture it at all, and only for a tab; promising it would mean promising
+something most people would not get.
+
+### How the tiles are arranged
+
+Three layouts, in this order:
+
+1. **Somebody is sharing a screen** — the screen takes the stage.
+2. **Six cameras or fewer** — everybody the same size. This is the ordinary
+   case and the one people expect: a meeting of equals should look like one.
+3. **More than six** — one person on the stage and the rest in the strip.
+
+Past six, faces in a grid are too small to read anybody's expression, and the
+connection is carrying pictures nobody can use. The alternative — equal tiles
+spread over several pages, as most conference tools do — was not taken,
+because this stage is a band above a conversation rather than a room of its
+own: a page nobody is looking at is a person hidden behind a click.
+
+Who stands on the stage is deliberately **sticky**. Handing it to whoever is
+loudest at this instant makes it jump on every "mhm", which is the thing
+people complain about in other clients. So somebody speaking takes it,
+somebody already holding it keeps it while they are still talking, and in a
+silence nothing moves. Before anybody has spoken it goes to whoever joined
+first — which is usually the person who called the meeting, and costs
+nothing, because the join time is already in the membership event.
+
+Rank is deliberately not used. A channel's moderator is not necessarily the
+person worth looking at, and putting the hierarchy of a room on the screen is
+a decision about an organisation that a chat client should not be making.
 
 ### Where the quality comes from
 
@@ -299,12 +348,12 @@ Calls touch the parts of a browser where the differences are real:
 `getUserMedia`, autoplay policy, device enumeration, WebRTC. So this is a
 checklist somebody walks through, not a claim.
 
-| Browser | Voice call | Camera | Device pickers | Notes |
-|---|---|---|---|---|
-| Chrome / Chromium | — | — | — | |
-| Firefox | — | — | — | |
-| Safari (macOS) | — | — | — | Expected to need *Let the sound through* |
-| Safari (iOS) | — | — | — | Needs real TLS; a tunnel is not enough |
+| Browser | Voice call | Camera | Screen | Device pickers | Notes |
+|---|---|---|---|---|---|
+| Chrome / Chromium | — | — | — | — | |
+| Firefox | — | — | — | — | |
+| Safari (macOS) | — | — | — | — | Expected to need *Let the sound through* |
+| Safari (iOS) | — | — | — | — | iOS Safari cannot share a screen at all. Needs real TLS; a tunnel is not enough |
 
 While walking a row, these are the three things worth doing on purpose,
 because none of them can go wrong in the automated suite:
@@ -317,6 +366,8 @@ because none of them can go wrong in the automated suite:
 3. **Pull the network out** for a few seconds. The bar should say
    *Reconnecting…* and then *Connected*, and the pictures should come back on
    their own.
+4. **Open the screen picker and close it again** without choosing. Nothing
+   should happen, and nothing should be said.
 
 Four rows, and they are the four that matter. Anything more exotic —
 another engine, an older release, a phone nobody here owns — is a report we

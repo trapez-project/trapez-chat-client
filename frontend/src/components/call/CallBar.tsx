@@ -22,6 +22,7 @@ export default function CallBar() {
     callCameraOn,
     callCameras,
     callCameraId,
+    callSharingScreen,
     callProblem,
     rooms,
     dmRooms,
@@ -33,6 +34,7 @@ export default function CallBar() {
     selectMicrophone,
     toggleCamera,
     selectCamera,
+    toggleScreenShare,
     startCallAudio,
     setCallAudioContainer,
   } = useMatrix()
@@ -148,6 +150,16 @@ export default function CallBar() {
 
         <button
           type="button"
+          onClick={() => void toggleScreenShare()}
+          aria-pressed={callSharingScreen}
+          className="flex min-h-6 items-center gap-1 rounded-md bg-purple-800 px-2 py-1 text-xs font-medium transition-colors hover:bg-purple-700"
+        >
+          <span aria-hidden="true">🖥️</span>
+          {callSharingScreen ? 'Stop sharing' : 'Share screen'}
+        </button>
+
+        <button
+          type="button"
           onClick={() => void toggleMute()}
           aria-pressed={callMuted}
           className="flex min-h-6 items-center gap-1 rounded-md bg-purple-800 px-2 py-1 text-xs font-medium transition-colors hover:bg-purple-700"
@@ -221,6 +233,7 @@ function ParticipantChip({ participant, name }: { participant: CallParticipant; 
   // The tiles above say who is on camera by showing them, which is no help
   // to somebody using a screen reader. The chip says it in words.
   const camera = participant.media?.camera === true ? ', camera on' : ''
+  const sharing = participant.media?.sharing === true ? ', showing their screen' : ''
 
   return (
     <span
@@ -234,6 +247,7 @@ function ParticipantChip({ participant, name }: { participant: CallParticipant; 
       <span className="sr-only">
         , {state}
         {camera}
+        {sharing}
       </span>
     </span>
   )

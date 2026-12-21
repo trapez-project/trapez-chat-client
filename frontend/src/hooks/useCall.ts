@@ -22,7 +22,13 @@ import {
 } from '../matrix/rtc'
 import { roomCreators } from '../matrix/powerLevels'
 import type { PowerLevels } from '../matrix/powerLevels'
-import { IDLE_STATE, LivekitCallMedia, type CallMedia, type CallMediaState } from '../matrix/callMedia'
+import {
+  IDLE_STATE,
+  LivekitCallMedia,
+  type CallMedia,
+  type CallMediaState,
+  type VideoSource,
+} from '../matrix/callMedia'
 
 /**
  * Being in a call: joining one, leaving it, and who else is there.
@@ -309,9 +315,27 @@ export function useCall(
    * half; this hook only passes the element along.
    */
   const attachCallVideo = useCallback(
-    (identity: string, element: HTMLVideoElement): (() => void) => media.attachVideo(identity, element),
+    (identity: string, source: VideoSource, element: HTMLVideoElement): (() => void) =>
+      media.attachVideo(identity, source, element),
     [media],
   )
+
+  /**
+   * Starts or stops showing our screen.
+   *
+   * Nothing is reported when the person closes the browser's picker without
+   * choosing: that is them saying no, and an error message for it would be
+   * telling them off for changing their mind.
+   */
+  const toggleScreenShare = useCallback(async (): Promise<void> => {
+    try {
+      await media.setScreenShareEnabled(!media.getState().sharingScreen)
+    } catch (error) {
+      setCallProblem(
+        error instanceof CallError ? explainCallProblem(error.problem) : explainCallProblem('no-screen'),
+      )
+    }
+  }, [media])
 
   const startCallAudio = useCallback(async (): Promise<void> => {
     await media.startAudio().catch(() => {})
@@ -365,6 +389,8 @@ export function useCall(
     /** The cameras to choose between, once the browser will name them. */
     callCameras: mediaState.cameras,
     callCameraId: mediaState.cameraId,
+    /** We are showing our screen. */
+    callSharingScreen: mediaState.sharingScreen,
     /** What went wrong, in words, or `null`. */
     callProblem,
     /** How many people are in the open room's call. Zero means no call. */
@@ -377,6 +403,7 @@ export function useCall(
     selectMicrophone,
     toggleCamera,
     selectCamera,
+    toggleScreenShare,
     attachCallVideo,
     startCallAudio,
     setCallAudioContainer,

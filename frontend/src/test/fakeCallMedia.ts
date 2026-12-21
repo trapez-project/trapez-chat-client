@@ -1,9 +1,14 @@
-import { IDLE_STATE, type CallMedia, type CallMediaState } from '../matrix/callMedia'
+import {
+  IDLE_STATE,
+  type CallMedia,
+  type CallMediaState,
+  type VideoSource,
+} from '../matrix/callMedia'
 import type { MediaPresence } from '../matrix/rtc'
 
 /** A person doing nothing in particular, with whatever the test cares about. */
 export function mediaPresence(overrides: Partial<MediaPresence> = {}): MediaPresence {
-  return { muted: false, speaking: false, camera: false, ...overrides }
+  return { muted: false, speaking: false, camera: false, sharing: false, ...overrides }
 }
 
 /**
@@ -27,7 +32,11 @@ export class FakeCallMedia implements CallMedia {
   failConnect: Error | null = null
   /** Set to make switching the camera on fail, as a machine without one does. */
   failCamera: Error | null = null
-  /** Which identity each `<video>` was told to draw. */
+  /** Set to answer the browser's picker with "no", as a person may. */
+  declineScreenShare = false
+  /** Set to make sharing the screen fail outright. */
+  failScreenShare: Error | null = null
+  /** What each `<video>` was told to draw, as `source:identity`. */
   readonly videoAttached = new Map<HTMLVideoElement, string>()
 
   getState(): CallMediaState {
@@ -97,8 +106,22 @@ export class FakeCallMedia implements CallMedia {
     this.emit({ cameraId: deviceId })
   }
 
-  attachVideo(identity: string, element: HTMLVideoElement): () => void {
-    this.videoAttached.set(element, identity)
+  async setScreenShareEnabled(on: boolean): Promise<boolean> {
+    if (this.declineScreenShare) {
+      this.emit({ sharingScreen: false })
+      return false
+    }
+    if (this.failScreenShare !== null) {
+      const failure = this.failScreenShare
+      this.emit({ sharingScreen: false })
+      throw failure
+    }
+    this.emit({ sharingScreen: on })
+    return on
+  }
+
+  attachVideo(identity: string, source: VideoSource, element: HTMLVideoElement): () => void {
+    this.videoAttached.set(element, `${source}:${identity}`)
     return () => {
       this.videoAttached.delete(element)
     }

@@ -69,6 +69,11 @@ export default defineConfig({
       args: [
         '--use-fake-ui-for-media-stream',
         '--use-fake-device-for-media-stream',
+        // Sharing a screen opens a picker that a test cannot click. This
+        // answers it with the current tab, which is the only thing a
+        // container has to show anyway.
+        '--auto-accept-this-tab-capture',
+        '--auto-select-desktop-capture-source=Entire screen',
       ],
     },
   },
