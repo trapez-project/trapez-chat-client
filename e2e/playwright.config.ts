@@ -1,10 +1,24 @@
 import { defineConfig, devices } from '@playwright/test'
 
-// Inside the e2e compose network the services reach each other by name. The
-// browser runs in the Playwright container, so `localhost` there is that
-// container — never the host and never Synapse. Every URL a test uses has to
-// be a service name for this reason.
-const FRONTEND = process.env.TRAPEZ_E2E_FRONTEND ?? 'http://frontend-e2e:5173'
+// The client, as the browser sees it.
+//
+// `localhost`, and not the service name, because a browser hands out a
+// microphone and a working `crypto.subtle` only to a *secure context*: HTTPS,
+// or `localhost`. MatrixRTC needs both — the microphone to be heard, and
+// `crypto.subtle` to work out the identity each participant has on the media
+// server. Served from `http://frontend-e2e:5173` the calls simply do not
+// work, and they fail quietly: the call connects and the participant list
+// stays empty.
+//
+// The Playwright container therefore shares the frontend container's network
+// namespace (see docker-compose.e2e.yml), which makes the client answer on
+// `localhost` there. Chromium's
+// `--unsafely-treat-insecure-origin-as-secure` was tried first and does
+// nothing here.
+//
+// Everything else is still addressed by service name: `localhost` in this
+// container is the frontend, never Synapse and never the host.
+const FRONTEND = process.env.TRAPEZ_E2E_FRONTEND ?? 'http://localhost:5173'
 
 export default defineConfig({
   testDir: './specs',

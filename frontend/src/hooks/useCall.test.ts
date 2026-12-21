@@ -1,0 +1,350 @@
+// @vitest-environment jsdom
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import type { MatrixClient } from 'matrix-js-sdk'
+import { useCall } from './useCall'
+import { FakeCallMedia } from '../test/fakeCallMedia'
+import { CallError } from '../matrix/rtc'
+
+/**
+ * A homeserver that offers calls, and a session that remembers what it was
+ * asked to publish.
+ *
+ * Only the handful of calls `useCall` makes are here. Anything it does not
+ * use would be a guess about the SDK rather than a fact about this hook.
+ */
+function fakeClient(
+  overrides: {
+    transports?: unknown[]
+    token?: () => Promise<{ jwt: string }>
+    transportsFail?: Error
+    /** What `m.room.power_levels` says. Default: calls are already allowed. */
+    powerLevels?: Record<string, unknown>
+    /** Whether this person may change the power levels. */
+    mayChangePowerLevels?: boolean
+  } = {},
+) {
+  const listeners = new Set<() => void>()
+  const session = {
+    slotId: 'm.call#ROOM',
+    memberships: [] as unknown[],
+    initialMembershipCalculated: Promise.resolve(),
+    join: vi.fn(),
+    leave: vi.fn().mockResolvedValue(true),
+    on: vi.fn((_event: string, handler: () => void) => listeners.add(handler)),
+    off: vi.fn((_event: string, handler: () => void) => listeners.delete(handler)),
+  }
+  const roomListeners = new Set<() => void>()
+  const client = {
+    // The hook waits for a room that is not in the store yet, so it listens
+    // on the client as well as on the session.
+    on: vi.fn((_event: string, handler: () => void) => roomListeners.add(handler)),
+    off: vi.fn((_event: string, handler: () => void) => roomListeners.delete(handler)),
+    getUserId: () => '@alice:localhost',
+    getDeviceId: () => 'LAPTOP',
+    sendStateEvent: vi.fn().mockResolvedValue({ event_id: '$pl' }),
+    getRoom: (roomId: string) => ({
+      roomId,
+      currentState: {
+        getStateEvents: (type: string) =>
+          type === 'm.room.power_levels'
+            ? {
+                getContent: () =>
+                  overrides.powerLevels ?? {
+                    events: { 'org.matrix.msc3401.call.member': 0, 'm.rtc.member': 0 },
+                  },
+              }
+            : undefined,
+        maySendStateEvent: () => overrides.mayChangePowerLevels ?? true,
+      },
+    }),
+    getRTCTransports: vi.fn(async () => {
+      if (overrides.transportsFail) throw overrides.transportsFail
+      return overrides.transports ?? [{ type: 'm.livekit', url: 'ws://sfu.test:7880' }]
+    }),
+    getLivekitToken: vi.fn(overrides.token ?? (async () => ({ jwt: 'a-jwt' }))),
+    matrixRTC: { getRoomSession: () => session },
+  }
+  return {
+    client: client as unknown as MatrixClient,
+    session,
+    /** Pretend a room has just arrived in the store. */
+    announceRoom: () => roomListeners.forEach((handler) => handler()),
+  }
+}
+
+function setUp(
+  options: Parameters<typeof fakeClient>[0] & { media?: FakeCallMedia } = {},
+) {
+  const { client, session } = fakeClient(options)
+  const media = options.media ?? new FakeCallMedia()
+  const clientRef = { current: client }
+  const hook = renderHook(() =>
+    useCall(clientRef, '@alice:localhost', 'LAPTOP', '!room:localhost', { media }),
+  )
+  return { hook, client, session, media }
+}
+
+// jsdom does not implement secure contexts, so `isSecureContext` is false
+// there whatever the page's address. The client refuses to start a call on an
+// insecure page — see `useCall` — and that refusal has a test of its own
+// below; everywhere else the page has to look like the real thing.
+beforeAll(() => {
+  Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true })
+})
+
+describe('useCall', () => {
+  it('starts in no call at all', async () => {
+    const { hook } = setUp()
+    // The open room's memberships are calculated asynchronously; letting that
+    // settle first is what keeps the assertion about the hook rather than
+    // about timing.
+    await act(async () => {})
+    expect(hook.result.current.callRoomId).toBeNull()
+    expect(hook.result.current.callParticipants).toEqual([])
+    expect(hook.result.current.roomCallPeople).toBe(0)
+  })
+
+  it('publishes the membership before it has the sound', async () => {
+    // The others should see somebody arrive while their audio is still on
+    // its way. Doing it the other way round means a call that looks empty
+    // for as long as the slowest connection takes.
+    const { hook, session, media } = setUp()
+    await act(async () => {
+      await hook.result.current.joinCall('!room:localhost')
+    })
+    expect(session.join).toHaveBeenCalledTimes(1)
+    const [identity, transports] = session.join.mock.calls[0]
+    expect(identity).toEqual({
+      userId: '@alice:localhost',
+      deviceId: 'LAPTOP',
+      memberId: '@alice:localhost:LAPTOP',
+    })
+    expect(transports).toEqual([{ type: 'm.livekit', url: 'ws://sfu.test:7880' }])
+    expect(media.connects).toEqual([{ url: 'ws://sfu.test:7880', token: 'a-jwt' }])
+    expect(hook.result.current.callRoomId).toBe('!room:localhost')
+  })
+
+  it('asks for a token for the slot it just joined', async () => {
+    const { hook, client } = setUp()
+    await act(async () => {
+      await hook.result.current.joinCall('!room:localhost')
+    })
+    expect(client.getLivekitToken).toHaveBeenCalledWith({
+      url: 'ws://sfu.test:7880',
+      room_id: '!room:localhost',
+      slot_id: 'm.call#ROOM',
+      member_id: '@alice:localhost:LAPTOP',
+    })
+  })
+
+  it('says so in plain words when the homeserver offers no media server', async () => {
+    const { hook, session, media } = setUp({ transports: [] })
+    await act(async () => {
+      await hook.result.current.joinCall('!room:localhost')
+    })
+    expect(hook.result.current.callProblem).toMatch(/no media server/i)
+    expect(hook.result.current.callRoomId).toBeNull()
+    expect(session.join).not.toHaveBeenCalled()
+    expect(media.connects).toEqual([])
+  })
+
+  it('leaves the Matrix side again when the token is refused', async () => {
+    // Otherwise the room shows somebody in a call they never got into, for
+    // as long as the membership takes to expire.
+    const { hook, session, media } = setUp({
+      token: async () => {
+        throw new Error('M_FORBIDDEN')
+      },
+    })
+    await act(async () => {
+      await hook.result.current.joinCall('!room:localhost')
+    })
+    expect(session.join).toHaveBeenCalled()
+    expect(session.leave).toHaveBeenCalled()
+    expect(media.connects).toEqual([])
+    expect(hook.result.current.callRoomId).toBeNull()
+    expect(hook.result.current.callProblem).toMatch(/would not let you/i)
+  })
+
+  it('stays in the call when there is no microphone, because listening still counts', async () => {
+    const noMicrophone = new FakeCallMedia()
+    noMicrophone.failConnect = new CallError('no-microphone')
+    const { hook, session } = setUp({ media: noMicrophone })
+
+    await act(async () => {
+      await hook.result.current.joinCall('!room:localhost')
+    })
+    expect(hook.result.current.callRoomId).toBe('!room:localhost')
+    expect(session.leave).not.toHaveBeenCalled()
+    expect(hook.result.current.callProblem).toMatch(/microphone/i)
+  })
+
+  it('gives up the call when the media server cannot be reached at all', async () => {
+    const unreachable = new FakeCallMedia()
+    unreachable.failConnect = new CallError('connection')
+    const { hook, session } = setUp({ media: unreachable })
+
+    await act(async () => {
+      await hook.result.current.joinCall('!room:localhost')
+    })
+    expect(hook.result.current.callRoomId).toBeNull()
+    expect(session.leave).toHaveBeenCalled()
+    expect(hook.result.current.callProblem).toMatch(/could not be reached/i)
+  })
+
+  it('tears down both halves when leaving', async () => {
+    const { hook, session, media } = setUp()
+    await act(async () => {
+      await hook.result.current.joinCall('!room:localhost')
+    })
+    await act(async () => {
+      await hook.result.current.leaveCall()
+    })
+    expect(media.disconnects).toBeGreaterThan(0)
+    expect(session.leave).toHaveBeenCalled()
+    expect(hook.result.current.callRoomId).toBeNull()
+    expect(hook.result.current.callProblem).toBeNull()
+  })
+
+  it('follows what the media connection reports', async () => {
+    const { hook, media } = setUp()
+    await act(async () => {
+      await hook.result.current.joinCall('!room:localhost')
+    })
+    expect(hook.result.current.callStatus).toBe('connected')
+
+    act(() => media.emit({ status: 'reconnecting' }))
+    await waitFor(() => expect(hook.result.current.callStatus).toBe('reconnecting'))
+
+    act(() => media.emit({ audioBlocked: true }))
+    await waitFor(() => expect(hook.result.current.callAudioBlocked).toBe(true))
+  })
+
+  it('turns the microphone off and on again', async () => {
+    const { hook, media } = setUp()
+    await act(async () => {
+      await hook.result.current.joinCall('!room:localhost')
+    })
+    await act(async () => {
+      await hook.result.current.toggleMute()
+    })
+    expect(media.getState().muted).toBe(true)
+    await act(async () => {
+      await hook.result.current.toggleMute()
+    })
+    expect(media.getState().muted).toBe(false)
+  })
+
+  it('waits for a channel that has only just been joined', async () => {
+    // Joining a channel opens it before the client's store has it, and the
+    // effect that watches for a call used to give up at that point: nothing
+    // changes the open room afterwards, so the channel you just walked into
+    // never showed a call for as long as you stayed in it.
+    const { client, session, announceRoom } = fakeClient()
+    const rooms = new Map<string, unknown>()
+    ;(client as unknown as { getRoom: (id: string) => unknown }).getRoom = (roomId) =>
+      rooms.get(roomId)
+
+    // Hoisted, like the ref the provider holds: a fresh object on every
+    // render would restart the effect on every render.
+    const clientRef = { current: client }
+    const media = new FakeCallMedia()
+    const hook = renderHook(() =>
+      useCall(clientRef, '@alice:localhost', 'LAPTOP', '!room:localhost', { media }),
+    )
+    await act(async () => {})
+    expect(hook.result.current.roomCallPeople).toBe(0)
+
+    // The room arrives, with a call already running in it.
+    session.memberships = [
+      { userId: '@bob:localhost', deviceId: 'D', memberId: '@bob:localhost:D' },
+    ]
+    rooms.set('!room:localhost', { roomId: '!room:localhost' })
+    await act(async () => {
+      announceRoom()
+    })
+    await waitFor(() => expect(hook.result.current.roomCallPeople).toBe(1))
+  })
+
+  it('lets everybody into a call by lowering the one permission, once', async () => {
+    // Saying "I am in this call" is a state event, and a channel demands
+    // moderator level for those by default — so everybody but its creator is
+    // refused, and refused silently. The first person who can change that
+    // does, when they start the first call.
+    const { hook, client, session } = setUp({
+      powerLevels: { state_default: 50, users: { '@alice:localhost': 100 } },
+    })
+    await act(async () => {
+      await hook.result.current.joinCall('!room:localhost')
+    })
+    expect(client.sendStateEvent).toHaveBeenCalledTimes(1)
+    const [, type, content] = (client.sendStateEvent as unknown as { mock: { calls: unknown[][] } })
+      .mock.calls[0]
+    expect(type).toBe('m.room.power_levels')
+    expect(content).toMatchObject({
+      state_default: 50,
+      users: { '@alice:localhost': 100 },
+      events: { 'org.matrix.msc3401.call.member': 0, 'm.rtc.member': 0 },
+    })
+    expect(session.join).toHaveBeenCalled()
+  })
+
+  it('changes nothing when the channel already allows calls', async () => {
+    const { hook, client } = setUp()
+    await act(async () => {
+      await hook.result.current.joinCall('!room:localhost')
+    })
+    expect(client.sendStateEvent).not.toHaveBeenCalled()
+  })
+
+  it('says who to ask when it may not lower the permission itself', async () => {
+    const { hook, session } = setUp({
+      // An ordinary member: no rank, and no say over the channel's settings.
+      powerLevels: { state_default: 50, users_default: 0 },
+      mayChangePowerLevels: false,
+    })
+    await act(async () => {
+      await hook.result.current.joinCall('!room:localhost')
+    })
+    expect(session.join).not.toHaveBeenCalled()
+    expect(hook.result.current.callProblem).toMatch(/manage the channel/i)
+  })
+
+  it('refuses to start on a page the browser does not consider secure', async () => {
+    // Over a plain http address that is not localhost — testing from another
+    // machine over the network, say — a browser hands out neither a
+    // microphone nor `crypto.subtle`. The call would connect and then show an
+    // empty room. Saying so first is the only useful thing to do.
+    Object.defineProperty(window, 'isSecureContext', { value: false, configurable: true })
+    try {
+      const { hook, session, media } = setUp()
+      await act(async () => {
+        await hook.result.current.joinCall('!room:localhost')
+      })
+      expect(session.join).not.toHaveBeenCalled()
+      expect(media.connects).toEqual([])
+      expect(hook.result.current.callProblem).toMatch(/secure connection/i)
+    } finally {
+      Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true })
+    }
+  })
+
+  it('hangs up when the person signs out', async () => {
+    const { client } = fakeClient()
+    const media = new FakeCallMedia()
+    const clientRef = { current: client }
+    const hook = renderHook(
+      ({ userId }: { userId: string | null }) =>
+        useCall(clientRef, userId, 'LAPTOP', '!room:localhost', { media }),
+      { initialProps: { userId: '@alice:localhost' as string | null } },
+    )
+    await act(async () => {
+      await hook.result.current.joinCall('!room:localhost')
+    })
+    expect(media.disconnects).toBe(0)
+
+    hook.rerender({ userId: null })
+    await waitFor(() => expect(media.disconnects).toBeGreaterThan(0))
+  })
+})

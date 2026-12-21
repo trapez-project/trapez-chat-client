@@ -36,3 +36,30 @@ rc_joins:
   local:
     per_second: 1000
     burst_count: 1000
+
+# ---------------------------------------------------------------------------
+# Calls
+# ---------------------------------------------------------------------------
+# The same arrangement as the development stack, pointed at the test services.
+# It is here rather than in a file of its own because this one is already the
+# place where test-only homeserver settings live, and two of them would be one
+# too many to keep in step.
+matrix_rtc:
+  transports:
+    - type: m.livekit
+      # The address the browser inside the Playwright container can reach.
+      url: ws://livekit-e2e:7880
+  advertise_msc4195_stable: true
+
+app_service_config_files:
+  - /rtc/lk-jwt-service-registration.yaml
+
+experimental_features:
+  # Lets the token service ask whether somebody is in a room (MSC4502).
+  msc4502_enabled: true
+  # Lets the homeserver pass /rtc/livekit/* to the token service (MSC4512).
+  msc4512_enabled: true
+
+# MatrixRTC leaves the call with a delayed event, so the membership goes away
+# when a browser is closed rather than lingering until it expires.
+max_event_delay_duration: 24h

@@ -1,13 +1,75 @@
 # Calls
 
-> **There are no calls in the client yet.** What exists today is the backend
-> they will run on, and a check that proves it works. Nothing in the interface
-> starts a call, because nothing has been built that could. See
+> **Voice calls work. Video and screen sharing do not yet.** The call button in
+> a channel's header starts or joins a call, the bar across the top of the
+> window shows who is in it, and the call survives walking into another
+> channel. Nobody's camera is used, and nothing shares a screen. See
 > [ROADMAP.md](../ROADMAP.md#m2--calls) for the rest.
->
-> This page is written now rather than later because the backend is the part an
-> administrator has to understand, and because what it does with people's audio
-> is a question that deserves an answer before anyone is asked to trust it.
+
+## Starting a call
+
+The button sits in the channel header, next to the invite button, and says what
+pressing it will do:
+
+| It says | Because |
+|---|---|
+| **Start call** | Nobody is in a call in this channel |
+| **Join call · 2** | Two people are already in one |
+| **Leave call** | You are in it |
+
+There is no ringing and nobody is summoned. A call is a place in the channel
+that people walk into, the way Slack's huddles work — which suits a team that
+is already talking in the channel, and would suit a cold call badly. Ringing is
+in [M2's remainder](../ROADMAP.md#m2--calls).
+
+While you are in one, a bar runs across the top of the window with the
+channel's name, who is in the call, a microphone picker when the machine has
+more than one, mute, and leave. It stays there when you walk into another
+channel — the call is not tied to what you are looking at — and the channel's
+name turns into a button that takes you back.
+
+Three things the bar says out loud, because they are the questions people ask:
+
+- **Who is speaking.** Each person is listed as speaking, muted or listening,
+  and a screen reader is told the same thing rather than being left with a
+  coloured dot.
+- **When the browser is holding the sound back.** Safari in particular refuses
+  to play audio a person has not asked for. Rather than a silent call, the bar
+  offers a *Let the sound through* button.
+- **What went wrong**, in a sentence, with no error codes and no mention of
+  LiveKit or MSC numbers. A person who cannot start a call needs to know
+  whether to check their microphone, reload the page or ask an administrator.
+
+## Two things the browser insists on
+
+**The page has to be secure.** `https://`, or `localhost`. On any other origin
+a browser withholds both the microphone and `crypto.subtle`, and the second one
+is the nastier of the two: the SDK needs SHA-256 to work out who a call
+membership belongs to, so without it *every* membership fails to parse and the
+call connects to a room it believes is empty. Two people would sit in the same
+call, each seeing nobody. The client therefore checks `isSecureContext` before
+it starts and says plainly that the page has to be opened over `https` or on
+`localhost`, rather than letting that happen.
+
+This is why the browser tests reach the frontend as `http://localhost:5173`
+even though it runs in another container: the Playwright container shares the
+frontend's network namespace. Chromium's
+`--unsafely-treat-insecure-origin-as-secure` was tried first and does nothing
+under Playwright.
+
+**The channel has to allow it.** Saying "I am in this call" is a Matrix *state*
+event, and a channel demands moderator level for those by default. Everybody
+who was invited rather than inviting is level 0, so their membership is
+rejected — silently, as far as the person can tell: they appear to join, hear
+nothing, and nobody else sees them.
+
+So the first person to start a call in a channel lowers that one permission,
+for both names the event goes by (`org.matrix.msc3401.call.member` and
+`m.rtc.member`), and changes nothing else about the channel's settings. It
+happens once per channel and needs somebody who may change them — usually
+whoever made it. Anyone else who gets there first is told to ask them. A
+channel that already allows calls at some level is left alone, including one
+where somebody deliberately set it to 25.
 
 ## What carries what
 
@@ -132,13 +194,22 @@ CI runs.
 | `rtc-config/keys.yaml` | The secret LiveKit and the token service share. One file, read by both, so there is no second copy to drift. |
 | `rtc-config/lk-jwt-service-registration.yaml` | The application service registration, holding two tokens that are, between them, access to the homeserver on behalf of any local user. |
 
-**Both are world-readable (0644), on purpose, and only in development.** Synapse
-runs in its container as uid 991 while the files belong to the developer, and
-there is no way to narrow the permissions from the host without root. With 0600
-Synapse does not start at all. These are secrets for a homeserver on
-`localhost` that `just wipe-db` throws away; treating them as though they
-guarded something would be a ceremony, not a protection. Production does it
-differently, and that is written down where production is.
+**The two files need different permissions, and getting that wrong stops one
+service or the other.**
+
+- `keys.yaml` is **0600**. LiveKit reads its own key file and refuses to start
+  if anybody else can read it: `key file others permissions must be set to 0`.
+  It runs as root in its container, so the narrow permission costs nothing.
+- `lk-jwt-service-registration.yaml` is **0644**. Synapse runs as uid 991 while
+  the file belongs to the developer, and there is no way to hand it over from
+  the host without root. With 0600 Synapse does not start at all.
+
+Both are secrets for a homeserver on `localhost` that `just wipe-db` throws
+away. `just rtc-config-check` checks the modes, because this failed once in a
+way that looked like something else entirely: the chmod was wrong from the
+start, and the SFU kept running only because it had been started before the
+file changed. The next restart, days later, was the first anybody heard of it.
+Production does it differently, and that is written down where production is.
 
 ## Ports
 
@@ -151,3 +222,54 @@ differently, and that is written down where production is.
 Production needs these reachable from the internet and the WebSocket behind
 TLS. That belongs to the production stack, which does not carry the call
 services yet.
+
+## Testing between two machines
+
+The browser suite proves that two people in two browser contexts on one machine
+join one call and hear each other. It cannot prove that a call crosses a
+network, because there is no network in it.
+
+So the second check is by hand, and `just tunnel` is what makes it possible
+without TLS. On the other machine:
+
+```bash
+just tunnel pdr@thinkpad     # or whatever the development machine is called
+```
+
+Trapez is then on `http://localhost:5173` over there — as `localhost`, which is
+the point: a browser treats it as a secure context and hands over the
+microphone. Four ports are forwarded: the frontend, the homeserver, the SFU's
+signalling socket and its TCP media port.
+
+Media goes over TCP, because `ssh -L` does not carry UDP. For that to work,
+`node_ip: 127.0.0.1` has to be uncommented in `rtc-config/livekit.yaml` —
+otherwise the SFU offers an address inside its container that nothing at the
+far end of the tunnel can reach. The line is there with a note on it.
+
+What a tunnel will not do is reach an iPhone or an iPad. Those need a real
+certificate, which means `trapez.chat` names resolving internally and
+DNS-01 certificates from Let's Encrypt. That is a piece of groundwork of its
+own and is not set up yet.
+
+## Browsers we have actually tried
+
+Calls touch the parts of a browser where the differences are real:
+`getUserMedia`, autoplay policy, device enumeration, WebRTC. So this is a
+checklist somebody walks through, not a claim.
+
+| Browser | Voice call | Microphone picker | Notes |
+|---|---|---|---|
+| Chrome / Chromium | — | — | |
+| Firefox | — | — | |
+| Safari (macOS) | — | — | Expected to need *Let the sound through* |
+| Safari (iOS) | — | — | Needs real TLS; a tunnel is not enough |
+
+Four rows, and they are the four that matter. Anything more exotic —
+another engine, an older release, a phone nobody here owns — is a report we
+would be glad to have and not something we are going to pretend to test.
+Open an issue with the browser, its version and what happened.
+
+Longer term this splits in two: the tests that run on every pull request, and a
+heavier set that runs when something is actually released. A call between two
+machines, and an Android browser under QEMU, belong in the second. Nothing of
+that exists yet.

@@ -1,0 +1,184 @@
+// @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import CallBar from './CallBar'
+import { renderWithMatrix } from '../../test/matrix'
+import type { CallParticipant } from '../../matrix/rtc'
+
+/**
+ * The bar that stands above everything while a call is running.
+ *
+ * The things worth proving here are the ones a person would otherwise find
+ * out the hard way: that it is not there when there is no call, that it says
+ * who is in it and what they are doing in a form a screen reader can read,
+ * and that it offers a way back to the channel the call is in when you have
+ * wandered off somewhere else.
+ */
+
+const room = {
+  roomId: '!standup:example.org',
+  name: 'standup',
+  isSpace: false,
+  memberCount: 3,
+}
+
+function participant(fields: Partial<CallParticipant> & { userId: string }): CallParticipant {
+  return {
+    memberId: `${fields.userId}:D`,
+    deviceId: 'D',
+    isSelf: false,
+    joinedTs: 1000,
+    ...fields,
+  }
+}
+
+const inACall = {
+  callRoomId: '!standup:example.org',
+  currentRoomId: '!standup:example.org',
+  rooms: [room],
+  callStatus: 'connected' as const,
+  getRoomMembers: () => [
+    { userId: '@alice:example.org', displayName: 'Alice' },
+    { userId: '@bob:example.org', displayName: 'Bob' },
+  ],
+}
+
+describe('the call bar', () => {
+  it('is not there when no call is running', () => {
+    const { container } = renderWithMatrix(<CallBar />)
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('names the channel the call is in', () => {
+    renderWithMatrix(<CallBar />, inACall)
+    expect(screen.getByRole('region', { name: 'Call' })).toHaveTextContent('standup')
+  })
+
+  it('offers the way back when the call is in another channel', async () => {
+    // A call outlives the channel it started in. Somebody who walked off to
+    // look something up needs one press to get back, not a hunt through the
+    // sidebar.
+    const selectRoom = vi.fn()
+    renderWithMatrix(<CallBar />, {
+      ...inACall,
+      currentRoomId: '!somewhere-else:example.org',
+      selectRoom,
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'standup' }))
+    expect(selectRoom).toHaveBeenCalledWith('!standup:example.org')
+  })
+
+  it('does not offer a way back to the channel already on screen', () => {
+    renderWithMatrix(<CallBar />, inACall)
+    expect(screen.queryByRole('button', { name: 'standup' })).not.toBeInTheDocument()
+  })
+
+  it('names everyone in the call and says what they are doing', () => {
+    renderWithMatrix(<CallBar />, {
+      ...inACall,
+      callParticipants: [
+        participant({ userId: '@alice:example.org', isSelf: true, media: { muted: false, speaking: true } }),
+        participant({ userId: '@bob:example.org', media: { muted: true, speaking: false } }),
+      ],
+    })
+    const people = screen.getAllByRole('listitem')
+    expect(people).toHaveLength(2)
+    expect(people[0]).toHaveTextContent('Alice')
+    expect(people[0]).toHaveTextContent('(you)')
+    expect(people[0]).toHaveTextContent('speaking')
+    expect(people[1]).toHaveTextContent('Bob')
+    expect(people[1]).toHaveTextContent('muted')
+  })
+
+  it('says a member is still joining rather than guessing they are muted', () => {
+    // Matrix knows they joined before the media server has seen them. Drawing
+    // that as "muted" would be a statement we cannot make.
+    renderWithMatrix(<CallBar />, {
+      ...inACall,
+      callParticipants: [participant({ userId: '@bob:example.org' })],
+    })
+    expect(screen.getByRole('listitem')).toHaveTextContent('joining')
+  })
+
+  it('falls back to the Matrix id for somebody whose name it does not know', () => {
+    renderWithMatrix(<CallBar />, {
+      ...inACall,
+      callParticipants: [participant({ userId: '@carol:elsewhere.org' })],
+    })
+    expect(screen.getByRole('listitem')).toHaveTextContent('@carol:elsewhere.org')
+  })
+
+  it('turns the microphone off when asked', async () => {
+    const toggleMute = vi.fn().mockResolvedValue(undefined)
+    renderWithMatrix(<CallBar />, { ...inACall, toggleMute })
+    const button = screen.getByRole('button', { name: 'Mute' })
+    expect(button).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(button)
+    expect(toggleMute).toHaveBeenCalledTimes(1)
+  })
+
+  it('says it is muted in a way that is not only a picture of a crossed-out microphone', () => {
+    renderWithMatrix(<CallBar />, { ...inACall, callMuted: true })
+    expect(screen.getByRole('button', { name: 'Unmute' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('offers a microphone to choose only when there is more than one', () => {
+    renderWithMatrix(<CallBar />, {
+      ...inACall,
+      callMicrophones: [{ deviceId: 'a', label: 'Headset' }],
+    })
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+  })
+
+  it('lets the person pick between the microphones there are', async () => {
+    const selectMicrophone = vi.fn().mockResolvedValue(undefined)
+    renderWithMatrix(<CallBar />, {
+      ...inACall,
+      selectMicrophone,
+      callMicrophones: [
+        { deviceId: 'a', label: 'Headset' },
+        { deviceId: 'b', label: 'Built-in' },
+      ],
+    })
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Microphone' }), 'b')
+    expect(selectMicrophone).toHaveBeenCalledWith('b')
+  })
+
+  it('offers to let the sound through when the browser is holding it back', async () => {
+    // Safari in particular will not play a call's audio on the strength of
+    // the button that joined it. Without this the call runs in silence and
+    // nothing says why.
+    const startCallAudio = vi.fn().mockResolvedValue(undefined)
+    renderWithMatrix(<CallBar />, { ...inACall, callAudioBlocked: true, startCallAudio })
+    await userEvent.click(screen.getByRole('button', { name: 'Let the sound through' }))
+    expect(startCallAudio).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps quiet about the sound when the browser is playing it', () => {
+    renderWithMatrix(<CallBar />, inACall)
+    expect(screen.queryByRole('button', { name: /sound/i })).not.toBeInTheDocument()
+  })
+
+  it('puts a problem where a screen reader will say it', () => {
+    renderWithMatrix(<CallBar />, {
+      ...inACall,
+      callProblem: 'No microphone was available.',
+    })
+    expect(screen.getByRole('alert')).toHaveTextContent('No microphone was available.')
+  })
+
+  it('announces the state of the connection rather than only drawing it', () => {
+    renderWithMatrix(<CallBar />, { ...inACall, callStatus: 'reconnecting' })
+    expect(screen.getByRole('status')).toHaveTextContent('Reconnecting…')
+  })
+
+  it('leaves the call when asked', async () => {
+    const leaveCall = vi.fn().mockResolvedValue(undefined)
+    renderWithMatrix(<CallBar />, { ...inACall, leaveCall })
+    const bar = screen.getByRole('region', { name: 'Call' })
+    await userEvent.click(within(bar).getByRole('button', { name: 'Leave' }))
+    expect(leaveCall).toHaveBeenCalledTimes(1)
+  })
+})

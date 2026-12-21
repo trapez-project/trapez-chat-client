@@ -48,6 +48,11 @@ export function useSession(
 
   const [loginState, setLoginState] = useState<LoginState>('loading')
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
+  // Which device this is. Needed wherever a person can be signed in twice
+  // at once and the two have to be told apart — a call is the first such
+  // place. It is state and not a read of the client, so that what renders
+  // from it changes when the session does.
+  const [currentDeviceId, setCurrentDeviceId] = useState<string | null>(null)
   const [presence, setPresence] = useState<Record<string, PresenceStatus>>({})
   const [displayName, setDisplayName] = useState<string | null>(null)
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
@@ -99,6 +104,7 @@ export function useSession(
       })
 
       setCurrentUserId(userId)
+      setCurrentDeviceId(client.getDeviceId())
       setLoginState('logged_in')
 
       getOwnProfile(client, userId).then((profile) => {
@@ -154,6 +160,7 @@ export function useSession(
 
     setLoginState('logged_out')
     setCurrentUserId(null)
+    setCurrentDeviceId(null)
     setPresence({})
     setDisplayName(null)
     setAvatarUrl(null)
@@ -203,6 +210,7 @@ export function useSession(
   return {
     loginState,
     currentUserId,
+    currentDeviceId,
     presence,
     displayName,
     avatarUrl,

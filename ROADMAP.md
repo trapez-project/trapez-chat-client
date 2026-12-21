@@ -15,8 +15,8 @@ Last reviewed: 2026-12-20
 
 Trapez is an early-stage prototype. It is a working Matrix client: you can register,
 create channels and DMs, send formatted messages and files, and use threads. It is
-**not** yet a product. There is no encryption, there are no calls, and until very
-recently there were no automated tests.
+**not** yet a product. There is no encryption, calls carry voice but no video,
+and until very recently there were no automated tests.
 
 The sections below are honest about that.
 
@@ -66,11 +66,13 @@ The things whose absence stops anyone from using Trapez daily.
 | | Item |
 |---|---|
 | 🚧 | MatrixRTC with a self-hosted LiveKit SFU and authorization service. The development stack runs both, the homeserver advertises the stable MSC4195 endpoints, and the chain is checked end to end by `just smoke-rtc` — including the part that matters, that somebody who is not in the room is refused a token. No coturn: LiveKit's own TURN replaces it. What is left here is the production stack, which does not carry the call services yet ([doc/calls.md](doc/calls.md)) |
-| 📋 | Voice calls: join, leave, mute, device selection |
+| ✅ | **Voice calls**: start, join, leave, mute, microphone selection. Two people in two browsers join one call and hear each other, under test ([doc/calls.md](doc/calls.md)) |
 | 📋 | Video calls: camera, tile grid, speaker view, simulcast |
 | 📋 | **Screen sharing** |
-| 📋 | Call UI that survives switching rooms |
+| ✅ | Call bar that survives switching channels, with who is speaking, muted or listening |
 | 📋 | Ringing, answering, declining, missed-call events |
+| 📋 | A manual browser pass — Chrome, Firefox, Safari on macOS, Safari on iOS — and a call between two machines over a real network. Neither can be done by the browser suite, which has no network in it. The iOS row additionally needs real certificates |
+| 📋 | Splitting the tests in two: the ones that run on every pull request, and a heavier set at a release — a two-machine call, and an Android browser under QEMU, belong in the second |
 
 ---
 

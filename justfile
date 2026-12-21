@@ -55,13 +55,26 @@ generate-config:
 # beide sind gitignored. Vorhandene Dateien werden NICHT überschrieben — sonst
 # würde ein zweiter Aufruf die laufende Installation von ihren Diensten trennen.
 #
-# Beide Dateien sind 0644, also für jeden Benutzer dieses Rechners lesbar. Das
-# ist beabsichtigt und auf die Entwicklungsumgebung beschränkt: Synapse läuft im
-# Container als uid 991, die Dateien gehören dem Entwickler, und ohne root auf
-# dem Host gibt es keinen Weg, die Rechte enger zu ziehen. Mit 0600 startet
-# Synapse gar nicht erst — "Permission denied: lk-jwt-service-registration.yaml".
-# Es sind Geheimnisse für einen Homeserver auf localhost, der mit `just wipe-db`
-# weggeworfen wird. Der Produktionsweg macht das anders; siehe doc/calls.md.
+# Die beiden Dateien bekommen bewusst UNTERSCHIEDLICHE Rechte, weil die beiden
+# Dienste, die sie lesen, Gegenteiliges verlangen:
+#
+#   keys.yaml                        0600 — LiveKit weigert sich zu starten,
+#                                    wenn "andere" die Datei lesen dürfen
+#                                    ("key file others permissions must be set
+#                                    to 0"). Der Container läuft als root und
+#                                    kommt an 0600 heran.
+#   lk-jwt-service-registration.yaml 0644 — Synapse läuft im Container als
+#                                    uid 991, die Datei gehört dem Entwickler,
+#                                    und ohne root auf dem Host gibt es keinen
+#                                    Weg, die Rechte enger zu ziehen. Mit 0600
+#                                    startet Synapse gar nicht erst
+#                                    ("Permission denied").
+#
+# Beides ist auf die Entwicklungsumgebung beschränkt: Geheimnisse für einen
+# Homeserver auf localhost, der mit `just wipe-db` weggeworfen wird. Der
+# Produktionsweg macht das anders; siehe doc/calls.md. `just rtc-config-check`
+# prüft die Rechte mit, damit dieser Fallstrick nicht ein zweites Mal
+# unbemerkt bleibt.
 generate-rtc-config:
 	#!/usr/bin/env bash
 	set -euo pipefail
@@ -72,7 +85,7 @@ generate-rtc-config:
 	  # Das Format ist "Schlüsselname: Geheimnis". LiveKit liest es als key_file,
 	  # lk-jwt-service als LIVEKIT_KEY_FILE — eine Datei, kein doppeltes Geheimnis.
 	  printf 'lk-jwt-service: %s\n' "$(gen)" > rtc-config/keys.yaml
-	  chmod 644 rtc-config/keys.yaml
+	  chmod 600 rtc-config/keys.yaml
 	  echo "rtc-config/keys.yaml geschrieben."
 	fi
 	if [ -e rtc-config/lk-jwt-service-registration.yaml ]; then
@@ -124,6 +137,28 @@ smoke-rtc:
 # bei jedem Pull Request ausführt
 rtc-config-check:
 	python3 scripts/check-rtc.py --static
+
+# Den Entwicklungs-Stack auf einem zweiten Rechner erreichbar machen
+#
+# Aufruf auf dem zweiten Rechner (MacBook, Windows-Kiste): `just tunnel pdr@…`
+# Danach ist Trapez dort unter http://localhost:5173 erreichbar — und zwar als
+# localhost, was der Punkt der ganzen Übung ist: ohne sicheren Kontext gibt der
+# Browser weder Mikrofon noch crypto.subtle heraus, und ein Anruf verbindet
+# sich lautlos in einen leeren Raum. Siehe doc/calls.md.
+#
+# Die Medien laufen dabei über TCP (7881), weil ssh -L kein UDP kann. Dafür
+# muss in rtc-config/livekit.yaml `node_ip: 127.0.0.1` gesetzt sein, sonst
+# nennt der SFU eine Container-Adresse, die am anderen Ende niemand erreicht.
+tunnel host:
+	#!/usr/bin/env bash
+	set -euo pipefail
+	echo "Trapez auf http://localhost:5173 — zum Beenden Strg-C"
+	ssh -N \
+	  -L 5173:localhost:5173 \
+	  -L 8008:localhost:8008 \
+	  -L 7880:localhost:7880 \
+	  -L 7881:localhost:7881 \
+	  {{host}}
 
 # Doku prüfen: Links auflösbar, nichts Ungebautes als vorhanden beschrieben
 docs-check:

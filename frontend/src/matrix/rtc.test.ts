@@ -1,0 +1,298 @@
+import { describe, expect, it } from 'vitest'
+import type { CallMembership, Transport } from 'matrix-js-sdk/lib/matrixrtc'
+import {
+  CALL_MEMBERSHIP_EVENT_TYPES,
+  CallError,
+  canJoinCalls,
+  explainCallProblem,
+  includesSelf,
+  livekitUrlFrom,
+  memberIdFor,
+  membersMayJoinCalls,
+  participantsFrom,
+  peopleInCall,
+  powerLevelsAllowingCalls,
+  type CallProblem,
+  type MediaPresence,
+} from './rtc'
+
+/**
+ * A membership as this module reads it: a handful of getters, no event behind
+ * it. Building a real `CallMembership` would mean building a real Matrix
+ * event, and none of the fields this module never touches would be any
+ * truer for it.
+ */
+function fakeMembership(fields: {
+  userId: string
+  deviceId: string
+  joinedTs?: number
+  identities?: string[]
+  memberId?: string
+}): CallMembership {
+  const memberId = fields.memberId ?? `${fields.userId}:${fields.deviceId}`
+  return {
+    userId: fields.userId,
+    deviceId: fields.deviceId,
+    memberId,
+    backendIdentities: fields.identities ?? [memberId],
+    rtcBackendIdentity: fields.identities?.[0] ?? memberId,
+    createdTs: () => fields.joinedTs ?? 1000,
+  } as unknown as CallMembership
+}
+
+const me = { userId: '@alice:localhost', deviceId: 'LAPTOP' }
+
+describe('livekitUrlFrom', () => {
+  it('takes the WebSocket address of the stable LiveKit transport', () => {
+    const transports: Transport[] = [{ type: 'm.livekit', url: 'wss://sfu.example.org' }]
+    expect(livekitUrlFrom(transports)).toBe('wss://sfu.example.org')
+  })
+
+  it('prefers the stable transport over the older one', () => {
+    const transports: Transport[] = [
+      { type: 'livekit', url: 'wss://old.example.org' },
+      { type: 'm.livekit', url: 'wss://new.example.org' },
+    ]
+    expect(livekitUrlFrom(transports)).toBe('wss://new.example.org')
+  })
+
+  it('refuses a transport that only names the token service', () => {
+    // The shape MSC4195 moved away from: it tells the client where to ask for
+    // a token and leaves it to find the media server itself. This client never
+    // spoke it, and silently treating it as usable would fail later and
+    // further away.
+    const transports: Transport[] = [
+      { type: 'livekit', livekit_service_url: 'https://jwt.example.org' },
+    ]
+    expect(() => livekitUrlFrom(transports)).toThrow(CallError)
+    expect(() => livekitUrlFrom(transports)).toThrow(/no-transport/)
+  })
+
+  it('refuses an empty list', () => {
+    expect(() => livekitUrlFrom([])).toThrow(CallError)
+  })
+
+  it('refuses a transport of a kind it does not speak', () => {
+    expect(() => livekitUrlFrom([{ type: 'm.something-else', url: 'wss://x' }])).toThrow(CallError)
+  })
+})
+
+describe('memberIdFor', () => {
+  it('carries the device, because one person can be in a call twice', () => {
+    expect(memberIdFor('@alice:localhost', 'LAPTOP')).toBe('@alice:localhost:LAPTOP')
+    expect(memberIdFor('@alice:localhost', 'PHONE')).not.toBe(
+      memberIdFor('@alice:localhost', 'LAPTOP'),
+    )
+  })
+})
+
+describe('participantsFrom', () => {
+  const media = new Map<string, MediaPresence>()
+
+  it('is empty when nobody is in the call', () => {
+    expect(participantsFrom([], me, media)).toEqual([])
+  })
+
+  it('marks this device as ours and nobody else', () => {
+    const participants = participantsFrom(
+      [
+        fakeMembership({ userId: '@alice:localhost', deviceId: 'LAPTOP' }),
+        fakeMembership({ userId: '@alice:localhost', deviceId: 'PHONE' }),
+        fakeMembership({ userId: '@bob:localhost', deviceId: 'LAPTOP' }),
+      ],
+      me,
+      media,
+    )
+    expect(participants.map((p) => p.isSelf)).toEqual([true, false, false])
+  })
+
+  it('orders by the time people joined, so the list does not reshuffle', () => {
+    const participants = participantsFrom(
+      [
+        fakeMembership({ userId: '@carol:localhost', deviceId: 'D', joinedTs: 3000 }),
+        fakeMembership({ userId: '@alice:localhost', deviceId: 'LAPTOP', joinedTs: 1000 }),
+        fakeMembership({ userId: '@bob:localhost', deviceId: 'D', joinedTs: 2000 }),
+      ],
+      me,
+      media,
+    )
+    expect(participants.map((p) => p.userId)).toEqual([
+      '@alice:localhost',
+      '@bob:localhost',
+      '@carol:localhost',
+    ])
+  })
+
+  it('breaks a tie by member id rather than by chance', () => {
+    const sameMoment = { joinedTs: 1000 }
+    const participants = participantsFrom(
+      [
+        fakeMembership({ userId: '@zoe:localhost', deviceId: 'D', ...sameMoment }),
+        fakeMembership({ userId: '@adam:localhost', deviceId: 'D', ...sameMoment }),
+      ],
+      me,
+      media,
+    )
+    expect(participants.map((p) => p.userId)).toEqual(['@adam:localhost', '@zoe:localhost'])
+  })
+
+  it('attaches what the media server says about a member', () => {
+    const present = new Map<string, MediaPresence>([
+      ['@bob:localhost:D', { muted: false, speaking: true }],
+    ])
+    const participants = participantsFrom(
+      [fakeMembership({ userId: '@bob:localhost', deviceId: 'D' })],
+      me,
+      present,
+    )
+    expect(participants[0].media).toEqual({ muted: false, speaking: true })
+  })
+
+  it('finds a member whichever of their identities the media server used', () => {
+    // A membership can carry more than one identity while the format changes.
+    // Either one is the same person, and matching only the first would leave
+    // them silently unheard.
+    const present = new Map<string, MediaPresence>([['second', { muted: true, speaking: false }]])
+    const participants = participantsFrom(
+      [
+        fakeMembership({
+          userId: '@bob:localhost',
+          deviceId: 'D',
+          identities: ['first', 'second'],
+        }),
+      ],
+      me,
+      present,
+    )
+    expect(participants[0].media).toEqual({ muted: true, speaking: false })
+  })
+
+  it('keeps a member the media server has not seen yet, without media', () => {
+    // Matrix and LiveKit arrive over different connections. Dropping the
+    // member until both agree would make people flicker in and out of the
+    // list as they join.
+    const participants = participantsFrom(
+      [fakeMembership({ userId: '@bob:localhost', deviceId: 'D' })],
+      me,
+      media,
+    )
+    expect(participants).toHaveLength(1)
+    expect(participants[0].media).toBeUndefined()
+  })
+})
+
+describe('peopleInCall', () => {
+  it('counts a person once however many devices they brought', () => {
+    const memberships = [
+      fakeMembership({ userId: '@alice:localhost', deviceId: 'LAPTOP' }),
+      fakeMembership({ userId: '@alice:localhost', deviceId: 'PHONE' }),
+      fakeMembership({ userId: '@bob:localhost', deviceId: 'LAPTOP' }),
+    ]
+    expect(peopleInCall(memberships)).toBe(2)
+  })
+
+  it('is zero when the call is over', () => {
+    expect(peopleInCall([])).toBe(0)
+  })
+})
+
+describe('includesSelf', () => {
+  it('is true only for this device', () => {
+    const fromPhone = [fakeMembership({ userId: '@alice:localhost', deviceId: 'PHONE' })]
+    expect(includesSelf(fromPhone, me)).toBe(false)
+    expect(includesSelf(fromPhone, { ...me, deviceId: 'PHONE' })).toBe(true)
+  })
+})
+
+describe('explainCallProblem', () => {
+  it('says something a person can act on for every problem', () => {
+    const problems = [
+      'no-rtc-support',
+      'no-transport',
+      'no-token',
+      'no-microphone',
+      'connection',
+      'room-not-ready',
+      'insecure-page',
+    ] as const
+    // If a problem is added without a sentence, this stops compiling.
+    const covered: Record<CallProblem, true> = Object.fromEntries(
+      problems.map((problem) => [problem, true]),
+    ) as Record<CallProblem, true>
+    expect(Object.keys(covered)).toHaveLength(problems.length)
+    for (const problem of problems) {
+      const text = explainCallProblem(problem)
+      expect(text.length).toBeGreaterThan(20)
+      // No error codes and no jargon leaking into the interface.
+      expect(text).not.toMatch(/M_[A-Z_]+|MSC\d+|LiveKit/)
+    }
+  })
+})
+
+describe('what a room has to allow', () => {
+  it('sees that a fresh channel does not let its members into calls', () => {
+    // A channel as Synapse makes one: state events need moderator level, and
+    // everybody invited into it has none. This is the default, and it is why
+    // the client has to do anything about it at all.
+    expect(membersMayJoinCalls({ state_default: 50, users_default: 0 })).toBe(false)
+  })
+
+  it('sees that a channel which was fixed once does not need fixing again', () => {
+    const allowed = {
+      state_default: 50,
+      users_default: 0,
+      events: { 'org.matrix.msc3401.call.member': 0, 'm.rtc.member': 0 },
+    }
+    expect(membersMayJoinCalls(allowed)).toBe(true)
+    expect(powerLevelsAllowingCalls(allowed)).toBeNull()
+  })
+
+  it('lowers only the call permission and leaves everything else alone', () => {
+    const before = {
+      users: { '@alice:example.org': 100 },
+      users_default: 0,
+      state_default: 50,
+      events_default: 0,
+      redact: 50,
+      events: { 'm.room.name': 100 },
+    }
+    expect(powerLevelsAllowingCalls(before)).toEqual({
+      ...before,
+      events: {
+        'm.room.name': 100,
+        'org.matrix.msc3401.call.member': 0,
+        'm.rtc.member': 0,
+      },
+    })
+  })
+
+  it('covers both names the membership event goes by', () => {
+    // The format is changing. A room told about only one of them would stop
+    // allowing calls the day the client switches, and nobody would connect
+    // the two events.
+    const fixed = powerLevelsAllowingCalls({ state_default: 50 })
+    for (const type of CALL_MEMBERSHIP_EVENT_TYPES) {
+      expect(fixed?.events?.[type]).toBe(0)
+    }
+  })
+
+  it('does not undo a room that deliberately allows calls at some level', () => {
+    // Somebody set it to 25 on purpose. Members at 25 can call; the room is
+    // not broken, and rewriting it to 0 would overrule a decision.
+    expect(
+      membersMayJoinCalls({
+        state_default: 50,
+        users_default: 25,
+        events: { 'org.matrix.msc3401.call.member': 25, 'm.rtc.member': 25 },
+      }),
+    ).toBe(true)
+  })
+
+  it('knows whether one particular person may be in a call', () => {
+    const levels = { state_default: 50, users_default: 0, users: { '@mod:example.org': 50 } }
+    expect(canJoinCalls(levels, '@mod:example.org')).toBe(true)
+    expect(canJoinCalls(levels, '@someone:example.org')).toBe(false)
+    // A room's creator outranks whatever the room says.
+    expect(canJoinCalls(levels, '@maker:example.org', ['@maker:example.org'])).toBe(true)
+  })
+})
