@@ -14,6 +14,7 @@ import PinnedMessages from './PinnedMessages'
 import CallButton from './call/CallButton'
 import PrivacySettings from './PrivacySettings'
 import RecoverySettings from './RecoverySettings'
+import DeviceVerification from './DeviceVerification'
 import UnreadDivider from './UnreadDivider'
 import { firstUnreadIndex, unreadCount } from '../matrix/timeline'
 import { anchoredScrollTop, isAtBottom, isNearTop } from '../utils/scroll'
@@ -581,6 +582,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
             somebody sees — a setting nobody can find is not a choice. */}
         <div className="ml-auto flex items-center gap-1">
           <RecoverySettings />
+          <DeviceVerification />
           <PrivacySettings />
         </div>
       </div>

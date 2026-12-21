@@ -49,6 +49,11 @@ The browser tests bring up their own stack and do not use the development one:
 ```bash
 just test-e2e    # Playwright against a throwaway Synapse
 just e2e-down    # tear the stack down if a run was interrupted
+
+# While writing one spec, run only that one. A full run brings up Synapse,
+# LiveKit and a production build of the client every time, which is minutes
+# you do not need to spend on one test.
+TRAPEZ_E2E_ONLY=specs/verification.spec.ts just test-e2e
 ```
 
 The containers have to be up (`just up`).
