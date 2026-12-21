@@ -85,8 +85,8 @@ The things whose absence stops anyone from using Trapez daily.
 | ✅ | **A client that remembers.** What has been synced is kept in IndexedDB instead of being fetched again on every page load — and deleted when you sign out. The groundwork encryption needs, see [doc/security.md](doc/security.md) |
 | ✅ | **The encryption engine runs**, and a message this device cannot read says so instead of vanishing. No room is encrypted yet, and [doc/encryption.md](doc/encryption.md) says why the order matters |
 | 📋 | End-to-end encryption for DMs and private rooms |
-| 📋 | Cross-signing and device verification |
-| 📋 | Secure Secret Storage (4S) so a second device can read the history |
+| ✅ | **Cross-signing and a recovery key.** One key, shown once, that brings the signing keys and the message history back on the next device. The server stores them and cannot open them ([doc/encryption.md](doc/encryption.md)) |
+| 📋 | Verifying one device from another, face to face |
 | 📋 | Per-room operating modes, visibly indicated in the UI (see `doc/encryption.md`) |
 | 📋 | History visibility chosen when inviting someone: whole history, or from now on |
 | 📋 | URL previews in encrypted rooms: domain allowlist, or tap to load |

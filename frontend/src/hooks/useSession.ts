@@ -18,6 +18,15 @@ import {
 import type { PendingInvite } from '@trapez-project/matrix-core'
 import { fetchUrlPreview as fetchPreview } from '../matrix/messages'
 import { startCrypto, type CryptoProblem } from '../matrix/crypto'
+import {
+  makeKeyHolder,
+  recoveryState as readRecoveryState,
+  setUpRecovery as setUpRecoveryKeys,
+  unlockRecovery as unlockThisDevice,
+  type RecoveryProblem,
+  type RecoverySetUp,
+  type RecoveryState,
+} from '../matrix/recovery'
 import { forgetStoredData, openSyncStore } from '../matrix/stores'
 import { browserStore } from '../utils/browserStore'
 import type { LoginState, PresenceStatus, RoomMember, UrlPreviewResult } from '../types/matrix'
@@ -58,6 +67,17 @@ export function useSession(
   const [presence, setPresence] = useState<Record<string, PresenceStatus>>({})
   const [displayName, setDisplayName] = useState<string | null>(null)
   const [cryptoProblem, setCryptoProblem] = useState<CryptoProblem | null>(null)
+  const [recoveryState, setRecoveryState] = useState<RecoveryState>('not-set-up')
+  // One per session, and in memory only: the whole point of secret storage is
+  // that this key never reaches the server or another script.
+  //
+  // Built before the client exists, because the engine's callbacks have to be
+  // handed to `createClient` and cannot be set afterwards — it passes them
+  // into the secret storage it builds, so a later assignment never arrives.
+  // Hence the lazy reach through the ref for the account's current key id.
+  const keyHolderRef = useRef(
+    makeKeyHolder(async () => clientRef.current?.secretStorage.getDefaultKeyId() ?? null),
+  )
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
 
   // The callbacks change identity with every render of the provider; the
@@ -96,6 +116,15 @@ export function useSession(
           // they land. A problem is remembered rather than thrown, because a
           // browser that cannot encrypt should still show the channels it can
           // read.
+          cryptoCallbacks: {
+            getSecretStorageKey: (opts) => keyHolderRef.current.answer(opts),
+            // The engine hands over a key it has just created, so that the
+            // same setup run can store secrets under it. Without taking it,
+            // setting recovery up fails on its own first write.
+            cacheSecretStorageKey: (keyId, _info, key) => {
+              keyHolderRef.current.remember(key as Uint8Array<ArrayBuffer>, keyId)
+            },
+          },
           beforeSync: async (fresh) => {
             setCryptoProblem(await startCrypto(fresh, userId))
           },
@@ -124,6 +153,8 @@ export function useSession(
       setCurrentUserId(userId)
       setCurrentDeviceId(client.getDeviceId())
       setLoginState('logged_in')
+
+      readRecoveryState(client).then(setRecoveryState).catch(() => {})
 
       getOwnProfile(client, userId).then((profile) => {
         setDisplayName(profile.displayName)
@@ -194,6 +225,30 @@ export function useSession(
     callbacksRef.current.onSignedOut()
   }, [clientRef, currentUserId])
 
+  const setUpRecovery = useCallback(
+    async (password: string): Promise<RecoverySetUp> => {
+      const client = clientRef.current
+      if (!client) return { problem: 'no-crypto' as const }
+
+      const result = await setUpRecoveryKeys(client, password)
+      setRecoveryState(await readRecoveryState(client))
+      return result
+    },
+    [clientRef],
+  )
+
+  const unlockRecovery = useCallback(
+    async (typed: string): Promise<RecoveryProblem | null> => {
+      const client = clientRef.current
+      if (!client) return 'no-crypto' as const
+
+      const problem = await unlockThisDevice(client, typed, keyHolderRef.current)
+      setRecoveryState(await readRecoveryState(client))
+      return problem
+    },
+    [clientRef],
+  )
+
   const updateProfile = useCallback(
     async (newDisplayName: string, avatarFile?: File) => {
       if (!clientRef.current) return
@@ -242,6 +297,9 @@ export function useSession(
     displayName,
     avatarUrl,
     cryptoProblem,
+    recoveryState,
+    setUpRecovery,
+    unlockRecovery,
     login,
     register,
     logout,

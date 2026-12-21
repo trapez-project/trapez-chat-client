@@ -4,6 +4,7 @@ import type { PrivacySwitch } from '../hooks/useReadState'
 import type { ReactionGroup } from '../matrix/messages'
 import type { ReadMarker } from '../matrix/timeline'
 import type { CryptoProblem } from '../matrix/crypto'
+import type { RecoveryProblem, RecoverySetUp, RecoveryState } from '../matrix/recovery'
 import type { CallParticipant, IncomingCall } from '../matrix/rtc'
 import type { CallStatus, DeviceChoice, VideoSource } from '../matrix/callMedia'
 import type {
@@ -167,6 +168,17 @@ export interface MatrixContextValue {
    * here" is a different problem from "this message was not for you".
    */
   cryptoProblem: CryptoProblem | null
+  /** Whether this account has a recovery key, and whether this device can read it. */
+  recoveryState: RecoveryState
+  /**
+   * Sets recovery up and returns the key to show once.
+   *
+   * The key is the only copy: it is not stored anywhere by us and cannot be
+   * fetched again.
+   */
+  setUpRecovery: (password: string) => Promise<RecoverySetUp>
+  /** Lets this device in with a recovery key; resolves to the problem, or null. */
+  unlockRecovery: (typed: string) => Promise<RecoveryProblem | null>
   /** A call ringing on this device, waiting to be answered. */
   incomingCall: IncomingCall | undefined
   joinCall: (roomId: string) => Promise<void>
