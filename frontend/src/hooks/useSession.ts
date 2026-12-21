@@ -74,10 +74,9 @@ export function useSession(
   // Built before the client exists, because the engine's callbacks have to be
   // handed to `createClient` and cannot be set afterwards — it passes them
   // into the secret storage it builds, so a later assignment never arrives.
-  // Hence the lazy reach through the ref for the account's current key id.
-  const keyHolderRef = useRef(
-    makeKeyHolder(async () => clientRef.current?.secretStorage.getDefaultKeyId() ?? null),
-  )
+  // The account's current key id is therefore looked up when the engine asks,
+  // not captured here, where there is nothing yet to ask.
+  const keyHolderRef = useRef(makeKeyHolder())
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
 
   // The callbacks change identity with every render of the provider; the
@@ -117,7 +116,11 @@ export function useSession(
           // browser that cannot encrypt should still show the channels it can
           // read.
           cryptoCallbacks: {
-            getSecretStorageKey: (opts) => keyHolderRef.current.answer(opts),
+            getSecretStorageKey: (opts) =>
+              keyHolderRef.current.answer(
+                opts,
+                async () => clientRef.current?.secretStorage.getDefaultKeyId() ?? null,
+              ),
             // The engine hands over a key it has just created, so that the
             // same setup run can store secrets under it. Without taking it,
             // setting recovery up fails on its own first write.

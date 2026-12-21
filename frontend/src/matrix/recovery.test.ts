@@ -140,30 +140,30 @@ describe('the key this device is holding', () => {
   const bytes = new Uint8Array([1, 2, 3])
 
   it('answers nothing before it has been given one', async () => {
-    const holder = makeKeyHolder(async () => 'k')
-    await expect(holder.answer({ keys: { k: {} } })).resolves.toBeNull()
+    const holder = makeKeyHolder()
+    await expect(holder.answer({ keys: { k: {} } }, async () => 'k')).resolves.toBeNull()
   })
 
   it('answers with the key once it has one', async () => {
-    const holder = makeKeyHolder(async () => 'k')
+    const holder = makeKeyHolder()
     holder.remember(bytes)
 
-    await expect(holder.answer({ keys: { k: {} } })).resolves.toEqual(['k', bytes])
+    await expect(holder.answer({ keys: { k: {} } }, async () => 'k')).resolves.toEqual(['k', bytes])
   })
 
   it('stops answering once it is told to forget', async () => {
-    const holder = makeKeyHolder(async () => 'k')
+    const holder = makeKeyHolder()
     holder.remember(bytes)
     holder.forget()
 
-    await expect(holder.answer({ keys: { k: {} } })).resolves.toBeNull()
+    await expect(holder.answer({ keys: { k: {} } }, async () => 'k')).resolves.toBeNull()
   })
 
   it('does not answer for a key the account does not call current', async () => {
-    const holder = makeKeyHolder(async () => 'current')
+    const holder = makeKeyHolder()
     holder.remember(bytes)
 
-    await expect(holder.answer({ keys: { old: {} } })).resolves.toBeNull()
+    await expect(holder.answer({ keys: { old: {} } }, async () => 'current')).resolves.toBeNull()
   })
 })
 
@@ -173,17 +173,17 @@ describe('the key handed over during setup', () => {
   it('is answered under the id it came with, before the account has a default', async () => {
     // The moment setting up recovery fails on if this is missed: the engine
     // asks for the key it has just made, and the account has no default yet.
-    const holder = makeKeyHolder(async () => null)
+    const holder = makeKeyHolder()
     holder.remember(bytes, 'fresh')
 
-    await expect(holder.answer({ keys: { fresh: {} } })).resolves.toEqual(['fresh', bytes])
+    await expect(holder.answer({ keys: { fresh: {} } }, async () => null)).resolves.toEqual(['fresh', bytes])
   })
 
   it('still falls back to the account default once there is one', async () => {
-    const holder = makeKeyHolder(async () => 'current')
+    const holder = makeKeyHolder()
     holder.remember(bytes, 'fresh')
 
-    await expect(holder.answer({ keys: { current: {} } })).resolves.toEqual([
+    await expect(holder.answer({ keys: { current: {} } }, async () => 'current')).resolves.toEqual([
       'current',
       bytes,
     ])

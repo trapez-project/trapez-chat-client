@@ -126,9 +126,16 @@ export interface KeyHolder {
    */
   remember(bytes: StoredKeyBytes, keyId?: string): void
   forget(): void
-  /** The shape matrix-js-sdk expects at `cryptoCallbacks.getSecretStorageKey`. */
+  /**
+   * The answer matrix-js-sdk's `getSecretStorageKey` callback wants.
+   *
+   * `defaultKeyId` is passed in rather than captured, so that the holder can
+   * be built before there is a client to ask — and so that nothing reads the
+   * client while React is rendering.
+   */
   answer(
     opts: { keys: Record<string, unknown> },
+    defaultKeyId: () => Promise<string | null>,
   ): Promise<[string, StoredKeyBytes] | null>
 }
 
@@ -141,7 +148,7 @@ export interface KeyHolder {
  */
 export type StoredKeyBytes = Uint8Array<ArrayBuffer>
 
-export function makeKeyHolder(defaultKeyId: () => Promise<string | null>): KeyHolder {
+export function makeKeyHolder(): KeyHolder {
   let held: StoredKeyBytes | null = null
   let heldId: string | null = null
 
@@ -154,7 +161,7 @@ export function makeKeyHolder(defaultKeyId: () => Promise<string | null>): KeyHo
       held = null
       heldId = null
     },
-    async answer(opts) {
+    async answer(opts, defaultKeyId) {
       if (!held) return null
       const asked = Object.keys(opts.keys)
 
