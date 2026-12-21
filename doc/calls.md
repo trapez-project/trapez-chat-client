@@ -356,10 +356,39 @@ browser ──── WebSocket + media ────▶  LiveKit SFU          (po
 | **lk-jwt-service** | Registered with the homeserver as an application service. Turns a room membership into a LiveKit token, and tells the homeserver when somebody's connection drops so that their call membership can be withdrawn. |
 | **Synapse** | Tells clients where calls happen (`/rtc/transports`), answers the membership question, and forwards `/rtc/livekit/*` to the token service so that clients only ever talk to the server they already trust. |
 
+### Getting through a firewall
+
 **No coturn.** The original plan listed a separate TURN server for participants
 behind restrictive firewalls. LiveKit has one built in, so the third service was
 dropped — one fewer thing to run, configure and keep patched. It is not switched
 on in development, where there is no firewall to get past.
+
+That decision is worth stating properly, because "we left out the firewall
+traversal server" sounds like a corner cut. What a TURN server does is stand in
+the open internet and relay media for somebody whose network will not let them
+talk to anything else. In Trapez the SFU already *is* that: it sits at a public
+address, every participant connects to it rather than to each other, and there
+is no peer-to-peer case left for a relay to rescue. The remaining question is
+only which transport reaches it, and there are three answers, in the order
+LiveKit tries them:
+
+| | Reaches the SFU over | Covers |
+|---|---|---|
+| 1 | UDP, directly | almost everybody |
+| 2 | TCP, directly | networks that drop UDP |
+| 3 | TURN, LiveKit's own | networks that allow nothing but 443 outbound |
+
+The third is the one coturn would have provided, and LiveKit has it built in —
+it is off by default because it needs a certificate of its own to be worth
+anything (TURN over TLS on 443 is what gets through a network that inspects
+everything). If a test from a restrictive corporate network fails while the
+same laptop works elsewhere, that is the switch to look at, and it is
+LiveKit's `turn:` section rather than a new container.
+
+**Open the UDP port before judging a call.** A stack with only the TCP port
+open works, and a call over it sounds worse — more delay, worse behaviour when
+the network is busy. Somebody testing quality on a machine whose UDP port was
+never opened is measuring the fallback and will conclude the wrong thing.
 
 ## The strings that have to match
 
@@ -434,9 +463,55 @@ Production does it differently, and that is written down where production is.
 | 7881 | Media over TCP — the fallback where UDP is blocked |
 | 7882/udp | Media. One port, not a range: a range means one Docker port proxy per port, and publishing a hundred of them makes starting the stack slow for no gain on a machine with one SFU |
 
-Production needs these reachable from the internet and the WebSocket behind
-TLS. That belongs to the production stack, which does not carry the call
-services yet.
+In production the two media ports have to be reachable from the internet, and
+the signalling WebSocket has to be behind TLS. The production stack does that:
+Caddy serves `wss://` for the SFU on a name of its own, and the media ports are
+published straight through. Which ports to open in a firewall, and why the
+published port and the configured port have to be the same number, is in
+[operations/installation.md](operations/installation.md#7-calls).
+
+## In production
+
+The production stack carries the same two services as development, arranged
+differently in three ways. All three are forced by the move from one machine to
+a machine other people reach.
+
+**Three names, not one.** `TRAPEZ_DOMAIN` is the client, `TRAPEZ_MATRIX_DOMAIN`
+is the homeserver, and `TRAPEZ_RTC_DOMAIN` is the SFU's signalling socket.
+Caddy serves all three and gets a certificate for each. The browser opens
+`wss://${TRAPEZ_RTC_DOMAIN}`, because a page served over https will not open a
+`ws://` connection — and that URL is the one that has to match in three files,
+which is what `scripts/check-rtc.py --static` is for.
+
+**The token service has a name of its own.** In development it shares the SFU's
+network namespace so that one `localhost` URL can be true both for the browser
+and for the service. In production the SFU's address is a public name, true
+everywhere, so the trick is unnecessary — and the homeserver reaches the token
+service at `lk-jwt-service:8080` rather than at the SFU's name. That one
+difference is why there are two registration files,
+`rtc-config/lk-jwt-service-registration.yaml.example` for development and
+`deploy/rtc/lk-jwt-service-registration.yaml.example` for production.
+
+**The media ports are published one to one.** Not remapped — the same number
+inside the container and outside it. LiveKit puts its port into the addresses
+it offers the browser, so a port Docker translated on the way through would be
+advertised as something nothing can reach: the call connects, the signalling
+succeeds, and no sound arrives. There is no error anywhere to see. The static
+check compares the published port with the configured one for that reason.
+
+What a firewall has to allow:
+
+| Port | From | For |
+|---|---|---|
+| 443/tcp | the internet | the client, the homeserver, and the SFU's signalling socket |
+| 80/tcp | the internet | the redirect to https, and Let's Encrypt's HTTP-01 check |
+| 7882/udp | the internet | call media. **This is the one people forget** |
+| 7881/tcp | the internet | call media where UDP is blocked |
+| 8448/tcp | the internet | Matrix federation, if you federate |
+
+[operations/installation.md](operations/installation.md#7-calls) is the
+step-by-step version, including the two secrets to generate and the one
+configuration file to copy.
 
 ## Testing between two machines
 
@@ -461,10 +536,20 @@ Media goes over TCP, because `ssh -L` does not carry UDP. For that to work,
 otherwise the SFU offers an address inside its container that nothing at the
 far end of the tunnel can reach. The line is there with a note on it.
 
-What a tunnel will not do is reach an iPhone or an iPad. Those need a real
-certificate, which means `trapez.chat` names resolving internally and
-DNS-01 certificates from Let's Encrypt. That is a piece of groundwork of its
-own and is not set up yet.
+What a tunnel will not do is reach an iPhone or an iPad. A phone will not let
+you edit a hosts file, and there is no `localhost` exception to be had: the
+page has to be served from a real name with a real certificate, or the browser
+withholds the microphone and `crypto.subtle` and the call fails in the silent
+way described above.
+
+So the second machine gets you Chrome against Firefox on a desk. The phones
+need a deployment — the production stack, on a server, with certificates. Two
+pieces of that are here: the stack carries the call services (above), and
+[operations/dns-01-certificates.md](operations/dns-01-certificates.md) covers
+the case where the proxy cannot get its own certificate, which is what a
+wildcard or an instance that is not publicly reachable comes down to. Where we
+run such an instance ourselves is not in this repository: it names hosts, keys
+and customers, and none of that belongs in a public one.
 
 ## Browsers we have actually tried
 
@@ -477,7 +562,7 @@ checklist somebody walks through, not a claim.
 | Chrome / Chromium | — | — | — | — | |
 | Firefox | — | — | — | — | |
 | Safari (macOS) | — | — | — | — | Expected to need *Let the sound through* |
-| Safari (iOS) | — | — | — | — | iOS Safari cannot share a screen at all. Needs real TLS; a tunnel is not enough |
+| Safari (iOS) | — | — | — | — | iOS Safari cannot share a screen at all. Needs a real certificate: a tunnel is not enough, and nor is a hosts file. See [Testing between two machines](#testing-between-two-machines) |
 
 While walking a row, these are the three things worth doing on purpose,
 because none of them can go wrong in the automated suite:

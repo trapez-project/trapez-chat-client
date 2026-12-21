@@ -65,7 +65,8 @@ The things whose absence stops anyone from using Trapez daily.
 
 | | Item |
 |---|---|
-| 🚧 | MatrixRTC with a self-hosted LiveKit SFU and authorization service. The development stack runs both, the homeserver advertises the stable MSC4195 endpoints, and the chain is checked end to end by `just smoke-rtc` — including the part that matters, that somebody who is not in the room is refused a token. No coturn: LiveKit's own TURN replaces it. What is left here is the production stack, which does not carry the call services yet ([doc/calls.md](doc/calls.md)) |
+| ✅ | MatrixRTC with a self-hosted LiveKit SFU and authorization service, in both stacks. Development runs both services, the homeserver advertises the stable MSC4195 endpoints, and the chain is checked end to end by `just smoke-rtc` — including the part that matters, that somebody who is not in the room is refused a token. The production stack now carries them too, behind TLS, with the strings and the media ports checked statically by `scripts/check-rtc.py --static`. No coturn: LiveKit's own TURN replaces it ([doc/calls.md](doc/calls.md)) |
+| 📋 | **A production stack with calls that somebody has run.** The configuration is written, checked statically, and walked through on a single machine; what has not happened is a call between two people over the internet through it. That is the row below, and it is the one that decides whether this is finished |
 | ✅ | **Voice calls**: start, join, leave, mute, microphone selection. Two people in two browsers join one call and hear each other, under test ([doc/calls.md](doc/calls.md)) |
 | ✅ | **Video calls**: camera on and off, a choice of camera, a tile for everybody whose camera is on, and simulcast with adaptive streaming so a small tile is not sent at full resolution. A browser test proves frames actually arrive on the far side |
 | ✅ | **The stage**: everybody the same size while six or fewer cameras are on, one person large past that, and a shared screen above all of it. Who stands on the stage is sticky, so it does not jump on every utterance ([doc/calls.md](doc/calls.md)) |
@@ -73,7 +74,7 @@ The things whose absence stops anyone from using Trapez daily.
 | ✅ | Call bar that survives switching channels, with who is speaking, muted or listening |
 | ✅ | **Ringing**: the first person into a call rings the channel; everybody else gets a sound, a notification from the system, and Answer and Decline wherever they are looking. A decline goes back to the caller, and the ringing stops by itself when nobody picks up or the caller gives up. A muted channel rings silently — the call is still shown, because muting is not the same as hiding. Needs MSC4354 memberships, which costs compatibility with other Matrix clients — a deliberate trade, written up in [doc/calls.md](doc/calls.md#what-this-costs-and-the-one-thing-that-does-not-work-yet) |
 | 📋 | A missed call left behind in the channel as an event, so you can see you were rung |
-| 📋 | A manual browser pass — Chrome, Firefox, Safari on macOS, Safari on iOS — and a call between two machines over a real network. Neither can be done by the browser suite, which has no network in it. The iOS row additionally needs real certificates |
+| 📋 | A manual browser pass — Chrome, Firefox, Safari on macOS, Safari on iOS — and a call between two machines over a real network. Neither can be done by the browser suite, which has no network in it. The iOS row needs a real certificate, and [doc/operations/dns-01-certificates.md](doc/operations/dns-01-certificates.md) is now the written-down way to one |
 | 📋 | Splitting the tests in two: the ones that run on every pull request, and a heavier set at a release — a two-machine call, and an Android browser under QEMU, belong in the second |
 
 ---

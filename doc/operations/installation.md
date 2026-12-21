@@ -6,10 +6,12 @@ read any other page to get through it.
 
 > **What you are installing.** Trapez is an early-stage Matrix client and the
 > server stack around it. It does chat: channels, direct messages, threads,
-> formatted messages, files. It does **not** yet do calls or end-to-end
-> encryption — those are planned for M2 and M3. [ROADMAP.md](../../ROADMAP.md)
-> is the honest list. Install it for a pilot, not for a department that depends
-> on it.
+> formatted messages, files. It does voice and video calls, screen sharing and
+> ringing, through a media server that runs in this same stack. It does **not**
+> yet do end-to-end encryption — that is planned for M3, and until it lands the
+> media passes through a server you own in a form that server could read.
+> [ROADMAP.md](../../ROADMAP.md) is the honest list. Install it for a pilot,
+> not for a department that depends on it.
 
 ---
 
@@ -52,13 +54,16 @@ with anybody.
 | A virtual machine | 2 CPU, 4 GB RAM, 40 GB disk for a pilot of up to about 50 people. The media store grows; see the disk note at the end. |
 | Operating system | Anything that runs Docker. Debian 13 and Ubuntu 24.04 are what this was tested against. |
 | Software | Docker Engine with the Compose plugin, and `git`. |
-| Two DNS names | `chat.example.org` and `matrix.example.org`, both A (and AAAA) records pointing at this machine. |
-| Open ports | 80 and 443 inbound from the internet, and 8448 if you want to federate with other Matrix servers. |
+| Three DNS names | `chat.example.org`, `matrix.example.org` and `rtc.example.org`, all A (and AAAA) records pointing at this machine. The third is the media server; without it calls do not work, and Caddy will not start without the name being set. |
+| Open ports | 80 and 443 inbound from the internet; **7882/udp and 7881/tcp** for call media; 8448 if you want to federate with other Matrix servers. |
 | An email address | For Let's Encrypt expiry warnings. |
 
-Both DNS names must resolve **before** you start the stack: Caddy asks Let's
-Encrypt for certificates at first start, and Let's Encrypt checks the names from
-the outside.
+All three DNS names must resolve **before** you start the stack: Caddy asks
+Let's Encrypt for certificates at first start, and Let's Encrypt checks the
+names from the outside. If a name of yours cannot be checked from the outside —
+an instance on an internal network, or a wildcard — the certificates have to
+come from somewhere else, and
+[dns-01-certificates.md](dns-01-certificates.md) is that path.
 
 ---
 
@@ -84,7 +89,7 @@ there is; `v0.1.0` is the newest as this page is written.
 cp .env.example .env
 ```
 
-Open `.env` and set the five values at the top: the two domain names, the
+Open `.env` and set the six values at the top: the three domain names, the
 server name you decided on above, the Let's Encrypt address, and a database
 password. Generate the password rather than inventing one:
 
@@ -256,7 +261,101 @@ signs out or the device is removed. Choose a number deliberately;
 [doc/admin-configuration.md](../admin-configuration.md#staying-signed-in) says
 what the setting is worth and what it is not.
 
-## 7. Start it
+## 7. Calls
+
+Two more services run in this stack: **LiveKit**, the media server that
+forwards everybody's audio and video, and **lk-jwt-service**, which hands out a
+LiveKit credential to somebody — and only to somebody — the homeserver confirms
+is in the Matrix room. Room membership is the entire access model for a call.
+[doc/calls.md](../calls.md) explains the design; this is the installation.
+
+Synapse does not start without the configuration file below, so this step is
+not optional even if nobody is going to make a call.
+
+**The shared secret.** LiveKit and the token service read one file, so there is
+no second copy to drift:
+
+```bash
+sudo mkdir -p data/rtc
+printf 'lk-jwt-service: %s\n' \
+  "$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')" \
+  | sudo tee data/rtc/keys.yaml >/dev/null
+sudo chown root:root data/rtc/keys.yaml
+sudo chmod 600 data/rtc/keys.yaml
+```
+
+> **0600, owned by root.** LiveKit refuses to start if anybody else can read
+> its key file — `key file others permissions must be set to 0`. It says so
+> once and then restarts for ever, which is a slow way to find out. Both
+> containers run as root, so the narrow permission costs nothing.
+>
+> `lk-jwt-service` on the left is the key's *name*, not a secret. It has to
+> match `webhook.api_key` in `deploy/rtc/livekit.yaml`.
+
+**The token service's registration.** Two tokens that are, between them, access
+to the homeserver on behalf of any local user:
+
+```bash
+sudo cp deploy/rtc/lk-jwt-service-registration.yaml.example \
+        data/synapse/lk-jwt-service-registration.yaml
+for _ in 1 2; do
+  sudo sed -i "0,/REPLACE_WITH_RANDOM_SECRET/s//$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')/" \
+    data/synapse/lk-jwt-service-registration.yaml
+done
+sudo chown 991:991 data/synapse/lk-jwt-service-registration.yaml
+sudo chmod 640 data/synapse/lk-jwt-service-registration.yaml
+grep -c REPLACE_WITH_RANDOM_SECRET data/synapse/lk-jwt-service-registration.yaml   # must print 0
+```
+
+The last line is there because a `sed` that silently matched nothing would
+leave a placeholder in place, and a homeserver trusting an application service
+whose token is the word `REPLACE_WITH_RANDOM_SECRET` is worse than one with no
+call service at all.
+
+**The homeserver's call configuration.**
+
+```bash
+sudo cp deploy/rtc/matrix-rtc.yaml.example data/synapse/matrix-rtc.yaml
+sudo chown 991:991 data/synapse/matrix-rtc.yaml
+sudo "${EDITOR:-nano}" data/synapse/matrix-rtc.yaml
+```
+
+One line in it has to change: the transport `url`. Set it to
+`wss://` followed by your `TRAPEZ_RTC_DOMAIN` — `wss://rtc.example.org` with
+the names in this guide.
+
+> **This string is written down three times**, and the three have to be
+> identical: here, as `LIVEKIT_URL` in `docker-compose.prod.yml` (where it is
+> built from `TRAPEZ_RTC_DOMAIN`), and as the site name in `deploy/Caddyfile`.
+> lk-jwt-service compares them character by character before it issues
+> anything. With one trailing slash too many, all three services start, all
+> three log that they are fine, the homeserver cheerfully tells clients where
+> to call — and every token request comes back `400 M_INVALID_PARAM` with
+> nothing pointing at the cause.
+>
+> From a checkout, `python3 scripts/check-rtc.py --static` reads the files and
+> refuses a mismatch. It needs PyYAML and no running services.
+
+**The firewall.** Call media does not go through Caddy — it goes straight to
+the machine, and it is not HTTP:
+
+| Port | Why |
+|---|---|
+| 7882/udp | call media. **This is the one people forget.** Without it every call falls back to TCP, which works and sounds worse |
+| 7881/tcp | the fallback, for networks that drop UDP |
+
+If you change either port in `.env`, change it in `deploy/rtc/livekit.yaml`
+too. LiveKit puts the port into the addresses it offers the browser, so the
+published port and the configured port have to be the same number — the static
+check above refuses the two disagreeing.
+
+**One setting worth a thought.** `deploy/rtc/livekit.yaml` has
+`use_external_ip: true`, which makes LiveKit discover the machine's public
+address by asking a STUN server at every start — by default, Google's. If you
+know the address, write it in as `node_ip:` instead and the question is never
+asked of anybody.
+
+## 8. Start it
 
 ```bash
 docker compose -f docker-compose.prod.yml up -d
@@ -278,7 +377,7 @@ Check the homeserver answers as well:
 curl -s https://matrix.example.org/_matrix/client/versions | head -c 200
 ```
 
-## 8. Create the first account
+## 9. Create the first account
 
 Registration is closed, so accounts are made on the server:
 
@@ -437,6 +536,9 @@ docker compose -f docker-compose.prod.yml exec -T db \
 | `Permission denied` editing anything under `data/synapse` | those files belong to uid 991, the user Synapse runs as. Use `sudo` |
 | Other servers cannot find yours | no `.well-known` files and port 8448 closed; the federation tester says which |
 | The disk fills up | the media store. Nothing deletes anything yet: Synapse's `media_retention` settings are the lever, and monitoring is M6 |
+| A call connects but nobody hears anything | 7882/udp is closed, or the published media port and the one in `deploy/rtc/livekit.yaml` are different numbers. There is no error message for either |
+| Starting a call says something went wrong | the three spellings of the SFU's address disagree, or the registration file still has a placeholder in it. `python3 scripts/check-rtc.py --static` reads the first; `docker compose -f docker-compose.prod.yml logs lk-jwt-service` says the second |
+| Synapse will not start, and the log names `matrix-rtc.yaml` | step 7 was skipped. The stack passes that file to Synapse whether or not you want calls |
 
 Logs for one service:
 
@@ -448,8 +550,15 @@ docker compose -f docker-compose.prod.yml logs -f matrix-backend
 
 ## What this stack does not include yet
 
-- **Calls.** LiveKit, the MatrixRTC authorization service and coturn arrive
-  with M2. They are deliberately absent rather than commented out.
+- **End-to-end encryption.** M3. Calls are carried by a media server you own,
+  and it can see the media it forwards; chat messages are stored on your
+  homeserver unencrypted. Both are true of every Matrix deployment without
+  E2EE, and both are facts to put in front of anybody deciding what may be
+  discussed here.
+- **A TURN server.** LiveKit has one built in and it is switched off: the two
+  media ports above cover everything short of a network that allows nothing but
+  443 outbound. [doc/calls.md](../calls.md#getting-through-a-firewall) says
+  what to do if you meet one.
 - **An ARM image for `0.1.0`.** That release was published for linux/amd64
   only. Releases after it carry linux/arm64 as well, but a tag is never
   rebuilt, so `0.1.0` stays as it was published. On an ARM machine today the

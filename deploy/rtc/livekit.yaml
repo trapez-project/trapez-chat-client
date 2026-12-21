@@ -1,0 +1,64 @@
+# LiveKit SFU — production configuration.
+#
+# The development stack has its own file (rtc-config/livekit.yaml) for a
+# machine where everything talks to localhost. This one is for a server with a
+# public address, a TLS proxy in front of the signalling socket, and a firewall
+# that somebody has to open.
+#
+# Mounted read-only at /config/livekit.yaml by docker-compose.prod.yml.
+
+# The signalling port. It is NOT published to the internet: Caddy terminates
+# TLS and forwards to it over the compose network, because a browser on an
+# https page refuses a ws:// connection.
+port: 7880
+
+rtc:
+  # Media. One UDP port, not a range — see doc/calls.md under "Ports".
+  #
+  # THESE TWO NUMBERS ARE PUBLISHED PORTS AS WELL. LiveKit puts them into the
+  # ICE candidates it offers the browser, so the port inside the container and
+  # the port on the host have to be the same number. docker-compose.prod.yml
+  # publishes `${TRAPEZ_RTC_UDP_PORT}:${TRAPEZ_RTC_UDP_PORT}/udp` for exactly
+  # that reason. If you change a port in .env, change it here too —
+  # `scripts/check-rtc.py --static` refuses the two disagreeing.
+  udp_port: 7882
+  tcp_port: 7881
+
+  # What address LiveKit offers the browser as its own.
+  #
+  # `node_ip` is the explicit answer and the one to prefer: write the server's
+  # public address here and the SFU advertises exactly that.
+  #
+  #   node_ip: 203.0.113.10
+  #
+  # Without it, `use_external_ip: true` makes LiveKit discover the address by
+  # asking a STUN server — which is a request to somebody else's infrastructure
+  # at every start, and the default list is Google's. If you leave discovery
+  # on, set `stun_servers:` to a server you are happy to ask.
+  use_external_ip: true
+
+# The secret this server and lk-jwt-service share. One file, read by both, so
+# there is no second copy to drift. It is created once by the administrator
+# (doc/operations/installation.md) and is not in the repository.
+key_file: /config/keys.yaml
+
+room:
+  # Rooms exist because lk-jwt-service issued a token for one, and for no other
+  # reason. With auto-creation on, anybody who can reach the SFU could make a
+  # room on it without Matrix ever being asked.
+  auto_create: false
+
+# How the SFU tells the token service that a connection went away, so that the
+# person's Matrix call membership can be withdrawn. `api_key` is the key's name
+# in keys.yaml, not the secret.
+#
+# In production the token service has a network name of its own — unlike
+# development, where it shares the SFU's namespace so that one `localhost` URL
+# can be true for two parties.
+webhook:
+  api_key: lk-jwt-service
+  urls:
+    - http://lk-jwt-service:8080/sfu_webhook
+
+logging:
+  level: info

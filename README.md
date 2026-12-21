@@ -271,10 +271,10 @@ cp .env.example .env     # every setting is explained in that file
 docker compose -f docker-compose.prod.yml up -d
 ```
 
-Four containers: PostgreSQL, Synapse, the client as static files behind nginx,
-and Caddy getting TLS certificates on its own. **No Node runs in production** —
-the image contains the built files and a web server, and nothing that built
-them.
+Six containers: PostgreSQL, Synapse, the client as static files behind nginx,
+the LiveKit media server with the token service that guards it, and Caddy
+getting TLS certificates on its own. **No Node runs in production** — the image
+contains the built files and a web server, and nothing that built them.
 
 The client is pulled, not built: `.env.example` pins
 `ghcr.io/trapez-project/trapez-client:0.1.0`, which CI built from the tag with
@@ -294,10 +294,19 @@ the Matrix server name, which is fixed at the homeserver's first start and ends
 up inside every user ID, room ID and signature the server ever makes. There is
 no migration from a wrong one.
 
-What the production stack does not include yet: the call services — LiveKit,
-the MatrixRTC authorization service and coturn arrive with M2, and are left out
-rather than commented in, because a commented-out service that has never run is
-a promise and not a configuration.
+Calls are part of it. The stack carries the media server and the token service
+that guards it, Caddy puts TLS in front of the signalling socket, and the media
+ports go straight through — which means a firewall has to let them. There is no
+coturn: LiveKit has a TURN server built in, and
+[doc/calls.md](doc/calls.md#getting-through-a-firewall) argues the case rather
+than leaving it to be noticed.
+
+What the production stack still does not include: end-to-end encryption (M3),
+and anything that would let a certificate come from somewhere other than Caddy
+asking for it. For the second case — a wildcard, or a machine Let's Encrypt
+cannot reach — there is
+[doc/operations/dns-01-certificates.md](doc/operations/dns-01-certificates.md),
+which is a way of working rather than a feature of the stack.
 
 ---
 

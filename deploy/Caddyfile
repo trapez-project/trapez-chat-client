@@ -8,7 +8,8 @@
 # Nothing else in the stack depends on Caddy.
 #
 # The names come from .env: TRAPEZ_DOMAIN is where people open Trapez,
-# TRAPEZ_MATRIX_DOMAIN is where the homeserver answers.
+# TRAPEZ_MATRIX_DOMAIN is where the homeserver answers, TRAPEZ_RTC_DOMAIN is
+# where the media server's signalling socket is reached.
 
 {
 	# Let's Encrypt writes here when a certificate is about to expire and
@@ -44,4 +45,25 @@
 	}
 
 	reverse_proxy matrix-backend:8008
+}
+
+# ---------------------------------------------------------------------------
+# The media server's signalling socket
+# ---------------------------------------------------------------------------
+# A browser on an https page will not open a ws:// connection, so the SFU's
+# WebSocket needs TLS in front of it like everything else. This is the only
+# part of a call that goes through the proxy: the audio and video themselves
+# travel directly between the browser and the SFU, over the media ports that
+# docker-compose.prod.yml publishes, and never touch Caddy.
+#
+# The address this produces — `wss://{$TRAPEZ_RTC_DOMAIN}` — is written down
+# twice more: as LIVEKIT_URL in docker-compose.prod.yml and as the transport
+# `url` in data/synapse/matrix-rtc.yaml. lk-jwt-service compares them character
+# by character, so a trailing slash on one of them refuses every call while all
+# three services log that they are fine. `scripts/check-rtc.py --static` is
+# what stops that reaching a server.
+{$TRAPEZ_RTC_DOMAIN} {
+	# No `encode`: this carries a WebSocket, and compressing it buys nothing
+	# while adding a layer that has to get the framing right.
+	reverse_proxy livekit:7880
 }
