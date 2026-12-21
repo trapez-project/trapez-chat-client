@@ -14,7 +14,7 @@
   a Trapez user and a user of another Matrix client in the same room may not
   see each other in a call. This is a deliberate trade — federation in Trapez
   is server to server — and it is written up in
-  [doc/calls.md](../doc/calls.md#what-this-costs-and-the-one-thing-that-does-not-work-yet).
+  [doc/calls.md](doc/calls.md#what-this-costs-and-the-one-thing-that-does-not-work-yet).
 - Starting a call in a channel now also opens the call itself as a room state
   event, so the permission the client lowers once per channel covers three
   event types rather than two. A channel that an older version of the client
