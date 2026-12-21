@@ -4,7 +4,7 @@
 
 > **Early-stage prototype — not usable in production, and not yet a product.**
 > This is a working Matrix client, but large parts of what Trapez is meant to become
-> do not exist yet. There is no encryption, and calls carry voice but no video. Read
+> do not exist yet. There is no encryption, and calls cannot share a screen. Read
 > [What works today](#what-works-today) before you try it, and [ROADMAP.md](ROADMAP.md)
 > before you judge it.
 
@@ -60,8 +60,10 @@ run in containers, so nothing is installed on the developer's machine.
   that can force them on, force them off, or leave the choice to each person — the same
   for presence, and the two are separate. What that switch can and cannot promise is
   written out in [the administration page](doc/admin-configuration.md)
-- **Voice calls** — one call per channel, started from the channel header. Mute, a
-  microphone picker, and who is speaking, muted or listening. The call bar stays
+- **Voice and video calls** — one call per channel, started from the channel header.
+  Mute, a microphone picker, and who is speaking, muted or listening. The camera is
+  off until you turn it on, and only cameras that are on get a picture, so a call in
+  sound alone looks exactly as it did before video existed. The call bar stays
   across the top when you walk into another channel, and the channel's name takes you
   back. The page has to be `https` or `localhost`, because a browser gives the
   microphone to nothing else — [doc/calls.md](doc/calls.md) says what that means for
@@ -76,7 +78,7 @@ roadmap entry that says when it is meant to arrive.
 | | Status |
 |---|---|
 | **End-to-end encryption** | Planned — [M3](ROADMAP.md#m3--security-and-compliance). There is currently no cryptography in this client at all |
-| **Video calls and screen sharing** | Planned — [M2](ROADMAP.md#m2--calls). Voice calls work; nobody's camera is used and nothing shares a screen |
+| **Screen sharing** | Planned — [M2](ROADMAP.md#m2--calls). Voice and video calls work; nothing shares a screen |
 | **Audit trail and session recording** | Planned — after [M6](ROADMAP.md#after-m6). The recording service will be separate software, not part of this client |
 | **Unread channels in the sidebar** | Planned — [M1](ROADMAP.md#m1--core-chat). The count exists and the open channel shows what is new; the channel list does not carry a badge yet |
 | **Channel bookmarks** | Planned — [M1](ROADMAP.md#m1--core-chat) |

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CallMembership, Transport } from 'matrix-js-sdk/lib/matrixrtc'
+import { mediaPresence } from '../test/fakeCallMedia'
 import {
   CALL_MEMBERSHIP_EVENT_TYPES,
   CallError,
@@ -138,21 +139,21 @@ describe('participantsFrom', () => {
 
   it('attaches what the media server says about a member', () => {
     const present = new Map<string, MediaPresence>([
-      ['@bob:localhost:D', { muted: false, speaking: true }],
+      ['@bob:localhost:D', mediaPresence({ speaking: true })],
     ])
     const participants = participantsFrom(
       [fakeMembership({ userId: '@bob:localhost', deviceId: 'D' })],
       me,
       present,
     )
-    expect(participants[0].media).toEqual({ muted: false, speaking: true })
+    expect(participants[0].media).toEqual(mediaPresence({ speaking: true }))
   })
 
   it('finds a member whichever of their identities the media server used', () => {
     // A membership can carry more than one identity while the format changes.
     // Either one is the same person, and matching only the first would leave
     // them silently unheard.
-    const present = new Map<string, MediaPresence>([['second', { muted: true, speaking: false }]])
+    const present = new Map<string, MediaPresence>([['second', mediaPresence({ muted: true })]])
     const participants = participantsFrom(
       [
         fakeMembership({
@@ -164,7 +165,7 @@ describe('participantsFrom', () => {
       me,
       present,
     )
-    expect(participants[0].media).toEqual({ muted: true, speaking: false })
+    expect(participants[0].media).toEqual(mediaPresence({ muted: true }))
   })
 
   it('keeps a member the media server has not seen yet, without media', () => {

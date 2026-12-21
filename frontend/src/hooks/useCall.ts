@@ -280,6 +280,39 @@ export function useCall(
     [media],
   )
 
+  const toggleCamera = useCallback(async (): Promise<void> => {
+    try {
+      await media.setCameraEnabled(!media.getState().cameraOn)
+    } catch (error) {
+      setCallProblem(
+        error instanceof CallError ? explainCallProblem(error.problem) : explainCallProblem('no-camera'),
+      )
+    }
+  }, [media])
+
+  const selectCamera = useCallback(
+    async (deviceId: string): Promise<void> => {
+      try {
+        await media.selectCamera(deviceId)
+      } catch {
+        setCallProblem(explainCallProblem('no-camera'))
+      }
+    },
+    [media],
+  )
+
+  /**
+   * Draws one person's camera into an element until it is taken away again.
+   *
+   * Handed through as it is, so that a component can return it straight out
+   * of an effect. Everything about what the picture *is* stays in the media
+   * half; this hook only passes the element along.
+   */
+  const attachCallVideo = useCallback(
+    (identity: string, element: HTMLVideoElement): (() => void) => media.attachVideo(identity, element),
+    [media],
+  )
+
   const startCallAudio = useCallback(async (): Promise<void> => {
     await media.startAudio().catch(() => {})
   }, [media])
@@ -327,6 +360,11 @@ export function useCall(
     /** The microphones to choose between, once the browser will name them. */
     callMicrophones: mediaState.microphones,
     callMicrophoneId: mediaState.microphoneId,
+    /** Our own camera is on and sending. */
+    callCameraOn: mediaState.cameraOn,
+    /** The cameras to choose between, once the browser will name them. */
+    callCameras: mediaState.cameras,
+    callCameraId: mediaState.cameraId,
     /** What went wrong, in words, or `null`. */
     callProblem,
     /** How many people are in the open room's call. Zero means no call. */
@@ -337,6 +375,9 @@ export function useCall(
     leaveCall,
     toggleMute,
     selectMicrophone,
+    toggleCamera,
+    selectCamera,
+    attachCallVideo,
     startCallAudio,
     setCallAudioContainer,
   }
