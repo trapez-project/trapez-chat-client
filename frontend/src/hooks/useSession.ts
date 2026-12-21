@@ -17,6 +17,7 @@ import {
 } from '@trapez-project/matrix-core'
 import type { PendingInvite } from '@trapez-project/matrix-core'
 import { fetchUrlPreview as fetchPreview } from '../matrix/messages'
+import { forgetSyncStore, openSyncStore } from '../matrix/stores'
 import { browserStore } from '../utils/browserStore'
 import type { LoginState, PresenceStatus, RoomMember, UrlPreviewResult } from '../types/matrix'
 
@@ -67,6 +68,11 @@ export function useSession(
     async (homeserver: string, userId: string, accessToken: string, deviceId: string) => {
       clientRef.current?.stopClient()
 
+      // Opened before the client is built, because a browser that refuses to
+      // persist answers with `undefined` and the session starts anyway —
+      // syncing from scratch, which is what every session did until now.
+      const store = await openSyncStore(userId)
+
       const client = await startSession(
         { homeserver, userId, accessToken, deviceId },
         {
@@ -82,6 +88,7 @@ export function useSession(
           invitationFailed: (roomId, err) =>
             console.error('[invite] could not join', roomId, err),
         },
+        { store },
       )
       clientRef.current = client
 
@@ -155,8 +162,16 @@ export function useSession(
 
   const logout = useCallback(() => {
     const client = clientRef.current
+    const who = currentUserId
     clientRef.current = null
     endSession(client, browserStore)
+
+    // Signing out has to mean the data is gone, not hidden. Everything this
+    // account synced sits in an IndexedDB database that outlives the page, and
+    // the next person at this machine can open it in the developer tools.
+    // Not awaited: the screen should go back to the sign-in form now, and
+    // `forgetSyncStore` resolves whatever happens.
+    if (who) void forgetSyncStore(who)
 
     setLoginState('logged_out')
     setCurrentUserId(null)
@@ -165,7 +180,7 @@ export function useSession(
     setDisplayName(null)
     setAvatarUrl(null)
     callbacksRef.current.onSignedOut()
-  }, [clientRef])
+  }, [clientRef, currentUserId])
 
   const updateProfile = useCallback(
     async (newDisplayName: string, avatarFile?: File) => {
