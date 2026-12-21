@@ -21,10 +21,42 @@ So the order is:
 | | What | State |
 |---|---|---|
 | 1 | The engine starts, and unreadable messages say so | **done** |
-| 2 | Cross-signing, device verification, and a key store the server cannot read | planned |
-| 3 | Encryption switched on for direct messages and private channels, with the room's mode visible in the interface | planned |
+| 2 | Cross-signing, a recovery key, and a key store the server cannot read | **done** |
+| 3 | Verifying one device from another, face to face | planned |
+| 4 | Encryption switched on for direct messages and private channels, with the room's mode visible in the interface | planned |
 
-Step 2 is not a nicety. Without it, step 3 is a way of losing data.
+Step 2 is not a nicety: without it, switching encryption on would be a way of
+losing data. It is done now — see below.
+
+## The recovery key
+
+Setting recovery up does three things at once, because they are useless apart:
+
+- **cross-signing**, so this account can vouch for its own devices;
+- **secret storage**, so the signing keys have somewhere to live that the
+  server cannot read;
+- **a key backup**, so the messages this device can read stay readable from the
+  next one.
+
+What the person gets is one recovery key, shown once. It is the only copy. The
+server holds the keys it protects, encrypted with it, and cannot open them —
+which is how the no-spare-key rule below is kept while still letting somebody
+move to a new laptop.
+
+Setting it up asks for the account password. That is not a formality: uploading
+signing keys changes which devices the account trusts, and the homeserver makes
+you prove yourself for it. The password is used for that one request and not
+kept.
+
+On a device that does not have the keys — a second machine, or the same one
+after signing out — the interface says so and asks for the recovery key. Until
+then that device is *locked*: it is signed in and can read unencrypted
+channels, and it has no part in anything encrypted.
+
+If the key backup cannot be created but the rest worked, the key is still shown
+along with a warning, rather than being swallowed by a general failure. The
+alternative is the worst outcome available: an account with recovery set up and
+nobody holding the key.
 
 ## What the engine does already
 

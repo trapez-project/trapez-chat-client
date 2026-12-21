@@ -68,6 +68,22 @@ anybody signing in, so the store is opened and tried *before* the client is
 built. A refusal is answered with a shrug: the session starts without a store
 and syncs from scratch, slower but working, exactly as every session did before.
 
+## The recovery key is never stored
+
+The key that protects everything else is held in a variable for as long as the
+page is open, and nowhere else: not in `localStorage`, not in IndexedDB, not in
+a cookie. A wrong key is forgotten again immediately rather than lingering as a
+half-answer to the next question.
+
+That is deliberate, and it has a cost: close the tab, and the key has to be
+typed again on the next device that needs it. The alternative — keeping it
+somewhere a script could reach — would make the sign-out above a gesture, since
+the keys would be gone but the means to fetch them again would not.
+
+The server holds what the key protects, encrypted with it. It cannot open them,
+and neither can an administrator. That is the no-spare-key rule in
+[doc/encryption.md](encryption.md), kept by arithmetic rather than by promise.
+
 ## The access token is still in `localStorage`
 
 It should not be: any script on the page can read it. Moving it is on the

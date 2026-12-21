@@ -13,6 +13,7 @@ import MessageInput from './MessageInput'
 import PinnedMessages from './PinnedMessages'
 import CallButton from './call/CallButton'
 import PrivacySettings from './PrivacySettings'
+import RecoverySettings from './RecoverySettings'
 import UnreadDivider from './UnreadDivider'
 import { firstUnreadIndex, unreadCount } from '../matrix/timeline'
 import { anchoredScrollTop, isAtBottom, isNearTop } from '../utils/scroll'
@@ -578,7 +579,8 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
             than in the profile dialog because it is about the session you
             are in, and because it has to be reachable from the first screen
             somebody sees — a setting nobody can find is not a choice. */}
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-1">
+          <RecoverySettings />
           <PrivacySettings />
         </div>
       </div>

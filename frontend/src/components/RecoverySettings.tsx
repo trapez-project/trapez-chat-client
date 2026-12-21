@@ -1,0 +1,186 @@
+import { useState } from 'react'
+import { useMatrix } from '../hooks/useMatrix'
+import { explainRecoveryProblem, formatRecoveryKey } from '../matrix/recovery'
+import type { RecoveryProblem } from '../matrix/recovery'
+
+/**
+ * Setting up a recovery key, and letting a new device in with one.
+ *
+ * The one place a person meets the thing that decides whether their encrypted
+ * history survives a new laptop. It sits beside the privacy switches rather
+ * than in a settings tree, for the same reason those do: a setting nobody can
+ * find is not a choice.
+ *
+ * Three states, and each shows exactly one thing to do. Nothing set up: make a
+ * key. Locked: type the key. Ready: a line saying so and nothing to press,
+ * because there is nothing left to do and an inviting button would only tempt
+ * somebody into resetting what already works.
+ */
+export default function RecoverySettings(): React.JSX.Element | null {
+  const { recoveryState, setUpRecovery, unlockRecovery, cryptoProblem } = useMatrix()
+  const [open, setOpen] = useState(false)
+  const [password, setPassword] = useState('')
+  const [typedKey, setTypedKey] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState<RecoveryProblem | null>(null)
+  const [newKey, setNewKey] = useState<string | null>(null)
+  const [historyBackedUp, setHistoryBackedUp] = useState(true)
+
+  // Encryption never started here, so there is nothing to set up and saying
+  // otherwise would be a button that cannot work.
+  if (cryptoProblem) return null
+
+  const label =
+    recoveryState === 'ready'
+      ? 'Recovery is set up'
+      : recoveryState === 'locked'
+        ? 'Unlock this device'
+        : 'Set up recovery'
+
+  const create = async (): Promise<void> => {
+    setBusy(true)
+    setProblem(null)
+    const result = await setUpRecovery(password)
+    setBusy(false)
+    setPassword('')
+    if ('key' in result) {
+      setNewKey(result.key)
+      setHistoryBackedUp(result.historyBackedUp)
+    } else setProblem(result.problem)
+  }
+
+  const unlock = async (): Promise<void> => {
+    setBusy(true)
+    setProblem(null)
+    const failed = await unlockRecovery(typedKey)
+    setBusy(false)
+    if (failed) setProblem(failed)
+    else {
+      setTypedKey('')
+      setOpen(false)
+    }
+  }
+
+  return (
+    // Positioned, so the panel below can float over the page instead of
+    // growing the toolbar. In the flow it pushed the header apart and ended up
+    // underneath the conversation — visible, and not clickable.
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((was) => !was)}
+        aria-expanded={open}
+        // The same treatment as the privacy trigger beside it. The first
+        // attempt used a light grey meant for a dark panel, on a light header:
+        // the contrast guard in the browser suite caught it, which is what it
+        // is there for.
+        className="rounded-md px-2 py-1 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-800"
+      >
+        {label}
+      </button>
+
+      {open && (
+        <section
+          aria-label="Recovery"
+          className="absolute right-0 top-full z-30 mt-1 w-80 rounded-xl bg-gray-800 p-3 text-sm text-gray-100 shadow-2xl ring-1 ring-gray-700"
+        >
+          {newKey ? (
+            <>
+              <p className="font-medium">Write this down now.</p>
+              <p className="mt-1 text-xs text-gray-300">
+                This is the only copy. Nobody can fetch it again — not us, not whoever
+                runs the server. Without it, a new device cannot read anything that was
+                encrypted.
+              </p>
+              <code className="mt-2 block rounded bg-black/40 p-2 font-mono text-xs break-all">
+                {formatRecoveryKey(newKey)}
+              </code>
+              {!historyBackedUp && (
+                <p role="alert" className="mt-2 text-xs text-amber-300">
+                  The key works, but the backup of your message history could not be
+                  created. Messages you can read here will not follow you to your next
+                  device until that is fixed.
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setNewKey(null)
+                  setOpen(false)
+                }}
+                className="mt-3 rounded bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white"
+              >
+                I have written it down
+              </button>
+            </>
+          ) : recoveryState === 'ready' ? (
+            <p className="text-xs text-gray-300">
+              This device can read the stored keys. Messages encrypted here stay readable
+              on your next device, as long as you still have your recovery key.
+            </p>
+          ) : recoveryState === 'locked' ? (
+            <>
+              <p className="text-xs text-gray-300">
+                This device does not have the stored keys yet. Type your recovery key to
+                let it in.
+              </p>
+              <label className="mt-2 block text-xs" htmlFor="recovery-key">
+                Recovery key
+              </label>
+              <input
+                id="recovery-key"
+                value={typedKey}
+                onChange={(event) => setTypedKey(event.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+                className="mt-1 w-full rounded bg-black/40 p-2 font-mono text-xs"
+              />
+              <button
+                type="button"
+                disabled={busy || typedKey.trim() === ''}
+                onClick={() => void unlock()}
+                className="mt-3 rounded bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+              >
+                {busy ? 'Checking…' : 'Unlock'}
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="text-xs text-gray-300">
+                A recovery key keeps your encrypted messages readable on your next device.
+                The server stores it locked and cannot open it.
+              </p>
+              <label className="mt-2 block text-xs" htmlFor="recovery-password">
+                Your password
+              </label>
+              <input
+                id="recovery-password"
+                type="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                className="mt-1 w-full rounded bg-black/40 p-2 text-xs"
+              />
+              <p className="mt-1 text-xs text-gray-400">
+                Asked for because this changes which devices your account trusts.
+              </p>
+              <button
+                type="button"
+                disabled={busy || password === ''}
+                onClick={() => void create()}
+                className="mt-3 rounded bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+              >
+                {busy ? 'Setting up…' : 'Create a recovery key'}
+              </button>
+            </>
+          )}
+
+          {problem && (
+            <p role="alert" className="mt-2 text-xs text-red-300">
+              {explainRecoveryProblem(problem)}
+            </p>
+          )}
+        </section>
+      )}
+    </div>
+  )
+}

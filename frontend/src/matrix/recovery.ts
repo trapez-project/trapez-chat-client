@@ -1,0 +1,337 @@
+import { decodeRecoveryKey } from 'matrix-js-sdk/lib/crypto-api/recovery-key'
+import type { MatrixClient } from 'matrix-js-sdk'
+import type { CrossSigningStatus, SecretStorageStatus } from 'matrix-js-sdk/lib/crypto-api'
+
+/**
+ * The recovery key, and what it is for.
+ *
+ * Matrix hands out message keys per device. A device that signs out loses
+ * them, and Trapez deletes them on the way out on purpose. Without somewhere
+ * to put them that survives that, every encrypted conversation would end at
+ * the first logout.
+ *
+ * Secure Secret Storage is that somewhere, and the shape of it is the point:
+ * the keys are encrypted on this device with a key derived from a recovery
+ * key, and only the ciphertext is handed to the server. The operator stores
+ * it and cannot read it. That is not a loophole in the no-spare-key rule —
+ * it is how the rule is kept while still letting somebody move to a new
+ * laptop. See `doc/encryption.md`.
+ */
+
+/** Where this account stands, as far as this device can tell. */
+export type RecoveryState =
+  /** Nobody has set recovery up on this account yet. */
+  | 'not-set-up'
+  /** Set up, and this device can read it. */
+  | 'ready'
+  /** Set up, but this device needs the recovery key before it can join in. */
+  | 'locked'
+
+/**
+ * Which of the three states this is, from what the engine reports.
+ *
+ * Kept apart from the engine so it can be reasoned about and tested on its
+ * own — the difference between *ready* and *locked* is the one a person
+ * actually feels, and getting it wrong means either nagging somebody who is
+ * already set up or saying nothing to somebody whose new device is deaf.
+ */
+export function recoveryStateFrom(
+  storage: Pick<SecretStorageStatus, 'defaultKeyId'>,
+  crossSigning: Pick<CrossSigningStatus, 'privateKeysCachedLocally'>,
+): RecoveryState {
+  if (!storage.defaultKeyId) return 'not-set-up'
+
+  const cached = crossSigning.privateKeysCachedLocally
+  // All three, not any: a half-filled cache cannot sign a new device, and
+  // calling that "ready" would leave somebody wondering why nothing works.
+  const complete = cached.masterKey && cached.selfSigningKey && cached.userSigningKey
+  return complete ? 'ready' : 'locked'
+}
+
+/** Asks the engine where this account stands. */
+export async function recoveryState(client: MatrixClient): Promise<RecoveryState> {
+  const crypto = client.getCrypto()
+  if (!crypto) return 'not-set-up'
+
+  const [storage, crossSigning] = await Promise.all([
+    crypto.getSecretStorageStatus(),
+    crypto.getCrossSigningStatus(),
+  ])
+  return recoveryStateFrom(storage, crossSigning)
+}
+
+/**
+ * What somebody typed, made comparable.
+ *
+ * Whitespace goes, because the key is shown in groups and gets copied with
+ * line breaks in it. Case stays: this is base58, and helpfully lowercasing
+ * what was typed would turn a correct key into a wrong one and then blame
+ * the person for it.
+ */
+export function normaliseRecoveryKey(typed: string): string {
+  return typed.replace(/\s+/g, '')
+}
+
+/** The key split into groups of four, which is how people copy it by hand. */
+export function formatRecoveryKey(key: string): string {
+  return (normaliseRecoveryKey(key).match(/.{1,4}/g) ?? []).join(' ')
+}
+
+/**
+ * The bytes behind a typed key, or `null` if it is not one.
+ *
+ * Never throws. The encoding carries a parity byte precisely so a typo can be
+ * refused rather than accepted as some other key and failing later with an
+ * error about something else entirely.
+ */
+export function recoveryKeyBytes(typed: string): StoredKeyBytes | null {
+  const text = normaliseRecoveryKey(typed)
+  if (!text) return null
+
+  try {
+    return decodeRecoveryKey(text)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Which stored key to offer when the engine asks for one.
+ *
+ * The engine may name several; the advice in the SDK is to answer with the
+ * account's current default and otherwise with nothing. Offering some other
+ * key that happens to be known would decrypt with a key the account no longer
+ * considers current — which works until the day it does not, and then fails
+ * somewhere far away from here.
+ */
+export function pickKeyId(requested: string[], defaultKeyId: string | null): string | null {
+  if (!defaultKeyId) return null
+  return requested.includes(defaultKeyId) ? defaultKeyId : null
+}
+
+/**
+ * Holds the key this device was given, so the engine can ask for it.
+ *
+ * In memory only, and deliberately: the whole point of secret storage is that
+ * the key never goes anywhere the server or another script could reach. It
+ * lives for as long as the tab does.
+ */
+export interface KeyHolder {
+  /**
+   * Takes the key, and the id it is filed under when that is known.
+   *
+   * The id is known when the engine hands the key over itself, during setup.
+   * It is not known when somebody types a recovery key, and then the account's
+   * current default is the right answer.
+   */
+  remember(bytes: StoredKeyBytes, keyId?: string): void
+  forget(): void
+  /**
+   * The answer matrix-js-sdk's `getSecretStorageKey` callback wants.
+   *
+   * `defaultKeyId` is passed in rather than captured, so that the holder can
+   * be built before there is a client to ask — and so that nothing reads the
+   * client while React is rendering.
+   */
+  answer(
+    opts: { keys: Record<string, unknown> },
+    defaultKeyId: () => Promise<string | null>,
+  ): Promise<[string, StoredKeyBytes] | null>
+}
+
+/**
+ * The raw key, typed as the SDK types it.
+ *
+ * `Uint8Array` alone is `Uint8Array<ArrayBufferLike>`, which includes a view
+ * onto a SharedArrayBuffer and so will not satisfy the callback's signature.
+ * Naming it once here keeps that out of everywhere else.
+ */
+export type StoredKeyBytes = Uint8Array<ArrayBuffer>
+
+export function makeKeyHolder(): KeyHolder {
+  let held: StoredKeyBytes | null = null
+  let heldId: string | null = null
+
+  return {
+    remember(bytes, keyId) {
+      held = bytes
+      heldId = keyId ?? null
+    },
+    forget() {
+      held = null
+      heldId = null
+    },
+    async answer(opts, defaultKeyId) {
+      if (!held) return null
+      const asked = Object.keys(opts.keys)
+
+      // During setup the engine asks for the key it has just made, before the
+      // account has a default at all. Answering with the id it gave us is the
+      // only way through that moment — asking for the default would come back
+      // empty and the whole setup would fail with a callback that "returned
+      // falsey", a long way from the actual reason.
+      if (heldId && asked.includes(heldId)) return [heldId, held]
+
+      const keyId = pickKeyId(asked, await defaultKeyId())
+      return keyId ? [keyId, held] : null
+    },
+  }
+}
+
+/** Every way setting up or unlocking recovery can fail. */
+export const RECOVERY_PROBLEMS = [
+  'no-crypto',
+  'wrong-password',
+  'wrong-key',
+  'storage-failed',
+  'failed',
+] as const
+
+export type RecoveryProblem = (typeof RECOVERY_PROBLEMS)[number]
+
+/** What to tell somebody when it did not work. */
+export function explainRecoveryProblem(problem: RecoveryProblem): string {
+  switch (problem) {
+    case 'no-crypto':
+      return (
+        'Encryption is not running on this device, so there is nothing to set up yet. ' +
+        'Open Trapez over https, or over the address localhost on this machine.'
+      )
+    case 'wrong-password':
+      return 'That is not your password. Setting up recovery asks for it because it changes who your account trusts.'
+    case 'wrong-key':
+      return 'That recovery key is not right. Check for a missing or swapped character — the key is checked as a whole, so one wrong letter fails all of it.'
+    case 'storage-failed':
+      return (
+        'The key store could not be created on the server. Your account may now trust ' +
+        'this device even though recovery is not set up — try again, and if it keeps ' +
+        'failing, tell whoever runs the server.'
+      )
+    case 'failed':
+      return 'This did not work. Try again, and if it keeps failing, tell whoever runs the server.'
+  }
+}
+
+/** What came of setting recovery up. */
+export type RecoverySetUp =
+  | {
+      /** The key to show once. There is no second copy anywhere. */
+      key: string
+      /**
+       * Whether the message-history backup was created too.
+       *
+       * False means the key is real and recovery works, but the messages this
+       * device can read will not follow it to the next one.
+       */
+      historyBackedUp: boolean
+    }
+  | { problem: RecoveryProblem }
+
+/**
+ * Sets recovery up for this account, and hands back the key to show once.
+ *
+ * Three things at once, because they are useless apart: cross-signing, so
+ * this account can vouch for its own devices; secret storage, so the keys
+ * have somewhere to live that the server cannot read; and a key backup, so
+ * the messages this device can read stay readable from the next one.
+ *
+ * The password is asked for because uploading signing keys is an action the
+ * homeserver makes you prove yourself for — it changes who the account
+ * trusts. It is used for that one request and not kept.
+ *
+ * The returned key is the only copy. It is not stored anywhere by us and
+ * cannot be fetched again; losing it means losing the history that only
+ * encrypted devices could read.
+ */
+export async function setUpRecovery(
+  client: MatrixClient,
+  password: string,
+): Promise<RecoverySetUp> {
+  const crypto = client.getCrypto()
+  const userId = client.getUserId()
+  if (!crypto || !userId) return { problem: 'no-crypto' }
+
+  try {
+    await crypto.bootstrapCrossSigning({
+      authUploadDeviceSigningKeys: async (makeRequest) => {
+        await makeRequest({
+          type: 'm.login.password',
+          identifier: { type: 'm.id.user', user: userId },
+          password,
+        })
+      },
+    })
+  } catch (cause) {
+    const status = (cause as { httpStatus?: number })?.httpStatus
+    if (status === 401 || status === 403) return { problem: 'wrong-password' }
+    console.warn('[recovery] cross-signing could not be set up:', String(cause), cause)
+    return { problem: 'failed' }
+  }
+
+  let generated
+  try {
+    generated = await crypto.createRecoveryKeyFromPassphrase()
+  } catch (cause) {
+    console.warn('[recovery] no key could be generated', cause)
+    return { problem: 'failed' }
+  }
+
+  const key = generated.encodedPrivateKey
+  if (!key) return { problem: 'failed' }
+
+  try {
+    await crypto.bootstrapSecretStorage({
+      createSecretStorageKey: async () => generated,
+    })
+  } catch (cause) {
+    console.warn('[recovery] secret storage could not be set up:', String(cause), cause)
+    return { problem: 'storage-failed' }
+  }
+
+  // The backup is asked for on its own, after storage exists, and its failure
+  // is reported rather than thrown away. It can fail where the rest succeeded —
+  // and if it does, the recovery key in hand is real and still worth writing
+  // down, so swallowing it into a general "that did not work" would be both
+  // wrong and dangerous: the account would have recovery set up and nobody
+  // would have the key.
+  try {
+    await crypto.resetKeyBackup()
+    return { key, historyBackedUp: true }
+  } catch (cause) {
+    console.warn('[recovery] the key backup could not be created:', String(cause), cause)
+    return { key, historyBackedUp: false }
+  }
+}
+
+/**
+ * Lets this device in with a recovery key somebody typed.
+ *
+ * The key is checked before anything else happens, so a typo costs a message
+ * rather than a half-finished state on the account.
+ */
+export async function unlockRecovery(
+  client: MatrixClient,
+  typed: string,
+  holder: KeyHolder,
+): Promise<RecoveryProblem | null> {
+  const crypto = client.getCrypto()
+  if (!crypto) return 'no-crypto'
+
+  const bytes = recoveryKeyBytes(typed)
+  if (!bytes) return 'wrong-key'
+
+  holder.remember(bytes)
+  try {
+    // Pulls this account's signing keys out of secret storage and caches them
+    // here, which is what turns this device from locked into ready.
+    await crypto.bootstrapCrossSigning({})
+    await crypto.loadSessionBackupPrivateKeyFromSecretStorage()
+    await crypto.restoreKeyBackup()
+    return null
+  } catch (cause) {
+    // The key decoded but did not open the storage: right shape, wrong key.
+    holder.forget()
+    console.warn('[recovery] this device could not be unlocked', cause)
+    return 'wrong-key'
+  }
+}
