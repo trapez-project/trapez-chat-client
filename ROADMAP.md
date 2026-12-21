@@ -86,7 +86,7 @@ The things whose absence stops anyone from using Trapez daily.
 | ✅ | **The encryption engine runs**, and a message this device cannot read says so instead of vanishing. No room is encrypted yet, and [doc/encryption.md](doc/encryption.md) says why the order matters |
 | 📋 | End-to-end encryption for DMs and private rooms |
 | ✅ | **Cross-signing and a recovery key.** One key, shown once, that brings the signing keys and the message history back on the next device. The server stores them and cannot open them ([doc/encryption.md](doc/encryption.md)) |
-| 📋 | Verifying one device from another, face to face |
+| ✅ | **Verifying one device from another.** Seven pictures on both screens, and a person to compare them — the only part of this that a server cannot forge ([doc/encryption.md](doc/encryption.md)) |
 | 📋 | Per-room operating modes, visibly indicated in the UI (see `doc/encryption.md`) |
 | 📋 | History visibility chosen when inviting someone: whole history, or from now on |
 | 📋 | URL previews in encrypted rooms: domain allowlist, or tap to load |

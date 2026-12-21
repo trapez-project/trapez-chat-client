@@ -4,6 +4,7 @@ import type { PrivacySwitch } from '../hooks/useReadState'
 import type { ReactionGroup } from '../matrix/messages'
 import type { ReadMarker } from '../matrix/timeline'
 import type { CryptoProblem } from '../matrix/crypto'
+import type { VerificationProblem, VerificationView } from '../matrix/verification'
 import type { RecoveryProblem, RecoverySetUp, RecoveryState } from '../matrix/recovery'
 import type { CallParticipant, IncomingCall } from '../matrix/rtc'
 import type { CallStatus, DeviceChoice, VideoSource } from '../matrix/callMedia'
@@ -179,6 +180,20 @@ export interface MatrixContextValue {
   setUpRecovery: (password: string) => Promise<RecoverySetUp>
   /** Lets this device in with a recovery key; resolves to the problem, or null. */
   unlockRecovery: (typed: string) => Promise<RecoveryProblem | null>
+  /** The verification being carried out right now, or null when there is none. */
+  verification: VerificationView | null
+  /** Why a verification could not be started. */
+  verificationProblem: VerificationProblem | null
+  /** Asks this account's other devices to verify this one. */
+  startVerification: () => Promise<void>
+  /** Says yes to a request that came in from another device. */
+  acceptVerification: () => Promise<void>
+  /** The seven pictures match on both screens. */
+  confirmEmoji: () => Promise<void>
+  /** They do not match — said out loud, because that is the one alarming case. */
+  rejectEmoji: () => void
+  /** Stops a verification, or clears away a finished one. */
+  dismissVerification: () => void
   /** A call ringing on this device, waiting to be answered. */
   incomingCall: IncomingCall | undefined
   joinCall: (roomId: string) => Promise<void>

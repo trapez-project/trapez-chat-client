@@ -22,7 +22,7 @@ So the order is:
 |---|---|---|
 | 1 | The engine starts, and unreadable messages say so | **done** |
 | 2 | Cross-signing, a recovery key, and a key store the server cannot read | **done** |
-| 3 | Verifying one device from another, face to face | planned |
+| 3 | Verifying one device from another, face to face | **done** |
 | 4 | Encryption switched on for direct messages and private channels, with the room's mode visible in the interface | planned |
 
 Step 2 is not a nicety: without it, switching encryption on would be a way of
@@ -57,6 +57,30 @@ If the key backup cannot be created but the rest worked, the key is still shown
 along with a warning, rather than being swallowed by a general failure. The
 alternative is the worst outcome available: an account with recovery set up and
 nobody holding the key.
+
+## Verifying a device
+
+A recovery key gets the keys onto a second device. It does not answer the
+other question: is the thing calling itself my laptop actually my laptop?
+
+Two devices cannot settle that between themselves. Whatever they agree on,
+they agree through a server that could in principle be relaying both sides.
+What breaks the deadlock is a person who can see both screens: the devices
+derive seven pictures from the exchange, and if somebody were sitting in the
+middle, the two sets would differ.
+
+So verification asks a question rather than reporting a result. One device
+asks the account's other devices; whichever answers first carries it out;
+both show the same seven pictures in the same order, and each person presses
+*They match* or *They do not match*. Saying they do not match is not the same
+as cancelling: it tells the other side why, which is the one signal that
+means somebody may be in the middle.
+
+Once both sides confirm, the devices sign each other through cross-signing
+and the account trusts both. Only one verification runs at a time — a second
+request arriving mid-comparison would swap the pictures on screen, and
+somebody halfway through comparing would confirm an exchange they never
+looked at.
 
 ## What the engine does already
 

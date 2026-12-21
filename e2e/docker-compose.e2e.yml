@@ -129,7 +129,11 @@ services:
       CI: "${CI:-}"
       TRAPEZ_E2E_FRONTEND: "http://localhost:5173"
       TRAPEZ_E2E_SYNAPSE: "http://synapse-e2e:8008"
-    command: sh -c "npm install --no-audit --no-fund && npx playwright test"
+      # One spec instead of all of them, for a tight loop while writing one:
+      #   TRAPEZ_E2E_ONLY=specs/calls.spec.ts just test-e2e
+      # Empty, as it is in CI, runs everything.
+      TRAPEZ_E2E_ONLY: "${TRAPEZ_E2E_ONLY:-}"
+    command: sh -c "npm install --no-audit --no-fund && npx playwright test ${TRAPEZ_E2E_ONLY:-}"
     depends_on:
       synapse-e2e:
         condition: service_healthy

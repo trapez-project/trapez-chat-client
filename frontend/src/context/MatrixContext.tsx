@@ -11,6 +11,7 @@ import { useReadState } from '../hooks/useReadState'
 import { useTimeline } from '../hooks/useTimeline'
 import { useTyping } from '../hooks/useTyping'
 import { useCall } from '../hooks/useCall'
+import { useVerification } from '../hooks/useVerification'
 
 /**
  * Holds the five hooks the client is made of and hands their values down.
@@ -46,6 +47,8 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
       readState.reset()
     },
   })
+
+  const verification = useVerification(clientRef, session.currentUserId)
 
   /** Shows a room, whichever way the user got to it. */
   const openRoom = useCallback((roomId: string) => {
@@ -109,6 +112,13 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         recoveryState: session.recoveryState,
         setUpRecovery: session.setUpRecovery,
         unlockRecovery: session.unlockRecovery,
+        verification: verification.verification,
+        verificationProblem: verification.verificationProblem,
+        startVerification: verification.startVerification,
+        acceptVerification: verification.acceptVerification,
+        confirmEmoji: verification.confirmEmoji,
+        rejectEmoji: verification.rejectEmoji,
+        dismissVerification: verification.dismissVerification,
         login: session.login,
         register: session.register,
         logout: session.logout,
