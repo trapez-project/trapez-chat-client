@@ -102,10 +102,19 @@ describe('starting encryption', () => {
 })
 
 describe('a message this device cannot read', () => {
-  const event = (type: string): never => ({ getType: () => type }) as never
+  const event = (type: string, redacted = false): never =>
+    ({ getType: () => type, isRedacted: () => redacted }) as never
 
   it('is recognised by its type', () => {
     expect(unreadableReason(event('m.room.encrypted'))).toBe('no-key')
+  })
+
+  it('is not claimed for one that was deleted', () => {
+    // Redacting an encrypted message leaves an `m.room.encrypted` event with
+    // its content stripped — the same shape as one this device has no key
+    // for. Calling it unreadable would tell a reader there is something there
+    // to open, when somebody took it away.
+    expect(unreadableReason(event('m.room.encrypted', true))).toBeNull()
   })
 
   it('is not claimed for an ordinary message', () => {

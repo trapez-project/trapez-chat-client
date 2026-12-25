@@ -15,6 +15,8 @@ import CallButton from './call/CallButton'
 import PrivacySettings from './PrivacySettings'
 import RecoverySettings from './RecoverySettings'
 import DeviceVerification from './DeviceVerification'
+import RoomModeBadge from './RoomModeBadge'
+import { useCurrentRoom } from '../hooks/useCurrentRoom'
 import UnreadDivider from './UnreadDivider'
 import { firstUnreadIndex, unreadCount } from '../matrix/timeline'
 import { anchoredScrollTop, isAtBottom, isNearTop } from '../utils/scroll'
@@ -313,8 +315,6 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
   const {
     messages,
     currentRoomId,
-    rooms,
-    dmRooms,
     sendMessage,
     sendFile,
     presence,
@@ -361,9 +361,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
   // Searching only `rooms` left every open conversation with a person without
   // a header — no name, no member count, no invite button — and with a message
   // box that said "Send a message…" instead of naming them.
-  const room =
-    rooms.find((r) => r.roomId === currentRoomId) ??
-    dmRooms.find((r) => r.roomId === currentRoomId)
+  const room = useCurrentRoom()
   const members = room && currentRoomId ? getRoomMembers(currentRoomId) : []
 
   /**
@@ -510,6 +508,14 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
               <span className="font-medium text-gray-400">#</span>
             )}
             <span className="font-semibold text-gray-900">{room.name}</span>
+            {/* Beside the name, before anything else about the room: whether
+                the server can read it outranks what it is called.
+
+                Keyed by the room, so that switching rooms gives a new badge
+                with its panel shut. Without the key the panel stayed open
+                across the switch and quietly started describing a different
+                room — the open one's answer under the other one's heading. */}
+            <RoomModeBadge key={room.roomId} room={room} />
             {room.topic && (
               <>
                 <span className="text-gray-300">|</span>

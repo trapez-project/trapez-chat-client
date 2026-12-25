@@ -667,3 +667,19 @@ describe('setPinnedEvents', () => {
     })
   })
 })
+
+describe('isRemoved, over a message nobody removed', () => {
+  it('does not call an undecryptable message deleted', () => {
+    // It is empty in exactly the way a redacted message is, and it is the
+    // opposite claim: one says somebody took the content away, the other that
+    // it is there and this device has no key. Reporting an act nobody
+    // performed is not a cosmetic slip in a product that sells an audit
+    // trail — and it is what the screen said the first day rooms were
+    // encrypted.
+    expect(isRemoved({ body: '', unreadable: 'no-key' })).toBe(false)
+  })
+
+  it('still calls a redacted message removed', () => {
+    expect(isRemoved({ body: '' })).toBe(true)
+  })
+})

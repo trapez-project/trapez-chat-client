@@ -159,6 +159,18 @@ When a user sends a message containing an `https://` URL, Trapez can display a p
 3. **Synapse** (the server, not the browser) fetches the external URL and caches the OG metadata.
 4. The thumbnail image is stored by Synapse as a media item (`mxc://` URI) and served through the authenticated media endpoint — the user's browser never contacts the third-party site directly.
 
+### Encrypted rooms do not get previews at all
+
+None of the above happens in a conversation or an encrypted channel. Step 2
+would hand Synapse a link out of a room it cannot read — the client giving away
+by the side door exactly what the encryption was for — so the client does not
+ask. The message shows the link and nothing else.
+
+That is a client decision, not a server setting: there is no switch here that
+turns it back on. A domain allowlist and a tap-to-load are planned, so that
+somebody can decide per link rather than having it decided for them. See
+[doc/encryption.md](encryption.md).
+
 ### Privacy implications (GDPR)
 
 - The user's **browser IP is never exposed** to the third-party website.

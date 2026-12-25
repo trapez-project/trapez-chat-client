@@ -84,6 +84,12 @@ The server holds what the key protects, encrypted with it. It cannot open them,
 and neither can an administrator. That is the no-spare-key rule in
 [doc/encryption.md](encryption.md), kept by arithmetic rather than by promise.
 
+Which also means there is nobody to ask when the key is gone. What that costs,
+and what it does not, is written down in
+[doc/encryption.md](encryption.md#if-the-recovery-key-is-lost) — and what an
+organisation has to decide before it hands this to people is in
+[doc/operations/installation.md](operations/installation.md).
+
 ## The access token is still in `localStorage`
 
 It should not be: any script on the page can read it. Moving it is on the

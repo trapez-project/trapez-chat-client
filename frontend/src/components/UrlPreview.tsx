@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useMatrix } from '../hooks/useMatrix'
+import { useCurrentRoom } from '../hooks/useCurrentRoom'
 import type { UrlPreviewResult } from '../types/matrix'
 import AuthImg from './AuthImg'
 import { getAppConfig } from '../appConfig'
@@ -7,8 +8,19 @@ import { getAppConfig } from '../appConfig'
 // Module-level cache — persists for the session, avoids re-fetching
 const cache = new Map<string, UrlPreviewResult | null>()
 
+/**
+ * The card under a link, fetched by the homeserver so that nobody's address
+ * reaches the far site.
+ *
+ * Which is exactly why there is none in an encrypted room. Asking the server
+ * for a preview would hand it the link out of a conversation it cannot read —
+ * the client giving away by the side door what the encryption was for. A
+ * whitelist and a tap-to-load are planned; until then an encrypted room shows
+ * the link and nothing else, and the room's own badge says why.
+ */
 export default function UrlPreview({ url }: { url: string }) {
   const { fetchUrlPreview } = useMatrix()
+  const encryptedRoom = useCurrentRoom()?.encrypted === true
   const [preview, setPreview] = useState<UrlPreviewResult | null | 'loading'>('loading')
   const [enabled, setEnabled] = useState<boolean | null>(null)
 
@@ -17,7 +29,7 @@ export default function UrlPreview({ url }: { url: string }) {
   }, [])
 
   useEffect(() => {
-    if (enabled !== true) return
+    if (enabled !== true || encryptedRoom) return
     if (cache.has(url)) {
       setPreview(cache.get(url) ?? null)
       return
@@ -26,9 +38,9 @@ export default function UrlPreview({ url }: { url: string }) {
       cache.set(url, result)
       setPreview(result)
     })
-  }, [url, fetchUrlPreview, enabled])
+  }, [url, fetchUrlPreview, enabled, encryptedRoom])
 
-  if (enabled !== true || preview === 'loading' || !preview?.title) return null
+  if (enabled !== true || encryptedRoom || preview === 'loading' || !preview?.title) return null
 
   let domain = url
   try { domain = new URL(url).hostname } catch { /* keep full url */ }

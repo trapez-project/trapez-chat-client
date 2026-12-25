@@ -22,29 +22,45 @@ import type { PublicRoom } from '../types/matrix'
  * then what does the screen show" — open the room, or just redraw the list.
  * Those two are passed in, because they belong to the room list and the
  * timeline, not here.
+ *
+ * Conversations and private channels are created encrypted, and a room cannot
+ * be encrypted after the fact — so when the engine is not running, this
+ * refuses rather than quietly making a readable room that nobody can ever
+ * close again. See `doc/encryption.md`.
  */
+
+const NO_ENGINE_CONVERSATION =
+  'Encryption did not start in this browser, so a conversation cannot be started here.'
+const NO_ENGINE_CHANNEL =
+  'Encryption did not start in this browser. Turn encryption off to make this channel anyway.'
+
 export function useRoomActions(
   clientRef: RefObject<MatrixClient | null>,
   currentUserId: string | null,
   openRoom: (roomId: string) => void,
   refreshRooms: () => void,
   roomClosed: (roomId: string) => void,
+  /** Whether the encryption engine started. False in a browser that refused it. */
+  canEncrypt: boolean,
 ) {
   const createDm = useCallback(async (userInput: string) => {
     if (!clientRef.current || !currentUserId) return
+    if (!canEncrypt) throw new Error(NO_ENGINE_CONVERSATION)
     openRoom(await openOrCreateDm(clientRef.current, currentUserId, userInput))
-  }, [clientRef, currentUserId, openRoom])
+  }, [canEncrypt, clientRef, currentUserId, openRoom])
 
   const createGroupDm = useCallback(async (userInputs: string[]) => {
     if (!clientRef.current || !currentUserId) return
+    if (!canEncrypt) throw new Error(NO_ENGINE_CONVERSATION)
     openRoom(await openOrCreateGroupDm(clientRef.current, currentUserId, userInputs))
-  }, [clientRef, currentUserId, openRoom])
+  }, [canEncrypt, clientRef, currentUserId, openRoom])
 
   const addUserToGroupDm = useCallback(async (roomId: string, userInput: string) => {
     if (!clientRef.current || !currentUserId) return
+    if (!canEncrypt) throw new Error(NO_ENGINE_CONVERSATION)
     const newRoomId = await addToGroupDm(clientRef.current, currentUserId, roomId, userInput)
     if (newRoomId) openRoom(newRoomId)
-  }, [clientRef, currentUserId, openRoom])
+  }, [canEncrypt, clientRef, currentUserId, openRoom])
 
   const convertGroupDmToChannel = useCallback(async (roomId: string, name: string) => {
     if (!clientRef.current) return
@@ -60,11 +76,18 @@ export function useRoomActions(
   }, [clientRef, currentUserId])
 
   const createChannel = useCallback(
-    async (name: string, topic: string | undefined, isPublic: boolean, federate: boolean) => {
+    async (
+      name: string,
+      topic: string | undefined,
+      isPublic: boolean,
+      federate: boolean,
+      encrypted: boolean,
+    ) => {
       if (!clientRef.current) return
-      openRoom(await makeChannel(clientRef.current, { name, topic, isPublic, federate }))
+      if (encrypted && !canEncrypt) throw new Error(NO_ENGINE_CHANNEL)
+      openRoom(await makeChannel(clientRef.current, { name, topic, isPublic, federate, encrypted }))
     },
-    [clientRef, openRoom],
+    [canEncrypt, clientRef, openRoom],
   )
 
   const fetchPublicRooms = useCallback(async (): Promise<PublicRoom[]> => {

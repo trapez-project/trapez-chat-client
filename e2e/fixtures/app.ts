@@ -73,11 +73,22 @@ export async function expectSignedOut(page: Page): Promise<void> {
 export async function createChannel(
   page: Page,
   name: string,
-  { isPublic = false }: { isPublic?: boolean } = {},
+  { isPublic = false, encrypted }: { isPublic?: boolean; encrypted?: boolean } = {},
 ): Promise<void> {
   await page.getByRole('button', { name: 'New channel' }).click()
   await page.getByRole('tab', { name: 'Create Channel' }).click()
   await page.getByPlaceholder('general').fill(name)
+
+  // A private channel is encrypted unless this says otherwise, which is the
+  // product's own default and therefore the one the tests should meet. A spec
+  // about something the homeserver does for us — searching, link previews —
+  // has to say `encrypted: false`, exactly as a person would have to turn the
+  // switch off to get those things.
+  if (!isPublic && encrypted === false) {
+    await page.getByRole('switch', { name: 'End-to-end encrypted' }).click()
+    await expect(page.getByRole('switch', { name: 'End-to-end encrypted' }))
+      .toHaveAttribute('aria-checked', 'false')
+  }
 
   if (isPublic) {
     await page.getByRole('switch', { name: 'Public channel' }).click()

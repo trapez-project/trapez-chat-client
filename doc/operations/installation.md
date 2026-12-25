@@ -338,6 +338,38 @@ Back up first. Always.
 
 ---
 
+## The one thing a backup cannot contain
+
+Your users' recovery keys.
+
+A Trapez account that has set up recovery gets one long code, shown once, and
+there is no second copy anywhere — not on the server, not in your backup, not
+with you. The server holds every message key the code protects, encrypted with
+it, and cannot open them. That is the point: an administrator who could
+restore somebody's history could also read it, and so could anybody who could
+make an administrator do it.
+
+So there is no command on this page for resetting a lost recovery key, and
+there will not be one. What happens instead is that the person keeps their
+account and loses the encrypted history: conversations and private channels go
+unreadable for them, open channels are unaffected, and they can set recovery up
+again from scratch, which starts a new chapter and leaves the old one closed.
+
+**This is a rollout task, not a software one.** A sentence in a dialogue is not
+how people come to write a code down; it is how they come to press *I have
+written it down* without doing so. Decide before anybody signs in:
+
+- where people are told to keep the code — a password manager, a sealed
+  envelope in a safe, whatever your organisation already trusts;
+- what happens when somebody leaves, or when a device is lost;
+- who notices that a new starter never set recovery up at all, which is the
+  common case and the one that costs the most later.
+
+Nothing enforces any of this, and nothing can. See
+[doc/encryption.md](../encryption.md).
+
+---
+
 ## What a backup must contain
 
 Four things. Miss any one and the restore does not work:

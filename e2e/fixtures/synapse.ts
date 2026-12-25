@@ -64,3 +64,42 @@ export async function registerUser(prefix: string): Promise<TestUser> {
     accessToken: body.access_token,
   }
 }
+
+/**
+ * The room the server has listed as the conversation with somebody.
+ *
+ * Asked of the server rather than read off the screen, because the point of
+ * the tests that use it is to compare what the interface says with what the
+ * homeserver actually holds.
+ */
+export async function directRoomWith(user: TestUser, otherUserId: string): Promise<string> {
+  const response = await fetch(
+    `${SYNAPSE}/_matrix/client/v3/user/${encodeURIComponent(user.userId)}/account_data/m.direct`,
+    { headers: { Authorization: `Bearer ${user.accessToken}` } },
+  )
+  if (!response.ok) {
+    throw new Error(`No m.direct for ${user.userId}: ${response.status}`)
+  }
+  const direct = (await response.json()) as Record<string, string[]>
+  const rooms = direct[otherUserId]
+  if (!rooms?.length) throw new Error(`No conversation with ${otherUserId} in m.direct`)
+  return rooms[rooms.length - 1]
+}
+
+/** What a room looks like to the homeserver: the events as it stores them. */
+export async function rawEvents(
+  user: TestUser,
+  roomId: string,
+): Promise<Array<{ type: string; content: Record<string, unknown> }>> {
+  const response = await fetch(
+    `${SYNAPSE}/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/messages?dir=b&limit=50`,
+    { headers: { Authorization: `Bearer ${user.accessToken}` } },
+  )
+  if (!response.ok) {
+    throw new Error(`Could not read ${roomId}: ${response.status} ${await response.text()}`)
+  }
+  const body = (await response.json()) as {
+    chunk: Array<{ type: string; content: Record<string, unknown> }>
+  }
+  return body.chunk
+}

@@ -333,10 +333,18 @@ export async function redactEvent(
  * A redacted event stays in the timeline with its content stripped, so the
  * message built from it has no body, no HTML and no file — and without this
  * it draws as an empty bubble with somebody's name and a time above it.
+ *
+ * A message this device cannot decrypt is empty in exactly the same way, and
+ * it is not the same thing at all. Saying "message deleted" over somebody's
+ * encrypted message is not a cosmetic slip: it reports an act nobody
+ * performed, in a product whose case for itself is that the record can be
+ * trusted. So the unreadable ones are excluded here, by name.
  */
 export function isRemoved(
-  message: Pick<MatrixMessage, 'body'> & Partial<Pick<MatrixMessage, 'formattedBody' | 'fileUrl'>>,
+  message: Pick<MatrixMessage, 'body'> &
+    Partial<Pick<MatrixMessage, 'formattedBody' | 'fileUrl' | 'unreadable'>>,
 ): boolean {
+  if (message.unreadable) return false
   return !message.body && !message.formattedBody && !message.fileUrl
 }
 
