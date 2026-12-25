@@ -92,7 +92,14 @@ export type UnreadableReason = 'no-key'
  * only `m.room.message`. Being invited into an encrypted room therefore showed
  * an empty channel and no reason for it — which reads as a broken client
  * rather than as a message meant for somebody else's device.
+ *
+ * A redacted one is excluded, and that case is easy to miss: redacting an
+ * encrypted message leaves an `m.room.encrypted` event with its content
+ * stripped, which is indistinguishable from one this device has no key for by
+ * type alone. Calling it unreadable would tell a reader that a message is
+ * sitting there which they cannot open, when in fact somebody deleted it.
  */
 export function unreadableReason(event: MatrixEvent): UnreadableReason | null {
+  if (event.isRedacted()) return null
   return event.getType() === 'm.room.encrypted' ? 'no-key' : null
 }

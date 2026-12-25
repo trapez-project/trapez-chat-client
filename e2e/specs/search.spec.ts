@@ -10,6 +10,11 @@ import { createChannel, openChannel, sendMessage, signIn } from '../fixtures/app
  * that is no longer in the client's memory. That makes this a test of two
  * things at once — the panel, and the fact that Synapse really does index
  * what Trapez sends it. A unit test can check neither.
+ *
+ * Every channel here is created unencrypted, deliberately and the way a
+ * person would have to: a homeserver cannot index what it cannot read, so
+ * this is a test of the half of the product where searching is possible at
+ * all. What the other half does instead is `encrypted-rooms.spec.ts`.
  */
 test.describe('Search', () => {
   test('finds a message, filters it, and opens where it was said', async ({ page }) => {
@@ -20,7 +25,7 @@ test.describe('Search', () => {
     const needle = uniqueName('xylophone').replace(/_/g, '')
 
     await signIn(page, user)
-    await createChannel(page, channel)
+    await createChannel(page, channel, { encrypted: false })
     await sendMessage(page, channel, `the ${needle} arrives on Tuesday`)
     await sendMessage(page, channel, 'and nothing else of interest')
 
@@ -47,7 +52,7 @@ test.describe('Search', () => {
     const channel = uniqueName('search')
 
     await signIn(page, user)
-    await createChannel(page, channel)
+    await createChannel(page, channel, { encrypted: false })
     await sendMessage(page, channel, 'hello')
 
     await page.getByRole('button', { name: 'Search messages' }).click()
@@ -86,7 +91,7 @@ test.describe('Search', () => {
     const channel = uniqueName('search')
 
     await signIn(page, user)
-    await createChannel(page, channel)
+    await createChannel(page, channel, { encrypted: false })
     await openChannel(page, channel)
 
     await page.getByRole('button', { name: 'Search messages' }).click()

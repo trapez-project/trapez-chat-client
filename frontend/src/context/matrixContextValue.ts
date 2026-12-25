@@ -59,7 +59,13 @@ export interface MatrixContextValue {
   openThread: (eventId: string) => void
   closeThread: () => void
   createDm: (userInput: string) => Promise<void>
-  createChannel: (name: string, topic: string | undefined, isPublic: boolean, federate: boolean) => Promise<void>
+  createChannel: (
+    name: string,
+    topic: string | undefined,
+    isPublic: boolean,
+    federate: boolean,
+    encrypted: boolean,
+  ) => Promise<void>
   fetchPublicRooms: () => Promise<PublicRoom[]>
   joinChannel: (roomId: string) => Promise<void>
   presence: Record<string, PresenceStatus>

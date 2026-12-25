@@ -503,3 +503,29 @@ describe('firstUnreadIndex and unreadCount', () => {
     expect(firstUnreadIndex([], null, '@alice:example.org')).toBe(-1)
   })
 })
+
+describe('an encrypted event that never became a message', () => {
+  it('shows a deleted one as deleted, not as one it cannot read', () => {
+    // Redaction strips the content and leaves the type alone, so by type this
+    // is indistinguishable from a message meant for other devices. Treating
+    // it as unreadable would tell a reader something is sitting there that
+    // they cannot open; dropping it would erase the fact that anything was
+    // ever said.
+    const room = fakeRoom({
+      events: [fakeEvent({ type: 'm.room.encrypted', content: {}, redacted: true })],
+    })
+
+    const [message] = buildMessages(room)
+
+    expect(message.unreadable).toBeUndefined()
+    expect(message.body).toBe('')
+  })
+
+  it('shows one it has no key for as exactly that', () => {
+    const room = fakeRoom({
+      events: [fakeEvent({ type: 'm.room.encrypted', content: {} })],
+    })
+
+    expect(buildMessages(room)[0].unreadable).toBe('no-key')
+  })
+})

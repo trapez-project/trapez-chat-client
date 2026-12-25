@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
-import { RoomEvent } from 'matrix-js-sdk'
+import { MatrixEventEvent, RoomEvent } from 'matrix-js-sdk'
 import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk'
 import {
   describeNotification,
@@ -120,13 +120,18 @@ export function useNotifications(
     // Everything already in the room when this tab opened is history.
     const startedAt = Date.now()
 
+    // One notification per message, however many times the message is
+    // offered. An encrypted one is offered twice — once as it arrives and
+    // once as it is decrypted — and so is one that was already readable when
+    // it arrived.
+    const announced = new Set<string>()
+
     // An arrow function rather than a declaration: a declaration is hoisted,
     // so the compiler cannot see that it only exists past the guard above and
     // loses the fact that `myUserId` is a string by now.
-    const onTimeline = (event: MatrixEvent, room: Room | undefined, toStart?: boolean) => {
-      // `toStart` marks an event arriving from pagination — history being
-      // read backwards, not something that has just been said.
-      if (toStart || !room) return
+    const announce = (event: MatrixEvent, room: Room) => {
+      const eventId = event.getId()
+      if (eventId && announced.has(eventId)) return
       const now = latest.current
       if (now.mode === 'none' || currentPermission() !== 'granted') return
 
@@ -150,6 +155,7 @@ export function useNotifications(
         },
       )
       if (!decision) return
+      if (eventId) announced.add(eventId)
 
       const sender = event.getSender() ?? ''
       const content = event.getContent() as Record<string, unknown>
@@ -182,10 +188,32 @@ export function useNotifications(
       }
     }
 
+    const onTimeline = (event: MatrixEvent, room: Room | undefined, toStart?: boolean) => {
+      // `toStart` marks an event arriving from pagination — history being
+      // read backwards, not something that has just been said.
+      if (toStart || !room) return
+
+      // An encrypted message is left to the handler below. Announced here it
+      // would say "New message from Anna" and nothing else, for a message
+      // this device can read in full a moment later — and the moment later is
+      // what the reader is owed. `Decrypted` fires whether the decryption
+      // worked or not, so the message that cannot be opened still arrives
+      // there, and still gets its bodyless notification.
+      if (event.getType() === 'm.room.encrypted') return
+      announce(event, room)
+    }
+
+    const onDecrypted = (event: MatrixEvent) => {
+      const room = client.getRoom(event.getRoomId() ?? '')
+      if (room) announce(event, room)
+    }
+
     client.on(RoomEvent.Timeline, onTimeline)
+    client.on(MatrixEventEvent.Decrypted, onDecrypted)
 
     return () => {
       client.off(RoomEvent.Timeline, onTimeline)
+      client.off(MatrixEventEvent.Decrypted, onDecrypted)
     }
     // Everything else the handler needs is read through `latest`, so that a
     // changing room or display name does not tear the listener down and

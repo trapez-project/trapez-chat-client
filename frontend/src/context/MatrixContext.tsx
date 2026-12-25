@@ -71,6 +71,9 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
       // Left or hidden: if it was the one on screen, there is nothing to show.
       if (timeline.currentRoomIdRef.current === roomId) timeline.selectRoom(null)
     },
+    // A room cannot be encrypted after it exists, so whether the engine is
+    // running decides what may be created, not only what may be read.
+    session.cryptoProblem === null,
   )
 
   /** A new display name has to reach the messages already on screen. */

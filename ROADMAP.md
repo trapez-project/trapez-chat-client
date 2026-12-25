@@ -83,13 +83,16 @@ The things whose absence stops anyone from using Trapez daily.
 | | Item |
 |---|---|
 | ✅ | **A client that remembers.** What has been synced is kept in IndexedDB instead of being fetched again on every page load — and deleted when you sign out. The groundwork encryption needs, see [doc/security.md](doc/security.md) |
-| ✅ | **The encryption engine runs**, and a message this device cannot read says so instead of vanishing. No room is encrypted yet, and [doc/encryption.md](doc/encryption.md) says why the order matters |
-| 📋 | End-to-end encryption for DMs and private rooms |
+| ✅ | **The encryption engine runs**, and a message this device cannot read says so instead of vanishing ([doc/encryption.md](doc/encryption.md)) |
+| ✅ | **End-to-end encryption for conversations and private channels.** A conversation is encrypted always, a private channel unless somebody turns it off in the dialogue that creates it, an open channel never. Decided when the room is made, because a room switched on later keeps what was said before the switch in plaintext for good. Rooms that already existed are left as they are ([doc/encryption.md](doc/encryption.md)) |
 | ✅ | **Cross-signing and a recovery key.** One key, shown once, that brings the signing keys and the message history back on the next device. The server stores them and cannot open them ([doc/encryption.md](doc/encryption.md)) |
 | ✅ | **Verifying one device from another.** Seven pictures on both screens, and a person to compare them — the only part of this that a server cannot forge ([doc/encryption.md](doc/encryption.md)) |
-| 📋 | Per-room operating modes, visibly indicated in the UI (see `doc/encryption.md`) |
+| ✅ | **The room says which mode it is in**, beside its name: two words, and a sentence behind them saying what they mean and what they cost. Not a padlock alone — clients disagree about what one means, and some use it for "invitation only", which here is not the same thing |
+| 🚧 | Link previews are **not** fetched in an encrypted room, because asking the homeserver for one would hand it a link out of a conversation it cannot read. The allowlist and the tap-to-load that would give them back are the row below |
 | 📋 | History visibility chosen when inviting someone: whole history, or from now on |
+| 📋 | **Searching an encrypted room**, through an index this device builds as it decrypts — kept in IndexedDB, deleted on sign-out like everything else, and filled by paginating each room's history once. The seam is already there: the search is a strategy, and `localSearch` is the half that does not ask the server. What it lacks is not the key but the supply, since the client holds only the last thirty events of each room |
 | 📋 | URL previews in encrypted rooms: domain allowlist, or tap to load |
+| 📋 | The recording member of mode B — separate software in its own repository, see [doc/encryption.md](doc/encryption.md) |
 | 📋 | Access tokens move out of `localStorage` |
 | 📋 | Room history export |
 

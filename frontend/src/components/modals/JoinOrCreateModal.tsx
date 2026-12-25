@@ -12,10 +12,27 @@ import { localpartOf } from '@trapez-project/matrix-core'
  * channels about the same thing. A new channel is invite-only unless the
  * switch is turned on, which is the right default for a product that sells
  * confidentiality.
+ *
+ * A private channel is encrypted unless somebody says otherwise, and the
+ * switch says what turning it off buys — search works in a channel the server
+ * can read. The question is only asked once, here: a room cannot be encrypted
+ * after it exists, and switching it on later would leave everything said
+ * before the switch in plaintext on the server with nothing to show where the
+ * line is.
+ *
+ * A public channel is not offered encryption at all. It would protect nothing
+ * from the people it lets in — anybody may join and is handed the keys from
+ * then on — while costing search and link previews for everybody.
  */
 export default function JoinOrCreateModal({ onClose, onCreate, onJoin, fetchPublicRooms }: {
   onClose: () => void
-  onCreate: (name: string, topic: string | undefined, isPublic: boolean, federate: boolean) => Promise<void>
+  onCreate: (
+    name: string,
+    topic: string | undefined,
+    isPublic: boolean,
+    federate: boolean,
+    encrypted: boolean,
+  ) => Promise<void>
   onJoin: (roomId: string) => Promise<void>
   fetchPublicRooms: () => Promise<PublicRoom[]>
 }) {
@@ -32,6 +49,7 @@ export default function JoinOrCreateModal({ onClose, onCreate, onJoin, fetchPubl
   const [topic, setTopic] = useState('')
   const [isPublic, setIsPublic] = useState(false)
   const [federate, setFederate] = useState(true)
+  const [encrypted, setEncrypted] = useState(true)
   const [createError, setCreateError] = useState('')
   const [creating, setCreating] = useState(false)
 
@@ -77,7 +95,7 @@ export default function JoinOrCreateModal({ onClose, onCreate, onJoin, fetchPubl
     setCreateError('')
     setCreating(true)
     try {
-      await onCreate(nameTrimmed, topic.trim() || undefined, isPublic, federate)
+      await onCreate(nameTrimmed, topic.trim() || undefined, isPublic, federate, !isPublic && encrypted)
       onClose()
     } catch (err: unknown) {
       setCreateError((err as { message?: string })?.message ?? 'Failed to create channel')
@@ -270,6 +288,22 @@ export default function JoinOrCreateModal({ onClose, onCreate, onJoin, fetchPubl
                       describedBy="create-channel-public-hint"
                       onChange={() => setIsPublic((v) => !v)} />
             </div>
+
+            {!isPublic && (
+              <div className="flex items-center justify-between rounded-md bg-gray-700/50 px-3 py-2.5">
+                <div>
+                  <p className="text-sm font-medium text-white">End-to-end encrypted</p>
+                  <p id="create-channel-encrypted-hint" className="text-xs text-gray-300">
+                    {encrypted
+                      ? 'The server cannot read this channel — and cannot search it either'
+                      : 'The server can read this channel, so searching it works'}
+                  </p>
+                </div>
+                <Toggle on={encrypted} label="End-to-end encrypted"
+                        describedBy="create-channel-encrypted-hint"
+                        onChange={() => setEncrypted((v) => !v)} />
+              </div>
+            )}
 
             <div className="flex items-center justify-between rounded-md bg-gray-700/50 px-3 py-2.5">
               <div>
