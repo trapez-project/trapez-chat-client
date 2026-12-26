@@ -35,6 +35,7 @@ import {
   configureSessionWorker,
   forgetSessionWorker,
   onSessionLost,
+  ensureSessionWorker,
   startSessionWorker,
   type SessionWorkerProblem,
 } from '../matrix/sessionWorker'
@@ -330,6 +331,17 @@ export function useSession(
       password: string,
       join: typeof signIn,
     ) => {
+      // The password goes out only once the worker is answering for this
+      // page. The form is disabled when it is not, but a password manager
+      // that submits the form itself does not care. Found on the test
+      // instance, where after a forced reload the token came back to the
+      // page, which only happens when a sign-in goes past the worker.
+      const problem = await ensureSessionWorker()
+      if (problem) {
+        setSessionProblem(problem)
+        throw new Error(SESSION_WORKER_MESSAGES[problem])
+      }
+
       const config = await getAppConfig()
       const keepSignedIn = config.session.keepSignedIn
       await configureSessionWorker(homeserver, keepSignedIn)

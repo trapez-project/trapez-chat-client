@@ -28,22 +28,107 @@ const WORKER_URL = '/session-worker.js'
 /** Long enough for a worker the browser has to start first, short enough to fail. */
 const ANSWER_TIMEOUT_MS = 5000
 
+/**
+ * Where a page notes that it reloaded itself to get the worker in charge.
+ *
+ * `sessionStorage`, because it belongs to this tab and survives the reload,
+ * which is the whole point: the page that comes back has to know that one
+ * reload was already tried, or a browser that never hands a page to the
+ * worker would reload for ever.
+ */
+const RELOAD_MARK = 'trapez-session-worker-reload'
+
+/** How long a reload counts as just tried. Longer than any page takes to load. */
+const RELOAD_MARK_MS = 60_000
+
 export type SessionWorkerProblem =
   /** No `navigator.serviceWorker`: almost always a page served over plain http. */
   | 'insecure-context'
   /** The browser has one and refused to start ours. */
   | 'refused'
 
-/** What a person should be told, per problem. One sentence, no jargon. */
+/** What a person should be told, per problem. No jargon, and what to do next. */
 export const SESSION_WORKER_MESSAGES: Record<SessionWorkerProblem, string> = {
   'insecure-context':
     'Trapez keeps your sign-in out of the page, and browsers only allow that over https. Open Trapez over https, or over localhost while developing.',
   refused:
-    'This browser would not start the part of Trapez that holds your sign-in, so signing in is not possible here.',
+    'This browser would not start the part of Trapez that holds your sign-in. Reload the page; if this message comes back, signing in is not possible in this browser.',
 }
 
 function controller(): ServiceWorker | null {
   return globalThis.navigator?.serviceWorker?.controller ?? null
+}
+
+/**
+ * Whether the worker is answering for this page right now.
+ *
+ * Asked before a password goes out. A page the worker is not in charge of
+ * sends its sign-in straight to the server, and the token comes back to the
+ * page — which is what the worker is there to prevent.
+ */
+export function sessionWorkerInCharge(): boolean {
+  return controller() !== null
+}
+
+/** Reads the session store, which a locked-down browser may refuse. */
+function session(): Storage | null {
+  try {
+    return globalThis.sessionStorage ?? null
+  } catch {
+    return null
+  }
+}
+
+function reloadedRecently(): boolean {
+  const mark = Number(session()?.getItem(RELOAD_MARK))
+  return Number.isFinite(mark) && mark > 0 && Date.now() - mark < RELOAD_MARK_MS
+}
+
+function forgetReload(): void {
+  try {
+    session()?.removeItem(RELOAD_MARK)
+  } catch {
+    // Nothing to tidy up in a browser that would not store it.
+  }
+}
+
+/**
+ * Reloads the page once, the ordinary way, and says whether it did.
+ *
+ * An ordinary reload is always handed to the active worker; only a forced
+ * one goes past it. So when asking the worker to take the page over did not
+ * work, this does. A browser that refuses to remember the mark gets no
+ * reload: without it, there would be no telling the second attempt from the
+ * first.
+ */
+function reloadOnce(): boolean {
+  if (reloadedRecently()) return false
+  try {
+    const store = session()
+    if (!store) return false
+    store.setItem(RELOAD_MARK, String(Date.now()))
+  } catch {
+    return false
+  }
+  globalThis.location.reload()
+  return true
+}
+
+/** Resolves true when the worker takes the page over, false when time runs out. */
+function takeover(container: ServiceWorkerContainer, ask: () => void): Promise<boolean> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      container.removeEventListener('controllerchange', onChange)
+      resolve(false)
+    }, ANSWER_TIMEOUT_MS)
+    const onChange = () => {
+      clearTimeout(timer)
+      container.removeEventListener('controllerchange', onChange)
+      resolve(true)
+    }
+    container.addEventListener('controllerchange', onChange)
+    ask()
+  })
 }
 
 /**
@@ -53,43 +138,73 @@ function controller(): ServiceWorker | null {
  * of the page's requests, so a sign-in started a moment too early would hand
  * the token to the page instead of to the worker — the one thing the whole
  * arrangement exists to prevent.
+ *
+ * May reload the page, once, as a last resort; the promise then never
+ * settles, because the page it belongs to is going away.
  */
 export async function startSessionWorker(): Promise<SessionWorkerProblem | null> {
   const container = globalThis.navigator?.serviceWorker
   if (!container) return 'insecure-context'
 
+  let registration: ServiceWorkerRegistration | undefined
   try {
-    const registration = await container.register(WORKER_URL, { scope: '/' })
-    if (container.controller) return null
-
-    // Not in charge of this page yet, and the takeover arrives as an event.
-    // Without a deadline a browser that never sends it would leave the
-    // sign-in form waiting for ever.
-    await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => {
-        container.removeEventListener('controllerchange', onChange)
-        reject(new Error('the worker did not take over'))
-      }, ANSWER_TIMEOUT_MS)
-      const onChange = () => {
-        clearTimeout(timer)
-        container.removeEventListener('controllerchange', onChange)
-        resolve()
-      }
-      container.addEventListener('controllerchange', onChange)
-
-      // Two ways to get here. On a first visit the worker is still being
-      // installed and takes the page over when it activates. After a forced
-      // reload (Ctrl+Shift+R) it is already active and the page is not its,
-      // because a forced reload bypasses service workers by definition — and
-      // activation will not come again. So an active worker is asked to take
-      // the page over now. Found on the test instance, where a hard reload
-      // left the sign-in form refusing to sign anybody in.
-      registration?.active?.postMessage({ type: 'trapez-claim' })
-    })
-    return null
+    registration = await container.register(WORKER_URL, { scope: '/' })
   } catch {
     return 'refused'
   }
+
+  if (container.controller) {
+    forgetReload()
+    return null
+  }
+
+  // Not in charge of this page yet, and the takeover arrives as an event.
+  // Without a deadline a browser that never sends it would leave the sign-in
+  // form waiting for ever.
+  const tookOver = await takeover(container, () => {
+    // Two ways to get here. On a first visit the worker is still being
+    // installed and takes the page over when it activates. After a forced
+    // reload (Ctrl+Shift+R) it is already active and the page is not its,
+    // because a forced reload bypasses service workers by definition — and
+    // activation will not come again. So an active worker is asked to take
+    // the page over now.
+    registration?.active?.postMessage({ type: 'trapez-claim' })
+
+    // The worker that is active may be older than that question. A browser
+    // fetches a new worker after an ordinary page load, never after a forced
+    // reload, so a tab left open across an update and then force-reloaded
+    // still has the old one, which does not know what is being asked of it.
+    // Found on the test instance after an update. Fetching the current
+    // worker now replaces it, and a new worker takes pages over as it
+    // starts. When the active one is current this costs one request.
+    void registration?.update?.().catch(() => {})
+  })
+
+  if (tookOver) {
+    forgetReload()
+    return null
+  }
+
+  // Asked, and still not in charge. An ordinary reload is, so try one —
+  // once. Only when there is an active worker to hand the page to: on a
+  // first visit that ran out of time, a reload would only start over.
+  if (registration?.active && reloadOnce()) return new Promise(() => {})
+  return 'refused'
+}
+
+/**
+ * Makes sure the worker is in charge of this page before a password goes out.
+ *
+ * Normally it already is, and this answers at once. When it is not, the
+ * sign-in would go straight to the server and the token would come back to
+ * the page; noticing that afterwards is too late to keep the token out of
+ * it. So this tries what starting up tries, and says no if that fails.
+ */
+export async function ensureSessionWorker(): Promise<SessionWorkerProblem | null> {
+  if (sessionWorkerInCharge()) return null
+  const problem = await startSessionWorker()
+  if (problem) return problem
+  return sessionWorkerInCharge() ? null : 'refused'
 }
 
 /** Asks the worker something and waits for its answer. */

@@ -137,6 +137,20 @@ devices found that the browser suite does not:
   with and without a space and in quotes, all three parse; a YAML list stops the
   server from starting.
 
+### Sign-in
+
+- **An update to the session worker signs everybody out in the default mode.**
+  The token lives only in the worker's memory there, and a new
+  `session-worker.js` replaces the old worker on the next page load. Peter saw
+  it on the test instance:
+  briefly signed in after Ctrl+R, then out. Not a fault, and described in
+  [doc/security.md](doc/security.md), but worth a closer look later. One way:
+  while the new worker installs, it asks the active one for the session over
+  a `MessageChannel`, worker to worker, and the old one answers only a
+  message whose `source` is a service worker of its own registration, never a
+  page. Needs a threat model before code: whatever can register a worker in
+  that scope gets the session.
+
 ### Channels and presence
 
 - ~~**A public channel cannot be joined from the iPhone.**~~ Not the phone and not the

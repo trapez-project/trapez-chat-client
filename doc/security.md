@@ -145,6 +145,31 @@ that was added, a hard reload on the test instance left the form saying this
 browser would not start the part of Trapez that holds the sign-in, and only a
 second, ordinary reload got past it.
 
+Asking is not always enough, and the page does two more things:
+
+- **It fetches the current worker.** A browser looks for a new worker after an
+  ordinary page load, never after a forced reload. A tab left open across an
+  update and then force-reloaded still has the old worker, and a worker older
+  than the question does not know what it is being asked. That is what
+  happened on the test instance right after the fix above went out. The page
+  therefore also calls `registration.update()`; a new worker takes pages over
+  as it starts, and when the active one is current the call costs one request.
+- **It reloads once, the ordinary way.** An ordinary reload is always handed
+  to the active worker. If neither of the above worked within five seconds,
+  the page reloads itself, and notes in the tab's `sessionStorage` that it did,
+  so that a browser which never hands a page to a worker is not reloaded for
+  ever. The second time it shows the message instead, and says to reload; if
+  that does not help either, signing in is not possible in that browser.
+
+And the password does not go out from a page the worker is not in charge of.
+The button is disabled in that state, but a password manager that submits a
+form by itself does not care about the button; the sign-in checks again, and
+tries the same three things, before it sends anything. On the test instance
+the form showed the refusal twice after a forced reload, once as the page's
+condition and once as the answer to a sign-in that came back with the token
+in it. Both are fixed: the token cannot get there any more, and the sentence
+appears once.
+
 ### What this buys, and what it does not
 
 It buys three things. The credential is out of `localStorage`, which is the
@@ -209,6 +234,17 @@ worker says so, the screen returns to the sign-in form, and **the device is
 kept**. Signing in again reuses the same device id, so this device keeps its
 encryption keys, its verification and its place in everyone else's device
 list. The cost is a password, not a re-verification and not the recovery key.
+
+An update to the worker itself ends the session the same way. When a new
+version of Trapez changes `session-worker.js`, the browser fetches the new
+worker on the next page load and lets it take over at once, and the old
+worker, with the token in its memory, is gone. In the default mode that
+signs the person out, on the first reload after the update. The device is
+kept, as above. Most updates do not touch that file, and with the
+switch on the session survives it, because the new worker finds the refresh
+token in its database. Whether the old worker should hand the session over to
+the new one, so that an update never costs a sign-in, is an open question in
+[TODO.md](../TODO.md).
 
 That cost is the honest argument for the switch above — and the reason
 [SSO is on the roadmap](../ROADMAP.md). With an identity provider the browser
