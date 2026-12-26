@@ -82,6 +82,22 @@ DOMPurify, for instance — opts in per file:
 // @vitest-environment jsdom
 ```
 
+**One file is tested by running it, not by importing it.** The service worker that
+holds the access token —
+[`frontend/public/session-worker.js`](../frontend/public/session-worker.js) — is a
+plain file served at a fixed path, because that is what a service worker has to be: a
+build that renamed it would leave the browser unable to find the one it registered.
+That would normally put it beyond the unit tests, which is not acceptable for the file
+that decides where a credential goes. So it reaches for nothing but the `self` it is
+handed, and
+[`sessionWorkerScript.test.ts`](../frontend/src/matrix/sessionWorkerScript.test.ts)
+hands it one of its own — a database in a `Map`, a `fetch` that answers from a script,
+clients that collect what they are told. The tests then run the bytes that get served,
+not a copy of them.
+
+What that cannot answer is whether a browser starts the thing at all, or whether the
+page is really under its control. That is `e2e/specs/session.spec.ts`.
+
 ### 2. Component tests — written alongside
 
 **Scope:** a single React component against a fake Matrix client, in jsdom.
@@ -262,11 +278,18 @@ The users it leaves behind are named `probe_a_<timestamp>` and `probe_b_<timesta
 
 ### Another: what the production image serves
 
-`just prod-check` builds the production image, starts it, and asks it for seven
+`just prod-check` builds the production image, starts it, and asks it for eight
 things: the application on `/`, the application on a path only the router knows
 about, `config.json` with `Cache-Control: no-store`, `index.html` with
-`no-cache`, a hashed asset marked immutable, a `403` for a dotfile, and the
-five security headers on every one of those responses.
+`no-cache`, `session-worker.js` served as JavaScript and likewise `no-cache`, a
+hashed asset marked immutable, a `403` for a dotfile, and the five security
+headers on every one of those responses.
+
+The worker is there because nobody can sign in without it — it holds the access
+token — and because its two failure modes are both silent in the configuration:
+a cached copy means a change to the part of Trapez that handles the credential
+arrives whenever a browser feels like looking again, and a wrong content type
+makes the browser refuse to run it at all.
 
 It exists because of one nginx rule that catches everybody: `add_header` does
 not merge. A `location` block that sets a single header silently throws away

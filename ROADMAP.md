@@ -93,7 +93,8 @@ The things whose absence stops anyone from using Trapez daily.
 | 📋 | **Searching an encrypted room**, through an index this device builds as it decrypts — kept in IndexedDB, deleted on sign-out like everything else, and filled by paginating each room's history once. The seam is already there: the search is a strategy, and `localSearch` is the half that does not ask the server. What it lacks is not the key but the supply, since the client holds only the last thirty events of each room |
 | 📋 | URL previews in encrypted rooms: domain allowlist, or tap to load |
 | 📋 | The recording member of mode B — separate software in its own repository, see [doc/encryption.md](doc/encryption.md) |
-| 📋 | Access tokens move out of `localStorage` |
+| ✅ | **The access token is out of the page.** It lives in a service worker, which swaps it into every request on the way out; the page is given a placeholder and never sees the real thing. By default it is written nowhere at all, so a closed browser ends the session — with the device, its keys and its verification kept, so signing in again costs a password and nothing else. An administrator whose machines are managed can let a session survive, with a limit the homeserver sets ([doc/security.md](doc/security.md), [doc/admin-configuration.md](doc/admin-configuration.md)) |
+| 📋 | **Signing in through an identity provider** (`m.login.sso`): a redirect to the company's own login and back with a one-time token. It is what makes the strict session default cost nothing — an existing identity-provider session turns signing in again into a redirect instead of a password — and enterprise buyers expect it regardless. The client's side is small; the work is a test environment, with an identity provider in the browser-test stack, Synapse configured against it, and accounts in both |
 | 📋 | Room history export |
 
 ---

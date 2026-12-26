@@ -4,5 +4,8 @@
   },
   "urlPreview": {
     "enabled": true
+  },
+  "session": {
+    "keepSignedIn": false
   }
 }

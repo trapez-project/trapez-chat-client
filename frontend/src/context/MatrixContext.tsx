@@ -112,6 +112,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         displayName: session.displayName,
         avatarUrl: session.avatarUrl,
         cryptoProblem: session.cryptoProblem,
+        sessionProblem: session.sessionProblem,
         recoveryState: session.recoveryState,
         setUpRecovery: session.setUpRecovery,
         unlockRecovery: session.unlockRecovery,
@@ -127,7 +128,6 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         logout: session.logout,
         getRoomMembers: session.getRoomMembers,
         mxcToHttp: session.mxcToHttp,
-        getAccessToken: session.getAccessToken,
         fetchUrlPreview: session.fetchUrlPreview,
         updateProfile,
 

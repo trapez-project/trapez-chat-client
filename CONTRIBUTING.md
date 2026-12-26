@@ -37,7 +37,7 @@ directly.
 
 ## Definition of Done
 
-A change is finished when all five hold. The CI checks three of them; the other two are
+A change is finished when all six hold. The CI checks three of them; the others are
 on you.
 
 1. **Tests exist.** Pure functions are written test-first — see below. Every user-facing
@@ -54,6 +54,17 @@ Rule 5 exists because the project broke it badly. The README once listed end-to-
 encryption, screen sharing and session recording as features while the client had no
 cryptography, no WebRTC and no recording code at all. For a project whose entire pitch is
 that you can trust it with regulated data, that is not a documentation bug.
+
+6. **Nothing is described as missing that now exists.** The opposite of rule 5, and the
+   one the tooling cannot see: `scripts/check-docs.py` looks for claims that overreach,
+   not for claims that have gone stale. So when a package lands, re-read the README's
+   opening warning and its *What does not exist yet* table by hand — the roadmap row you
+   just ticked is not the only place that made a promise about it.
+
+   This has happened: the README still said "There is no encryption, and nobody is rung
+   when a call starts" after both had shipped, while its own feature list a few lines
+   below described the ringing. A reader who believes the warning never gets to the
+   list, and a reader who believes the list stops trusting either.
 
 ---
 

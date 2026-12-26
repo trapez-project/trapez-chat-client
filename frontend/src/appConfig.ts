@@ -24,6 +24,22 @@ export interface AppConfig {
   readReceipts: FeaturePolicy
   /** Whether this client publishes when the person is at their desk. */
   presence: FeaturePolicy
+  /**
+   * Whether a sign-in may outlive the browser.
+   *
+   * Trapez keeps the access token in a service worker and writes it nowhere,
+   * so closing the browser ends the session and the next visit asks for the
+   * password again. An installation whose machines are managed — encrypted
+   * disks, a locked screen, software the company controls — can decide that
+   * is too strict a price and turn this on; the worker then keeps a refresh
+   * token in its own database, and how long such a session may last is the
+   * homeserver's to set.
+   *
+   * Off by default, because the safe answer is the one that applies to
+   * everyone who has not thought about it. `doc/admin-configuration.md` says
+   * what each setting is worth and what it is not.
+   */
+  session: { keepSignedIn: boolean }
 }
 
 const DEFAULT: AppConfig = {
@@ -40,6 +56,8 @@ const DEFAULT: AppConfig = {
   // somebody chooses.
   readReceipts: { mode: 'user', userDefault: false },
   presence: { mode: 'user', userDefault: true },
+  // The strict answer, for everybody who has not chosen one.
+  session: { keepSignedIn: false },
 }
 
 /**
@@ -90,6 +108,13 @@ function withDefaults(raw: unknown): AppConfig {
     homeserver: section('homeserver'),
     readReceipts: policy('readReceipts'),
     presence: policy('presence'),
+    // Checked rather than taken, for the same reason as the policies above:
+    // `"false"` is a truthy string, and a security setting that is on because
+    // somebody wrote the word in quotes is worse than one that is simply off.
+    session: {
+      keepSignedIn:
+        (section('session') as unknown as Record<string, unknown>).keepSignedIn === true,
+    },
   }
 }
 

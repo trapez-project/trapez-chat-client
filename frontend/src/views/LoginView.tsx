@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useRef, useState } from 'react'
 import { useMatrix } from '../hooks/useMatrix'
 import { getAppConfig } from '../appConfig'
+import { SESSION_WORKER_MESSAGES } from '../matrix/sessionWorker'
 
 // Replaced by whatever `config.json` says as soon as it has been read. It is
 // only what the field holds for the moment before that, so it must be
@@ -8,7 +9,7 @@ import { getAppConfig } from '../appConfig'
 const DEFAULT_HS = 'http://localhost:8008'
 
 export default function LoginView() {
-  const { login, register } = useMatrix()
+  const { login, register, sessionProblem } = useMatrix()
   const [tab, setTab] = useState<'login' | 'register'>('login')
   const [homeserver, setHomeserver] = useState(DEFAULT_HS)
   // The administrator sets the homeserver in config.json, so that nobody
@@ -196,9 +197,22 @@ export default function LoginView() {
               <p role="alert" className="rounded-lg bg-red-900/40 px-3 py-2 text-xs text-red-300">{error}</p>
             )}
 
+            {/*
+              Not an error somebody made, so not an alert: it is a standing
+              condition of this page, and it is here before anybody types.
+              Trapez keeps the sign-in out of the page itself, and a browser
+              will only let it do that over https — so there is nothing to try
+              here, and the form says so instead of refusing after the fact.
+            */}
+            {sessionProblem && (
+              <p className="rounded-lg bg-amber-900/40 px-3 py-2 text-xs text-amber-200">
+                {SESSION_WORKER_MESSAGES[sessionProblem]}
+              </p>
+            )}
+
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || sessionProblem !== null}
               className="w-full rounded-lg bg-purple-600 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-purple-500 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading ? 'Please wait…' : tab === 'login' ? 'Sign in' : 'Create account'}

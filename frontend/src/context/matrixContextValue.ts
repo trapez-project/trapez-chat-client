@@ -4,6 +4,7 @@ import type { PrivacySwitch } from '../hooks/useReadState'
 import type { ReactionGroup } from '../matrix/messages'
 import type { ReadMarker } from '../matrix/timeline'
 import type { CryptoProblem } from '../matrix/crypto'
+import type { SessionWorkerProblem } from '../matrix/sessionWorker'
 import type { VerificationProblem, VerificationView } from '../matrix/verification'
 import type { RecoveryProblem, RecoverySetUp, RecoveryState } from '../matrix/recovery'
 import type { CallParticipant, IncomingCall } from '../matrix/rtc'
@@ -81,7 +82,6 @@ export interface MatrixContextValue {
   avatarUrl: string | null
   updateProfile: (newDisplayName: string, avatarFile?: File) => Promise<void>
   mxcToHttp: (mxcUrl: string, width?: number, height?: number) => string | null
-  getAccessToken: () => string | null
   fetchUrlPreview: (url: string) => Promise<UrlPreviewResult | null>
   sendEdit: (roomId: string, eventId: string, newBody: string) => Promise<void>
   /** Answers a message inline in the channel. Not a thread; see `openThread`. */
@@ -175,6 +175,13 @@ export interface MatrixContextValue {
    * here" is a different problem from "this message was not for you".
    */
   cryptoProblem: CryptoProblem | null
+  /**
+   * Why this browser cannot hold a sign-in, when it cannot.
+   *
+   * Signing in is impossible in that state rather than merely degraded: the
+   * token has nowhere to go that is not the page itself.
+   */
+  sessionProblem: SessionWorkerProblem | null
   /** Whether this account has a recovery key, and whether this device can read it. */
   recoveryState: RecoveryState
   /**

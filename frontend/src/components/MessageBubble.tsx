@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { jumpToMessage } from '../utils/jumpToMessage'
 import type { MatrixMessage } from '../types/matrix'
 import { useMatrix } from '../hooks/useMatrix'
+import { authedFetch } from '../matrix/sessionWorker'
 import UnreadableMessage from './UnreadableMessage'
 import { isRemoved } from '../matrix/messages'
 import type { ReactionGroup } from '../matrix/messages'
@@ -25,7 +26,7 @@ function formatSize(bytes: number) {
 
 // Fetches a file with auth headers and returns a blob URL — used for video/audio
 function useAuthUrl(mxcUrl: string | undefined) {
-  const { mxcToHttp, getAccessToken } = useMatrix()
+  const { mxcToHttp } = useMatrix()
   const [blobUrl, setBlobUrl] = useState<string | null>(null)
   const ref = useRef<string | null>(null)
 
@@ -33,9 +34,8 @@ function useAuthUrl(mxcUrl: string | undefined) {
     if (!mxcUrl) return
     const httpUrl = mxcToHttp(mxcUrl)
     if (!httpUrl) return
-    const token = getAccessToken()
     let cancelled = false
-    fetch(httpUrl, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+    authedFetch(httpUrl)
       .then((r) => { if (!r.ok) throw new Error(`${r.status}`); return r.blob() })
       .then((blob) => {
         if (cancelled) return
@@ -46,7 +46,7 @@ function useAuthUrl(mxcUrl: string | undefined) {
       })
       .catch(() => {})
     return () => { cancelled = true }
-  }, [mxcUrl, mxcToHttp, getAccessToken])
+  }, [mxcUrl, mxcToHttp])
 
   useEffect(() => () => { if (ref.current) URL.revokeObjectURL(ref.current) }, [])
   return blobUrl
@@ -58,12 +58,10 @@ async function downloadFile(
   filename: string,
   mimeType: string | undefined,
   mxcToHttp: (u: string) => string | null,
-  getAccessToken: () => string | null,
 ) {
   const url = mxcToHttp(mxcUrl)
   if (!url) return
-  const token = getAccessToken()
-  const r = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+  const r = await authedFetch(url)
   const blob = await r.blob()
   const objectUrl = URL.createObjectURL(blob)
 
@@ -130,14 +128,14 @@ function AudioAttachment({ message }: { message: MatrixMessage }) {
 }
 
 function FileAttachment({ message }: { message: MatrixMessage }) {
-  const { mxcToHttp, getAccessToken } = useMatrix()
+  const { mxcToHttp } = useMatrix()
   const [downloading, setDownloading] = useState(false)
 
   async function handleDownload() {
     if (!message.fileUrl) return
     setDownloading(true)
     try {
-      await downloadFile(message.fileUrl, message.fileName ?? 'file', message.mimeType, mxcToHttp, getAccessToken)
+      await downloadFile(message.fileUrl, message.fileName ?? 'file', message.mimeType, mxcToHttp)
     } finally {
       setDownloading(false)
     }

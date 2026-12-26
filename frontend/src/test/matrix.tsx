@@ -120,7 +120,6 @@ export function fakeMatrix(overrides: Partial<MatrixContextValue> = {}): MatrixC
     // would against a real homeserver.
     mxcToHttp: vi.fn((mxcUrl: string) =>
       `https://matrix.example.org/_matrix/media/${mxcUrl.replace('mxc://', '')}`),
-    getAccessToken: vi.fn().mockReturnValue('syt_fake_access_token'),
     fetchUrlPreview: vi.fn().mockResolvedValue(null),
 
     // History: a room with nothing before what is on screen, which is the
@@ -183,6 +182,7 @@ export function fakeMatrix(overrides: Partial<MatrixContextValue> = {}): MatrixC
     roomCallPeople: 0,
     inRoomCall: false,
     cryptoProblem: null,
+    sessionProblem: null,
   recoveryState: 'not-set-up',
   setUpRecovery: vi.fn().mockResolvedValue({ key: 'EsTx' }),
   unlockRecovery: vi.fn().mockResolvedValue(null),

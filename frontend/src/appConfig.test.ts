@@ -169,3 +169,34 @@ describe('getAppConfig — the policy switches', () => {
     })
   })
 })
+
+/**
+ * Whether a sign-in may outlive the browser.
+ *
+ * Read strictly, for the same reason as the policy switches above and one
+ * more: this one decides whether a credential is written to disk at all. The
+ * safe reading is the one that applies to anybody who has not thought about
+ * it, and to anybody whose file has a typo in it.
+ */
+describe('getAppConfig — staying signed in', () => {
+  it('is off when the file says nothing', async () => {
+    respondWith({})
+    expect((await getAppConfig()).session).toEqual({ keepSignedIn: false })
+  })
+
+  it('is on only for a real true', async () => {
+    respondWith({ session: { keepSignedIn: true } })
+    expect((await getAppConfig()).session.keepSignedIn).toBe(true)
+  })
+
+  it.each([['"true"', 'true'], ['1', 1], ['"yes"', 'yes'], ['null', null]])(
+    'refuses to read %s as yes',
+    async (_shown, written) => {
+      // `"false"` is a truthy string, and so is every other word somebody
+      // might write here. A security setting that is on because the value
+      // happens to be truthy is worse than one that is simply off.
+      respondWith({ session: { keepSignedIn: written } })
+      expect((await getAppConfig()).session.keepSignedIn).toBe(false)
+    },
+  )
+})

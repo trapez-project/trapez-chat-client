@@ -3,10 +3,12 @@
 **[trapez.chat](https://trapez.chat)** · [Source on GitHub](https://github.com/trapez-project/trapez-chat-client) · [contact@trapez.chat](mailto:contact@trapez.chat)
 
 > **Early-stage prototype — not usable in production, and not yet a product.**
-> This is a working Matrix client, but large parts of what Trapez is meant to become
-> do not exist yet. There is no encryption, and nobody is rung when a call starts. Read
-> [What works today](#what-works-today) before you try it, and [ROADMAP.md](ROADMAP.md)
-> before you judge it.
+> It chats, it calls, and conversations are end-to-end encrypted. What it has not had
+> is an outside security review, a screen-reader pass, or a day under real load — and
+> the archiving half of the compliance story is not written at all. Read
+> [What works today](#what-works-today) before you try it,
+> [What does not exist yet](#what-does-not-exist-yet) before you rely on it, and
+> [ROADMAP.md](ROADMAP.md) before you judge it.
 
 Trapez aims to be a 100% open-source collaboration platform that brings the usability of
 a modern messenger to organisations with strict regulatory obligations — **DORA** and
@@ -72,6 +74,22 @@ run in containers, so nothing is installed on the developer's machine.
   microphone to nothing else — [doc/calls.md](doc/calls.md) says what that means for
   testing on a second machine
 - **Profiles** with display name and avatar
+- **End-to-end encryption** for conversations and private channels. A conversation is
+  always encrypted; a private channel is unless somebody turns it off as it is created;
+  an open channel never is. Decided when the room is made and not afterwards, because a
+  room switched on later keeps everything said before the switch in plaintext on the
+  server for good ([doc/encryption.md](doc/encryption.md))
+- **The room says which mode it is in**, beside its name — two words, and a sentence
+  behind them saying what they mean and what they cost. Not a padlock alone: clients
+  disagree about what one means
+- **Cross-signing, a recovery key, and verifying one device from another** — one key,
+  shown once, that brings the history back on the next device, and seven pictures on two
+  screens for the part no server can forge. The server keeps the keys and cannot open
+  them ([doc/encryption.md](doc/encryption.md))
+- **A sign-in the page cannot read.** The access token is held by a service worker, not
+  by the page and not in `localStorage`; by default it is written nowhere, so closing
+  the browser ends the session and nothing on the disk is a credential. Signing in again
+  keeps the device, its keys and its verification ([doc/security.md](doc/security.md))
 
 ## What does not exist yet
 
@@ -80,7 +98,10 @@ roadmap entry that says when it is meant to arrive.
 
 | | Status |
 |---|---|
-| **End-to-end encryption** | Planned — [M3](ROADMAP.md#m3--security-and-compliance). There is currently no cryptography in this client at all |
+| **Searching an encrypted room** | Planned — [M3](ROADMAP.md#m3--security-and-compliance). The homeserver cannot index what it cannot read, so the search finds nothing there and says so. The device has the keys; what it lacks is the supply, and the index that fixes it is not built |
+| **Link previews in an encrypted room** | Planned — [M3](ROADMAP.md#m3--security-and-compliance). None are fetched, deliberately: asking the homeserver for one would hand it a link out of a conversation it cannot read. An allowlist and a tap-to-load are the way back |
+| **Signing in through a company identity provider** | Planned — [M3](ROADMAP.md#m3--security-and-compliance). Passwords only for now |
+| **Encryption for rooms that already existed** | Not planned, on purpose. Encryption is set when a room is made. A room switched on later leaves everything said before the switch readable on the server for ever, with no line in the conversation to show where ([why](doc/encryption.md)) |
 | **Being seen by other Matrix clients in a call** | Not planned. Ringing needs call memberships in the newer MSC4354 format, so a Trapez user and an Element user in one room may not see each other in a call. Federation in Trapez is server to server; the client is ours ([why](doc/calls.md#what-this-costs-and-the-one-thing-that-does-not-work-yet)) |
 | **A missed call left behind in the channel** | Planned — [M2](ROADMAP.md#m2--calls). Ringing works; a call nobody answered leaves no trace yet |
 | **Audit trail and session recording** | Planned — after [M6](ROADMAP.md#after-m6). The recording service will be separate software, not part of this client |
