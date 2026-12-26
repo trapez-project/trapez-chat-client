@@ -139,13 +139,93 @@ saying what they mean and what follows. Not a padlock on its own — clients
 disagree about what a padlock means, and some use one for "invitation only",
 which here is deliberately not the same thing.
 
+## What a newcomer may read
+
+When somebody is invited into an encrypted channel, Trapez asks what they may
+read of what was said before them: **everything that was said before them**, or
+**only what is said once they are in**.
+
+It asks nowhere else, and the reason is worth setting out, because the obvious
+implementation of this feature does not work and looks as though it does.
+
+### Why the question only makes sense in an encrypted channel
+
+Matrix has a state event for this, `m.room.history_visibility`. The temptation
+is to set it to `joined` before inviting somebody and call the past hidden.
+That is not what it does. From the specification:
+
+> These options are applied at the point an event is *sent*. Checks are
+> performed with the state of the `m.room.history_visibility` event when the
+> event in question is added to the DAG. This means clients cannot
+> retrospectively choose to show or hide history to new users if the setting at
+> that time was more restrictive.
+
+So in a channel the homeserver can read, the question was answered long ago, one
+message at a time, as each was sent. A dialogue offering a choice there would be
+offering one that changes nothing for the person being invited — they will read
+the whole backlog whatever it says. Trapez therefore states that plainly instead
+of asking.
+
+In an **encrypted** channel it comes out the other way round. The homeserver
+hands over the old messages either way; it only ever had ciphertext. What makes
+them readable is the keys, and the keys travel only if the inviting client sends
+them. There the choice is real, and it reaches backwards as well as forwards.
+
+### What each answer does
+
+| Answer | What happens |
+|---|---|
+| Everything that was said before them | The channel is set to `shared`, and the invitation carries a bundle of the keys to what has been said so far. |
+| Only what is said once they are in | The channel is set to `joined`, and no keys travel. The newcomer sees that there are earlier messages and that this device of theirs cannot open them. |
+
+Matrix has two further values that Trapez does not offer. `world_readable` lets
+anybody read the channel without joining it, which is a far larger decision than
+this one. `invited` starts the newcomer at the moment they were *invited* — so
+"from now on" would quietly include a week of messages that arrived while an
+invitation sat unanswered, and the keys would go to a device that has accepted
+nothing.
+
+The answer is a property of the channel, not of the one invitation: it starts on
+whatever the channel already does, so that inviting a colleague never silently
+rewrites the rule for everybody who comes after.
+
+### Both people need recovery set up
+
+This is the part that will surprise people, so it is worth stating twice.
+Handing the past over works only when **both** devices are vouched for by their
+owner's own cross-signing identity — which in Trapez means that both people have
+been through *Set up recovery*.
+
+- Without one on the **inviter's** device, the engine refuses to build the key
+  bundle at all.
+- Without one on the **invitee's**, the bundle is built, uploaded, and then never
+  sent: it goes out only to verified identities, and theirs is not one.
+
+Neither failure raises an error. The invitation succeeds, a line goes into a log
+nobody is reading, and the newcomer finds a channel full of messages they cannot
+open. Trapez checks the inviter's side and says so in the dialogue rather than
+pretending. It cannot check the invitee's before they are invited, so the
+dialogue says what the keys depend on, and this page says it here.
+
+The practical consequence for a rollout: **setting up recovery belongs at the
+beginning, not the end.** A fresh account has no cross-signing identity, so for
+anybody who has not done it, half of this feature is missing and looks like a
+fault.
+
+### Who may change it
+
+Changing a channel's state usually takes more standing in it than inviting
+somebody does, so an ordinary member can often invite a colleague and not touch
+this. Where that is the case the dialogue says what the channel does and who can
+change it, rather than offering a control that the server would refuse.
+
 ## What this costs, and where it is said
 
 | Feature | In an encrypted room |
 |---|---|
 | Search | The homeserver cannot index what it cannot read. A search that skipped a room says so rather than reporting no results. |
 | Link previews | Not fetched. The homeserver fetches previews so that nobody's address reaches the far site — and asking it for one would hand it a link out of a conversation it cannot read. A whitelist and a tap-to-load are planned; until then an encrypted room shows the link and nothing else. |
-| History for latecomers | Keys are shared forward. Somebody who joins later does not see earlier messages. Choosing otherwise when inviting is planned, not built. |
+| History for latecomers | Asked when somebody is invited, and the answer is carried out by handing over the keys or not. See [What a newcomer may read](#what-a-newcomer-may-read). |
 | Notifications | Unaffected. Trapez builds them from the synced timeline, which this device has already decrypted, rather than from the push payload. |
 
 ## What the engine does already

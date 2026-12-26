@@ -11,6 +11,8 @@ import type { CallParticipant, IncomingCall } from '../matrix/rtc'
 import type { CallStatus, DeviceChoice, VideoSource } from '../matrix/callMedia'
 import type {
   FederatedInvite,
+  HistoryChoice,
+  HistoryOptions,
   LoginState,
   MatrixMessage,
   MatrixRoom,
@@ -73,7 +75,14 @@ export interface MatrixContextValue {
   federatedInvites: FederatedInvite[]
   acceptInvite: (roomId: string) => Promise<void>
   declineInvite: (roomId: string) => Promise<void>
-  inviteToRoom: (roomId: string, userInput: string) => Promise<void>
+  inviteToRoom: (
+    roomId: string,
+    userInput: string,
+    /** How much of the channel's past the newcomer is given; unchanged if absent. */
+    history?: HistoryChoice,
+  ) => Promise<void>
+  /** What the invitation screen needs in order to ask about the past well. */
+  roomHistoryOptions: (roomId: string) => Promise<HistoryOptions | null>
   getRoomMembers: (roomId: string) => RoomMember[]
   createGroupDm: (userInputs: string[]) => Promise<void>
   addUserToGroupDm: (roomId: string, userInput: string) => Promise<void>

@@ -1,7 +1,7 @@
 import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk'
 import type { MatrixMessage } from '../types/matrix'
 import { sanitizeHtml } from '../utils/markdown'
-import { unreadableReason } from './crypto'
+import { arrivedEncrypted, unreadableReason } from './crypto'
 
 /**
  * Turning a room's timeline into messages.
@@ -148,7 +148,7 @@ export function buildMessages(room: Room): MatrixMessage[] {
       // encrypted room would otherwise show an empty channel and no reason,
       // the second because a deleted message leaves a mark in every other
       // room and must leave one here too.
-      if (e.getType() === 'm.room.encrypted') return true
+      if (arrivedEncrypted(e)) return true
       if (e.getType() !== 'm.room.message') return false
       const rel = e.getContent()?.['m.relates_to']
       if (rel?.rel_type === 'm.replace') return false // an edit, applied below
@@ -158,7 +158,7 @@ export function buildMessages(room: Room): MatrixMessage[] {
       return !!rel['m.in_reply_to']
     })
     .map((e) => {
-      if (e.getType() === 'm.room.encrypted') {
+      if (arrivedEncrypted(e)) {
         const unreadable = unreadableReason(e)
         return {
           ...toMessage(room, e, {}, 0, undefined),

@@ -81,25 +81,44 @@ export async function startCrypto(
 /** Why a timeline entry cannot be shown, or `null` when it can. */
 export type UnreadableReason = 'no-key'
 
+/** What the SDK leaves behind where a message it could not decrypt was. */
+const BAD_ENCRYPTED = 'm.bad.encrypted'
+
 /**
- * Whether this event is one that arrived encrypted and stayed that way.
+ * Whether this event arrived encrypted and did not become readable text.
  *
- * The SDK decrypts in place: an event it could read reports itself as an
- * ordinary message by the time anybody asks. One still calling itself
- * `m.room.encrypted` is one this device has no key for.
+ * There are two shapes of that, and only knowing one of them is a bug this
+ * had for a while. The SDK decrypts in place, so an event it could read
+ * reports itself as an ordinary message by the time anybody asks. One that is
+ * *still* called `m.room.encrypted` has not been through the engine yet.
  *
- * Until now such an event was dropped on the floor, because the timeline keeps
- * only `m.room.message`. Being invited into an encrypted room therefore showed
- * an empty channel and no reason for it — which reads as a broken client
- * rather than as a message meant for somebody else's device.
+ * But an event the engine tried and failed on is neither: the SDK overwrites
+ * it with an `m.room.message` carrying `msgtype: 'm.bad.encrypted'`. By type
+ * it is an ordinary message, so a timeline that only looks at the type takes
+ * it for one — and then draws a bubble with a sender, a time and nothing in
+ * it, because no renderer knows that message type. Which is exactly the
+ * "looks like a broken client" this was supposed to prevent.
  *
- * A redacted one is excluded, and that case is easy to miss: redacting an
- * encrypted message leaves an `m.room.encrypted` event with its content
- * stripped, which is indistinguishable from one this device has no key for by
- * type alone. Calling it unreadable would tell a reader that a message is
- * sitting there which they cannot open, when in fact somebody deleted it.
+ * The replaced content is what settles it rather than the SDK's
+ * `isDecryptionFailure`, which answers a near but different question — whether
+ * a retry is still expected — and goes false while the content it left behind
+ * stays. What will be drawn is what decides how to draw it.
+ */
+export function arrivedEncrypted(event: MatrixEvent): boolean {
+  if (event.getType() === 'm.room.encrypted') return true
+  return event.getContent()?.msgtype === BAD_ENCRYPTED
+}
+
+/**
+ * Why such an event cannot be shown, or `null` when the answer is "it can".
+ *
+ * A redacted one answers `null`, and that case is easy to miss: redacting an
+ * encrypted message leaves the event with its content stripped, which by type
+ * alone is indistinguishable from one this device has no key for. Calling it
+ * unreadable would tell a reader that a message is sitting there which they
+ * cannot open, when in fact somebody deleted it.
  */
 export function unreadableReason(event: MatrixEvent): UnreadableReason | null {
   if (event.isRedacted()) return null
-  return event.getType() === 'm.room.encrypted' ? 'no-key' : null
+  return arrivedEncrypted(event) ? 'no-key' : null
 }

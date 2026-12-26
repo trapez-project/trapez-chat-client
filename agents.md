@@ -101,7 +101,18 @@ lost, so the rule is now explicit:
   through the Matrix client uses `authedFetch`. A `getAccessToken` anywhere in the
   client, or a token written into any browser store, undoes the whole arrangement — see
   `doc/security.md`.
+- **DO NOT** act on a state event the moment the server acknowledges it. Writing one
+  returns when the *homeserver* has it; the local room follows later, down the sync, and
+  the SDK reads the local copy. Inviting somebody straight after setting
+  `m.room.history_visibility` therefore acted on the old rule, and a channel that said it
+  was holding its past back handed it over. Read the value back from `client.getRoom()`
+  until it is what you wrote, and fail rather than proceed on one you cannot confirm.
 - **DO NOT** describe something as working because it is about to be written.
+- **DO NOT** trust a green browser test on a crypto path until you have seen it go red.
+  The test that proved the past stays hidden passed for weeks of work for the wrong
+  reason: the keys were never arriving at all, so withholding them was indistinguishable
+  from sending them. Both halves of a two-way promise have to be exercised, and each one
+  has to fail when the other is broken.
 ## 8. Working serially, and what to do when you nonetheless do not
 
 **The default from wave 2 on is one package at a time.** Decided 2026-12-20, after
