@@ -445,7 +445,43 @@ git checkout vX.Y.Z                                  # the release you are movin
 # then set TRAPEZ_CLIENT_IMAGE in .env to the same version
 docker compose -f docker-compose.prod.yml pull
 docker compose -f docker-compose.prod.yml up -d
+docker compose -f docker-compose.prod.yml restart proxy livekit   # see below
 ```
+
+### Why that last line is there
+
+Two files in this stack are mounted one file at a time rather than as part of
+a directory — `deploy/Caddyfile` into the proxy, and `deploy/rtc/livekit.yaml`
+into the media server. Docker binds a single file **by inode**, and `git
+checkout` does not edit a file in place: it writes a new one. The container
+goes on holding the old inode, and the path inside it still resolves to the
+file you replaced.
+
+`docker compose up -d` does not fix this, which is the part that catches
+people out, because it is normally the stronger command: it recreates a
+container when the *service definition* changes, and the contents of a
+bind-mounted file are not part of that definition. Measured on this stack:
+
+| After replacing the file | What the container reads |
+|---|---|
+| `docker compose up -d` | the **old** file |
+| `docker compose restart <service>` | the new file |
+| `docker compose up -d --force-recreate <service>` | the new file |
+
+So an upgrade that changed the Caddy configuration or the LiveKit settings can
+leave both running on the previous release's version of them, with every
+command reporting success. `caddy reload` is no help either: it re-reads a
+path that inside the container still points at the old file, and says it
+worked.
+
+This was found on a deployment where the proxy had been running a Caddyfile
+from two weeks earlier without anybody noticing — the directory mounts beside
+it, for sites and certificates, follow the path and had always worked, which
+is exactly why nothing looked wrong.
+
+If you change either file by hand rather than through an upgrade, the same
+applies: a `restart` of that one service is what makes it real. Check rather
+than trust, with `docker compose exec proxy cat /etc/caddy/Caddyfile`.
 
 Read the release notes for the version you are moving to before you do it, and
 the ones for every version you are skipping over. They are on [the releases
@@ -533,6 +569,8 @@ docker compose -f docker-compose.prod.yml exec -T db \
 | Caddy keeps retrying the certificate | the DNS name does not resolve to this machine yet, or port 80 is not reachable from the internet |
 | The sign-in page loads but signing in fails | `homeserver.default` in `data/client-config.json` is wrong, or the homeserver is not reachable over HTTPS |
 | Synapse will not start | the `database:` block does not match `.env`, the secrets never got moved into `secrets.yaml`, or previews are on without `url_preview_ip_range_blacklist`. `docker compose -f docker-compose.prod.yml logs matrix-backend` names the reason in one line |
+| A change to `deploy/Caddyfile` or `deploy/rtc/livekit.yaml` has no effect, and every command says it worked | the container still holds the file you replaced. Both are mounted one file at a time, and Docker binds those by inode. `docker compose restart proxy livekit`; see [Upgrading](#upgrading) |
+| Calls connect but nobody can be heard, and the client says no microphone was available | something in front of Trapez is sending a `Permissions-Policy` that forbids `microphone` or `camera`. An empty allowlist, `microphone=()`, bans it for this page too, and the browser then refuses without ever prompting. The image's own header allows all three; a proxy that adds its own can take them away again |
 | `Permission denied` editing anything under `data/synapse` | those files belong to uid 991, the user Synapse runs as. Use `sudo` |
 | Other servers cannot find yours | no `.well-known` files and port 8448 closed; the federation tester says which |
 | The disk fills up | the media store. Nothing deletes anything yet: Synapse's `media_retention` settings are the lever, and monitoring is M6 |
