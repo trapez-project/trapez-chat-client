@@ -200,3 +200,25 @@ volumes:
   postgres_data:
   caddy_data:
   caddy_config:
+
+networks:
+  # IPv6 inside the stack, so that a visitor who arrives over IPv6 reaches
+  # Caddy, and Synapse behind it, with their own address instead of the bridge
+  # gateway's. Without it every IPv6 visitor shares one address, and with it
+  # one budget in Synapse's per-address rate limits. It takes a second change
+  # outside this file, in Docker's daemon configuration:
+  # doc/operations/installation.md, "Visitors who come over IPv6", has both and
+  # why. On a host without IPv6, Docker gives the network an unused private
+  # subnet and nothing else changes.
+  #
+  # Needs Docker Engine 27 or newer. Docker 26 cannot pick an IPv6 subnet by
+  # itself and refuses to create the network, so nothing starts at all, with
+  # "could not find an available, non-overlapping IPv6 address pool". That is
+  # not an address conflict: the engine is too old. Debian 13's own docker.io
+  # package is a 26.
+  #
+  # Docker does not re-address a network that already exists. A stack that ran
+  # before this line was added keeps IPv4 only until it is taken down and
+  # brought up again.
+  default:
+    enable_ipv6: true
