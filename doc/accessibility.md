@@ -24,7 +24,7 @@ deliverable and will be written when there is something to state.
 | **Landmarks** | `main` around the conversation, named `nav` regions for the workspace rail and the channel list, a named `aside` for the thread panel |
 | **Headings** | The workspace name is the `h1`; the sidebar sections, the thread panel and the channel on screen are `h2` |
 | **Skip link** | The first tab stop on the main screen jumps past both sidebars into the conversation |
-| **Live regions** | The channel timeline and the thread replies are `role="log"` with `aria-live="polite"` |
+| **Live regions** | The channel timeline and the thread replies are `role="log"`, but silent (`aria-live="off"`): a log reads out everything added to it, and twenty messages arriving at once were read out twenty times. Each has a polite status line of its own instead, which says one message as *"Bob: lunch at noon?"* and a burst as one sentence: *"3 new messages from Bob and Carol"*, or *"from 4 people"*. Messages arriving within a second of each other count as one burst. Not announced: the history a room opens with, older messages loaded by scrolling up, and your own. A long message is cut at 140 characters, a file is announced by its kind and name, and a message the device cannot decrypt is announced as exactly that. `src/a11y/arrivals.ts` decides what is said |
 | **Keyboard** | The sign-in form, the sidebars, the dialogs, the account menu and the message box's formatting row are fully operable. The account menu is an ARIA menu and the formatting row an ARIA toolbar, both on `src/a11y/useRovingFocus.ts`: one tab stop, arrow keys between the items, Escape to leave the menu. The formatting buttons used to carry `tabIndex={-1}` and could not be reached from a keyboard at all |
 | **The controls on a message** | Reacting, replying, opening a thread, editing, pinning and deleting are buttons in a row on the message itself, each named for what it does rather than for the icon on it. The row is in the document at all times and appears as soon as anything in it takes the focus, so Tab reaches every one of them. It used to be `hidden group-hover:flex` — absent from the page until a pointer arrived — and a thread could not be opened without a mouse |
 | **Focus indicator** | A violet 2px `:focus-visible` outline in the base stylesheet, so it holds on the dark sidebars and the white conversation alike |
@@ -118,7 +118,7 @@ Nothing below is implemented. All of it belongs to
 
 | | |
 |---|---|
-| **Bursts in the live region** | `aria-live="polite"` announces every message that arrives. Twenty messages at once are read out twenty times, which is unusable. It needs to summarise — "three new messages" — and announce the detail on request |
+| **Going to the messages a summary counted** | *"3 new messages from Bob"* says that they came, not where they start. There is no key yet that moves to the first of them; a screen-reader user reads back up the timeline to find them |
 | **A screen-reader session** | NVDA and VoiceOver, by a person, on the real client. Nothing here substitutes for it, and until it has happened the client should not be described as usable with a screen reader |
 | **Low-vision mode** | High contrast, font scaling, larger targets |
 | **Read-aloud** | Using the browser's own speech synthesis — no cloud service |

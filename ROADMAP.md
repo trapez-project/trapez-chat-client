@@ -115,7 +115,8 @@ this table is still the last row for a reason.
 | ✅ | Accessible names for every control. The last unnamed one found, the cross on the member list, has one, and the message box is named outright rather than through its placeholder. The axe gate fails on any unnamed control on the screens it scans |
 | ✅ | Dialogs with `role="dialog"`, focus trapping and focus restoration, through a shared shell in `src/a11y/` — every dialog in the client, the long member list last |
 | ✅ | Landmarks, heading hierarchy, skip link. `main`, named `nav` and `aside` regions, an `h1`/`h2` hierarchy, the channel on screen among the `h2`s, and a working skip link |
-| 🚧 | Message list as a polite live region. Both timelines are `role="log"` with `aria-live="polite"`; a burst of twenty messages is still announced twenty times, and summarising it is open |
+| ✅ | Arriving messages announced without flooding the screen reader. Both timelines are a silent `role="log"`; a polite status line says one message in full and a burst as one sentence (*"3 new messages from Bob and Carol"*), and leaves out history and your own messages |
+| 📋 | A key that moves to the first message a summary counted |
 | ✅ | Contrast, focus indicators and target sizes brought to AA. A `:focus-visible` indicator for the whole client, 24×24 targets, `prefers-reduced-motion`, and placeholder text at 4.5:1 or better, which axe does not measure |
 | 📋 | Low-vision mode: high contrast, font scaling, larger targets |
 | ✅ | The colour-contrast debt the axe gate recorded — 20 elements across five screens when the gate was written — is cleared, and the budget file that held it is gone. Contrast now fails the build like every other violation |

@@ -1,11 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMatrix } from '../hooks/useMatrix'
+import LiveAnnouncement from '../a11y/LiveAnnouncement'
+import { useArrivalAnnouncer } from '../a11y/useArrivalAnnouncer'
 import MessageBubble from './MessageBubble'
 import MessageInput from './MessageInput'
 
 export default function ThreadSidebar() {
-  const { threadEventId, threadMessages, messages, currentRoomId, rooms, sendMessage, sendFile, closeThread } =
-    useMatrix()
+  const {
+    threadEventId,
+    threadMessages,
+    messages,
+    currentRoomId,
+    currentUserId,
+    rooms,
+    sendMessage,
+    sendFile,
+    closeThread,
+  } = useMatrix()
+  const arrivals = useArrivalAnnouncer(threadEventId, threadMessages, currentUserId)
 
   const bottomRef = useRef<HTMLDivElement>(null)
   const [alsoInChannel, setAlsoInChannel] = useState(true)
@@ -54,12 +66,14 @@ export default function ThreadSidebar() {
       {/* Thread replies */}
       {/*
         The same treatment the channel timeline gets: `log` says entries are
-        added at the end and the older ones stay put, `polite` waits for a
-        pause rather than interrupting. Without it a reply arriving in an open
-        thread was announced to nobody.
+        added at the end and the older ones stay put, but the list itself stays
+        quiet. A reply arriving in the open thread is announced as one
+        sentence, and a burst of them as one summary, instead of each reply
+        being read out in full.
       */}
+      <LiveAnnouncement text={arrivals} />
       <div className="flex-1 overflow-y-auto chat-scroll py-2"
-           role="log" aria-live="polite" aria-label="Thread replies">
+           role="log" aria-live="off" aria-label="Thread replies">
         {threadMessages.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-8 text-center text-gray-500">
             <p className="text-sm">No replies yet</p>

@@ -73,7 +73,7 @@ describe('ChatArea — older messages', () => {
       loadingOlder: true,
     })
 
-    expect(screen.getByRole('status').textContent).toBe('Loading earlier messages…')
+    expect(screen.getByText('Loading earlier messages…').getAttribute('role')).toBe('status')
     // And does not accept a second fetch on top of the first. The buttons
     // stay where they are rather than vanishing: a control that disappears
     // from under the pointer sends the click to whatever takes its place.
