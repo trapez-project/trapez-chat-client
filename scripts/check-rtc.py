@@ -27,7 +27,12 @@ import time
 import urllib.error
 import urllib.request
 
-HOMESERVER = "http://localhost:8008"
+# The development stack, by default. TRAPEZ_HOMESERVER points this at another
+# one — a deployed instance reached through a forwarded port, say. The checks
+# below register two users, so whatever it points at has to allow registration:
+# this is a check for a stack being brought up, not one to run against a server
+# people are using.
+HOMESERVER = __import__("os").environ.get("TRAPEZ_HOMESERVER", "http://localhost:8008")
 PASSWORD = "smoke-test-password-not-a-secret"
 
 ROOT = __import__("pathlib").Path(__file__).resolve().parent.parent
@@ -156,12 +161,188 @@ def check_config():
                 f"another user and has to read it.)"
             )
 
+    problems += check_production_config()
+
     for problem in problems:
         print(f"FAILED: {problem}", file=sys.stderr)
     if problems:
         return 1
     print("  the SFU URL and the service names agree across the configuration files")
+    print("  and the production stack's do too, including the media ports")
     return 0
+
+
+# ---------------------------------------------------------------------------
+# The same question, asked of the production stack
+# ---------------------------------------------------------------------------
+
+def check_production_config():
+    """The strings the production stack repeats, and the ports it repeats.
+
+    Production has one failure development cannot have. LiveKit writes its
+    media ports into the addresses it offers the browser, so a port that is
+    remapped on the way through Docker is advertised as a port nothing can
+    reach. The call connects, the signalling succeeds, and no sound arrives —
+    from the browser's point of view, silence with no error. So the published
+    port and the configured port are compared here, and they are the same
+    number on purpose.
+
+    The URL is the other one, and it is the same trap as in development: the
+    SFU's address is written in the Caddy configuration, in the compose file
+    and in the homeserver's, and lk-jwt-service compares them character by
+    character.
+    """
+    import re
+
+    try:
+        import yaml
+    except ImportError:
+        return []  # already reported by the caller
+
+    problems = []
+
+    compose = yaml.safe_load(
+        (ROOT / "docker-compose.prod.yml").read_text(encoding="utf-8")
+    )
+    services = compose.get("services", {})
+
+    env_example = (ROOT / ".env.example").read_text(encoding="utf-8")
+
+    def setting(name, default):
+        """What .env.example says a value is, commented out or not."""
+        m = re.search(rf"^#?\s*{re.escape(name)}=(\S*)\s*$", env_example, re.MULTILINE)
+        return m.group(1) if m and m.group(1) else default
+
+    rtc_domain = setting("TRAPEZ_RTC_DOMAIN", "")
+    if not rtc_domain:
+        problems.append(
+            ".env.example does not set TRAPEZ_RTC_DOMAIN, so an administrator "
+            "copying it has no name for the media server and the stack refuses "
+            "to start."
+        )
+
+    # 1. The SFU URL, in the compose file and in the homeserver's example.
+    jwt_env = services.get("lk-jwt-service", {}).get("environment", {})
+    livekit_url = jwt_env.get("LIVEKIT_URL", "")
+    expected_url = "wss://${TRAPEZ_RTC_DOMAIN" if rtc_domain else None
+    if expected_url and not livekit_url.startswith(expected_url):
+        problems.append(
+            f"docker-compose.prod.yml: lk-jwt-service has LIVEKIT_URL={livekit_url!r}, "
+            f"which is not built from TRAPEZ_RTC_DOMAIN. The browser, the token "
+            f"service and the homeserver must all name the SFU the same way."
+        )
+
+    rtc_example = yaml.safe_load(
+        (ROOT / "deploy/rtc/matrix-rtc.yaml.example").read_text(encoding="utf-8")
+    )
+    transports = [t for t in rtc_example.get("matrix_rtc", {}).get("transports", [])
+                  if t.get("type") == "m.livekit"]
+    if len(transports) != 1:
+        problems.append(
+            f"deploy/rtc/matrix-rtc.yaml.example: expected one m.livekit transport, "
+            f"found {len(transports)}."
+        )
+    elif rtc_domain and transports[0].get("url") != f"wss://{rtc_domain}":
+        problems.append(
+            f"The SFU URL in deploy/rtc/matrix-rtc.yaml.example is "
+            f"{transports[0].get('url')!r}, but .env.example names the SFU "
+            f"{rtc_domain!r}. An administrator who follows the example and fills in "
+            f"their own names would end up with two different strings, and "
+            f"lk-jwt-service refuses every token when they differ."
+        )
+
+    # 2. Caddy must actually serve that name, or the WebSocket has no TLS in
+    #    front of it and the browser refuses to open it.
+    caddyfile = (ROOT / "deploy/Caddyfile").read_text(encoding="utf-8")
+    # A site block, not a mention: the comment above the block names the same
+    # address, so searching for the string alone passed a Caddyfile that had
+    # had the site deleted. Found by deleting it.
+    has_site = re.search(r"^\{\$TRAPEZ_RTC_DOMAIN\}[^\n]*\{\s*$", caddyfile, re.MULTILINE)
+    if not has_site:
+        problems.append(
+            "deploy/Caddyfile has no site for {$TRAPEZ_RTC_DOMAIN}. The SFU's "
+            "signalling socket would have no TLS in front of it, and a browser on "
+            "an https page refuses a ws:// connection."
+        )
+    elif "reverse_proxy livekit:7880" not in caddyfile:
+        problems.append(
+            "deploy/Caddyfile serves {$TRAPEZ_RTC_DOMAIN} but does not forward it "
+            "to livekit:7880, which is the port LiveKit's signalling socket "
+            "listens on in deploy/rtc/livekit.yaml."
+        )
+
+    # 3. The media ports: published and configured have to be the same number.
+    livekit_yaml = yaml.safe_load(
+        (ROOT / "deploy/rtc/livekit.yaml").read_text(encoding="utf-8")
+    )
+    configured = {
+        "udp": livekit_yaml.get("rtc", {}).get("udp_port"),
+        "tcp": livekit_yaml.get("rtc", {}).get("tcp_port"),
+    }
+    defaults = {
+        "udp": setting("TRAPEZ_RTC_UDP_PORT", "7882"),
+        "tcp": setting("TRAPEZ_RTC_TCP_PORT", "7881"),
+    }
+    published = services.get("livekit", {}).get("ports", [])
+    for protocol, port in configured.items():
+        wanted = defaults[protocol]
+        if str(port) != str(wanted):
+            problems.append(
+                f"deploy/rtc/livekit.yaml says the {protocol.upper()} media port is "
+                f"{port}, but .env.example says TRAPEZ_RTC_{protocol.upper()}_PORT is "
+                f"{wanted}. LiveKit advertises the configured port to the browser, so "
+                f"the two must be the same number."
+            )
+        suffix = "/udp" if protocol == "udp" else ""
+        expected = (
+            "${TRAPEZ_RTC_" + protocol.upper() + "_PORT:-" + str(wanted) + "}:"
+            "${TRAPEZ_RTC_" + protocol.upper() + "_PORT:-" + str(wanted) + "}" + suffix
+        )
+        if expected not in [str(entry) for entry in published]:
+            problems.append(
+                f"docker-compose.prod.yml does not publish the {protocol.upper()} media "
+                f"port as {expected!r}. The published port and the container port have "
+                f"to be the same number: LiveKit puts the port into the addresses it "
+                f"offers the browser, and a remapped one points at nothing."
+            )
+
+    # 4. The SFU's webhook has to reach the token service by the name the
+    #    compose file gives it, and sign with a key that exists.
+    webhook_urls = livekit_yaml.get("webhook", {}).get("urls", [])
+    if not any("//lk-jwt-service:" in url for url in webhook_urls):
+        problems.append(
+            f"deploy/rtc/livekit.yaml sends its webhooks to {webhook_urls}, but in the "
+            f"production stack the token service answers at //lk-jwt-service:8080. "
+            f"Without the webhook, somebody who closes their laptop stays in the call's "
+            f"member list until their membership expires."
+        )
+
+    registration = yaml.safe_load(
+        (ROOT / "deploy/rtc/lk-jwt-service-registration.yaml.example").read_text(
+            encoding="utf-8"
+        )
+    )
+    proxy_url = registration.get("io.element.msc4512.proxy_url", "")
+    if "//lk-jwt-service:" not in proxy_url:
+        problems.append(
+            f"deploy/rtc/lk-jwt-service-registration.yaml.example tells the homeserver "
+            f"to reach the token service at {proxy_url!r}, but in the production stack "
+            f"it has a network namespace of its own and answers as `lk-jwt-service`. "
+            f"(The development file says `livekit` on purpose — there the service "
+            f"shares the SFU's namespace.)"
+        )
+
+    secrets = [
+        value for value in (registration.get("as_token"), registration.get("hs_token"))
+        if value != "REPLACE_WITH_RANDOM_SECRET"
+    ]
+    if secrets:
+        problems.append(
+            "deploy/rtc/lk-jwt-service-registration.yaml.example has a real-looking "
+            "token in it. The example is tracked; only placeholders belong in it."
+        )
+
+    return problems
 
 
 def call(path, token=None, body=None, method=None):
@@ -317,6 +498,20 @@ CAUSES = {
         "LIVEKIT_CS_API_URL_OVERRIDES in docker-compose.yml. The service "
         "refuses everybody when it cannot check, which is the right way round."
     ),
+    # Not a membership problem, despite the errcode it shares with one. The
+    # token service creates the LiveKit room before it signs anything — rooms
+    # are not auto-created — and it reaches the SFU at LIVEKIT_URL, the same
+    # public address the browser uses. So this is the service failing to reach
+    # or trust that address from inside its own container. Seen for real when a
+    # certificate did not verify; a name that does not resolve there produces
+    # the same line.
+    "SFU_UNREACHABLE": (
+        "The token service could not reach the SFU's own API. It uses "
+        "LIVEKIT_URL for that as well as for comparing what the client asked "
+        "for, so that address has to work from inside its container: the name "
+        "has to resolve there, and the certificate has to verify there. "
+        "`docker compose logs lk-jwt-service` names which of the two it was."
+    ),
     "M_UNRECOGNIZED": (
         "The homeserver does not know this endpoint at all. Check that Synapse "
         "is at least 1.167.0 and that matrix_rtc is configured."
@@ -345,6 +540,11 @@ def diagnose(body):
         )
     if "SFU of this server" in str(body.get("error", "")):
         return NOT_PROXIED
+    # Checked before the errcode, because this one arrives as M_UNKNOWN —
+    # the same code as "could not ask who is in the room", with a cause that
+    # has nothing to do with it.
+    if "on SFU" in str(body.get("error", "")):
+        return CAUSES["SFU_UNREACHABLE"]
     cause = CAUSES.get(body.get("errcode"))
     if cause:
         return cause

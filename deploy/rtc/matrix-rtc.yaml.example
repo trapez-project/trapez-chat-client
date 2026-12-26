@@ -1,0 +1,60 @@
+# What the homeserver needs to know about calls — production.
+#
+# Copy this file into the data directory and put your own SFU address in it:
+#
+#   cp deploy/rtc/matrix-rtc.yaml.example data/synapse/matrix-rtc.yaml
+#   ${EDITOR:-nano} data/synapse/matrix-rtc.yaml
+#
+# docker-compose.prod.yml passes it to Synapse as a third --config-path, so the
+# generated homeserver.yaml stays untouched and everything about calls is in
+# one file you can read.
+#
+# The step-by-step version is doc/operations/installation.md, section "Calls".
+
+matrix_rtc:
+  transports:
+    - type: m.livekit
+      # The SFU's public WebSocket address, as the browser reaches it.
+      #
+      # This must be the same string, character for character, as LIVEKIT_URL
+      # in docker-compose.prod.yml — which is built from TRAPEZ_RTC_DOMAIN in
+      # .env as `wss://${TRAPEZ_RTC_DOMAIN}`. lk-jwt-service compares the two
+      # before it issues anything, and a single trailing slash is enough to
+      # make every token request fail with 400 M_INVALID_PARAM while all three
+      # services log that they are fine.
+      url: wss://rtc.example.org
+  # Synapse normally serves the stable MSC4195 endpoints itself. Here an
+  # application service answers them instead, and only the administrator can
+  # know whether it implements them — so Synapse asks rather than assumes.
+  # lk-jwt-service 0.11 does.
+  advertise_msc4195_stable: true
+
+# The token service, registered as an application service. That file holds two
+# tokens which are, between them, access to the homeserver on behalf of any
+# local user. It is created once by the administrator and is not in the
+# repository.
+app_service_config_files:
+  - /data/lk-jwt-service-registration.yaml
+
+experimental_features:
+  # Lets the token service ask whether a user is joined to a room. That one
+  # question is the entire authorization model for a call: no membership, no
+  # token, no audio.
+  msc4502_enabled: true
+  # Lets clients reach the token service through the homeserver they already
+  # trust, under /_matrix/client/.../rtc/livekit/*, instead of it needing a
+  # public address of its own.
+  msc4512_enabled: true
+  # The three below are what ringing needs. Without them a client can send a
+  # notification and no client will accept one.
+  msc4143_enabled: true
+  # Sticky events. Events stored before this is switched on are not treated as
+  # sticky afterwards, so a homeserver that has been running without it will
+  # show odd memberships for calls that were in progress at the time.
+  msc4354_enabled: true
+  msc4075_enabled: true
+
+# Delayed events (MSC4140). A participant's call membership is accompanied by a
+# withdrawal scheduled for later, so a browser that vanishes without saying
+# goodbye does not sit in the member list of a call that ended hours ago.
+max_event_delay_duration: 24h

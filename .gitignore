@@ -71,3 +71,7 @@ frontend/e2e/
 # its signing key, the media store and the client's own settings. None of it
 # belongs in the repository. `.env.example` is tracked; `.env` is not (above).
 data/
+
+# Python leaves these behind when a script in scripts/ is imported.
+__pycache__/
+*.py[cod]

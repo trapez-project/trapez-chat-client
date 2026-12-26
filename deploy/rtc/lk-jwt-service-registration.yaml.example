@@ -1,0 +1,54 @@
+# Application service registration for lk-jwt-service — production.
+#
+# The service that hands out LiveKit tokens, after asking Matrix whether the
+# person is really in the room. Registered with the homeserver so that it may
+# ask that question, and so that clients can reach it through the homeserver
+# instead of needing a public address of its own.
+#
+# Copy this file into the data directory and replace both placeholders with
+# real random values — doc/operations/installation.md, section "Calls", has the
+# command. The real file must never be committed: the two tokens below are,
+# between them, access to the homeserver on behalf of any local user.
+#
+# Synapse reads it through `app_service_config_files` in matrix-rtc.yaml, and
+# lk-jwt-service reads the same file through LIVEKIT_AS_REGISTRATION_FILE, so
+# the tokens exist once rather than in two places that can drift apart.
+
+id: lk-jwt-service
+
+# as_token: the service proving to the homeserver who it is.
+# hs_token: the homeserver proving to the service who it is.
+as_token: "REPLACE_WITH_RANDOM_SECRET"
+hs_token: "REPLACE_WITH_RANDOM_SECRET"
+
+# The service's own user. Arbitrary: it joins no rooms and sends no events.
+sender_localpart: _lk_jwt_service
+
+namespaces:
+  users:
+    # Lets the service act for any local user when it checks a membership or
+    # withdraws a call membership. `exclusive: false` means it claims no
+    # usernames of its own — with `true`, nobody else could register at all.
+    - exclusive: false
+      regex: ".*"
+
+# Null because the homeserver has nothing to push to it. An application service
+# normally receives room events; this one only answers questions.
+url: null
+
+# May ask whether a user is joined to a room (MSC4502). That question is the
+# whole authorization model: a LiveKit token is issued only to somebody Matrix
+# says is in the room.
+io.element.msc4502.scopes: ["urn:matrix:client:io.element.msc4502:rooms:is_joined"]
+
+# Makes Synapse forward /_matrix/client/…/rtc/livekit/* to the service
+# (MSC4512), so clients reach it through the homeserver they already trust
+# instead of needing a second public address.
+#
+# `lk-jwt-service` and not `livekit`: in production the token service has a
+# network namespace of its own. The development stack is the other way round —
+# there it shares the SFU's namespace so that one `localhost` URL can be true
+# both for the browser and for the service, and its registration file says
+# `livekit` for that reason.
+io.element.msc4512.proxy_prefix: "rtc/livekit"
+io.element.msc4512.proxy_url: "http://lk-jwt-service:8080"

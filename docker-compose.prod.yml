@@ -1,8 +1,9 @@
 # The production stack.
 #
-# Four containers: PostgreSQL, Synapse, the Trapez client as static files
-# behind nginx, and Caddy terminating TLS in front of both. Nothing here runs
-# Node, and nothing here runs a development server.
+# Six containers: PostgreSQL, Synapse, the Trapez client as static files behind
+# nginx, the LiveKit media server and the token service that guards it, and
+# Caddy terminating TLS in front of all of them. Nothing here runs Node, and
+# nothing here runs a development server.
 #
 #   cp .env.example .env     # then fill it in — every value is explained there
 #   docker compose -f docker-compose.prod.yml up -d
@@ -11,10 +12,11 @@
 # doc/operations/installation.md. Read that first; this file is the reference,
 # not the instructions.
 #
-# What is NOT here, and will be: the call services (LiveKit, the MatrixRTC
-# authorization service, coturn). Calls are planned for M2 — see ROADMAP.md.
-# They are left out rather than commented in, because a commented-out service
-# that has never run is a promise, not a configuration.
+# No coturn. The original plan listed a separate TURN server for participants
+# behind restrictive firewalls; LiveKit has one built in, so the service was
+# dropped rather than run, configured and patched for no gain. The reasoning,
+# and what to do if a network really does block everything, is in
+# doc/calls.md under "Getting through a firewall".
 
 name: trapez
 
@@ -67,6 +69,11 @@ services:
       - "run"
       - "--config-path=/data/homeserver.yaml"
       - "--config-path=/data/secrets.yaml"
+      # Everything about calls, in one file the administrator can read, so that
+      # the generated homeserver.yaml stays as `generate` wrote it. Created
+      # from deploy/rtc/matrix-rtc.yaml.example — doc/operations/installation.md,
+      # section "Calls". Synapse does not start without it.
+      - "--config-path=/data/matrix-rtc.yaml"
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://localhost:8008/_matrix/client/versions || exit 1"]
       interval: 15s
@@ -97,6 +104,70 @@ services:
       - "${TRAPEZ_DATA_DIR:-./data}/client-config.json:/usr/share/nginx/html/config.json:ro"
 
   # ---------------------------------------------------------------------------
+  # Calls: the media server and the service that authorizes access to it
+  # ---------------------------------------------------------------------------
+  # Matrix carries who is in a call. It does not carry the audio and video —
+  # those go through LiveKit, a selective forwarding unit, so that a call with
+  # six people needs six connections instead of thirty.
+  #
+  # Neither service is reachable without Matrix saying so: lk-jwt-service hands
+  # out a LiveKit token only to somebody the homeserver confirms is joined to
+  # the room. See doc/calls.md.
+  livekit:
+    image: "livekit/livekit-server:${LIVEKIT_VERSION:-v1.14.1}"
+    restart: unless-stopped
+    command: ["--config", "/config/livekit.yaml"]
+    volumes:
+      - ./deploy/rtc/livekit.yaml:/config/livekit.yaml:ro
+      # The secret the SFU and the token service share. 0600, owned by root:
+      # LiveKit refuses to start if anybody else can read it.
+      - "${TRAPEZ_DATA_DIR:-./data}/rtc/keys.yaml:/config/keys.yaml:ro"
+    ports:
+      # Media, straight from the internet to the SFU — no proxy in front of it,
+      # because this is not HTTP.
+      #
+      # The published port and the container port are deliberately the same
+      # number: LiveKit puts the port into the ICE candidates it offers the
+      # browser, so a remapped port would advertise an address nothing can
+      # reach. Change a number here and change it in deploy/rtc/livekit.yaml
+      # too; `scripts/check-rtc.py --static` refuses the two disagreeing.
+      - "${TRAPEZ_RTC_UDP_PORT:-7882}:${TRAPEZ_RTC_UDP_PORT:-7882}/udp"
+      - "${TRAPEZ_RTC_TCP_PORT:-7881}:${TRAPEZ_RTC_TCP_PORT:-7881}"
+      # 7880, the signalling WebSocket, is NOT published. A browser on an https
+      # page refuses a ws:// connection, so it reaches the SFU through Caddy
+      # at wss://${TRAPEZ_RTC_DOMAIN} instead.
+
+  lk-jwt-service:
+    image: "ghcr.io/element-hq/lk-jwt-service:${LK_JWT_SERVICE_VERSION:-0.11.0}"
+    restart: unless-stopped
+    depends_on:
+      - livekit
+      - matrix-backend
+    environment:
+      # The SFU's public address, exactly as the browser reaches it — and
+      # exactly the string in `matrix_rtc.transports[].url` in
+      # data/synapse/matrix-rtc.yaml. The service compares the two before it
+      # issues a token, and it uses this same address to reach the SFU's own
+      # API, so the name has to resolve from inside this container as well.
+      LIVEKIT_URL: "wss://${TRAPEZ_RTC_DOMAIN:?set TRAPEZ_RTC_DOMAIN in .env}"
+      LIVEKIT_KEY_FILE: /config/keys.yaml
+      # The Matrix server name — the part after the colon in a user ID, which
+      # is not necessarily the host Synapse answers on.
+      LIVEKIT_HS_SERVER_NAME: "${TRAPEZ_SERVER_NAME:?set TRAPEZ_SERVER_NAME in .env}"
+      LIVEKIT_AS_REGISTRATION_FILE: /config/lk-jwt-service-registration.yaml
+      # Without this the service would look for the homeserver by `.well-known`
+      # discovery over the internet — a request that has to leave the machine
+      # and come back, and that fails while the proxy is still getting its
+      # certificate.
+      LIVEKIT_CS_API_URL_OVERRIDES: "${TRAPEZ_SERVER_NAME}=http://matrix-backend:8008"
+    volumes:
+      - "${TRAPEZ_DATA_DIR:-./data}/rtc/keys.yaml:/config/keys.yaml:ro"
+      - "${TRAPEZ_DATA_DIR:-./data}/synapse/lk-jwt-service-registration.yaml:/config/lk-jwt-service-registration.yaml:ro"
+    # No published ports. Clients reach it through the homeserver, under
+    # /_matrix/client/…/rtc/livekit/*, and the SFU reaches it by name on the
+    # compose network.
+
+  # ---------------------------------------------------------------------------
   # TLS and routing
   # ---------------------------------------------------------------------------
   proxy:
@@ -105,6 +176,7 @@ services:
     depends_on:
       - client
       - matrix-backend
+      - livekit
     ports:
       - "80:80"
       - "443:443"
@@ -115,6 +187,7 @@ services:
     environment:
       TRAPEZ_DOMAIN: "${TRAPEZ_DOMAIN:?set TRAPEZ_DOMAIN in .env}"
       TRAPEZ_MATRIX_DOMAIN: "${TRAPEZ_MATRIX_DOMAIN:?set TRAPEZ_MATRIX_DOMAIN in .env}"
+      TRAPEZ_RTC_DOMAIN: "${TRAPEZ_RTC_DOMAIN:?set TRAPEZ_RTC_DOMAIN in .env}"
       TRAPEZ_ACME_EMAIL: "${TRAPEZ_ACME_EMAIL:?set TRAPEZ_ACME_EMAIL in .env}"
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
