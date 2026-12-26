@@ -56,7 +56,8 @@ moving the focus rather than only the scroll position, Tab failing to escape an 
 dialog ten times running, Escape returning the focus to the control that opened it, a
 control that only appears on hover being reachable and *visible* from the keyboard, and
 the message box's formatting row being reachable at all and costing one tab stop rather
-than eight.
+than eight, and a thread opened from the controls on a message, answered and closed
+again, with Tab arriving at *Reply in thread* and the control visible once it does.
 
 ### 3. Component tests — `src/a11y/Dialog.test.tsx`, `src/components/ProfileModal.test.tsx`, `src/components/MessageInput.test.tsx`
 

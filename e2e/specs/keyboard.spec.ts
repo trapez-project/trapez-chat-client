@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { SYNAPSE, registerUser, uniqueName } from '../fixtures/synapse'
-import { createChannel, signIn } from '../fixtures/app'
+import { createChannel, sendMessage, signIn } from '../fixtures/app'
 
 /**
  * Operating the client without a mouse.
@@ -156,5 +156,48 @@ test.describe('Keyboard operation', () => {
     await bold.focus()
     await page.keyboard.press('Enter')
     await expect(box).toHaveValue('**bold text**')
+  })
+  test('a thread can be opened, answered and closed without a mouse', async ({ page }) => {
+    const channel = uniqueName('kbdthread')
+    const user = await registerUser('kbdthread')
+
+    await signIn(page, user)
+    await createChannel(page, channel)
+    await sendMessage(page, channel, 'worth a thread')
+
+    // From where the skip link lands (the test above shows it gets there),
+    // Tab until the control arrives. The controls on a message used to be
+    // `hidden group-hover:flex`, absent from the page until a pointer came,
+    // and Tab went straight past them.
+    await page.locator('#main-content').focus()
+
+    const open = page.getByRole('button', { name: 'Reply in thread' })
+    let presses = 0
+    while (!(await open.evaluate((el) => el === document.activeElement)) && presses < 25) {
+      await page.keyboard.press('Tab')
+      presses += 1
+    }
+    await expect(open).toBeFocused()
+    // Seen, not merely focused: the row is `opacity-0` until something in it
+    // has the focus.
+    await expect(open).toHaveCSS('opacity', '1')
+
+    await page.keyboard.press('Enter')
+    const thread = page.getByRole('complementary', { name: 'Thread' })
+    await expect(thread).toBeVisible()
+
+    // The thread's own message box takes a reply from the keyboard as well.
+    const box = thread.getByRole('textbox')
+    await box.focus()
+    await page.keyboard.type('answered from the keyboard')
+    await page.keyboard.press('Enter')
+    await expect(thread.getByRole('log', { name: 'Thread replies' }).getByText('answered from the keyboard')).toBeVisible({
+      timeout: 20_000,
+    })
+
+    const close = thread.getByRole('button', { name: 'Close thread' })
+    await close.focus()
+    await page.keyboard.press('Enter')
+    await expect(thread).toBeHidden()
   })
 })
