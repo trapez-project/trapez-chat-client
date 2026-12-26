@@ -90,6 +90,10 @@ run in containers, so nothing is installed on the developer's machine.
   by the page and not in `localStorage`; by default it is written nowhere, so closing
   the browser ends the session and nothing on the disk is a credential. Signing in again
   keeps the device, its keys and its verification ([doc/security.md](doc/security.md))
+- **An open tab says when Trapez has been updated**, with a button to reload — and
+  says before it is pressed when reloading will end a call, or sign you out because
+  the update changes how Trapez holds the sign-in. It looks when you come back to the
+  tab and every five minutes; it never reloads by itself
 
 ## What does not exist yet
 

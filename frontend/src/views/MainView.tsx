@@ -6,6 +6,7 @@ import ChannelToolbar from '../components/ChannelToolbar'
 import ChatArea from '../components/ChatArea'
 import ThreadSidebar from '../components/ThreadSidebar'
 import CallBar from '../components/call/CallBar'
+import NewVersionNotice from '../components/NewVersionNotice'
 import CallInvite from '../components/call/CallInvite'
 
 export default function MainView() {
@@ -55,6 +56,7 @@ export default function MainView() {
         running would land on them before the way out of the sidebars.
       */}
       <CallInvite />
+      <NewVersionNotice />
       <CallBar />
       <div className="flex min-h-0 w-full flex-1 overflow-hidden">
         {/* WorkspaceSidebar

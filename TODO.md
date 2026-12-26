@@ -141,8 +141,9 @@ devices found that the browser suite does not:
 
 - **An update to the session worker signs everybody out in the default mode.**
   The token lives only in the worker's memory there, and a new
-  `session-worker.js` replaces the old worker on the next page load. Peter saw
-  it on the test instance:
+  `session-worker.js` replaces the old worker on the next page load. The
+  new-version notice warns before the reload, but it still costs a sign-in.
+  Peter saw it on the test instance:
   briefly signed in after Ctrl+R, then out. Not a fault, and described in
   [doc/security.md](doc/security.md), but worth a closer look later. One way:
   while the new worker installs, it asks the active one for the session over

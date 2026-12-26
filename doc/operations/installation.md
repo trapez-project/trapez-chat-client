@@ -544,6 +544,14 @@ docker compose -f docker-compose.prod.yml up -d
 docker compose -f docker-compose.prod.yml restart proxy livekit   # see below
 ```
 
+Tabs that are already open find out on their own: each one compares the
+`index.html` it was loaded from with the one the server has now, when its
+user comes back to it and every five minutes, and offers a reload. It never
+reloads by itself. This needs `/index.html` to reach the browser uncached.
+The stack's own nginx sends `Cache-Control: no-cache` for it, and the check
+asks past the browser's cache. If you put a caching proxy or CDN of your own
+in front, make sure it does not keep `/index.html`.
+
 Moving to the first release whose `docker-compose.prod.yml` asks for IPv6 on
 its network: the network keeps IPv4 only until you take the stack `down` and
 bring it `up -d` once. See
