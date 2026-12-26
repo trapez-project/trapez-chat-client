@@ -53,7 +53,7 @@ with anybody.
 |---|---|
 | A virtual machine | 2 CPU, 4 GB RAM, 40 GB disk for a pilot of up to about 50 people. The media store grows; see the disk note at the end. |
 | Operating system | Anything that runs Docker. Debian 13 and Ubuntu 24.04 are what this was tested against. |
-| Software | **Docker Engine 27 or newer** with the Compose plugin, and `git`. Distribution packages can be older: Debian 13's own `docker.io` is a 26, and the stack will not start on it ([why](#before-the-first-start-visitors-who-come-over-ipv6)). `docker version` shows what you have; Docker's own package repository has current releases. |
+| Software | Docker Engine with the Compose plugin, and `git`. For visitors who come over IPv6 to keep their own address, **Docker Engine 27 or newer**: that is what it was tested with, and it is not supported below ([why](#before-the-first-start-visitors-who-come-over-ipv6)). Without it the stack runs as before. `docker version` shows what you have. |
 | Three DNS names | `chat.example.org`, `matrix.example.org` and `rtc.example.org`, all A (and AAAA) records pointing at this machine. The third is the media server; without it calls do not work, and Caddy will not start without the name being set. |
 | Open ports | 80 and 443 inbound from the internet; **7882/udp and 7881/tcp** for call media; 8448 if you want to federate with other Matrix servers. |
 | An email address | For Let's Encrypt expiry warnings. |
@@ -393,13 +393,19 @@ IPv6 user shares one budget. One person who mistypes a password slows down all
 the others on IPv6, and somebody guessing passwords over IPv6 is held back no
 more than one person would be.
 
-It takes two changes, and neither works alone:
+It takes two changes, and neither works alone. Together they need **Docker
+Engine 27 or newer**: that is what this was tested with, on Docker 27, 28 and
+29, and below 27 it is not supported. On an older engine — Debian 13's own `docker.io` is a
+26, and enterprise distributions can be older still — leave both alone. The
+stack runs as it always did, and visitors who come over IPv6 share the one
+address and the one budget described above.
 
-1. **IPv6 on the stack's network.** `docker-compose.prod.yml` already asks
-   for it (`enable_ipv6: true`). On a host without IPv6, Docker gives the
-   network an unused private subnet and the stack starts as before. That was
-   measured on an IPv4-only host with Docker 27, 28 and 29. **Docker 26
-   refuses**, and then no container starts at all:
+1. **IPv6 on the stack's network.** Set `TRAPEZ_IPV6=true` in `.env`;
+   `docker-compose.prod.yml` reads it (`enable_ipv6`) and it is off by default.
+   On a host without IPv6, Docker gives the network an unused private subnet
+   and the stack starts as before. That was measured on an IPv4-only host with
+   Docker 27, 28 and 29. **Docker 26 refuses**, and then no container starts
+   at all:
 
    ```
    failed to create network trapez_default: Error response from daemon: could not
@@ -408,7 +414,8 @@ It takes two changes, and neither works alone:
    ```
 
    That is not an address conflict, whatever it sounds like: the engine is too
-   old to pick an IPv6 subnet by itself. Install Docker 27 or newer.
+   old to pick an IPv6 subnet by itself. Set `TRAPEZ_IPV6` back to `false`, or
+   install Docker 27 or newer.
 2. **Docker's userland proxy off**, in `/etc/docker/daemon.json` (create the
    file if it is not there):
 
@@ -441,9 +448,9 @@ that way finds nothing and passes. On the host, a `docker-proxy` process
 listening on `-host-ip ::` and forwarding to an IPv4 `-container-ip` is the
 fault itself (`ps -eo args | grep '[d]ocker-proxy'`).
 
-If the stack has run before, as after an upgrade from a release without
-`enable_ipv6`, its network keeps IPv4 only. Docker does not re-address a
-network that exists, and nothing warns you. Take the stack down and bring it
+If the stack has run before you turned `TRAPEZ_IPV6` on, its network keeps
+IPv4 only. Docker does not re-address a network that exists, and nothing warns
+you. Take the stack down and bring it
 up again. `down` removes the containers and the network, and keeps the data:
 
 ```bash
@@ -552,9 +559,8 @@ The stack's own nginx sends `Cache-Control: no-cache` for it, and the check
 asks past the browser's cache. If you put a caching proxy or CDN of your own
 in front, make sure it does not keep `/index.html`.
 
-Moving to the first release whose `docker-compose.prod.yml` asks for IPv6 on
-its network: the network keeps IPv4 only until you take the stack `down` and
-bring it `up -d` once. See
+Turning `TRAPEZ_IPV6` on for a stack that has run before: the network keeps
+IPv4 only until you take the stack `down` and bring it `up -d` once. See
 [Visitors who come over IPv6](#before-the-first-start-visitors-who-come-over-ipv6).
 
 ### Why that last line is there
@@ -679,8 +685,8 @@ docker compose -f docker-compose.prod.yml exec -T db \
 | The sign-in page loads but signing in fails | `homeserver.default` in `data/client-config.json` is wrong, or the homeserver is not reachable over HTTPS |
 | Synapse will not start | the `database:` block does not match `.env`, the secrets never got moved into `secrets.yaml`, or previews are on without `url_preview_ip_range_blacklist`. `docker compose -f docker-compose.prod.yml logs matrix-backend` names the reason in one line |
 | A change to `deploy/Caddyfile` or `deploy/rtc/livekit.yaml` has no effect, and every command says it worked | the container still holds the file you replaced. Both are mounted one file at a time, and Docker binds those by inode. `docker compose restart proxy livekit`; see [Upgrading](#upgrading). LiveKit also reads its configuration **only when it starts**: even when the file inside the container shows the new value, the running server keeps the old one until it is restarted. Check by the effect, for a log level by whether DEBUG lines appear after the restart |
-| Nothing starts, and Compose says it `could not find an available, non-overlapping IPv6 address pool` | Docker Engine older than 27, often a distribution's own package. It is not an address conflict. `docker version`, then install a current engine from Docker's repository |
-| Every visitor who comes over IPv6 has the same address in Synapse's log, one from Docker's range | one of the two changes in [Visitors who come over IPv6](#before-the-first-start-visitors-who-come-over-ipv6) is missing, or the network was created before `enable_ipv6` and has to be recreated with `down` and `up -d`. Until then all IPv6 users share one sign-in rate limit |
+| Nothing starts, and Compose says it `could not find an available, non-overlapping IPv6 address pool` | `TRAPEZ_IPV6=true` on a Docker Engine older than 27, often a distribution's own package. It is not an address conflict. Set it back to `false`, or install Docker 27 or newer |
+| Every visitor who comes over IPv6 has the same address in Synapse's log, one from Docker's range | one of the two changes in [Visitors who come over IPv6](#before-the-first-start-visitors-who-come-over-ipv6) is missing — `TRAPEZ_IPV6=true` in `.env`, and the userland proxy off — or the network was created before the switch and has to be recreated with `down` and `up -d`. Until then all IPv6 users share one sign-in rate limit |
 | Calls connect but nobody can be heard, and the client says no microphone was available | something in front of Trapez is sending a `Permissions-Policy` that forbids `microphone` or `camera`. An empty allowlist, `microphone=()`, bans it for this page too, and the browser then refuses without ever prompting. The image's own header allows all three; a proxy that adds its own can take them away again |
 | Every channel created public comes out invite-only, and the dialog says the server does not let channels be listed | the homeserver does not let anybody list channels: `room_list_publication_rules` is missing or says `deny`. Set `- action: allow` (step 5) and restart `matrix-backend`. The channels already made stay invite-only; invite people to them, or create the public channel again |
 | A public channel shows up in Browse Channels for whoever made it, and for nobody else | the homeserver does not let anybody list channels: `room_list_publication_rules` is missing, which Synapse reads as "nobody", or says `deny`. Set `- action: allow` (step 5) and restart `matrix-backend`. A channel made before that stays unlisted until somebody who moderates it presses **List** beside it in Browse Channels, where it is marked *not listed* |
