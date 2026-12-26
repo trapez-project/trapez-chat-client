@@ -1,5 +1,6 @@
 import { FormEvent, useState } from 'react'
 import Dialog from '../../a11y/Dialog'
+import { plainError } from '../../utils/plainError'
 
 /**
  * Adding someone to a group conversation.
@@ -27,7 +28,14 @@ export default function AddUserToGroupDmModal({ roomName, onClose, onAdd }: {
       await onAdd(input)
       onClose()
     } catch (err: unknown) {
-      setError((err as { message?: string })?.message ?? 'Failed to add user')
+      setError(
+        plainError(err, 'The person could not be added.', {
+          words: {
+            M_FORBIDDEN: 'You are not allowed to add people to this conversation.',
+            M_NOT_FOUND: 'There is no such person on that server.',
+          },
+        }),
+      )
       setLoading(false)
     }
   }

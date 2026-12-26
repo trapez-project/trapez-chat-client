@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useRef, useState } from 'react'
 import { normalizeUserId, serverOf } from '@trapez-project/matrix-core'
 import { useMatrix } from '../hooks/useMatrix'
 import type { SearchHit } from '../types/matrix'
+import { plainError } from '../utils/plainError'
 
 /**
  * Finding something that was said.
@@ -78,8 +79,12 @@ export default function SearchPanel({ onClose }: { onClose: () => void }) {
       // A homeserver may have search switched off entirely, and saying so is
       // more use than an empty list.
       setError(
-        (err as { message?: string })?.message ??
-          'The homeserver could not run this search.',
+        plainError(err, 'The server could not run this search.', {
+          words: {
+            M_UNRECOGNIZED: 'This server does not offer search.',
+            M_FORBIDDEN: 'This server does not let you search here.',
+          },
+        }),
       )
       setStatus('error')
     }

@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useRef, useState } from 'react'
 import { useMatrix } from '../hooks/useMatrix'
 import { getAppConfig } from '../appConfig'
 import { SESSION_WORKER_MESSAGES } from '../matrix/sessionWorker'
+import { plainError } from '../utils/plainError'
 
 // Replaced by whatever `config.json` says as soon as it has been read. It is
 // only what the field holds for the moment before that, so it must be
@@ -60,8 +61,24 @@ export default function LoginView() {
         await register(homeserver, lowerUser, password)
       }
     } catch (err: unknown) {
-      const msg = (err as { message?: string })?.message ?? 'Unknown error'
-      setError(msg)
+      setError(
+        tab === 'login'
+          ? plainError(err, 'Signing in did not work. Try again.', {
+              homeserver,
+              words: {
+                M_FORBIDDEN: 'The username or password is wrong.',
+                M_NOT_FOUND: 'There is no Matrix server at this address.',
+              },
+            })
+          : plainError(err, 'The account could not be created. Try again.', {
+              homeserver,
+              words: {
+                // What Synapse answers when registration is switched off.
+                M_FORBIDDEN: 'This server does not take new accounts. Ask its administrator for one.',
+                M_NOT_FOUND: 'There is no Matrix server at this address.',
+              },
+            }),
+      )
     } finally {
       setLoading(false)
     }

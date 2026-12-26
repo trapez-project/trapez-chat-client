@@ -1,5 +1,6 @@
 import { FormEvent, useState } from 'react'
 import Dialog from '../../a11y/Dialog'
+import { plainError } from '../../utils/plainError'
 
 /**
  * Turning a group conversation into a named channel.
@@ -23,7 +24,11 @@ export default function ConvertGroupDmModal({ roomName, onClose, onConvert }: {
       await onConvert(name)
       onClose()
     } catch (err: unknown) {
-      setError((err as { message?: string })?.message ?? 'Failed to convert')
+      setError(
+        plainError(err, 'The conversation could not be turned into a channel.', {
+          words: { M_FORBIDDEN: 'You are not allowed to change this conversation.' },
+        }),
+      )
       setLoading(false)
     }
   }

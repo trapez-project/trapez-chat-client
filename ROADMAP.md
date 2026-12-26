@@ -122,7 +122,8 @@ this table is still the last row for a reason.
 | ✅ | The colour-contrast debt the axe gate recorded — 20 elements across five screens when the gate was written — is cleared, and the budget file that held it is gone. Contrast now fails the build like every other violation |
 | ✅ | Read-aloud with the browser's own speech synthesis and only voices installed on the device: one message on request, or new messages as they arrive; voice, speed and pitch adjustable; an administrator can turn it off |
 | 🚧 | Full keyboard operation, documented. `e2e/specs/keyboard.spec.ts` covers signing in, the skip link, dialog focus, hover-only controls in the sidebar, the message box's formatting toolbar, and opening, answering and closing a thread from the controls on a message. Still open: a documented key map |
-| 📋 | First-run onboarding, plain-language errors |
+| ✅ | Plain-language errors. What the SDK throws (`MatrixError: [403] … (https://…/_matrix/…)`) is turned into one sentence by `src/utils/plainError.ts`, said for what the person was doing: signing in, registering, inviting, joining, creating a channel, starting or extending a conversation, saving the profile, searching. A server that cannot be reached is named; a failed join now says so instead of the button quietly turning back |
+| 📋 | First-run onboarding |
 | 📋 | A screen-reader session — NVDA and VoiceOver, by a person. Until it has happened, nothing here should be read as "works with a screen reader" |
 | 📋 | Accessibility statement |
 
