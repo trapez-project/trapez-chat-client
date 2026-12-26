@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import JoinOrCreateModal from './JoinOrCreateModal'
-import type { DirectoryListing, PublicRoom } from '../../types/matrix'
+import type { CreatedChannel, DirectoryListing, ListedOrClosed, PublicRoom } from '../../types/matrix'
 
 /**
  * The one moment a channel's mode is decided.
@@ -19,10 +19,18 @@ type OnCreate = (
   isPublic: boolean,
   federate: boolean,
   encrypted: boolean,
-) => Promise<DirectoryListing | null>
+) => Promise<CreatedChannel | null>
+type OnRetry = (roomId: string) => Promise<ListedOrClosed>
+
+/** What creating a public channel answered, for `onCreate` to resolve with. */
+function created(listing: DirectoryListing, isPublic = listing !== 'not-allowed'): CreatedChannel {
+  return { roomId: '!new:example.org', listing, isPublic }
+}
 
 async function openCreateTab(
   onCreate: ReturnType<typeof vi.fn<OnCreate>> = vi.fn<OnCreate>(async () => null),
+  onRetryListing: ReturnType<typeof vi.fn<OnRetry>> =
+    vi.fn<OnRetry>(async () => ({ listing: 'listed', isPublic: true })),
 ) {
   const user = userEvent.setup()
   const onClose = vi.fn()
@@ -31,13 +39,14 @@ async function openCreateTab(
       onClose={onClose}
       onCreate={onCreate}
       onList={vi.fn(async () => 'listed' as const)}
+      onRetryListing={onRetryListing}
       onJoin={vi.fn(async () => {})}
       fetchPublicRooms={vi.fn(async () => [])}
     />,
   )
   await waitFor(() => expect(screen.getByRole('tab', { name: 'Create Channel' })).toBeInTheDocument())
   await user.click(screen.getByRole('tab', { name: 'Create Channel' }))
-  return { user, onCreate, onClose }
+  return { user, onCreate, onClose, onRetryListing }
 }
 
 function openBrowseTab(rooms: PublicRoom[], onList = vi.fn(async (): Promise<DirectoryListing> => 'listed')) {
@@ -48,6 +57,7 @@ function openBrowseTab(rooms: PublicRoom[], onList = vi.fn(async (): Promise<Dir
       onClose={vi.fn()}
       onCreate={vi.fn(async () => null)}
       onList={onList}
+      onRetryListing={vi.fn(async () => ({ listing: 'listed' as const, isPublic: true }))}
       onJoin={vi.fn(async () => {})}
       fetchPublicRooms={fetchPublicRooms}
     />,
@@ -122,28 +132,96 @@ describe('creating a channel', () => {
 })
 
 describe('a public channel the server will not list', () => {
-  it('says so instead of closing, because closing would suggest everybody can find it', async () => {
-    const { user, onClose } = await openCreateTab(vi.fn<OnCreate>(async () => 'not-allowed'))
+  it('says it is invite-only now, instead of closing as if everybody could find it', async () => {
+    const { user, onClose } = await openCreateTab(vi.fn<OnCreate>(async () => created('not-allowed')))
     await createPublic(user, 'town')
 
-    expect(await screen.findByText('#town is ready, but it is not listed')).toBeInTheDocument()
-    expect(screen.getByText(/only people you invite will find it/i)).toBeInTheDocument()
+    expect(await screen.findByText('#town is invite-only')).toBeInTheDocument()
+    expect(screen.getByText(/only be a hidden one/)).toBeInTheDocument()
+    expect(screen.getByText(/lets in only the people you invite/)).toBeInTheDocument()
     expect(onClose).not.toHaveBeenCalled()
 
     await user.click(screen.getByRole('button', { name: 'Done' }))
     expect(onClose).toHaveBeenCalled()
   })
 
-  it('tells a failure from a refusal, because a failure may mend itself', async () => {
-    const { user } = await openCreateTab(vi.fn<OnCreate>(async () => 'failed'))
+  it('says that it is not encrypted, since nobody would guess so of an invite-only channel', async () => {
+    // Created public, so created without encryption; now closed. Somebody
+    // reading "invite-only" would assume the rest of a private channel.
+    const { user } = await openCreateTab(vi.fn<OnCreate>(async () => created('not-allowed')))
     await createPublic(user, 'town')
 
-    expect(await screen.findByText(/try again from Browse Channels/i)).toBeInTheDocument()
-    expect(screen.queryByText(/your administrator/i)).not.toBeInTheDocument()
+    expect(await screen.findByText(/It is not encrypted/)).toBeInTheDocument()
+    expect(screen.getByText(/create a private channel instead/)).toBeInTheDocument()
   })
 
+  it('offers no second try at a refusal, which would only be refused again', async () => {
+    const { user } = await openCreateTab(vi.fn<OnCreate>(async () => created('not-allowed')))
+    await createPublic(user, 'town')
+
+    await screen.findByText('#town is invite-only')
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+  })
+
+  it('says so plainly when the server would not close it either', async () => {
+    const { user } = await openCreateTab(vi.fn<OnCreate>(async () => created('not-allowed', true)))
+    await createPublic(user, 'town')
+
+    expect(await screen.findByText('#town is ready, but it is not listed')).toBeInTheDocument()
+    expect(screen.getByText(/nobody can find it/)).toBeInTheDocument()
+    expect(screen.queryByText(/invite-only$/)).not.toBeInTheDocument()
+  })
+})
+
+describe('a public channel whose listing failed', () => {
+  it('stays public and offers to try again, because a failure may mend itself', async () => {
+    const { user } = await openCreateTab(vi.fn<OnCreate>(async () => created('failed')))
+    await createPublic(user, 'town')
+
+    expect(await screen.findByText('#town is ready, but it is not listed yet')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+    expect(screen.queryByText(/invite-only/)).not.toBeInTheDocument()
+  })
+
+  it('says it is listed when the second try works', async () => {
+    const { user, onRetryListing, onClose } =
+      await openCreateTab(vi.fn<OnCreate>(async () => created('failed')))
+    await createPublic(user, 'town')
+    await user.click(await screen.findByRole('button', { name: 'Try again' }))
+
+    expect(onRetryListing).toHaveBeenCalledWith('!new:example.org')
+    expect(await screen.findByText('#town is listed in Browse Channels')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('says it is invite-only when the second try is refused', async () => {
+    const { user } = await openCreateTab(
+      vi.fn<OnCreate>(async () => created('failed')),
+      vi.fn<OnRetry>(async () => ({ listing: 'not-allowed', isPublic: false })),
+    )
+    await createPublic(user, 'town')
+    await user.click(await screen.findByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByText('#town is invite-only')).toBeInTheDocument()
+  })
+
+  it('keeps offering a try while it keeps failing', async () => {
+    const { user } = await openCreateTab(
+      vi.fn<OnCreate>(async () => created('failed')),
+      vi.fn<OnRetry>(async () => ({ listing: 'failed', isPublic: true })),
+    )
+    await createPublic(user, 'town')
+    await user.click(await screen.findByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeEnabled()
+    expect(screen.getByText('#town is ready, but it is not listed yet')).toBeInTheDocument()
+  })
+})
+
+describe('creating a channel that needs no word afterwards', () => {
   it('closes as before when the channel was listed', async () => {
-    const { user, onClose } = await openCreateTab(vi.fn<OnCreate>(async () => 'listed'))
+    const { user, onClose } = await openCreateTab(vi.fn<OnCreate>(async () => created('listed')))
     await createPublic(user, 'town')
 
     await waitFor(() => expect(onClose).toHaveBeenCalled())

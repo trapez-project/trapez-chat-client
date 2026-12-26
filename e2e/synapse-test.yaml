@@ -14,7 +14,14 @@ enable_registration_without_verification: true
 # Recent Synapse versions refuse to publish new rooms to the public directory
 # unless a rule allows it. Without this a channel created as "public" never
 # appears under Browse Channels, and a second user cannot find it.
+#
+# Except for users whose name starts with "nolist": they may list nothing, as
+# on a homeserver told to deny everybody. That is how directory.spec.ts meets
+# Synapse's real refusal rather than an imitation of it. The first rule that
+# matches decides, so the exception comes first.
 room_list_publication_rules:
+  - user_id: "@nolist*"
+    action: deny
   - action: allow
 
 # Rate limits protect a real homeserver. Here they only make a parallel test

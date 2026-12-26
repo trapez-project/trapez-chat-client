@@ -109,6 +109,7 @@ export function fakeMatrix(overrides: Partial<MatrixContextValue> = {}): MatrixC
     convertGroupDmToChannel: vi.fn().mockResolvedValue(undefined),
     createChannel: vi.fn().mockResolvedValue(null),
     listChannel: vi.fn().mockResolvedValue('listed'),
+    listOrClose: vi.fn().mockResolvedValue({ listing: 'listed', isPublic: true }),
     fetchPublicRooms: vi.fn().mockResolvedValue([]),
     joinChannel: vi.fn().mockResolvedValue(undefined),
     leaveRoom: vi.fn().mockResolvedValue(undefined),

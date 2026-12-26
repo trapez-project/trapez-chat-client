@@ -8,7 +8,9 @@
  */
 
 export type {
+  CreatedChannel,
   DirectoryListing,
+  ListedOrClosed,
   HistoryChoice,
   HistoryOptions,
   MatrixMessage,

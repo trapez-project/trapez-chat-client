@@ -18,7 +18,7 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
     currentRoomId, selectedSpaceId,
     currentUserId,
     selectRoom, createDm, createGroupDm, addUserToGroupDm, convertGroupDmToChannel,
-    createChannel, listChannel, fetchPublicRooms, joinChannel,
+    createChannel, listChannel, listOrClose, fetchPublicRooms, joinChannel,
     presence, federatedInvites, acceptInvite, declineInvite,
     leaveRoom,
     displayName,
@@ -164,6 +164,7 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
           onClose={() => setShowJoinOrCreate(false)}
           onCreate={createChannel}
           onList={listChannel}
+          onRetryListing={listOrClose}
           onJoin={joinChannel}
           fetchPublicRooms={fetchPublicRooms}
         />

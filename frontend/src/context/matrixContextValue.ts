@@ -10,7 +10,9 @@ import type { RecoveryProblem, RecoverySetUp, RecoveryState } from '../matrix/re
 import type { CallParticipant, IncomingCall } from '../matrix/rtc'
 import type { CallStatus, DeviceChoice, VideoSource } from '../matrix/callMedia'
 import type {
+  CreatedChannel,
   DirectoryListing,
+  ListedOrClosed,
   FederatedInvite,
   HistoryChoice,
   HistoryOptions,
@@ -69,9 +71,14 @@ export interface MatrixContextValue {
     isPublic: boolean,
     federate: boolean,
     encrypted: boolean,
-  ) => Promise<DirectoryListing | null>
+  ) => Promise<CreatedChannel | null>
   /** Asks for a channel to be listed in Browse Channels for everybody. */
   listChannel: (roomId: string) => Promise<DirectoryListing>
+  /**
+   * Asks again to list a channel just created, whose listing failed. Makes it
+   * invite-only if the server refuses, as creating it would have.
+   */
+  listOrClose: (roomId: string) => Promise<ListedOrClosed>
   fetchPublicRooms: () => Promise<PublicRoom[]>
   joinChannel: (roomId: string) => Promise<void>
   presence: Record<string, PresenceStatus>
