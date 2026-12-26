@@ -112,9 +112,9 @@ this table is still the last row for a reason.
 
 | | Item |
 |---|---|
-| 🚧 | Accessible names for every control. Done in the sidebars, the dialogs, the sign-in form and the account menu; the conversation header, the message bubble and the message box still have unnamed controls |
-| 🚧 | Dialogs with `role="dialog"`, focus trapping and focus restoration. Done for the five dialogs under `components/modals/` and `ProfileModal`, through a shared shell in `src/a11y/`; the two dialogs inside `ChatArea.tsx` — members and invite — are not converted yet |
-| 🚧 | Landmarks, heading hierarchy, skip link. `main`, named `nav` and `aside` regions, an `h1`/`h2` hierarchy in the sidebars and a working skip link; the channel name in the conversation header is still a `span` rather than a heading |
+| ✅ | Accessible names for every control. The last unnamed one found, the cross on the member list, has one, and the message box is named outright rather than through its placeholder. The axe gate fails on any unnamed control on the screens it scans |
+| ✅ | Dialogs with `role="dialog"`, focus trapping and focus restoration, through a shared shell in `src/a11y/` — every dialog in the client, the long member list last |
+| ✅ | Landmarks, heading hierarchy, skip link. `main`, named `nav` and `aside` regions, an `h1`/`h2` hierarchy, the channel on screen among the `h2`s, and a working skip link |
 | 🚧 | Message list as a polite live region. Both timelines are `role="log"` with `aria-live="polite"`; a burst of twenty messages is still announced twenty times, and summarising it is open |
 | 🚧 | Contrast, focus indicators and target sizes brought to AA. A `:focus-visible` indicator for the whole client, 24×24 targets and `prefers-reduced-motion` are in; placeholder text is still about 2.1:1, which axe does not measure |
 | 📋 | Low-vision mode: high contrast, font scaling, larger targets |

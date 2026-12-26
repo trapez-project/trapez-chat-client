@@ -1,3 +1,4 @@
+import Dialog from '../a11y/Dialog'
 import {
   type ReactElement,
   useCallback,
@@ -190,32 +191,25 @@ function MemberModal({
   currentUserId: string | null
   onClose: () => void
 }) {
-  useEffect(() => {
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', handleKey)
-    return () => window.removeEventListener('keydown', handleKey)
-  }, [onClose])
-
   const sorted = sortMembers(members, presence)
 
+  // The shared shell gives it what the other dialogs already had: a role and
+  // a name, Escape, and the focus kept inside and handed back on closing.
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
-      onMouseDown={onClose}
+    <Dialog
+      labelledBy="member-list-title"
+      onClose={onClose}
+      panelClassName="flex w-80 flex-col rounded-xl bg-gray-800 shadow-2xl ring-1 ring-gray-700"
     >
-      <div
-        className="flex w-80 flex-col rounded-xl bg-gray-800 shadow-2xl ring-1 ring-gray-700"
-        onMouseDown={(e) => e.stopPropagation()}
-      >
         <div className="flex items-center justify-between border-b border-gray-700 px-4 py-3">
-          <h2 className="text-sm font-semibold text-white">Members — {members.length}</h2>
+          <h2 id="member-list-title" className="text-sm font-semibold text-white">Members — {members.length}</h2>
           <button
+            type="button"
             onClick={onClose}
-            className="text-lg leading-none text-gray-500 transition-colors hover:text-gray-300"
+            aria-label="Close"
+            className="text-lg leading-none text-gray-400 transition-colors hover:text-gray-200"
           >
-            ✕
+            <span aria-hidden="true">✕</span>
           </button>
         </div>
         <ul className="max-h-96 overflow-y-auto py-1">
@@ -237,8 +231,7 @@ function MemberModal({
             Close
           </button>
         </div>
-      </div>
-    </div>
+    </Dialog>
   )
 }
 
@@ -436,13 +429,17 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
         {room ? (
           <>
             {room.isPrivate ? (
-              <svg className="h-4 w-4 shrink-0 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg role="img" aria-label="Private channel" className="h-4 w-4 shrink-0 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
               </svg>
             ) : (
-              <span className="font-medium text-gray-400">#</span>
+              <span aria-hidden="true" className="font-medium text-gray-400">#</span>
             )}
-            <span className="font-semibold text-gray-900">{room.name}</span>
+            {/* The conversation's heading, at the level of the sidebars'
+                sections: a screen reader's list of headings is how many
+                people find their way around a page, and the channel on
+                screen was not in it. */}
+            <h2 className="font-semibold text-gray-900">{room.name}</h2>
             {/* Beside the name, before anything else about the room: whether
                 the server can read it outranks what it is called.
 

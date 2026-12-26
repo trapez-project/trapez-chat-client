@@ -302,6 +302,9 @@ export default function MessageInput({
           onBlur={() => setMention(null)}
           onKeyDown={handleKey}
           placeholder={uploading ? 'Uploading…' : placeholder}
+          // Named outright rather than through the placeholder, which some
+          // screen readers skip and which changes to "Uploading…".
+          aria-label={placeholder}
           rows={1}
           // Deliberately not `aria-expanded`: that attribute belongs to a
           // `combobox`, and a `textbox` carrying it is a hard accessibility
