@@ -43,3 +43,9 @@
   leaving it to be discovered. The page no longer says that the production stack
   does not carry the call services, and the note that a phone needs a real
   certificate now points at how to get one.
+
+- The LiveKit configuration now warns that `node_ip` takes one address and is
+  usually the IPv4 one. A deployment set up that way advertised no IPv6
+  candidate at all on a machine with a perfectly good public v6, and said so in
+  a startup line nobody was reading. Every device that called it happened to
+  have v4; one without would have failed with nothing to go on.

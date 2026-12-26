@@ -35,6 +35,16 @@ rtc:
   # asking a STUN server — which is a request to somebody else's infrastructure
   # at every start, and the default list is Google's. If you leave discovery
   # on, set `stun_servers:` to a server you are happy to ask.
+  #
+  # **`node_ip` takes one address, and it is usually the IPv4 one.** The test
+  # instance was set up that way and LiveKit said so at every start —
+  # `NAT1To1Ips {"V4":"...","V6":""}` — on a machine with a perfectly good
+  # public v6. Nobody noticed, because every device that called it had v4 as
+  # well; a client with only v6 would have had no candidate to connect to at
+  # all and no way to tell why. If the machine answers on both families, say
+  # so, and check the startup line rather than assuming:
+  #
+  #   node_ip: 203.0.113.10, 2001:db8::10
   use_external_ip: true
 
 # The secret this server and lk-jwt-service share. One file, read by both, so
