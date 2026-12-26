@@ -205,3 +205,26 @@ export async function openChannel(page: Page, name: string): Promise<void> {
     timeout: 20_000,
   })
 }
+
+/**
+ * Sets up recovery, and hands back the key it showed.
+ *
+ * More than a convenience: setting up recovery is what gives this device a
+ * cross-signing identity, and without one the encryption engine refuses to
+ * build the bundle of keys that an invitation can carry. So any test about
+ * handing the past to a newcomer has to come through here first — which is
+ * also true of the people using it.
+ */
+export async function setUpRecovery(page: Page, password: string): Promise<string> {
+  await page.getByRole('button', { name: 'Set up recovery' }).click()
+  await page.getByLabel('Your password').fill(password)
+  await page.getByRole('button', { name: 'Create a recovery key' }).click()
+
+  const shown = page.getByRole('region', { name: 'Recovery' }).locator('code')
+  await expect(shown).toBeVisible({ timeout: 60_000 })
+  const key = (await shown.innerText()).trim()
+
+  await page.getByRole('button', { name: 'I have written it down' }).click()
+  await expect(page.getByRole('button', { name: 'Recovery is set up' })).toBeVisible()
+  return key
+}

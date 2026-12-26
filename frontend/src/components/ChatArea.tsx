@@ -1,6 +1,5 @@
 import {
   type ReactElement,
-  FormEvent,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -18,6 +17,7 @@ import DeviceVerification from './DeviceVerification'
 import RoomModeBadge from './RoomModeBadge'
 import { useCurrentRoom } from '../hooks/useCurrentRoom'
 import UnreadDivider from './UnreadDivider'
+import InviteModal from './modals/InviteModal'
 import { firstUnreadIndex, unreadCount } from '../matrix/timeline'
 import { anchoredScrollTop, isAtBottom, isNearTop } from '../utils/scroll'
 import type { PresenceStatus, RoomMember } from '../types/matrix'
@@ -242,75 +242,6 @@ function MemberModal({
   )
 }
 
-function InviteModal({ onClose, onInvite }: {
-  onClose: () => void
-  onInvite: (userInput: string) => Promise<void>
-}) {
-  const [value, setValue] = useState('')
-  const [status, setStatus] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle')
-  const [errorMsg, setErrorMsg] = useState('')
-
-  useEffect(() => {
-    function onKey(e: globalThis.KeyboardEvent) { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault()
-    const input = value.trim()
-    if (!input || status === 'loading') return
-    setStatus('loading')
-    setErrorMsg('')
-    try {
-      await onInvite(input)
-      setStatus('ok')
-      setValue('')
-    } catch (err: unknown) {
-      setErrorMsg((err as { message?: string })?.message ?? 'Failed to invite user')
-      setStatus('error')
-    }
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={onClose}>
-      <div className="w-80 rounded-xl bg-gray-800 p-5 shadow-2xl ring-1 ring-gray-700" onClick={(e) => e.stopPropagation()}>
-        <h3 className="mb-1 text-sm font-semibold text-white">Invite someone to this channel</h3>
-        <p className="mb-3 text-xs text-gray-400">
-          Same-server users join automatically. Users from other Matrix servers will be asked to accept.
-        </p>
-        <form onSubmit={handleSubmit} className="space-y-3">
-          <input
-            autoFocus
-            value={value}
-            onChange={(e) => { setValue(e.target.value); setStatus('idle') }}
-            placeholder="username or @user:server"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            disabled={status === 'loading'}
-            className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-hidden ring-1 ring-gray-600 focus:ring-purple-500 disabled:opacity-50"
-          />
-          {status === 'ok' && <p className="text-xs text-green-400">Invitation sent!</p>}
-          {status === 'error' && <p className="text-xs text-red-400">{errorMsg}</p>}
-          <div className="flex justify-end gap-2">
-            <button type="button" onClick={onClose} className="rounded-md px-3 py-1.5 text-sm text-gray-400 hover:bg-gray-700 hover:text-gray-200 transition-colors">
-              Close
-            </button>
-            <button
-              type="submit"
-              disabled={!value.trim() || status === 'loading'}
-              className="rounded-md bg-purple-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-purple-500 disabled:opacity-40 transition-colors"
-            >
-              {status === 'loading' ? 'Sending…' : 'Send invite'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  )
-}
-
 export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }) {
   const {
     messages,
@@ -321,6 +252,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
     getRoomMembers,
     currentUserId,
     inviteToRoom,
+    roomHistoryOptions,
     canLoadOlder,
     loadingOlder,
     loadOlder,
@@ -535,6 +467,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
             {/* Invite user button */}
             <button
               onClick={() => setShowInvite(true)}
+              aria-label="Invite user to channel"
               title="Invite user to channel"
               className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
             >
@@ -673,7 +606,8 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
       {showInvite && currentRoomId && (
         <InviteModal
           onClose={() => setShowInvite(false)}
-          onInvite={(input) => inviteToRoom(currentRoomId, input)}
+          onInvite={(input, history) => inviteToRoom(currentRoomId, input, history)}
+          loadHistoryOptions={() => roomHistoryOptions(currentRoomId)}
         />
       )}
     </div>

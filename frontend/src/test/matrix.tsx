@@ -112,6 +112,7 @@ export function fakeMatrix(overrides: Partial<MatrixContextValue> = {}): MatrixC
     joinChannel: vi.fn().mockResolvedValue(undefined),
     leaveRoom: vi.fn().mockResolvedValue(undefined),
     inviteToRoom: vi.fn().mockResolvedValue(undefined),
+    roomHistoryOptions: vi.fn().mockResolvedValue(null),
     acceptInvite: vi.fn().mockResolvedValue(undefined),
     declineInvite: vi.fn().mockResolvedValue(undefined),
     getRoomMembers: vi.fn().mockReturnValue([]),

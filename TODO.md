@@ -53,6 +53,64 @@ Then:
 
 ---
 
+## From the first run on a real instance, 26 December 2026
+
+Peter put the production stack on `testinstanz.live.trapez.chat` and used it from a
+Linux laptop (Chrome) and an iPhone. Versions: client `7ca13f9`, Synapse 1.167.1,
+LiveKit 1.14.1, lk-jwt-service 0.11.0, Caddy 2.11. What a real network and two real
+devices found that the browser suite does not:
+
+### Calls
+
+- **The browser is never asked for the camera and the microphone.** Trapez asks the
+  *person* whether to turn the camera on, but never asks the *browser* for permission,
+  so Chrome on Linux joins muted and blind and the person is left to find the padlock
+  menu themselves. Every other conferencing tool prompts. The screen says "No
+  microphone was available", which blames the hardware for a permission that was
+  never requested. This is the first thing to fix in the call work.
+- **Nothing rings.** Neither the laptop nor the iPhone announced an incoming call
+  beyond the bar at the top of the window — on an instance where `calls.spec.ts`
+  passes. So either the ringing path does not survive the production build, or it
+  needs something the e2e stack provides and a real deployment does not.
+- **The far side's video stays black** on the laptop, which follows from the
+  permission problem above.
+- **A minute or more before both sides agree.** Screen share and camera did come
+  through on both ends, with very little latency once established — but only after a
+  long delay. Worth reading the LiveKit and lk-jwt-service logs for; we do not yet
+  know whether we keep enough of them to tell.
+
+### Channels and presence
+
+- **A public channel cannot be joined from the iPhone.** A public, non-federated
+  channel made on the desktop does not appear in Browse Channels on iOS at all. One-to-one
+  conversations work there, so this is the directory call, not the session.
+- **Presence disagrees between the two.** The laptop shows the iPhone user as online;
+  the iPhone does not show the laptop user as online.
+
+### Mobile
+
+- **The layout does not work on a phone**, in either portrait or landscape. Not a
+  detail to tidy at the end: a chat nobody can use on a phone is not a chat, and it
+  belongs in M4 beside the accessibility work rather than after it.
+
+The host is `trapez.yammix.de` (root over SSH, public v4 and v6) and is not always
+running.
+
+### `history.spec.ts` is flaky on a cold stack
+
+The first browser run after the e2e stack comes up takes about 32 seconds for the two
+back-pagination tests and misses their timeouts; every run after it finishes the whole
+file in 12. Seen three times in a row on 26 December 2026, failing on a different test
+each time, and passing on the immediate re-run.
+
+Nothing in the product changed — the suspicion is Synapse still warming up while the
+test is already asking for forty messages' worth of history. Worth finding out whether
+the server is slow or the client is, because if it is the client, a real person opening
+a channel on a fresh server sees the same wait. Raising the timeout would hide the
+question rather than answer it.
+
+---
+
 ## Known traps
 
 - **`initialSyncLimit: 30`.** `startClient` is called with a sync limit of 30 events and

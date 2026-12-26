@@ -8,6 +8,8 @@
  */
 
 export type {
+  HistoryChoice,
+  HistoryOptions,
   MatrixMessage,
   MatrixRoom,
   NotificationMode,

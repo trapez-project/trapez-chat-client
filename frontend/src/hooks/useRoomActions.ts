@@ -4,6 +4,7 @@ import type { MatrixClient } from 'matrix-js-sdk'
 import {
   addToGroupDm,
   createChannel as makeChannel,
+  historyOptions,
   inviteToRoom as invite,
   leaveOrArchive,
   listPublicRooms,
@@ -12,7 +13,7 @@ import {
   openOrCreateGroupDm,
   serverOf,
 } from '@trapez-project/matrix-core'
-import type { PublicRoom } from '../types/matrix'
+import type { HistoryChoice, HistoryOptions, PublicRoom } from '../types/matrix'
 
 /**
  * The things a person does *to* rooms: make one, join one, invite somebody,
@@ -69,11 +70,31 @@ export function useRoomActions(
     refreshRooms()
   }, [clientRef, refreshRooms])
 
-  const inviteToRoom = useCallback(async (roomId: string, userInput: string) => {
-    if (!clientRef.current || !currentUserId) return
-    const myServer = serverOf(currentUserId)
-    await invite(clientRef.current, roomId, userInput, myServer)
-  }, [clientRef, currentUserId])
+  /**
+   * Invites somebody, optionally changing what the channel hands a newcomer.
+   *
+   * The choice goes into `inviteToRoom` rather than being set here first,
+   * because the order matters and the library is where that is written down:
+   * `client.invite` reads the channel's rule at that moment to decide whether
+   * to send the keys to what was said before. See `doc/encryption.md`.
+   */
+  const inviteToRoom = useCallback(
+    async (roomId: string, userInput: string, history?: HistoryChoice) => {
+      if (!clientRef.current || !currentUserId) return
+      const myServer = serverOf(currentUserId)
+      await invite(clientRef.current, roomId, userInput, myServer, history)
+    },
+    [clientRef, currentUserId],
+  )
+
+  /** What the invitation screen needs in order to ask about the past well. */
+  const roomHistoryOptions = useCallback(
+    async (roomId: string): Promise<HistoryOptions | null> => {
+      if (!clientRef.current || !currentUserId) return null
+      return historyOptions(clientRef.current, roomId, currentUserId)
+    },
+    [clientRef, currentUserId],
+  )
 
   const createChannel = useCallback(
     async (
@@ -115,6 +136,7 @@ export function useRoomActions(
     addUserToGroupDm,
     convertGroupDmToChannel,
     inviteToRoom,
+    roomHistoryOptions,
     createChannel,
     fetchPublicRooms,
     joinChannel,

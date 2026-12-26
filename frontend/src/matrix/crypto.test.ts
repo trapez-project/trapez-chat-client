@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, afterEach } from 'vitest'
 import {
+  arrivedEncrypted,
   CRYPTO_PROBLEMS,
   explainCryptoProblem,
   pageCanEncrypt,
@@ -102,19 +103,32 @@ describe('starting encryption', () => {
 })
 
 describe('a message this device cannot read', () => {
-  const event = (type: string, redacted = false): never =>
-    ({ getType: () => type, isRedacted: () => redacted }) as never
+  const event = (type: string, { redacted = false, msgtype = 'm.text' } = {}): never =>
+    ({
+      getType: () => type,
+      isRedacted: () => redacted,
+      getContent: () => ({ msgtype }),
+    }) as never
 
-  it('is recognised by its type', () => {
+  it('is recognised by its type, before the engine has had it', () => {
     expect(unreadableReason(event('m.room.encrypted'))).toBe('no-key')
   })
 
+  it('is recognised after the engine tried and failed', () => {
+    // The shape that used to slip through. A failed decryption is rewritten
+    // by the SDK into an `m.room.message` carrying `m.bad.encrypted`, so by
+    // type it passes for an ordinary message — and drew as a bubble with a
+    // sender, a time and nothing in it.
+    expect(unreadableReason(event('m.room.message', { msgtype: 'm.bad.encrypted' })))
+      .toBe('no-key')
+  })
+
   it('is not claimed for one that was deleted', () => {
-    // Redacting an encrypted message leaves an `m.room.encrypted` event with
-    // its content stripped — the same shape as one this device has no key
-    // for. Calling it unreadable would tell a reader there is something there
-    // to open, when somebody took it away.
-    expect(unreadableReason(event('m.room.encrypted', true))).toBeNull()
+    // Redacting an encrypted message leaves the event with its content
+    // stripped — the same shape as one this device has no key for. Calling it
+    // unreadable would tell a reader there is something there to open, when
+    // somebody took it away.
+    expect(unreadableReason(event('m.room.encrypted', { redacted: true }))).toBeNull()
   })
 
   it('is not claimed for an ordinary message', () => {
@@ -123,5 +137,35 @@ describe('a message this device cannot read', () => {
 
   it('is not claimed for a membership change', () => {
     expect(unreadableReason(event('m.room.member'))).toBeNull()
+  })
+})
+
+describe('an event that arrived encrypted', () => {
+  const event = (type: string, msgtype = 'm.text'): never =>
+    ({
+      getType: () => type,
+      isRedacted: () => false,
+      getContent: () => ({ msgtype }),
+    }) as never
+
+  it('counts one still waiting for the engine', () => {
+    expect(arrivedEncrypted(event('m.room.encrypted'))).toBe(true)
+  })
+
+  it('counts one the engine could not open', () => {
+    expect(arrivedEncrypted(event('m.room.message', 'm.bad.encrypted'))).toBe(true)
+  })
+
+  it('does not count one it opened', () => {
+    // The whole point: an event the engine read reports itself as an
+    // ordinary message, and must draw as one.
+    expect(arrivedEncrypted(event('m.room.message'))).toBe(false)
+  })
+
+  it('does not count an event with no content at all', () => {
+    expect(arrivedEncrypted({
+      getType: () => 'm.room.message',
+      getContent: () => undefined,
+    } as never)).toBe(false)
   })
 })
