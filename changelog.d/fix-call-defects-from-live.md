@@ -8,9 +8,9 @@
   reporting "No microphone was available". Screen sharing worked throughout,
   because `display-capture` was not on the list, which made it look like a
   device fault rather than a policy one. Browsers disagreed about the rest of
-  it — the media server's log shows every microphone track published muted and
-  never unmuted on both clients, while an iPhone's camera came through anyway —
-  which is a good reason not to trust one browser's behaviour as the test. The header now allows the three things
+  it — Chrome enforced the policy for both camera and microphone, Safari on an
+  iPhone for neither — which is a good reason not to trust one browser's
+  behaviour as the test. The header now allows the three things
   a call needs, and `just prod-check` fails the build if one is taken away
   again. The browser suite could not have caught this: it runs against the
   development server, which sends no such header.

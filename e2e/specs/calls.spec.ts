@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { registerUser } from '../fixtures/synapse'
 import { createChannel, joinChannel, openChannel, signIn } from '../fixtures/app'
@@ -245,6 +246,123 @@ test.describe('Calls', () => {
     }
   })
 
+  test('a camera is drawn on the other side even when nobody makes a sound', async ({
+    playwright,
+  }, testInfo) => {
+    // Every other call test runs on Chrome's fake microphone, which beeps
+    // without pause — so in every one of them somebody is always speaking.
+    // That hid a bug for the whole of M2: a remote camera was only ever put on
+    // its tile by a redraw that happened to follow a change of speaker. On a
+    // real call in a quiet room the far side's picture stayed black until
+    // somebody said something, and the browser suite could not have noticed.
+    //
+    // So this one gets a microphone that records silence, and its own browser
+    // to carry it: launch arguments belong to a browser, not to a context.
+    test.setTimeout(180_000)
+
+    // In this test's own output directory, which Playwright creates for it
+    // alone, rather than at a guessable name in the shared temp directory.
+    const silence = testInfo.outputPath('silence.wav')
+    writeFileSync(silence, silentWav(2))
+
+    const quietBrowser = await playwright.chromium.launch({
+      args: [
+        '--use-fake-ui-for-media-stream',
+        '--use-fake-device-for-media-stream',
+        `--use-file-for-fake-audio-capture=${silence}`,
+      ],
+    })
+    const baseURL = testInfo.project.use.baseURL
+
+    const [alice, bob] = await Promise.all([registerUser('quiet_a'), registerUser('quiet_b')])
+    const channel = `quiet-${Date.now().toString(36)}`
+
+    const aliceContext = await quietBrowser.newContext({ baseURL })
+    const bobContext = await quietBrowser.newContext({ baseURL })
+    // Every peer connection the page opens, so the test can ask it what is
+    // actually arriving — the difference between "no picture is being sent"
+    // and "a picture is arriving and nobody put it on the screen".
+    await bobContext.addInitScript(() => {
+      const Native = window.RTCPeerConnection
+      const seen: RTCPeerConnection[] = []
+      ;(window as unknown as { __peerConnections: RTCPeerConnection[] }).__peerConnections = seen
+      window.RTCPeerConnection = class extends Native {
+        constructor(...args: ConstructorParameters<typeof Native>) {
+          super(...args)
+          seen.push(this)
+        }
+      } as typeof RTCPeerConnection
+    })
+    const alicePage = await aliceContext.newPage()
+    const bobPage = await bobContext.newPage()
+
+    try {
+      await signIn(alicePage, alice)
+      await signIn(bobPage, bob)
+      await createChannel(alicePage, channel, { isPublic: true })
+      await joinChannel(bobPage, channel)
+      await openChannel(alicePage, channel)
+
+      await alicePage.getByRole('button', { name: 'Start call' }).click()
+      await expect(callBar(alicePage).getByRole('status')).toHaveText('Connected', {
+        timeout: 30_000,
+      })
+      await bobPage.getByRole('button', { name: /^Join call/ }).click({ timeout: 30_000 })
+      await expect(callBar(bobPage).getByRole('status')).toHaveText('Connected', {
+        timeout: 30_000,
+      })
+
+      await alicePage.getByRole('button', { name: 'Turn camera on' }).click()
+      await expect(
+        bobPage.getByRole('list', { name: 'Cameras' }).getByRole('listitem'),
+      ).toHaveCount(1, { timeout: 30_000 })
+
+      // Nobody speaks from here on. The picture has to arrive anyway.
+      const drawn = await expect
+        .poll(
+          async () =>
+            bobPage.evaluate(() => {
+              const video = document.querySelector<HTMLVideoElement>('video')
+              return video === null ? 0 : video.videoWidth
+            }),
+          { timeout: 20_000 },
+        )
+        .toBeGreaterThan(0)
+        .then(
+          () => true,
+          () => false,
+        )
+
+      // Whatever the tile shows, say what the network did. If it failed, this
+      // is what tells a missing picture from a picture nobody attached.
+      const videoBytes = await bobPage.evaluate(async () => {
+        const pcs = (window as unknown as { __peerConnections: RTCPeerConnection[] })
+          .__peerConnections
+        let bytes = 0
+        for (const pc of pcs) {
+          const stats = await pc.getStats()
+          stats.forEach((report) => {
+            if (report.type === 'inbound-rtp' && report.kind === 'video') {
+              bytes += report.bytesReceived ?? 0
+            }
+          })
+        }
+        return bytes
+      })
+      testInfo.annotations.push({
+        type: 'inbound video bytes on the receiving side',
+        description: String(videoBytes),
+      })
+      console.log(`[quiet call] drawn=${drawn} inboundVideoBytes=${videoBytes}`)
+
+      expect(drawn, `remote camera never drawn; inbound video bytes: ${videoBytes}`).toBe(true)
+    } finally {
+      await aliceContext.close()
+      await bobContext.close()
+      await quietBrowser.close()
+    }
+  })
+
   test('a shared screen takes the stage on the other side', async ({ browser }) => {
     test.setTimeout(180_000)
 
@@ -444,3 +562,28 @@ test.describe('Calls', () => {
     }
   })
 })
+
+/**
+ * A WAV file of nothing at all, for a microphone that records silence.
+ *
+ * Built here rather than checked in: forty-four bytes of header and a run of
+ * zeros is easier to read than a binary in the repository.
+ */
+function silentWav(seconds: number, rate = 48_000): Buffer {
+  const dataSize = seconds * rate * 2
+  const wav = Buffer.alloc(44 + dataSize)
+  wav.write('RIFF', 0)
+  wav.writeUInt32LE(36 + dataSize, 4)
+  wav.write('WAVE', 8)
+  wav.write('fmt ', 12)
+  wav.writeUInt32LE(16, 16) // size of the format block
+  wav.writeUInt16LE(1, 20) // PCM
+  wav.writeUInt16LE(1, 22) // mono
+  wav.writeUInt32LE(rate, 24)
+  wav.writeUInt32LE(rate * 2, 28) // bytes per second
+  wav.writeUInt16LE(2, 32) // bytes per frame
+  wav.writeUInt16LE(16, 34) // bits per sample
+  wav.write('data', 36)
+  wav.writeUInt32LE(dataSize, 40)
+  return wav
+}
