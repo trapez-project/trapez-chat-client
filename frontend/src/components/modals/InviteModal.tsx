@@ -88,7 +88,7 @@ export default function InviteModal({ onClose, onInvite, loadHistoryOptions }: {
           autoCorrect="off"
           spellCheck={false}
           disabled={status === 'loading'}
-          className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-hidden ring-1 ring-gray-600 focus:ring-purple-500 disabled:opacity-50"
+          className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-300 outline-hidden ring-1 ring-gray-600 focus:ring-purple-500 disabled:opacity-50"
         />
 
         {view?.kind === 'statement' && (

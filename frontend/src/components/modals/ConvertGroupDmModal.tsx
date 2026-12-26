@@ -51,7 +51,7 @@ export default function ConvertGroupDmModal({ roomName, onClose, onConvert }: {
             onChange={(e) => { setValue(e.target.value); setError('') }}
             placeholder="channel-name"
             disabled={loading}
-            className="flex-1 bg-transparent py-2 text-sm text-white placeholder-gray-500 outline-hidden disabled:opacity-50"
+            className="flex-1 bg-transparent py-2 text-sm text-white placeholder-gray-300 outline-hidden disabled:opacity-50"
           />
         </div>
         {error && <p className="text-xs text-red-400">{error}</p>}

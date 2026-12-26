@@ -190,3 +190,40 @@ describe('ChatArea — the member list', () => {
     expect(screen.queryByText(/^Members —/)).not.toBeInTheDocument()
   })
 })
+
+describe('ChatArea — for people who do not see the screen', () => {
+  const nine = Array.from({ length: 9 }, (_, i) => ({
+    userId: `@member${i}:example.org`,
+    displayName: `Member ${i}`,
+  }))
+
+  it('names the channel on screen as a heading', () => {
+    renderWithMatrix(<ChatArea />, inGeneral)
+    expect(screen.getByRole('heading', { name: 'general' })).toBeInTheDocument()
+  })
+
+  it('shows a long member list as a dialog with a name, which Escape closes', async () => {
+    const { user } = renderWithMatrix(<ChatArea />, {
+      ...inGeneral,
+      getRoomMembers: vi.fn().mockReturnValue(nine),
+    })
+
+    await user.click(screen.getByTitle('Show members'))
+    const dialog = screen.getByRole('dialog', { name: 'Members — 9' })
+    expect(dialog).toHaveAttribute('aria-modal', 'true')
+
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('gives the cross in its corner a name', async () => {
+    const { user } = renderWithMatrix(<ChatArea />, {
+      ...inGeneral,
+      getRoomMembers: vi.fn().mockReturnValue(nine),
+    })
+
+    await user.click(screen.getByTitle('Show members'))
+    // Two ways out, both called "Close": the cross and the button at the foot.
+    expect(screen.getAllByRole('button', { name: 'Close' })).toHaveLength(2)
+  })
+})

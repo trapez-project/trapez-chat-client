@@ -133,7 +133,7 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
             placeholder="Your name"
             disabled={saving}
             aria-describedby="profile-login-name"
-            className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-hidden ring-1 ring-gray-600 transition-colors focus:ring-purple-500 disabled:opacity-50"
+            className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-300 outline-hidden ring-1 ring-gray-600 transition-colors focus:ring-purple-500 disabled:opacity-50"
           />
           <p id="profile-login-name" className="mt-1 text-xs text-gray-400">
             Login name:{' '}

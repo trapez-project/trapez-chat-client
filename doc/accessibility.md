@@ -20,9 +20,9 @@ deliverable and will be written when there is something to state.
 | | |
 |---|---|
 | **Accessible names** | Every control in the sidebars, the dialogs and the sign-in form carries one. Icon buttons that used to be announced as "plus button", "right arrow" or a single letter now say what they do, and controls that repeat down a list — *Join*, *Leave channel* — name the channel they belong to |
-| **Dialogs** | `role="dialog"`, `aria-modal="true"`, a name from their own heading, Escape to close, the focus trapped while open and handed back to whatever opened it — all of it from one shell, `src/a11y/Dialog.tsx`, including the list of a channel's pinned messages. The emoji picker is the exception on purpose: it is a popup beside the button that opens it rather than a modal, so Escape closes it and the page behind it stays reachable |
+| **Dialogs** | `role="dialog"`, `aria-modal="true"`, a name from their own heading, Escape to close, the focus trapped while open and handed back to whatever opened it — all of it from one shell, `src/a11y/Dialog.tsx`, including the list of a channel's pinned messages and a channel's long member list. The emoji picker is the exception on purpose: it is a popup beside the button that opens it rather than a modal, so Escape closes it and the page behind it stays reachable |
 | **Landmarks** | `main` around the conversation, named `nav` regions for the workspace rail and the channel list, a named `aside` for the thread panel |
-| **Headings** | The workspace name is the `h1`; the sidebar sections and the thread panel are `h2` |
+| **Headings** | The workspace name is the `h1`; the sidebar sections, the thread panel and the channel on screen are `h2` |
 | **Skip link** | The first tab stop on the main screen jumps past both sidebars into the conversation |
 | **Live regions** | The channel timeline and the thread replies are `role="log"` with `aria-live="polite"` |
 | **Keyboard** | The sign-in form, the sidebars, the dialogs, the account menu and the message box's formatting row are fully operable. The account menu is an ARIA menu and the formatting row an ARIA toolbar, both on `src/a11y/useRovingFocus.ts`: one tab stop, arrow keys between the items, Escape to leave the menu. The formatting buttons used to carry `tabIndex={-1}` and could not be reached from a keyboard at all |
@@ -30,7 +30,7 @@ deliverable and will be written when there is something to state.
 | **Focus indicator** | A violet 2px `:focus-visible` outline in the base stylesheet, so it holds on the dark sidebars and the white conversation alike |
 | **Target size** | The controls in the sidebars and dialogs are at least 24×24 px (WCAG 2.5.8) |
 | **Reduced motion** | `prefers-reduced-motion: reduce` turns off transitions, animations and smooth scrolling |
-| **Colour contrast** | Sixteen of the twenty elements the budget recorded are fixed, and the sign-in and registration screens are clear. What is left is listed per screen in `e2e/fixtures/a11y-budget.ts`, and all of it is in `ChatArea.tsx` and `MessageBubble.tsx` |
+| **Colour contrast** | Every screen the gate scans passes, and a contrast failure fails the build like any other violation. Placeholder text, which axe does not measure, is held to 4.5:1 by hand: `placeholder-gray-300` on the dark fields (about 7:1 on `bg-gray-700`), `placeholder-gray-500` on the white message box (about 4.8:1) |
 
 ---
 
@@ -99,11 +99,11 @@ first-hand examples of why.
 
 Three more limits, specific to what is written above:
 
-- **axe does not measure placeholder contrast.** `placeholder-gray-500` on
-  `bg-gray-700` is about 2.1:1 against a required 4.5:1, on every text field in the
-  client. It has never appeared in the budget, and fixing it is a palette decision
-  rather than a one-line change, so it is listed under *What is still missing* instead
-  of being half-corrected.
+- **axe does not measure placeholder contrast.** It was `placeholder-gray-500` on
+  `bg-gray-700`, about 2.1:1 against a required 4.5:1, on every dark text field, and no
+  scan ever said so. It is now `placeholder-gray-300`, the lightest grey that still
+  reads as a placeholder beside white typed text, and the one the search field already
+  used. Nothing checks that it stays that way except reading the class.
 - **axe cannot tell whether a name is a good name.** `aria-label="Button"` passes. So
   does a label that describes the icon instead of the action.
 - **No automated check has an opinion on reading order, or on whether a live region
@@ -119,8 +119,6 @@ Nothing below is implemented. All of it belongs to
 | | |
 |---|---|
 | **Bursts in the live region** | `aria-live="polite"` announces every message that arrives. Twenty messages at once are read out twenty times, which is unusable. It needs to summarise — "three new messages" — and announce the detail on request |
-| **The conversation has no heading** | The channel name in the conversation header is a `span`. It should be the `h2` the sidebar sections already are |
-| **Placeholder contrast** | About 2.1:1, everywhere. See above |
 | **A screen-reader session** | NVDA and VoiceOver, by a person, on the real client. Nothing here substitutes for it, and until it has happened the client should not be described as usable with a screen reader |
 | **Low-vision mode** | High contrast, font scaling, larger targets |
 | **Read-aloud** | Using the browser's own speech synthesis — no cloud service |
