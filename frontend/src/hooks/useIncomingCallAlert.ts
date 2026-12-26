@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { createRinger, primeAudioOnGesture, type Ringer } from '../utils/ringer'
 
 /**
@@ -65,6 +65,16 @@ function defaultNotify(title: string, body: string): (() => void) | void {
   }
 }
 
+/** What the call bar needs to know about the ring. */
+export interface IncomingCallAlertState {
+  /**
+   * The ring is sounding, but the browser is holding its sound back until
+   * somebody touches the page. Worth one line on the bar: without it, a
+   * silent phone and a phone that cannot ring look exactly alike.
+   */
+  soundNeedsTap: boolean
+}
+
 export function useIncomingCallAlert(
   alert: IncomingCallAlert | null,
   {
@@ -72,20 +82,23 @@ export function useIncomingCallAlert(
     notify = defaultNotify,
     primeAudio = () => primeAudioOnGesture(),
   }: Options = {},
-): void {
-  // Kept across renders so that re-rendering while a call rings does not
-  // start a second ring over the first.
-  const ringer = useRef<Ringer | null>(null)
+): IncomingCallAlertState {
+  // One ringer for the life of the client, so that re-rendering while a call
+  // rings does not start a second ring over the first. Making one asks the
+  // browser for nothing; only `start` does.
+  const [ringer] = useState<Ringer>(makeRinger)
+  // Read the way React reads anything that changes outside it: the browser
+  // decides when sound is let out, and the bar has to follow its answer.
+  const sound = useSyncExternalStore(ringer.subscribe, () => ringer.sound)
   const key = alert?.key ?? null
 
   useEffect(() => {
     if (alert === null) return
-    ringer.current ??= makeRinger()
-    ringer.current.start()
+    ringer.start()
     const { title, body } = alertText(alert)
     const close = notify(title, body)
     return () => {
-      ringer.current?.stop()
+      ringer.stop()
       if (typeof close === 'function') close()
     }
     // `key` and not `alert`: the object is rebuilt on every render, and
@@ -103,5 +116,7 @@ export function useIncomingCallAlert(
   // The last ring has to be released when the client goes away, which the
   // effect above does not cover: it cleans up on a change of call, and the
   // final change is to nothing at all.
-  useEffect(() => () => ringer.current?.stop(), [])
+  useEffect(() => () => ringer.stop(), [ringer])
+
+  return { soundNeedsTap: sound === 'needs-tap' }
 }

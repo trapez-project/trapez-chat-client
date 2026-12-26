@@ -12,7 +12,7 @@ import { useIncomingCallAlert } from '../../hooks/useIncomingCallAlert'
 // tested there. What belongs here is the decision this panel makes: what it
 // hands the hook, and when it hands it nothing.
 vi.mock('../../hooks/useIncomingCallAlert', () => ({
-  useIncomingCallAlert: vi.fn(),
+  useIncomingCallAlert: vi.fn(() => ({ soundNeedsTap: false })),
 }))
 const alerted = vi.mocked(useIncomingCallAlert)
 
@@ -132,5 +132,23 @@ describe('making a call noticeable', () => {
   it('asks for nothing while no call is ringing', () => {
     renderWithMatrix(<CallInvite />)
     expect(alerted).toHaveBeenLastCalledWith(null)
+  })
+})
+
+describe('a ring the browser will not let be heard', () => {
+  beforeEach(() => alerted.mockReturnValue({ soundNeedsTap: false }))
+
+  it('says that it is ringing silently and how to hear it', () => {
+    // A phone that rings silently and a phone that cannot ring look the same
+    // without this line — to the person holding it, and to the person trying
+    // to find out why.
+    alerted.mockReturnValue({ soundNeedsTap: true })
+    renderWithMatrix(<CallInvite />, ringing)
+    expect(screen.getByText('Ringing silently: tap anywhere to hear it')).toBeInTheDocument()
+  })
+
+  it('says nothing about sound when the ring can be heard', () => {
+    renderWithMatrix(<CallInvite />, ringing)
+    expect(screen.queryByText(/Ringing silently/)).not.toBeInTheDocument()
   })
 })

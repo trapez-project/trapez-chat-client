@@ -43,7 +43,7 @@ export default function CallInvite() {
     one. The hook is called unconditionally, as hooks must be; what changes
     is whether there is anything to announce.
   */
-  useIncomingCallAlert(
+  const { soundNeedsTap } = useIncomingCallAlert(
     incomingCall === undefined || mutedRoomIds.includes(incomingCall.roomId)
       ? null
       : {
@@ -71,6 +71,20 @@ export default function CallInvite() {
         </span>
         {caller} is starting a {kind} in {roomName}
       </p>
+      {/*
+        The browser is holding the ring's sound back until the page is
+        touched — on an iPhone, what a page left alone for a while falls back
+        to. Said here because a phone that rings silently and a phone that
+        cannot ring at all look the same otherwise, to the person holding it
+        and to whoever is trying to find out why. Any tap lets it out, this
+        line included.
+      */}
+      {soundNeedsTap && (
+        <p className="text-xs text-emerald-100">
+          <span aria-hidden="true" className="mr-1">🔇</span>
+          Ringing silently: tap anywhere to hear it
+        </p>
+      )}
 
       <div className="ml-auto flex items-center gap-2">
         <button
