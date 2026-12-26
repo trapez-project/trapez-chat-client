@@ -2,6 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   createRinger,
+  forgetSharedAudio,
+  primeAudioOnGesture,
   ringCycle,
   RING_BEEP_MS,
   RING_CYCLE_MS,
@@ -12,29 +14,49 @@ import {
 } from './ringer'
 
 /** A sound card that writes down what it was asked to play. */
-function fakeAudio() {
+function fakeAudio(state = 'running') {
   const started: { hz: number; at: number; stopAt: number }[] = []
-  let closed = false
+  const gains: { value: number; connectedTo: unknown[]; disconnected: boolean }[] = []
   let resumed = 0
-  const audio: RingerAudio & { started: typeof started; closed: boolean; resumed: number } = {
+  const destination = { name: 'speakers' } as unknown as AudioNode
+  const audio: RingerAudio & {
+    started: typeof started
+    gains: typeof gains
+    resumed: number
+    state: string
+  } = {
     currentTime: 0,
-    state: 'running',
+    state,
     started,
-    get closed() {
-      return closed
-    },
+    gains,
     get resumed() {
       return resumed
     },
     resume: async () => {
       resumed += 1
     },
-    close: async () => {
-      closed = true
+    destination,
+    createGain: () => {
+      const record = { value: 1, connectedTo: [] as unknown[], disconnected: false }
+      gains.push(record)
+      const node = {
+        gain: {
+          get value() {
+            return record.value
+          },
+          set value(v: number) {
+            record.value = v
+          },
+        },
+        connect: (to: unknown) => {
+          record.connectedTo.push(to)
+        },
+        disconnect: () => {
+          record.disconnected = true
+        },
+      }
+      return node as unknown as GainNode
     },
-    destination: {} as AudioNode,
-    createGain: () =>
-      ({ gain: { value: 0 }, connect: () => {} }) as unknown as GainNode,
     createOscillator: () => {
       const note = { hz: 0, at: 0, stopAt: 0 }
       return {
@@ -45,7 +67,7 @@ function fakeAudio() {
           },
         },
         connect: () => {},
-        start: (at: number) => {
+        start: (at = 0) => {
           note.at = at
           started.push(note)
         },
@@ -56,6 +78,11 @@ function fakeAudio() {
     },
   }
   return audio
+}
+
+/** The gain node a ring goes through on its way to the speakers. */
+function masterOf(audio: ReturnType<typeof fakeAudio>) {
+  return audio.gains.find((gain) => gain.connectedTo.includes(audio.destination))
 }
 
 describe('the shape of one ring', () => {
@@ -103,7 +130,7 @@ describe('the ringer', () => {
     expect(ringer.ringing).toBe(true)
   })
 
-  it('falls silent on stop, and gives the sound card back', () => {
+  it('falls silent on stop at once, not at the end of the tone it was playing', () => {
     const audio = fakeAudio()
     const ringer = createRinger(() => audio)
     ringer.start()
@@ -111,8 +138,18 @@ describe('the ringer', () => {
     const sofar = audio.started.length
     vi.advanceTimersByTime(RING_CYCLE_MS * 3)
     expect(audio.started).toHaveLength(sofar)
-    expect(audio.closed).toBe(true)
+    expect(masterOf(audio)?.disconnected).toBe(true)
     expect(ringer.ringing).toBe(false)
+  })
+
+  it('leaves the sound card open for the next call, which on a phone could not reopen it', () => {
+    const audio = fakeAudio()
+    const ringer = createRinger(() => audio)
+    ringer.start()
+    ringer.stop()
+    ringer.start()
+    expect(audio.started).toHaveLength(4)
+    expect(ringer.ringing).toBe(true)
   })
 
   it('does not ring twice over itself when the same call is announced again', () => {
@@ -156,6 +193,7 @@ describe('the ringer', () => {
 
 describe('reaching for the browser\'s own sound card', () => {
   afterEach(() => {
+    forgetSharedAudio()
     delete (window as unknown as { AudioContext?: unknown }).AudioContext
     delete (window as unknown as { webkitAudioContext?: unknown }).webkitAudioContext
   })
@@ -179,7 +217,6 @@ describe('reaching for the browser\'s own sound card', () => {
       state = 'running'
       destination = {}
       resume = async () => {}
-      close = async () => {}
       createOscillator = () => {
         throw new Error('enough: being constructed is the point')
       }
@@ -201,5 +238,97 @@ describe('reaching for the browser\'s own sound card', () => {
     const ringer = createRinger()
     expect(() => ringer.start()).not.toThrow()
     expect(ringer.ringing).toBe(true)
+  })
+})
+
+describe('one sound card for the whole page', () => {
+  afterEach(() => {
+    forgetSharedAudio()
+    delete (window as unknown as { AudioContext?: unknown }).AudioContext
+  })
+
+  it('is shared by every ringer, so the one a tap woke up is the one that rings', () => {
+    const made: unknown[] = []
+    ;(window as unknown as { AudioContext: unknown }).AudioContext = class {
+      constructor() {
+        made.push(this)
+        return fakeAudio()
+      }
+    }
+    const first = createRinger()
+    first.start()
+    first.stop()
+    const second = createRinger()
+    second.start()
+    second.stop()
+    expect(made).toHaveLength(1)
+  })
+})
+
+describe('waking the sound card while somebody touches the page', () => {
+  it.each(['pointerup', 'touchend', 'click', 'keydown', 'pointerdown'])(
+    'wakes a suspended context on %s',
+    (type) => {
+      const audio = fakeAudio('suspended')
+      const page = new EventTarget()
+      primeAudioOnGesture(page, () => audio)
+      page.dispatchEvent(new Event(type))
+      expect(audio.resumed).toBe(1)
+    },
+  )
+
+  it('plays a note nobody can hear while the finger is still down', () => {
+    const audio = fakeAudio('suspended')
+    const page = new EventTarget()
+    primeAudioOnGesture(page, () => audio)
+    page.dispatchEvent(new Event('touchend'))
+    expect(audio.started).toHaveLength(1)
+    const hush = audio.gains.find((gain) => gain.connectedTo.includes(audio.destination))
+    expect(hush?.value).toBe(0)
+  })
+
+  it('leaves a running context alone, so a tap costs nothing once sound is allowed', () => {
+    const audio = fakeAudio('running')
+    const page = new EventTarget()
+    primeAudioOnGesture(page, () => audio)
+    page.dispatchEvent(new Event('click'))
+    expect(audio.resumed).toBe(0)
+    expect(audio.started).toHaveLength(0)
+  })
+
+  it('tries again on a later tap, for a phone that came back from the lock screen', () => {
+    const audio = fakeAudio('suspended')
+    const page = new EventTarget()
+    primeAudioOnGesture(page, () => audio)
+    page.dispatchEvent(new Event('touchend'))
+    audio.state = 'interrupted'
+    page.dispatchEvent(new Event('touchend'))
+    expect(audio.resumed).toBe(2)
+  })
+
+  it('stops listening when told to', () => {
+    const audio = fakeAudio('suspended')
+    const page = new EventTarget()
+    const stop = primeAudioOnGesture(page, () => audio)
+    stop()
+    page.dispatchEvent(new Event('click'))
+    expect(audio.resumed).toBe(0)
+  })
+
+  it('does nothing where the browser has no sound to give', () => {
+    const page = new EventTarget()
+    primeAudioOnGesture(page, () => null)
+    expect(() => page.dispatchEvent(new Event('click'))).not.toThrow()
+  })
+
+  it('still wakes the context when the silent note cannot be made', () => {
+    const audio = fakeAudio('suspended')
+    audio.createOscillator = () => {
+      throw new Error('no')
+    }
+    const page = new EventTarget()
+    primeAudioOnGesture(page, () => audio)
+    expect(() => page.dispatchEvent(new Event('click'))).not.toThrow()
+    expect(audio.resumed).toBe(1)
   })
 })

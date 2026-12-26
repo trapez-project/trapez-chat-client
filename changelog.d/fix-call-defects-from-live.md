@@ -21,6 +21,7 @@
   fetched and nothing is added to the image — and raises a notification from
   the system, so it reaches somebody whose window is behind others. Neither is
   guaranteed by a browser, so neither is allowed to be the only signal: an
-  iPhone, where a page gets no notifications at all, rings by sound and panel.
+  iPhone, where a page in a tab gets no notifications at all, rings by panel,
+  and by sound once the page has been touched.
   A muted channel rings silently but still shows the call, because muting says
   "stop interrupting me", not "hide calls from me".
