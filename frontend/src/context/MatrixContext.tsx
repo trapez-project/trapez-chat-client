@@ -95,13 +95,30 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
     session.currentDeviceId,
     timeline.currentRoomId,
   )
-  const notifications = useNotifications(clientRef, {
+  const { askForCallNotifications, ...notifications } = useNotifications(clientRef, {
     currentUserId: session.currentUserId,
     myDisplayName: session.displayName,
     openRoomId: timeline.currentRoomId,
     dmRoomIds: roomList.dmRooms.map((room) => room.roomId),
     onOpenRoom: openRoom,
   })
+
+  // The first call started or answered on this browser asks whether Trapez
+  // may raise notifications, so that the next call is heard in a tab nobody
+  // is looking at. Before the call's own work, which awaits; the browser only
+  // takes the question during the click. See `askOnFirstCall`.
+  const { joinCall: joinCallOnly, answerCall: answerCallOnly } = call
+  const joinCall = useCallback(
+    (roomId: string) => {
+      askForCallNotifications()
+      return joinCallOnly(roomId)
+    },
+    [askForCallNotifications, joinCallOnly],
+  )
+  const answerCall = useCallback(() => {
+    askForCallNotifications()
+    return answerCallOnly()
+  }, [askForCallNotifications, answerCallOnly])
 
   return (
     <Ctx.Provider
@@ -173,6 +190,8 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         setTyping: typing.setTyping,
 
         ...call,
+        joinCall,
+        answerCall,
 
         ...notifications,
 

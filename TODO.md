@@ -121,8 +121,14 @@ devices found that the browser suite does not:
     to a web app added to the Home Screen, which needs a manifest and the service
     worker to raise it. Worth doing with the mobile layout.
   - *A locked phone* — rings nothing, because the page is not running. Only a push
-    gateway changes that, and that trade is deliberately not made
-    (`doc/search-and-notifications.md`). A decision for Peter if phones matter.
+    gateway changes that (`doc/search-and-notifications.md`). Peter: nice to have, not
+    now. On the roadmap after M6.
+  - *The ring switch* — the ring that was confirmed on the iPhone sounded with the
+    switch set to silent. A phone call is silenced by the switch. Whether Trapez
+    should follow it is open; Safari's `navigator.audioSession.type = 'ambient'` is
+    documented as following the switch, but nothing here has tried it on a device,
+    and with the switch followed a silent iPhone gets only the panel — the web cannot
+    vibrate on iOS.
 
 - **On Android, a call's system notification would fail silently.** Chrome on Android
   refuses `new Notification()` from a page and accepts only one raised through a
