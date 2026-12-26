@@ -152,6 +152,25 @@ Two commitments the project will not revisit, so you do not have to wonder:
   `trapez-matrix-core`, a library that also runs in Node, because the archiving service
   uses it. ESLint enforces this.
 
+### The shared library has to stay public
+
+The client takes `trapez-matrix-core` from its git repository. `package.json` says
+`github:trapez-project/trapez-matrix-core#main`, and `package-lock.json` pins a commit
+as `git+ssh://…`. **Nothing that builds the client holds a key for it.** CI brings none,
+the Dockerfiles bring none, and the test instance's build host deliberately has no
+private key at all. It works only because the repository is public: when SSH gets
+nowhere, npm fetches the `github:` shorthand anonymously over HTTPS.
+
+So making core private, even for a while before a release, would break every one of
+those builds at `npm ci`. The error is about SSH keys, so the build host would look
+broken when only a setting changed. Deploy keys are switched off for the organisation,
+so there is no quick way round either. **Core stays public**, and anybody who wants to
+change that is changing every build host with it.
+
+The same applies when core is published as a versioned package later on. GitHub's npm
+registry asks for a token even to install a public package, so that move needs
+credentials on every build host first.
+
 ---
 
 ## Working on a branch of your own
