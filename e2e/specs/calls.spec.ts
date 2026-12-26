@@ -1,6 +1,4 @@
 import { writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { registerUser } from '../fixtures/synapse'
 import { createChannel, joinChannel, openChannel, signIn } from '../fixtures/app'
@@ -262,7 +260,9 @@ test.describe('Calls', () => {
     // to carry it: launch arguments belong to a browser, not to a context.
     test.setTimeout(180_000)
 
-    const silence = join(tmpdir(), 'trapez-silence.wav')
+    // In this test's own output directory, which Playwright creates for it
+    // alone, rather than at a guessable name in the shared temp directory.
+    const silence = testInfo.outputPath('silence.wav')
     writeFileSync(silence, silentWav(2))
 
     const quietBrowser = await playwright.chromium.launch({
