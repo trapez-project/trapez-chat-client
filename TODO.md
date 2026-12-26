@@ -79,23 +79,33 @@ devices found that the browser suite does not:
   roadmap had been covering for a bar on a screen.
 - **The far side's video stays black** on the laptop, which follows from the
   permission problem above.
-- **A minute or more before both sides agree** — and the media server's logs say it
-  did not happen there. Token issued to participant active was 64 ms, 124 ms, 131 ms
-  and 415 ms across the four joins; no candidate timed out, nothing retried, nothing
-  was dropped, and there is no TURN server to be unreachable because the stack runs
-  none. What the logs do show is klaus joining at 07:00:34.9 with his camera not
-  arriving until 07:00:57.9 (23 s) and fred's screen share 1 min 43 s after he joined.
-  So the wait was almost certainly the client grinding through media acquisition that
-  could not succeed — the `Permissions-Policy` bug above — rather than anything on the
-  network. **Not proved**: the client-side timing is not in those logs. Re-test once
-  the header fix is deployed; if a minute survives it, that is a genuinely different
-  question and there will be much cleaner data to ask it with.
+- ~~**A minute or more before both sides agree.**~~ Explained and fixed. It was never
+  the network — token to participant active was under half a second on every join —
+  and it was not a time at all but a missing trigger: a remote camera was only put on
+  its tile by a redraw that happened to follow a change of speaker. Peter worked that
+  out on the second test, when the iPhone's picture appeared on the laptop the moment
+  he spoke into the phone. Reproduced locally with a silent microphone: 300 KB of video
+  arrived, the tile stayed black. The test instance's media server also marked the
+  iPhone's uplink as deficient for 1 min 45 s of that call; that may have been real,
+  but the black picture does not need it, because it happens with no uplink at all.
 
-- **LiveKit advertises an IPv4 address only.** `node_ip` on the test instance resolves
-  to `{"V4": "176.9.164.120", "V6": ""}` although the machine has a public v6, so a
-  client with no IPv4 has no candidate to connect to at all. Nobody has hit it — both
-  of Peter's devices had v4 — but it is a real hole in a product sold on being
-  reachable, and it belongs in the LiveKit configuration documentation either way.
+- **A tone like a dial tone on the calling iPhone**, second test. Not our ringer as far
+  as the code goes: the SDK rejects a ring sent by the receiving user before it can
+  reach us, and every way into a call stops the ring. Unexplained; next step is to ask
+  what it sounded like, and whether it stopped when the call was answered.
+
+- **No system notification for a call on the laptop**, second test. Chrome had never
+  been asked: notifications are requested only when somebody switches on desktop
+  notifications for messages, and the call notification uses the same permission
+  without asking for it. Open question for Peter, not a bug: should the first *Start
+  call* or *Answer* ask once? It is the one moment that has both a click, which Chrome
+  requires, and an obvious reason.
+
+- ~~**LiveKit advertises an IPv4 address only.**~~ Documented beside the setting in
+  `deploy/rtc/livekit.yaml`, and the test instance now advertises both families. The
+  spelling is one string, comma-separated — measured against `livekit-server v1.14.1`
+  with and without a space and in quotes, all three parse; a YAML list stops the
+  server from starting.
 
 ### Channels and presence
 

@@ -107,6 +107,15 @@ lost, so the rule is now explicit:
   `m.room.history_visibility` therefore acted on the old rule, and a channel that said it
   was holding its past back handed it over. Read the value back from `client.getRoom()`
   until it is what you wrote, and fail rather than proceed on one you cannot confirm.
+- **DO NOT** let the test environment be kinder than the real one. Twice in one week
+  the browser suite was green while real devices failed, and both times the difference
+  was something the suite supplied for free. The development server sends no security
+  headers, so a `Permissions-Policy` that forbade the microphone never met a test. And
+  Chrome's fake microphone beeps without pause, so somebody was always "speaking" — which
+  was, by accident, the only thing that ever put a remote camera on the screen; a quiet
+  room left it black. When a real device disagrees with a green suite, ask first what the
+  suite is giving away, and take it away in a test (`just prod-check` for the headers, a
+  silent microphone in `calls.spec.ts`).
 - **DO NOT** describe something as working because it is about to be written.
 - **DO NOT** trust a green browser test on a crypto path until you have seen it go red.
   The test that proved the past stays hidden passed for weeks of work for the wrong

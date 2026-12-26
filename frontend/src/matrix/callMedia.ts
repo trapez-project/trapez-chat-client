@@ -391,10 +391,24 @@ export class LivekitCallMedia implements CallMedia {
     _publication: RemoteTrackPublication,
     _participant: RemoteParticipant,
   ): void => {
-    if (track.kind !== Track.Kind.Audio) return
-    const element = track.attach()
-    this.attached.set(track, [element])
-    this.container?.append(element)
+    if (track.kind === Track.Kind.Audio) {
+      const element = track.attach()
+      this.attached.set(track, [element])
+      this.container?.append(element)
+    }
+    // For a picture too, not only for sound. A camera's track arrives here
+    // and nowhere else, and this redraw is what puts it on its tile.
+    //
+    // It used to return early for anything that was not audio. The picture
+    // was then subscribed and sat unattached until some unrelated event
+    // happened to redraw — in practice, somebody starting to speak. With
+    // `adaptiveStream` on, an unattached track is also one the server is told
+    // nobody is watching, so it stopped sending it and the tile stayed black
+    // rather than catching up. A real call between a laptop and a phone showed
+    // a black tile for over two minutes, until somebody said something into
+    // the phone and the picture appeared at once. The browser suite never saw
+    // it: Chrome's fake microphone beeps without pause, so somebody is always
+    // speaking.
     this.refreshPeople()
   }
 
