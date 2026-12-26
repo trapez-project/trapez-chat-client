@@ -68,35 +68,48 @@ function lines(count: number): string[] {
 
 test.describe('Older messages', () => {
   test('a message older than the first sync can be brought back', async ({ page }) => {
+    test.setTimeout(60_000)
     const alice = await registerUser('hist')
     const channel = uniqueName('history')
     const roomId = await createPublicRoom(alice, channel)
-    for (const line of lines(40)) await postMessage(alice, roomId, line)
+    // More than the first sync (30 events) and more than a page (50), so that
+    // the page the client may fetch on its own to fill the screen cannot
+    // reach the beginning before the test does. With 40 it sometimes did, and
+    // the button the test was about to press went away under it.
+    for (const line of lines(120)) await postMessage(alice, roomId, line)
 
     await signIn(page, alice)
     await openChannel(page, channel)
 
     // The newest is there, because the first sync brings the end of the room.
-    await expect(timeline(page).getByText('line 040')).toBeVisible({ timeout: 20_000 })
+    await expect(timeline(page).getByText('line 120')).toBeVisible({ timeout: 20_000 })
     // The oldest is not. This is the gap: without pagination it never would be.
     await expect(timeline(page).getByText('line 001')).toHaveCount(0)
 
-    await page.getByRole('button', { name: 'Load earlier messages' }).click()
+    // Disabled while a page is already on its way, which it may be.
+    const earlier = page.getByRole('button', { name: 'Load earlier messages' })
+    await expect(earlier).toBeEnabled({ timeout: 20_000 })
+    const shown = timeline(page).getByText(/^line \d{3}$/)
+    const before = await shown.count()
 
-    await expect(timeline(page).getByText('line 001')).toBeVisible({ timeout: 20_000 })
+    await earlier.click()
+
+    await expect.poll(() => shown.count(), { timeout: 20_000 }).toBeGreaterThan(before)
     // Still the same conversation, not a replaced one.
-    await expect(timeline(page).getByText('line 040')).toBeVisible()
+    await expect(timeline(page).getByText('line 120')).toBeVisible()
   })
 
   test('the beginning of a channel can be reached in one step', async ({ page }) => {
+    test.setTimeout(60_000)
     const alice = await registerUser('hist')
     const channel = uniqueName('beginning')
     const roomId = await createPublicRoom(alice, channel)
-    for (const line of lines(40)) await postMessage(alice, roomId, line)
+    // As above: enough that a page fetched on its own does not get there first.
+    for (const line of lines(120)) await postMessage(alice, roomId, line)
 
     await signIn(page, alice)
     await openChannel(page, channel)
-    await expect(timeline(page).getByText('line 040')).toBeVisible({ timeout: 20_000 })
+    await expect(timeline(page).getByText('line 120')).toBeVisible({ timeout: 20_000 })
 
     await page.getByRole('button', { name: 'Go to the beginning' }).click()
 
