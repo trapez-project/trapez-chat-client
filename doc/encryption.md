@@ -3,9 +3,9 @@
 > **What exists today:** conversations and private channels are end-to-end
 > encrypted, every room says which mode it is in, and a device that lacks the
 > keys says so and asks for them. Open channels are not encrypted, on purpose.
-> What is not built: the recording member of mode B, the history question when
-> inviting, and link previews in encrypted rooms. See
-> [ROADMAP.md](../ROADMAP.md).
+> Link previews in an encrypted room are fetched only when somebody presses for
+> one. What is not built: the recording member of mode B, and a list of domains
+> whose previews load without asking. See [ROADMAP.md](../ROADMAP.md).
 
 ## The order this had to happen in
 
@@ -224,7 +224,7 @@ change it, rather than offering a control that the server would refuse.
 | Feature | In an encrypted room |
 |---|---|
 | Search | The homeserver cannot index what it cannot read. A search that skipped a room says so rather than reporting no results. |
-| Link previews | Not fetched. The homeserver fetches previews so that nobody's address reaches the far site — and asking it for one would hand it a link out of a conversation it cannot read. A whitelist and a tap-to-load are planned; until then an encrypted room shows the link and nothing else. |
+| Link previews | Not fetched by themselves. The homeserver fetches previews so that nobody's address reaches the far site — and asking it for one hands it a link out of a conversation it cannot read. So under a link there is a button, *Show a preview of example.org*, with the line *Your server fetches it, and sees the link to do so*, and the homeserver is asked only when somebody presses it: their decision, about that one link. A list of domains that load without asking is planned. |
 | History for latecomers | Asked when somebody is invited, and the answer is carried out by handing over the keys or not. See [What a newcomer may read](#what-a-newcomer-may-read). |
 | Notifications | Unaffected. Trapez builds them from the synced timeline, which this device has already decrypted, rather than from the push payload. |
 

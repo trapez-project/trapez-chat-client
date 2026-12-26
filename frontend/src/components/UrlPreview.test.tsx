@@ -5,8 +5,9 @@ import { screen, waitFor } from '@testing-library/react'
 import { renderWithMatrix, aRoom } from '../test/matrix'
 import UrlPreview from './UrlPreview'
 
+let previewsEnabled = true
 vi.mock('../appConfig', () => ({
-  getAppConfig: async () => ({ urlPreview: { enabled: true } }),
+  getAppConfig: async () => ({ urlPreview: { enabled: previewsEnabled } }),
 }))
 
 /**
@@ -26,17 +27,79 @@ describe('the link preview', () => {
     await waitFor(() => expect(matrix.fetchUrlPreview).toHaveBeenCalledWith('https://example.org/a'))
   })
 
-  it('asks nobody anything in an encrypted room', async () => {
+  it('asks nobody anything in an encrypted room until somebody presses the button', async () => {
     const secret = aRoom({ name: 'secret', encrypted: true })
-    const { matrix, container } = renderWithMatrix(<UrlPreview url="https://example.org/b" />, {
+    const { matrix } = renderWithMatrix(<UrlPreview url="https://example.org/b" />, {
       rooms: [secret],
       currentRoomId: secret.roomId,
     })
 
-    // Waited on rather than asserted at once: the fetch is in an effect, and
-    // a test that checks before the effect runs passes whatever happens.
+    // Waited on rather than asserted at once: the configuration is read in an
+    // effect, and a test that checks before it runs passes whatever happens.
+    expect(await screen.findByRole('button', { name: 'Show a preview of example.org' })).toBeInTheDocument()
+    expect(screen.getByText(/Your server fetches it, and sees the link/)).toBeInTheDocument()
+    expect(matrix.fetchUrlPreview).not.toHaveBeenCalled()
+  })
+
+  it('asks the server for that one link when somebody presses it in an encrypted room', async () => {
+    const secret = aRoom({ name: 'secret', encrypted: true })
+    const { matrix, user } = renderWithMatrix(<UrlPreview url="https://example.org/pressed" />, {
+      rooms: [secret],
+      currentRoomId: secret.roomId,
+      fetchUrlPreview: vi.fn().mockResolvedValue({ title: 'The pressed page' }),
+    })
+
+    await user.click(await screen.findByRole('button', { name: /Show a preview/ }))
+
+    expect(await screen.findByText('The pressed page')).toBeInTheDocument()
+    expect(matrix.fetchUrlPreview).toHaveBeenCalledExactlyOnceWith('https://example.org/pressed')
+  })
+
+  it('says so when a link somebody asked about has no preview', async () => {
+    const secret = aRoom({ name: 'secret', encrypted: true })
+    const { user } = renderWithMatrix(<UrlPreview url="https://example.org/nothing" />, {
+      rooms: [secret],
+      currentRoomId: secret.roomId,
+      fetchUrlPreview: vi.fn().mockResolvedValue(null),
+    })
+
+    await user.click(await screen.findByRole('button', { name: /Show a preview/ }))
+
+    expect(await screen.findByText('There is no preview for this link.')).toBeInTheDocument()
+  })
+
+  it('shows a preview already in memory in an encrypted room, because showing it asks nobody', async () => {
+    const url = 'https://example.org/known'
+    const open = renderWithMatrix(<UrlPreview url={url} />, {
+      rooms: [room],
+      currentRoomId: room.roomId,
+      fetchUrlPreview: vi.fn().mockResolvedValue({ title: 'Known page' }),
+    })
+    expect(await screen.findByText('Known page')).toBeInTheDocument()
+    open.unmount()
+
+    const secret = aRoom({ name: 'secret', encrypted: true })
+    const encrypted = renderWithMatrix(<UrlPreview url={url} />, {
+      rooms: [secret],
+      currentRoomId: secret.roomId,
+    })
+    expect(await screen.findByText('Known page')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Show a preview/ })).not.toBeInTheDocument()
+    expect(encrypted.matrix.fetchUrlPreview).not.toHaveBeenCalled()
+  })
+
+  it('offers nothing when the administrator turned previews off', async () => {
+    // The button would be a promise the server will not keep.
+    previewsEnabled = false
+    const secret = aRoom({ name: 'secret', encrypted: true })
+    const { container, matrix } = renderWithMatrix(<UrlPreview url="https://example.org/off" />, {
+      rooms: [secret],
+      currentRoomId: secret.roomId,
+    })
+
     await waitFor(() => expect(container).toBeEmptyDOMElement())
     expect(matrix.fetchUrlPreview).not.toHaveBeenCalled()
+    previewsEnabled = true
   })
 
   it('shows a preview fetched once again from memory, without asking a second time', async () => {

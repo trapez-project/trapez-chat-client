@@ -315,17 +315,20 @@ When a user sends a message containing an `https://` URL, Trapez can display a p
 3. **Synapse** (the server, not the browser) fetches the external URL and caches the OG metadata.
 4. The thumbnail image is stored by Synapse as a media item (`mxc://` URI) and served through the authenticated media endpoint — the user's browser never contacts the third-party site directly.
 
-### Encrypted rooms do not get previews at all
+### Encrypted rooms get previews only when somebody asks
 
-None of the above happens in a conversation or an encrypted channel. Step 2
-would hand Synapse a link out of a room it cannot read — the client giving away
-by the side door exactly what the encryption was for — so the client does not
-ask. The message shows the link and nothing else.
+None of the above happens by itself in a conversation or an encrypted channel.
+Step 2 would hand Synapse a link out of a room it cannot read — the client
+giving away by the side door exactly what the encryption was for. So the
+message shows the link with a button under it, *Show a preview of
+example.org*, and the line *Your server fetches it, and sees the link to do
+so*. Pressing it runs the steps above for that one link; nothing else in the
+room is sent.
 
-That is a client decision, not a server setting: there is no switch here that
-turns it back on. A domain allowlist and a tap-to-load are planned, so that
-somebody can decide per link rather than having it decided for them. See
-[doc/encryption.md](encryption.md).
+That is a client decision, not a server setting. With previews switched off
+here (`urlPreview.enabled: false`) there is no button either, because the
+server would refuse. A list of domains whose previews load without asking is
+planned. See [doc/encryption.md](encryption.md).
 
 ### Privacy implications (GDPR)
 
@@ -400,12 +403,11 @@ while a Trapez tab is open. A phone that buzzes with the application closed woul
 push gateway, and a push gateway is somebody else's server.
 See [search-and-notifications.md](search-and-notifications.md).
 
-> **Planned change (M3).** Once end-to-end encryption arrives, Synapse can no longer see
-> the URL in an encrypted room, so it cannot fetch the preview on the user's behalf. In
-> encrypted rooms the preview will therefore be opt-in: either a domain allowlist, or a
-> placeholder the user taps to load. Unencrypted rooms keep the server-side behaviour
+> **Encrypted rooms.** Synapse cannot see a link in an encrypted room unless the client
+> tells it, so there the preview is opt-in: a button under the link, pressed per link.
+> A domain allowlist is planned. Unencrypted rooms keep the server-side behaviour
 > described above, because it is the more privacy-preserving of the two.
-> See [ROADMAP.md](../ROADMAP.md).
+> See [Encrypted rooms get previews only when somebody asks](#encrypted-rooms-get-previews-only-when-somebody-asks).
 
 ---
 
