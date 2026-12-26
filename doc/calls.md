@@ -147,6 +147,27 @@ frontend's network namespace. Chromium's
 `--unsafely-treat-insecure-origin-as-secure` was tried first and does nothing
 under Playwright.
 
+**The page has to be allowed to ask.** Secure is not sufficient: a
+`Permissions-Policy` response header can forbid the camera and the microphone
+outright, and an empty allowlist — `camera=()` — means *no origin at all*,
+this page included. A browser then refuses `getUserMedia` without showing a
+prompt, because there is nothing to prompt about.
+
+The production image shipped exactly that for the whole of M2. On a real
+deployment Chrome joined calls muted and blind, never asked, and the client
+reported "No microphone was available" — blaming the hardware for a permission
+it had never requested. Screen sharing worked, which made it look like a
+device problem rather than a policy one: `display-capture` was not on the list
+and fell back to `self`.
+
+The header in `deploy/security-headers.conf` now reads
+`camera=(self), microphone=(self), display-capture=(self)`, and
+`scripts/check-image.py` fails the build if any of the three is taken away
+again. Nothing like this can be caught by the browser suite, which runs
+against the development server: the development server sends no such header.
+If you put another proxy in front of Trapez, this is the header to check
+first when calls are silent.
+
 **The channel has to allow it.** Saying "I am in this call" is a Matrix *state*
 event, and a channel demands moderator level for those by default. Everybody
 who was invited rather than inviting is level 0, so their membership is
@@ -189,6 +210,30 @@ across the top of the window — above the call bar, where it cannot be missed �
 saying who is calling and from where, with **Answer** and **Decline**. Only
 the first person rings: somebody joining a call that is already running
 announces nothing, because the people in it can already see them arrive.
+
+The panel is not the whole of it, and for a while it was. A call tried between
+a laptop and a phone showed the panel and did nothing else: no sound, nothing
+in either system's notifications, and so a call that rang for a minute behind
+three other tabs and was never seen. A ring you only notice if you are already
+looking at the window is not a ring. Three things now happen together:
+
+| | What it is for |
+|---|---|
+| The panel | Says who and from where, and carries the two answers |
+| A sound | Two alternating tones, repeating until the ring stops. Generated in the browser, not played from a file: nothing is fetched, nothing is licensed, nothing is added to the image |
+| A notification | The system's own, so a call reaches somebody whose window is behind others |
+
+Neither the sound nor the notification is guaranteed, which is why the panel
+is never allowed to depend on them. A browser makes no sound until the person
+has clicked something on the page, and it raises no notification without
+permission — which Safari on iOS does not offer a page at all, so an iPhone
+rings by sound and panel only. Where one of them is missing the others carry
+on without comment; there is nothing for the person to fix.
+
+**A muted channel rings silently**: no sound, no notification, panel as usual.
+Muting a channel says *stop interrupting me*, which is not the same as *hide
+calls from me* — and a call that was hidden outright would be one nobody could
+answer, which is a worse surprise than a quiet one.
 
 A ring stops for four reasons, and all four matter:
 

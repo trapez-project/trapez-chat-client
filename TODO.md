@@ -62,22 +62,40 @@ devices found that the browser suite does not:
 
 ### Calls
 
+- ~~**The browser is never asked for the camera and the microphone.**~~ Fixed: the
+  production image forbade both in its `Permissions-Policy`, so the browser refused
+  without prompting. Original report follows.
+
 - **The browser is never asked for the camera and the microphone.** Trapez asks the
   *person* whether to turn the camera on, but never asks the *browser* for permission,
   so Chrome on Linux joins muted and blind and the person is left to find the padlock
   menu themselves. Every other conferencing tool prompts. The screen says "No
   microphone was available", which blames the hardware for a permission that was
   never requested. This is the first thing to fix in the call work.
-- **Nothing rings.** Neither the laptop nor the iPhone announced an incoming call
-  beyond the bar at the top of the window — on an instance where `calls.spec.ts`
-  passes. So either the ringing path does not survive the production build, or it
-  needs something the e2e stack provides and a real deployment does not.
+- ~~**Nothing rings.**~~ Fixed. The ringing path was intact; what it produced was a
+  panel and nothing else — no sound, no notification from the system. A call now also
+  rings aloud and raises a system notification where the browser permits one, and a
+  muted channel rings silently without hiding the call. The word "ringing" in the
+  roadmap had been covering for a bar on a screen.
 - **The far side's video stays black** on the laptop, which follows from the
   permission problem above.
-- **A minute or more before both sides agree.** Screen share and camera did come
-  through on both ends, with very little latency once established — but only after a
-  long delay. Worth reading the LiveKit and lk-jwt-service logs for; we do not yet
-  know whether we keep enough of them to tell.
+- **A minute or more before both sides agree** — and the media server's logs say it
+  did not happen there. Token issued to participant active was 64 ms, 124 ms, 131 ms
+  and 415 ms across the four joins; no candidate timed out, nothing retried, nothing
+  was dropped, and there is no TURN server to be unreachable because the stack runs
+  none. What the logs do show is klaus joining at 07:00:34.9 with his camera not
+  arriving until 07:00:57.9 (23 s) and fred's screen share 1 min 43 s after he joined.
+  So the wait was almost certainly the client grinding through media acquisition that
+  could not succeed — the `Permissions-Policy` bug above — rather than anything on the
+  network. **Not proved**: the client-side timing is not in those logs. Re-test once
+  the header fix is deployed; if a minute survives it, that is a genuinely different
+  question and there will be much cleaner data to ask it with.
+
+- **LiveKit advertises an IPv4 address only.** `node_ip` on the test instance resolves
+  to `{"V4": "176.9.164.120", "V6": ""}` although the machine has a public v6, so a
+  client with no IPv4 has no candidate to connect to at all. Nobody has hit it — both
+  of Peter's devices had v4 — but it is a real hole in a product sold on being
+  reachable, and it belongs in the LiveKit configuration documentation either way.
 
 ### Channels and presence
 

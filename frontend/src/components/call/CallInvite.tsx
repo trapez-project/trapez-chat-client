@@ -1,4 +1,5 @@
 import { useMatrix } from '../../hooks/useMatrix'
+import { useIncomingCallAlert } from '../../hooks/useIncomingCallAlert'
 
 /**
  * The panel that says somebody is calling, and offers the two answers.
@@ -16,22 +17,44 @@ export default function CallInvite() {
     incomingCall,
     rooms,
     dmRooms,
+    mutedRoomIds,
     getRoomMembers,
     answerCall,
     declineCall,
   } = useMatrix()
 
-  if (incomingCall === undefined) return null
-
   const room = [...rooms, ...dmRooms].find(
-    (candidate) => candidate.roomId === incomingCall.roomId,
+    (candidate) => candidate.roomId === incomingCall?.roomId,
   )
   const roomName = room?.name ?? 'a channel'
   const caller =
-    getRoomMembers(incomingCall.roomId).find(
-      (member) => member.userId === incomingCall.callerId,
-    )?.displayName ?? incomingCall.callerId
-  const kind = incomingCall.intent === 'm.video' ? 'video call' : 'call'
+    incomingCall === undefined
+      ? ''
+      : (getRoomMembers(incomingCall.roomId).find(
+          (member) => member.userId === incomingCall.callerId,
+        )?.displayName ?? incomingCall.callerId)
+  const kind = incomingCall?.intent === 'm.video' ? 'video call' : 'call'
+
+  /*
+    A muted channel rings quietly: no sound, no notification, but the bar
+    stays. Muting a channel says "stop interrupting me", which is not the
+    same as "hide calls from me" — and a call that was hidden outright would
+    be a call nobody could answer, which is a worse surprise than a silent
+    one. The hook is called unconditionally, as hooks must be; what changes
+    is whether there is anything to announce.
+  */
+  useIncomingCallAlert(
+    incomingCall === undefined || mutedRoomIds.includes(incomingCall.roomId)
+      ? null
+      : {
+          key: incomingCall.notificationId,
+          callerName: caller,
+          roomName,
+          video: incomingCall.intent === 'm.video',
+        },
+  )
+
+  if (incomingCall === undefined) return null
 
   return (
     <section
