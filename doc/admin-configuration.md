@@ -241,12 +241,27 @@ room_list_publication_rules:
   - action: allow
 ```
 
-Synapse's default is an empty list, which allows nobody. A server set up
-without this rule creates public channels that only their members can see —
-and their creator does not notice, because Browse Channels also lists channels
-you are in. Trapez now says so when a channel could not be listed, marks such
-channels *not listed*, and gives whoever moderates one a **List** button for
-when the server allows it.
+Synapse's default is an empty list, which allows nobody. On such a server
+Synapse still creates a channel asked for public, and leaves it out of the
+directory without a word: open to anybody, found by nobody.
+
+**Trapez does not leave such a channel hidden.** When the server refuses to
+list a channel as it is being created, Trapez makes it invite-only at once and
+tells its creator so. A public channel that nobody can find is only a hidden
+one. A channel you need an invitation for is something everybody understands.
+So on a server without the rule, nobody can create a public channel at all:
+every one asked for comes out invite-only, and unencrypted, as it was created
+public. A listing that merely failed (a network error, a server error) leaves
+the channel public, and the dialog offers to try again.
+
+This is what the Trapez client does. Another Matrix client on the same
+account can still create a public room that is not listed, so the rule above
+is the real fix, not the client.
+
+Channels left unlisted before this, or by another client, are marked *not
+listed* in Browse Channels. Whoever moderates one gets a **List** button for
+when the server allows it. Such channels are not closed: people may already
+have joined them through their address.
 
 **Other servers are a different question, with different settings.** Whether
 a room is visible outside this homeserver is decided by federation:
@@ -284,7 +299,8 @@ the rule still says no.
 
 A narrower rule is possible: Synapse matches on `user_id`, `alias` and
 `room_id` patterns, so listing can be limited to some people or some channel
-names. Synapse's
+names. Whoever the rule leaves out gets an invite-only channel when they ask
+for a public one, and is told so. Synapse's
 [room directory documentation](https://element-hq.github.io/synapse/latest/usage/configuration/config_documentation.html#room_list_publication_rules)
 has the details.
 

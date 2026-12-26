@@ -11,23 +11,45 @@ import { joinChannel, signIn } from '../fixtures/app'
  * unlisted, and said nothing. Its creator still saw it, because Browse
  * Channels also lists channels you are in. Nothing on either screen said why.
  *
- * The refusal itself cannot be shown here: this homeserver allows listing,
- * as the installation guide now tells every homeserver to. What can be shown,
- * through the real client against the real server, is the state the refusal
- * left behind and the way out of it. The channel is made the way Synapse makes
- * it when listing is refused: public, and not in the directory. Its creator
- * should see that it is not listed and be able to list it, and the next
- * person should then find it.
+ * Two cases, both through the real client against the real server.
+ *
+ * **A channel created now** by somebody the server will not let list it is
+ * made invite-only on the spot: a public channel nobody can find would only be
+ * a hidden one. This homeserver refuses users named "nolist…" exactly as one
+ * told to deny everybody would (e2e/synapse-test.yaml), so the refusal is
+ * Synapse's own: the 403 with M_UNKNOWN that the client has to recognise.
+ *
+ * **A channel left behind** by a refusal before that rule: public, and not in
+ * the directory. Its creator should see that it is not listed and be able to
+ * list it, and the next person should then find it. It is made the way Synapse
+ * made it, straight through the API.
  */
+
+function auth(user: TestUser): Record<string, string> {
+  return { Authorization: `Bearer ${user.accessToken}`, 'Content-Type': 'application/json' }
+}
+
+/** The one room a freshly registered user is in. */
+async function onlyRoomOf(user: TestUser): Promise<string> {
+  const response = await fetch(`${SYNAPSE}/_matrix/client/v3/joined_rooms`, { headers: auth(user) })
+  const { joined_rooms: rooms } = (await response.json()) as { joined_rooms: string[] }
+  expect(rooms).toHaveLength(1)
+  return rooms[0]
+}
+
+async function joinRuleOf(user: TestUser, roomId: string): Promise<string> {
+  const response = await fetch(
+    `${SYNAPSE}/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/state/m.room.join_rules/`,
+    { headers: auth(user) },
+  )
+  return ((await response.json()) as { join_rule: string }).join_rule
+}
 
 /** A public channel created straight through the API, kept out of the directory. */
 async function unlistedPublicChannel(owner: TestUser, name: string): Promise<string> {
   const response = await fetch(`${SYNAPSE}/_matrix/client/v3/createRoom`, {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${owner.accessToken}`,
-      'Content-Type': 'application/json',
-    },
+    headers: auth(owner),
     // `public_chat` makes it joinable by anybody; `visibility: private`
     // keeps it out of the directory — exactly what Synapse does on its own
     // when the publication rules say no.
@@ -42,6 +64,49 @@ async function openBrowse(page: Page): Promise<void> {
   await page.getByRole('tab', { name: 'Browse Channels' }).click()
   await expect(page.getByText('Loading channels…')).toHaveCount(0, { timeout: 20_000 })
 }
+
+test.describe('A public channel the server will not list', () => {
+  test('is made invite-only as it is created, and says so', async ({ browser }) => {
+    const channel = uniqueName('closed')
+    const [alice, bob] = await Promise.all([
+      registerUser('nolist'),
+      registerUser('closedguest'),
+    ])
+    const context = await browser.newContext()
+    const page = await context.newPage()
+
+    try {
+      await signIn(page, alice)
+      await page.getByRole('button', { name: 'New channel' }).click()
+      await page.getByRole('tab', { name: 'Create Channel' }).click()
+      await page.getByPlaceholder('general').fill(channel)
+      await page.getByRole('switch', { name: 'Public channel' }).click()
+      await page.getByRole('button', { name: 'Create Channel', exact: true })
+        .and(page.locator('button:not([role="tab"])'))
+        .click()
+
+      // The dialog stays and says what the channel is now.
+      await expect(page.getByText(`#${channel} is invite-only`)).toBeVisible({ timeout: 20_000 })
+      await expect(page.getByText(/It is not encrypted/)).toBeVisible()
+
+      // And the server agrees: invitations only, so the next person cannot
+      // walk in by its address either.
+      const roomId = await onlyRoomOf(alice)
+      expect(await joinRuleOf(alice, roomId)).toBe('invite')
+      const walkIn = await fetch(
+        `${SYNAPSE}/_matrix/client/v3/join/${encodeURIComponent(roomId)}`,
+        { method: 'POST', headers: auth(bob), body: '{}' },
+      )
+      expect(walkIn.status).toBe(403)
+
+      // Done leaves the person in their new channel, ready to invite.
+      await page.getByRole('button', { name: 'Done' }).click()
+      await expect(page.getByPlaceholder(`Message #${channel}`)).toBeVisible()
+    } finally {
+      await context.close()
+    }
+  })
+})
 
 test.describe('A public channel the directory does not list', () => {
   test('its creator is told and can list it, and then the next person finds it', async ({ browser }) => {

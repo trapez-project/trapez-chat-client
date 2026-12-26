@@ -149,7 +149,9 @@ devices found that the browser suite does not:
   listing. The client says when a channel could not be listed, marks such channels, and
   lets a moderator list one later; the operations docs say what the rule is and is not
   for. Confirmed on the iPhone once `general` was listed: found in Browse Channels by
-  an account that had never been in it, and joined.
+  an account that had never been in it, and joined. Peter then set the rule: no hidden
+  channels. A public channel the server will not list is now made invite-only as it is
+  created, and the dialog says so (core `listOrClose`).
 - **Presence disagrees between the two.** The laptop shows the iPhone user as online;
   the iPhone does not show the laptop user as online.
 

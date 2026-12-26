@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react'
-import type { DirectoryListing, PublicRoom } from '../../types/matrix'
+import type { CreatedChannel, DirectoryListing, ListedOrClosed, PublicRoom } from '../../types/matrix'
 import Toggle from '../ui/Toggle'
 import Dialog from '../../a11y/Dialog'
 import { localpartOf } from '@trapez-project/matrix-core'
@@ -30,18 +30,52 @@ import { localpartOf } from '@trapez-project/matrix-core'
  * may put a channel there. On the test instance nobody may. The channel was
  * created, its creator saw it here — this list also shows channels you are
  * in — and nobody else could find it, with nothing on any screen to say why.
- * So the dialog now says so when it happens, marks such a channel in the
- * list, and lets whoever may list it try again once the server allows it.
+ *
+ * A public channel nobody can find is not public, and not secret either: it
+ * is hidden, and nobody asks for that. So such a channel is made invite-only
+ * as it is created (core's `createChannel` does that), and the dialog says
+ * so instead of closing. A listing that only failed leaves the channel
+ * public and offers to try again; a second try follows the same rule.
+ * Channels made public before this, and left unlisted, are marked in the
+ * list, with a button for whoever may list them.
  */
 
-/** What the person is told when their public channel was not listed. */
-const UNLISTED_WORDS: Record<Exclude<DirectoryListing, 'listed'>, string> = {
-  'not-allowed':
-    'This server does not let channels be listed in Browse Channels, so only people you invite will find it. Your administrator can allow listing; you can then list it from Browse Channels.',
-  failed:
-    'It could not be listed in Browse Channels just now, so others cannot find it there yet. You can try again from Browse Channels.',
+/** A public channel just created, and what became of listing it. */
+interface Outcome {
+  name: string
+  roomId: string
+  listing: DirectoryListing
+  isPublic: boolean
 }
-export default function JoinOrCreateModal({ onClose, onCreate, onList, onJoin, fetchPublicRooms }: {
+
+/** What the person is told about a public channel that did not simply get listed. */
+function outcomeWords({ name, listing, isPublic }: Outcome): { title: string; body: string } {
+  if (listing === 'listed') {
+    return {
+      title: `#${name} is listed in Browse Channels`,
+      body: 'Everybody on this server can now find it and join it.',
+    }
+  }
+  if (listing === 'failed') {
+    return {
+      title: `#${name} is ready, but it is not listed yet`,
+      body: 'It could not be listed in Browse Channels just now, so others cannot find it there yet.',
+    }
+  }
+  if (!isPublic) {
+    return {
+      title: `#${name} is invite-only`,
+      body: `This server does not let channels be listed in Browse Channels. A public channel that nobody can find would only be a hidden one, so #${name} now lets in only the people you invite: use the invite button in the channel header. It is not encrypted, like every channel created public, and a channel cannot be encrypted later. If it should be, create a private channel instead.`,
+    }
+  }
+  return {
+    title: `#${name} is ready, but it is not listed`,
+    body: `This server does not let channels be listed in Browse Channels, and it would not make #${name} invite-only either. Anybody who knows its address can join it, but nobody can find it. Your administrator can allow listing.`,
+  }
+}
+export default function JoinOrCreateModal({
+  onClose, onCreate, onList, onRetryListing, onJoin, fetchPublicRooms,
+}: {
   onClose: () => void
   onCreate: (
     name: string,
@@ -49,9 +83,11 @@ export default function JoinOrCreateModal({ onClose, onCreate, onList, onJoin, f
     isPublic: boolean,
     federate: boolean,
     encrypted: boolean,
-  ) => Promise<DirectoryListing | null>
+  ) => Promise<CreatedChannel | null>
   /** Asks for a channel the person is in to be listed for everybody. */
   onList: (roomId: string) => Promise<DirectoryListing>
+  /** Asks again for the channel just created, under the rule creation follows. */
+  onRetryListing: (roomId: string) => Promise<ListedOrClosed>
   onJoin: (roomId: string) => Promise<void>
   fetchPublicRooms: () => Promise<PublicRoom[]>
 }) {
@@ -73,12 +109,11 @@ export default function JoinOrCreateModal({ onClose, onCreate, onList, onJoin, f
   const [encrypted, setEncrypted] = useState(true)
   const [createError, setCreateError] = useState('')
   const [creating, setCreating] = useState(false)
-  // A public channel that was created but not listed: the form gives way to
-  // saying so, because closing the dialog would leave the person believing
-  // that everybody can now find it.
-  const [notListed, setNotListed] = useState<
-    { name: string; listing: Exclude<DirectoryListing, 'listed'> } | null
-  >(null)
+  // A public channel that was created but not simply listed: the form gives
+  // way to saying what it is now, because closing the dialog would leave the
+  // person believing that everybody can find it.
+  const [outcome, setOutcome] = useState<Outcome | null>(null)
+  const [retrying, setRetrying] = useState(false)
 
   function loadRooms() {
     setLoadingRooms(true)
@@ -116,6 +151,14 @@ export default function JoinOrCreateModal({ onClose, onCreate, onList, onJoin, f
     }
   }
 
+  async function handleRetry() {
+    if (!outcome || retrying) return
+    setRetrying(true)
+    const again = await onRetryListing(outcome.roomId)
+    setRetrying(false)
+    setOutcome({ ...outcome, ...again })
+  }
+
   async function handleList(roomId: string) {
     setListingId(roomId)
     setListNotice(null)
@@ -139,11 +182,12 @@ export default function JoinOrCreateModal({ onClose, onCreate, onList, onJoin, f
     setCreateError('')
     setCreating(true)
     try {
-      const listing = await onCreate(
+      const created = await onCreate(
         nameTrimmed, topic.trim() || undefined, isPublic, federate, !isPublic && encrypted,
       )
-      if (listing === 'not-allowed' || listing === 'failed') {
-        setNotListed({ name: nameTrimmed, listing })
+      const listing = created?.listing
+      if (created && (listing === 'not-allowed' || listing === 'failed')) {
+        setOutcome({ name: nameTrimmed, roomId: created.roomId, listing, isPublic: created.isPublic })
         setCreating(false)
         return
       }
@@ -295,16 +339,26 @@ export default function JoinOrCreateModal({ onClose, onCreate, onList, onJoin, f
         )}
 
         {/* Create tab */}
-        {tab === 'create' && notListed && (
+        {tab === 'create' && outcome && (
           <div className="space-y-3 p-6"
                id="channel-panel" role="tabpanel" aria-labelledby="channel-tab-create">
             <div role="status">
-              <p className="text-sm font-medium text-white">
-                #{notListed.name} is ready, but it is not listed
-              </p>
-              <p className="mt-2 text-sm text-gray-300">{UNLISTED_WORDS[notListed.listing]}</p>
+              <p className="text-sm font-medium text-white">{outcomeWords(outcome).title}</p>
+              <p className="mt-2 text-sm text-gray-300">{outcomeWords(outcome).body}</p>
             </div>
-            <div className="flex justify-end pt-1">
+            <div className="flex justify-end gap-2 pt-1">
+              {/* Only a listing that failed is worth asking again: a refusal
+                  will be refused again until the administrator changes it. */}
+              {outcome.listing === 'failed' && (
+                <button
+                  type="button"
+                  onClick={handleRetry}
+                  disabled={retrying}
+                  className="rounded-md px-4 py-2 text-sm font-medium text-gray-300 hover:bg-gray-700 transition-colors disabled:opacity-50"
+                >
+                  {retrying ? 'Trying…' : 'Try again'}
+                </button>
+              )}
               <button
                 type="button"
                 autoFocus
@@ -316,7 +370,7 @@ export default function JoinOrCreateModal({ onClose, onCreate, onList, onJoin, f
             </div>
           </div>
         )}
-        {tab === 'create' && !notListed && (
+        {tab === 'create' && !outcome && (
           <form onSubmit={handleCreate} className="space-y-4 p-6"
                 id="channel-panel" role="tabpanel" aria-labelledby="channel-tab-create">
             <div>

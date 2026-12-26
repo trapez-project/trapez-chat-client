@@ -4,6 +4,7 @@ import type { MatrixClient } from 'matrix-js-sdk'
 import {
   addToGroupDm,
   createChannel as makeChannel,
+  listOrClose as listOrCloseChannel,
   historyOptions,
   inviteToRoom as invite,
   leaveOrArchive,
@@ -14,7 +15,7 @@ import {
   openOrCreateGroupDm,
   serverOf,
 } from '@trapez-project/matrix-core'
-import type { DirectoryListing, HistoryChoice, HistoryOptions, PublicRoom } from '../types/matrix'
+import type { CreatedChannel, DirectoryListing, HistoryChoice, ListedOrClosed, HistoryOptions, PublicRoom } from '../types/matrix'
 
 /**
  * The things a person does *to* rooms: make one, join one, invite somebody,
@@ -104,17 +105,18 @@ export function useRoomActions(
       isPublic: boolean,
       federate: boolean,
       encrypted: boolean,
-    ): Promise<DirectoryListing | null> => {
+    ): Promise<CreatedChannel | null> => {
       if (!clientRef.current) return null
       if (encrypted && !canEncrypt) throw new Error(NO_ENGINE_CHANNEL)
-      const { roomId, listing } = await makeChannel(
+      const created = await makeChannel(
         clientRef.current,
         { name, topic, isPublic, federate, encrypted },
       )
-      openRoom(roomId)
+      openRoom(created.roomId)
       // Handed back rather than swallowed: whoever made a public channel has
-      // to learn that nobody else can find it, while they can still act on it.
-      return listing
+      // to learn whether others can find it, and that it was made invite-only
+      // when the server would not list it.
+      return created
     },
     [canEncrypt, clientRef, openRoom],
   )
@@ -123,6 +125,14 @@ export function useRoomActions(
     if (!clientRef.current) return 'failed'
     return listInDirectory(clientRef.current, roomId)
   }, [clientRef])
+
+  const listOrClose = useCallback(
+    async (roomId: string): Promise<ListedOrClosed> => {
+      if (!clientRef.current) return { listing: 'failed', isPublic: true }
+      return listOrCloseChannel(clientRef.current, roomId)
+    },
+    [clientRef],
+  )
 
   const fetchPublicRooms = useCallback(async (): Promise<PublicRoom[]> => {
     if (!clientRef.current) return []
@@ -152,6 +162,7 @@ export function useRoomActions(
     roomHistoryOptions,
     createChannel,
     listChannel,
+    listOrClose,
     fetchPublicRooms,
     joinChannel,
     leaveRoom,
