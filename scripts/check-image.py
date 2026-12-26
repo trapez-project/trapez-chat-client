@@ -64,9 +64,9 @@ def check_headers(where: str, headers: dict, problems: list[str]) -> None:
                     f"{where}: Permissions-Policy has {feature}=({match.group(1)}), which does not "
                     f"allow this page. A browser that enforces it refuses without prompting, and "
                     f"calls fail saying no device was available. Enforcement is not uniform — the "
-                    f"deployment that found this had the microphone blocked everywhere and the "
-                    f"camera blocked on Chrome but not on iOS — so a policy that bans what the "
-                    f"product needs is wrong whether or not today's browsers all act on it."
+                    f"deployment that found this had both blocked on Chrome and neither blocked "
+                    f"on iOS — so a policy that bans what the product needs is wrong whether or "
+                    f"not today's browsers all act on it."
                 )
 
 
