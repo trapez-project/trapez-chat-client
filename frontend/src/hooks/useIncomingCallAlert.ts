@@ -1,0 +1,94 @@
+import { useEffect, useRef } from 'react'
+import { createRinger, type Ringer } from '../utils/ringer'
+
+/**
+ * Making an incoming call noticeable when nobody is looking at the window.
+ *
+ * The call bar has always appeared. On two real devices that turned out to be
+ * all that happened: no sound, nothing in the system's own notifications, and
+ * so a call that rang for a minute in a tab behind three others and was never
+ * seen. This hook is the other two thirds of the word "ringing".
+ *
+ * Both outputs are best-effort by nature. A browser will not make a sound
+ * before somebody has clicked something, and it will not raise a notification
+ * without permission — iOS Safari does not offer them to a page at all. So
+ * neither is allowed to be the only signal: the bar stays, and this is what
+ * is added to it where the browser permits.
+ */
+
+/** What there is to announce, or `null` when nothing is ringing. */
+export interface IncomingCallAlert {
+  /** Distinguishes one ring from the next, so a second call rings again. */
+  key: string
+  callerName: string
+  roomName: string
+  /** `true` for a video call: only the wording changes. */
+  video: boolean
+}
+
+interface Options {
+  /** Swapped out in tests. */
+  makeRinger?: () => Ringer
+  /** Swapped out in tests; `null` where the browser offers none. */
+  notify?: (title: string, body: string) => (() => void) | void
+}
+
+/** What the notification says. Kept here so a test can pin the wording. */
+export function alertText(alert: IncomingCallAlert): { title: string; body: string } {
+  return {
+    title: `${alert.callerName} is calling`,
+    body: alert.video ? `Video call in ${alert.roomName}` : `Call in ${alert.roomName}`,
+  }
+}
+
+function defaultNotify(title: string, body: string): (() => void) | void {
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
+  try {
+    const notification = new Notification(title, {
+      body,
+      // One at a time: a call that rings twice should replace its own
+      // notification, not leave a trail of them behind.
+      tag: 'trapez-incoming-call',
+      // A call is worth interrupting for, unlike a message.
+      requireInteraction: true,
+    })
+    notification.onclick = () => {
+      window.focus()
+      notification.close()
+    }
+    return () => notification.close()
+  } catch {
+    // Some browsers refuse to construct one outside a service worker.
+    return
+  }
+}
+
+export function useIncomingCallAlert(
+  alert: IncomingCallAlert | null,
+  { makeRinger = createRinger, notify = defaultNotify }: Options = {},
+): void {
+  // Kept across renders so that re-rendering while a call rings does not
+  // start a second ring over the first.
+  const ringer = useRef<Ringer | null>(null)
+  const key = alert?.key ?? null
+
+  useEffect(() => {
+    if (alert === null) return
+    ringer.current ??= makeRinger()
+    ringer.current.start()
+    const { title, body } = alertText(alert)
+    const close = notify(title, body)
+    return () => {
+      ringer.current?.stop()
+      if (typeof close === 'function') close()
+    }
+    // `key` and not `alert`: the object is rebuilt on every render, and
+    // depending on it would stop and restart the ring several times a second.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
+
+  // The last ring has to be released when the client goes away, which the
+  // effect above does not cover: it cleans up on a change of call, and the
+  // final change is to nothing at all.
+  useEffect(() => () => ringer.current?.stop(), [])
+}

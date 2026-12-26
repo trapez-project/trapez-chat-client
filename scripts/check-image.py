@@ -12,6 +12,7 @@ what it sends. This script asks.
 """
 
 import sys
+import re
 import urllib.error
 import urllib.request
 
@@ -34,6 +35,13 @@ def fetch(url: str):
         return error.code, dict(error.headers), error.read()
 
 
+# What a call needs the browser to allow. An empty allowlist, `camera=()`, bans
+# the feature for every origin including this page, and a browser then refuses
+# it without ever prompting — which is how a deployment once joined calls muted
+# and blind while reporting a missing microphone. See deploy/security-headers.conf.
+CALL_FEATURES = ("camera", "microphone", "display-capture")
+
+
 def check_headers(where: str, headers: dict, problems: list[str]) -> None:
     for name, expected in REQUIRED_HEADERS.items():
         value = headers.get(name)
@@ -41,6 +49,25 @@ def check_headers(where: str, headers: dict, problems: list[str]) -> None:
             problems.append(f"{where}: no {name}. An add_header in a location block drops the inherited ones.")
         elif expected is not None and value != expected:
             problems.append(f"{where}: {name} is {value!r}, expected {expected!r}")
+
+    policy = headers.get("Permissions-Policy")
+    if policy is not None:
+        for feature in CALL_FEATURES:
+            match = re.search(rf"\b{re.escape(feature)}=\(([^)]*)\)", policy)
+            if match is None:
+                problems.append(
+                    f"{where}: Permissions-Policy does not mention {feature}. "
+                    f"Calls need it, and leaving it to the browser's default hides the decision."
+                )
+            elif "self" not in match.group(1):
+                problems.append(
+                    f"{where}: Permissions-Policy has {feature}=({match.group(1)}), which does not "
+                    f"allow this page. A browser that enforces it refuses without prompting, and "
+                    f"calls fail saying no device was available. Enforcement is not uniform — the "
+                    f"deployment that found this had the microphone blocked everywhere and the "
+                    f"camera blocked on Chrome but not on iOS — so a policy that bans what the "
+                    f"product needs is wrong whether or not today's browsers all act on it."
+                )
 
 
 def main() -> int:

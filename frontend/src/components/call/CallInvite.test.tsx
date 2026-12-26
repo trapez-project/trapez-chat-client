@@ -1,11 +1,20 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import CallInvite from './CallInvite'
 import { renderWithMatrix } from '../../test/matrix'
 import type { IncomingCall } from '../../matrix/rtc'
+import { useIncomingCallAlert } from '../../hooks/useIncomingCallAlert'
+
+// The sound and the system notification are the hook's business and are
+// tested there. What belongs here is the decision this panel makes: what it
+// hands the hook, and when it hands it nothing.
+vi.mock('../../hooks/useIncomingCallAlert', () => ({
+  useIncomingCallAlert: vi.fn(),
+}))
+const alerted = vi.mocked(useIncomingCallAlert)
 
 /**
  * The panel that says somebody is calling.
@@ -85,5 +94,43 @@ describe('a call ringing', () => {
     renderWithMatrix(<CallInvite />, { ...ringing, declineCall })
     await userEvent.click(screen.getByRole('button', { name: 'Decline' }))
     expect(declineCall).toHaveBeenCalled()
+  })
+})
+
+describe('making a call noticeable', () => {
+  beforeEach(() => alerted.mockClear())
+
+  it('asks for a ring, naming the caller rather than their address', () => {
+    renderWithMatrix(<CallInvite />, ringing)
+    expect(alerted).toHaveBeenLastCalledWith({
+      key: '$ring',
+      callerName: 'Alice',
+      roomName: 'standup',
+      video: false,
+    })
+  })
+
+  it('says a camera is expected when one is', () => {
+    renderWithMatrix(<CallInvite />, {
+      ...ringing,
+      incomingCall: { ...ring, intent: 'm.video' },
+    })
+    expect(alerted).toHaveBeenLastCalledWith(expect.objectContaining({ video: true }))
+  })
+
+  it('rings quietly from a muted channel, but still shows the call', () => {
+    // Muting says "stop interrupting me", not "hide calls from me". A call
+    // that was hidden outright could not be answered at all.
+    renderWithMatrix(<CallInvite />, {
+      ...ringing,
+      mutedRoomIds: ['!standup:example.org'],
+    })
+    expect(alerted).toHaveBeenLastCalledWith(null)
+    expect(screen.getByRole('status')).toHaveTextContent('Alice is starting a call in standup')
+  })
+
+  it('asks for nothing while no call is ringing', () => {
+    renderWithMatrix(<CallInvite />)
+    expect(alerted).toHaveBeenLastCalledWith(null)
   })
 })
