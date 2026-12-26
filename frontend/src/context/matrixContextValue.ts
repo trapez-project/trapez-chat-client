@@ -10,6 +10,7 @@ import type { RecoveryProblem, RecoverySetUp, RecoveryState } from '../matrix/re
 import type { CallParticipant, IncomingCall } from '../matrix/rtc'
 import type { CallStatus, DeviceChoice, VideoSource } from '../matrix/callMedia'
 import type {
+  DirectoryListing,
   FederatedInvite,
   HistoryChoice,
   HistoryOptions,
@@ -68,7 +69,9 @@ export interface MatrixContextValue {
     isPublic: boolean,
     federate: boolean,
     encrypted: boolean,
-  ) => Promise<void>
+  ) => Promise<DirectoryListing | null>
+  /** Asks for a channel to be listed in Browse Channels for everybody. */
+  listChannel: (roomId: string) => Promise<DirectoryListing>
   fetchPublicRooms: () => Promise<PublicRoom[]>
   joinChannel: (roomId: string) => Promise<void>
   presence: Record<string, PresenceStatus>

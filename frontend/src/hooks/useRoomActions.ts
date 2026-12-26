@@ -7,13 +7,14 @@ import {
   historyOptions,
   inviteToRoom as invite,
   leaveOrArchive,
+  listInDirectory,
   listPublicRooms,
   nameGroupDm,
   openOrCreateDm,
   openOrCreateGroupDm,
   serverOf,
 } from '@trapez-project/matrix-core'
-import type { HistoryChoice, HistoryOptions, PublicRoom } from '../types/matrix'
+import type { DirectoryListing, HistoryChoice, HistoryOptions, PublicRoom } from '../types/matrix'
 
 /**
  * The things a person does *to* rooms: make one, join one, invite somebody,
@@ -103,13 +104,25 @@ export function useRoomActions(
       isPublic: boolean,
       federate: boolean,
       encrypted: boolean,
-    ) => {
-      if (!clientRef.current) return
+    ): Promise<DirectoryListing | null> => {
+      if (!clientRef.current) return null
       if (encrypted && !canEncrypt) throw new Error(NO_ENGINE_CHANNEL)
-      openRoom(await makeChannel(clientRef.current, { name, topic, isPublic, federate, encrypted }))
+      const { roomId, listing } = await makeChannel(
+        clientRef.current,
+        { name, topic, isPublic, federate, encrypted },
+      )
+      openRoom(roomId)
+      // Handed back rather than swallowed: whoever made a public channel has
+      // to learn that nobody else can find it, while they can still act on it.
+      return listing
     },
     [canEncrypt, clientRef, openRoom],
   )
+
+  const listChannel = useCallback(async (roomId: string): Promise<DirectoryListing> => {
+    if (!clientRef.current) return 'failed'
+    return listInDirectory(clientRef.current, roomId)
+  }, [clientRef])
 
   const fetchPublicRooms = useCallback(async (): Promise<PublicRoom[]> => {
     if (!clientRef.current) return []
@@ -138,6 +151,7 @@ export function useRoomActions(
     inviteToRoom,
     roomHistoryOptions,
     createChannel,
+    listChannel,
     fetchPublicRooms,
     joinChannel,
     leaveRoom,

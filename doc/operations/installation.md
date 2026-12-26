@@ -209,6 +209,25 @@ If you would rather not have previews at all, set `url_preview_enabled: false`
 and leave the blacklist out. That is the stronger privacy answer, and
 [doc/admin-configuration.md](../admin-configuration.md) explains what it costs.
 
+One more, or a public channel is public in name only:
+
+```yaml
+# Lets people put a public channel in Browse Channels, the list everybody on
+# this server can see. Without a rule, Synapse lets nobody do it.
+room_list_publication_rules:
+  - action: allow
+```
+
+Synapse's default is an empty list, and an empty list denies everything. A
+public channel is then created, shows up in Browse Channels for whoever made
+it — that list also shows channels you are in — and is missing for everybody
+else. The client tells the person who made it; Synapse's log says nothing.
+
+**This rule is not for keeping rooms off other servers.** That is what
+federation settings do. A `deny` here looks like hardening and only breaks
+public channels — our own test instance shipped with exactly that. See
+[Public channels and the room directory](../admin-configuration.md#public-channels-and-the-room-directory).
+
 ## 6. Tell the client where its server is
 
 ```bash
@@ -571,6 +590,7 @@ docker compose -f docker-compose.prod.yml exec -T db \
 | Synapse will not start | the `database:` block does not match `.env`, the secrets never got moved into `secrets.yaml`, or previews are on without `url_preview_ip_range_blacklist`. `docker compose -f docker-compose.prod.yml logs matrix-backend` names the reason in one line |
 | A change to `deploy/Caddyfile` or `deploy/rtc/livekit.yaml` has no effect, and every command says it worked | the container still holds the file you replaced. Both are mounted one file at a time, and Docker binds those by inode. `docker compose restart proxy livekit`; see [Upgrading](#upgrading) |
 | Calls connect but nobody can be heard, and the client says no microphone was available | something in front of Trapez is sending a `Permissions-Policy` that forbids `microphone` or `camera`. An empty allowlist, `microphone=()`, bans it for this page too, and the browser then refuses without ever prompting. The image's own header allows all three; a proxy that adds its own can take them away again |
+| A public channel shows up in Browse Channels for whoever made it, and for nobody else | the homeserver does not let anybody list channels: `room_list_publication_rules` is missing, which Synapse reads as "nobody", or says `deny`. Set `- action: allow` (step 5) and restart `matrix-backend`. A channel made before that stays unlisted until somebody who moderates it presses **List** beside it in Browse Channels, where it is marked *not listed* |
 | `Permission denied` editing anything under `data/synapse` | those files belong to uid 991, the user Synapse runs as. Use `sudo` |
 | Other servers cannot find yours | no `.well-known` files and port 8448 closed; the federation tester says which |
 | The disk fills up | the media store. Nothing deletes anything yet: Synapse's `media_retention` settings are the lever, and monitoring is M6 |

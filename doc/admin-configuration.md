@@ -225,6 +225,69 @@ laptop and your phone will still show it as unread.
 
 ---
 
+## Public channels and the room directory
+
+A channel created with **Public channel** switched on may be joined by anybody
+on the server. Whether anybody can *find* it is a separate question, answered
+by the homeserver: Browse Channels shows the server's room directory, and
+Synapse decides who may put a channel there with `room_list_publication_rules`.
+
+Trapez takes "public" to mean what a person creating such a channel expects:
+**everybody with an account on this server can see it.** For that the
+homeserver needs
+
+```yaml
+room_list_publication_rules:
+  - action: allow
+```
+
+Synapse's default is an empty list, which allows nobody. A server set up
+without this rule creates public channels that only their members can see —
+and their creator does not notice, because Browse Channels also lists channels
+you are in. Trapez now says so when a channel could not be listed, marks such
+channels *not listed*, and gives whoever moderates one a **List** button for
+when the server allows it.
+
+**Other servers are a different question, with different settings.** Whether
+a room is visible outside this homeserver is decided by federation:
+
+| Setting | What it decides |
+|---|---|
+| The **Federated** switch when a channel is created (`m.federate`) | Whether people on other servers can take part in that channel at all. Cannot be changed later |
+| `allow_public_rooms_over_federation` | Whether other servers may read this server's directory. Off by default |
+| `federation_domain_whitelist` | Which servers this one talks to at all. An empty list means none |
+
+A `deny` in `room_list_publication_rules` protects nothing that these do not
+already protect. The directory needs a signed-in account to read
+(`/publicRooms` answers 401 without one), and with the directory closed to
+federation nobody outside the server sees it either way. What the `deny` does
+take away is the one thing the setting is for: people on your own server
+finding each other's channels. The Trapez test instance made exactly that
+mistake once, in a configuration written by somebody who had just been reading
+the federation settings — which is why it is spelled out here.
+
+A channel made while listing was refused stays unlisted when the rule changes:
+the configuration lists nothing by itself. Somebody who moderates the channel
+lists it from Browse Channels. Without the client, the same request by hand,
+with that person's access token — it is the ordinary client API, no admin
+endpoint involved:
+
+```bash
+curl -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"visibility": "public"}' \
+  "https://matrix.example.org/_matrix/client/v3/directory/list/room/$ROOM_ID"
+```
+
+It answers `{}`. A `GET` on the same address reads the listing back, `private`
+before and `public` after. A `403` with "Not allowed to publish room" means
+the rule still says no.
+
+A narrower rule is possible: Synapse matches on `user_id`, `alias` and
+`room_id` patterns, so listing can be limited to some people or some channel
+names. Synapse's
+[room directory documentation](https://element-hq.github.io/synapse/latest/usage/configuration/config_documentation.html#room_list_publication_rules)
+has the details.
+
 ## URL link previews
 
 When a user sends a message containing an `https://` URL, Trapez can display a preview card showing the page title, description, and thumbnail image.

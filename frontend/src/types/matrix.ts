@@ -8,6 +8,7 @@
  */
 
 export type {
+  DirectoryListing,
   HistoryChoice,
   HistoryOptions,
   MatrixMessage,

@@ -135,9 +135,17 @@ devices found that the browser suite does not:
 
 ### Channels and presence
 
-- **A public channel cannot be joined from the iPhone.** A public, non-federated
-  channel made on the desktop does not appear in Browse Channels on iOS at all. One-to-one
-  conversations work there, so this is the directory call, not the session.
+- ~~**A public channel cannot be joined from the iPhone.**~~ Not the phone and not the
+  directory call: the channel was never in the directory. The test instance's Synapse
+  denied listing on purpose (`room_list_publication_rules: deny`, meant as hardening),
+  Synapse then creates a public room without listing it and says nothing, and the
+  client's follow-up request got a 403 that only reached the console. The laptop showed
+  the channel because Browse Channels also lists channels you are in. Peter decided what
+  "public" means — everybody on the server can see it — and the instance now allows
+  listing. The client says when a channel could not be listed, marks such channels, and
+  lets a moderator list one later; the operations docs say what the rule is and is not
+  for. Confirmed on the iPhone once `general` was listed: found in Browse Channels by
+  an account that had never been in it, and joined.
 - **Presence disagrees between the two.** The laptop shows the iPhone user as online;
   the iPhone does not show the laptop user as online.
 
