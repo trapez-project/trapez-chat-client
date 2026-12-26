@@ -77,8 +77,9 @@ devices found that the browser suite does not:
   rings aloud and raises a system notification where the browser permits one, and a
   muted channel rings silently without hiding the call. The word "ringing" in the
   roadmap had been covering for a bar on a screen.
-- **The far side's video stays black** on the laptop, which follows from the
-  permission problem above.
+- ~~**The far side's video stays black** on the laptop.~~ Two causes, both fixed: the
+  permission problem above on the first test, and on the second the missing redraw
+  described in the next item.
 - ~~**A minute or more before both sides agree.**~~ Explained and fixed. It was never
   the network — token to participant active was under half a second on every join —
   and it was not a time at all but a missing trigger: a remote camera was only put on
@@ -89,17 +90,42 @@ devices found that the browser suite does not:
   iPhone's uplink as deficient for 1 min 45 s of that call; that may have been real,
   but the black picture does not need it, because it happens with no uplink at all.
 
-- **A tone like a dial tone on the calling iPhone**, second test. Not our ringer as far
-  as the code goes: the SDK rejects a ring sent by the receiving user before it can
-  reach us, and every way into a call stops the ring. Unexplained; next step is to ask
-  what it sounded like, and whether it stopped when the call was answered.
+- **A tone like a dial tone on the calling iPhone**, second test. Not the iPhone's own
+  ringer as far as the code goes: the SDK rejects a ring sent by the receiving user
+  before it can reach us. Most likely explanation, not yet checked: it was the
+  *laptop* ringing — two quiet alternating tones every 2.6 seconds, sounding a metre
+  away while Peter was looking at the phone. The third test had the laptop audibly
+  ringing for the iPhone's call. To settle it: call from the iPhone with the laptop
+  muted.
 
-- **No system notification for a call on the laptop**, second test. Chrome had never
+- ~~**No system notification for a call on the laptop**~~, second test. Chrome had never
   been asked: notifications are requested only when somebody switches on desktop
   notifications for messages, and the call notification uses the same permission
-  without asking for it. Open question for Peter, not a bug: should the first *Start
-  call* or *Answer* ask once? It is the one moment that has both a click, which Chrome
-  requires, and an obvious reason.
+  without asking for it. Once Peter allowed notifications for the site, the third test
+  rang on the laptop with all three: panel, sound and a system notification. Still
+  open, for Peter and not a bug: should the first *Start call* or *Answer* ask once?
+  It is the one moment that has both a click, which Chrome requires, and an obvious
+  reason.
+
+- **The iPhone does not ring when the laptop calls**, third test. Three separate
+  things, only one of them a bug:
+  - *Sound* — a bug, fixed but not yet confirmed on the phone. The ring made its audio
+    context when the call arrived; WebKit lets sound out only while the page is being
+    touched. The page now keeps one context and wakes it on every tap. Confirm on the
+    iPhone, with its ring switch off silent.
+  - *System notification* — not available. Safari offers none to a page in a tab; only
+    to a web app added to the Home Screen, which needs a manifest and the service
+    worker to raise it. Worth doing with the mobile layout.
+  - *A locked phone* — rings nothing, because the page is not running. Only a push
+    gateway changes that, and that trade is deliberately not made
+    (`doc/search-and-notifications.md`). A decision for Peter if phones matter.
+
+- **On Android, a call's system notification would fail silently.** Chrome on Android
+  refuses `new Notification()` from a page and accepts only one raised through a
+  service worker. `useIncomingCallAlert` catches the refusal, so nothing breaks, but
+  nothing appears. Fix: raise it through the session worker's registration, with a
+  `notificationclick` handler there to bring the window forward. Not tried on a
+  device.
 
 - ~~**LiveKit advertises an IPv4 address only.**~~ Documented beside the setting in
   `deploy/rtc/livekit.yaml`, and the test instance now advertises both families. The

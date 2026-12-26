@@ -224,11 +224,29 @@ looking at the window is not a ring. Three things now happen together:
 | A notification | The system's own, so a call reaches somebody whose window is behind others |
 
 Neither the sound nor the notification is guaranteed, which is why the panel
-is never allowed to depend on them. A browser makes no sound until the person
-has clicked something on the page, and it raises no notification without
-permission — which Safari on iOS does not offer a page at all, so an iPhone
-rings by sound and panel only. Where one of them is missing the others carry
-on without comment; there is nothing for the person to fix.
+is never allowed to depend on them. Where one of them is missing the others
+carry on without comment.
+
+- **The sound needs a tap first.** Chrome lets a page make sound once somebody
+  has clicked anything on it, however long ago. Safari — and every browser on
+  an iPhone, which are all Safari underneath — lets sound out only *while*
+  somebody is touching the page, and a call arrives when nobody is. So the
+  client keeps one audio context for the whole page, wakes it on every tap,
+  and plays the ring through that one. In practice: on an iPhone, a call rings
+  aloud if you have touched Trapez since you opened it or came back to it. An
+  iPhone whose ring switch is set to silent keeps the call silent too; that is
+  what the switch is for.
+- **The notification needs permission**, which is asked for when you choose
+  notifications from the bell above the channel list and at no other moment
+  (see [search-and-notifications.md](search-and-notifications.md#permission-is-asked-for-when-you-ask-for-notifications)).
+  A browser that was set up before that, or never asked, shows the panel and
+  plays the sound but raises nothing in the system. Safari on iOS offers no
+  notifications to a page in a tab at all — only to a web app added to the
+  Home Screen, which Trapez is not yet.
+- **Nothing rings on a phone that is locked, or with the browser in the
+  background**, because the page is not running then. Ringing it would take a
+  push gateway, and that trade is deliberately not made — see
+  [search-and-notifications.md](search-and-notifications.md#nothing-is-sent-anywhere).
 
 **A muted channel rings silently**: no sound, no notification, panel as usual.
 Muting a channel says *stop interrupting me*, which is not the same as *hide

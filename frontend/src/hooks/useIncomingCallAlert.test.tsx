@@ -127,3 +127,35 @@ describe('announcing an incoming call', () => {
     expect(ringer.starts).toBe(1)
   })
 })
+
+describe('getting the sound ready before a call arrives', () => {
+  it('listens for taps as soon as there is a client, not only once it rings', () => {
+    const stop = vi.fn()
+    const primeAudio = vi.fn(() => stop)
+    renderHook(() =>
+      useIncomingCallAlert(null, { makeRinger: fakeRinger, notify: vi.fn(), primeAudio }),
+    )
+    expect(primeAudio).toHaveBeenCalledTimes(1)
+  })
+
+  it('listens once, however often the client re-renders', () => {
+    const primeAudio = vi.fn(() => () => {})
+    const { rerender } = renderHook(
+      ({ alert }: { alert: IncomingCallAlert | null }) =>
+        useIncomingCallAlert(alert, { makeRinger: fakeRinger, notify: vi.fn(), primeAudio }),
+      { initialProps: { alert: null as IncomingCallAlert | null } },
+    )
+    rerender({ alert: call })
+    rerender({ alert: null })
+    expect(primeAudio).toHaveBeenCalledTimes(1)
+  })
+
+  it('stops listening when the client goes away', () => {
+    const stop = vi.fn()
+    const { unmount } = renderHook(() =>
+      useIncomingCallAlert(null, { makeRinger: fakeRinger, notify: vi.fn(), primeAudio: () => stop }),
+    )
+    unmount()
+    expect(stop).toHaveBeenCalledTimes(1)
+  })
+})

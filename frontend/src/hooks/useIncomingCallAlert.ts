@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { createRinger, type Ringer } from '../utils/ringer'
+import { createRinger, primeAudioOnGesture, type Ringer } from '../utils/ringer'
 
 /**
  * Making an incoming call noticeable when nobody is looking at the window.
@@ -31,6 +31,8 @@ interface Options {
   makeRinger?: () => Ringer
   /** Swapped out in tests; `null` where the browser offers none. */
   notify?: (title: string, body: string) => (() => void) | void
+  /** Swapped out in tests. Returns the function that stops listening. */
+  primeAudio?: () => () => void
 }
 
 /** What the notification says. Kept here so a test can pin the wording. */
@@ -65,7 +67,11 @@ function defaultNotify(title: string, body: string): (() => void) | void {
 
 export function useIncomingCallAlert(
   alert: IncomingCallAlert | null,
-  { makeRinger = createRinger, notify = defaultNotify }: Options = {},
+  {
+    makeRinger = createRinger,
+    notify = defaultNotify,
+    primeAudio = () => primeAudioOnGesture(),
+  }: Options = {},
 ): void {
   // Kept across renders so that re-rendering while a call rings does not
   // start a second ring over the first.
@@ -86,6 +92,13 @@ export function useIncomingCallAlert(
     // depending on it would stop and restart the ring several times a second.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
+
+  // Listening from the moment there is a client, not from the moment a call
+  // arrives: on an iPhone the sound has to be let out while somebody is
+  // touching the page, and nobody is touching it when a call comes in. Each
+  // tap until then is a chance to have the sound ready. See `sharedAudio`.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => primeAudio(), [])
 
   // The last ring has to be released when the client goes away, which the
   // effect above does not cover: it cleans up on a change of call, and the
