@@ -19,6 +19,8 @@ import RoomModeBadge from './RoomModeBadge'
 import { useCurrentRoom } from '../hooks/useCurrentRoom'
 import UnreadDivider from './UnreadDivider'
 import InviteModal from './modals/InviteModal'
+import LiveAnnouncement from '../a11y/LiveAnnouncement'
+import { useArrivalAnnouncer } from '../a11y/useArrivalAnnouncer'
 import { firstUnreadIndex, unreadCount } from '../matrix/timeline'
 import { anchoredScrollTop, isAtBottom, isNearTop } from '../utils/scroll'
 import type { PresenceStatus, RoomMember } from '../types/matrix'
@@ -256,6 +258,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
     typingUserIds,
   } = useMatrix()
 
+  const arrivals = useArrivalAnnouncer(currentRoomId, messages, currentUserId)
   const scrollRef = useRef<HTMLDivElement>(null)
   const dividerRef = useRef<HTMLDivElement>(null)
   const memberPanelRef = useRef<HTMLDivElement>(null)
@@ -546,21 +549,19 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
       )}
 
       {/* Messages */}
+      <LiveAnnouncement text={arrivals} />
       <div
         ref={scrollRef}
         onScroll={handleScroll}
         className="chat-scroll flex-1 overflow-y-auto py-2"
-        // WCAG 4.1.3: a screen reader has to learn that a message arrived
-        // without the user going to look. `log` is the right role for a
-        // running conversation — it tells assistive technology that entries
-        // are added at the end and that older ones stay put. `polite` waits
-        // for a pause rather than cutting the user off mid-sentence.
-        //
-        // This is the starting point, not the finished job: a burst of
-        // messages will still be read one by one, and M4 has to summarise
-        // instead. Better that than silence.
+        // `log` says what this is: a running conversation, entries added at
+        // the end, older ones staying put. It would also make the list a
+        // live region, reading out every message added to it — twenty at
+        // once after the laptop wakes, one after another. So it is silenced
+        // here, and the announcement below says what arrived in one sentence
+        // (WCAG 4.1.3).
         role="log"
-        aria-live="polite"
+        aria-live="off"
         aria-label="Messages"
       >
         {messages.length === 0 ? (
