@@ -3,6 +3,7 @@ import type { CreatedChannel, DirectoryListing, ListedOrClosed, PublicRoom } fro
 import Toggle from '../ui/Toggle'
 import Dialog from '../../a11y/Dialog'
 import { localpartOf } from '@trapez-project/matrix-core'
+import { plainError } from '../../utils/plainError'
 
 /**
  * Finding a channel, or making one.
@@ -108,6 +109,7 @@ export default function JoinOrCreateModal({
   const [federate, setFederate] = useState(true)
   const [encrypted, setEncrypted] = useState(true)
   const [createError, setCreateError] = useState('')
+  const [joinFailure, setJoinFailure] = useState<{ roomId: string; text: string } | null>(null)
   const [creating, setCreating] = useState(false)
   // A public channel that was created but not simply listed: the form gives
   // way to saying what it is now, because closing the dialog would leave the
@@ -122,7 +124,7 @@ export default function JoinOrCreateModal({
     fetchPublicRooms()
       .then(setPublicRooms)
       .catch((err: unknown) =>
-        setRoomsError((err as { message?: string })?.message ?? 'Failed to load channels'),
+        setRoomsError(plainError(err, 'The list of channels could not be loaded.')),
       )
       .finally(() => setLoadingRooms(false))
   }
@@ -155,6 +157,14 @@ export default function JoinOrCreateModal({
     } catch (err: unknown) {
       console.error('Join failed:', err)
       setJoiningId(null)
+      // Said on the row, rather than the button quietly turning back into
+      // "Join" as if nothing had been tried.
+      setJoinFailure({
+        roomId,
+        text: plainError(err, 'You could not join this channel. Try again.', {
+          words: { M_FORBIDDEN: 'This channel takes members by invitation only.' },
+        }),
+      })
     }
   }
 
@@ -200,14 +210,14 @@ export default function JoinOrCreateModal({
       }
       onClose()
     } catch (err: unknown) {
-      const { errcode, message } = (err ?? {}) as { errcode?: string; message?: string }
+      const { errcode } = (err ?? {}) as { errcode?: string }
       // The address is taken, by a channel this list cannot show — most
       // likely a public one the server would not list, and the person on the
       // phone the day this was found was trying to make it a second time.
       setCreateError(
         errcode === 'M_ROOM_IN_USE'
           ? `A channel called #${nameTrimmed} already exists on this server, but it is not listed, so it does not show up in Browse Channels. Ask somebody in it to invite you.`
-          : message ?? 'Failed to create channel',
+          : plainError(err, 'The channel could not be created.'),
       )
       setCreating(false)
     }
@@ -290,6 +300,9 @@ export default function JoinOrCreateModal({
                           <span className="ml-1">· not listed, so others cannot find it here</span>
                         )}
                       </p>
+                      {joinFailure?.roomId === room.roomId && (
+                        <p role="alert" className="mt-1 text-xs text-red-300">{joinFailure.text}</p>
+                      )}
                       {listNotice?.roomId === room.roomId && (
                         <p role="status" className="mt-1 text-xs text-amber-300">{listNotice.text}</p>
                       )}

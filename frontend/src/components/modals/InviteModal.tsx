@@ -7,6 +7,7 @@ import {
   inviteHistoryView,
 } from '../../matrix/inviteHistory'
 import Dialog from '../../a11y/Dialog'
+import { plainError } from '../../utils/plainError'
 
 /**
  * Inviting somebody, and the question that comes with it.
@@ -60,7 +61,14 @@ export default function InviteModal({ onClose, onInvite, loadHistoryOptions }: {
       setStatus('ok')
       setValue('')
     } catch (err: unknown) {
-      setErrorMsg((err as { message?: string })?.message ?? 'Failed to invite user')
+      setErrorMsg(
+        plainError(err, 'The invitation could not be sent.', {
+          words: {
+            M_FORBIDDEN: 'You are not allowed to invite people to this channel.',
+            M_NOT_FOUND: 'There is no such person on that server.',
+          },
+        }),
+      )
       setStatus('error')
     }
   }

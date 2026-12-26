@@ -3,6 +3,7 @@ import { useMatrix } from '../hooks/useMatrix'
 import AuthImg from './AuthImg'
 import Dialog from '../a11y/Dialog'
 import { displayNameFor, initialsOf } from '../utils/names'
+import { plainError } from '../utils/plainError'
 
 export default function ProfileModal({ onClose }: { onClose: () => void }) {
   const { displayName, avatarUrl, updateProfile, currentUserId } = useMatrix()
@@ -39,7 +40,11 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
       await updateProfile(trimmed, avatarFile ?? undefined)
       onClose()
     } catch (err) {
-      setError((err as { message?: string })?.message ?? 'Failed to save profile.')
+      setError(
+        plainError(err, 'Your profile could not be saved.', {
+          words: { M_TOO_LARGE: 'That picture is larger than this server accepts. Try a smaller one.' },
+        }),
+      )
       setSaving(false)
     }
   }

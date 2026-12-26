@@ -5,6 +5,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import JoinOrCreateModal from './JoinOrCreateModal'
 import type { CreatedChannel, DirectoryListing, ListedOrClosed, PublicRoom } from '../../types/matrix'
+import { matrixError } from '../../test/matrixError'
 
 /**
  * The one moment a channel's mode is decided.
@@ -288,3 +289,30 @@ describe('an unlisted channel in the list', () => {
     expect(screen.queryByText(/not listed/)).not.toBeInTheDocument()
   })
 })
+
+describe('joining from the list', () => {
+  it('says why on the row when the server refuses, instead of the button quietly turning back', async () => {
+    const user = userEvent.setup()
+    const onJoin = vi.fn(async () => {
+      throw matrixError('M_FORBIDDEN', 'You are not invited to this room.')
+    })
+    render(
+      <JoinOrCreateModal
+        onClose={vi.fn()}
+        onCreate={vi.fn(async () => null)}
+        onList={vi.fn(async () => 'listed' as const)}
+        onRetryListing={vi.fn(async () => ({ listing: 'listed' as const, isPublic: true }))}
+        onJoin={onJoin}
+        fetchPublicRooms={vi.fn(async () => [
+          { roomId: '!t:example.org', name: 'town', memberCount: 4, alreadyJoined: false },
+        ])}
+      />,
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Join town' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('This channel takes members by invitation only.')
+    expect(screen.queryByText(/MatrixError|M_FORBIDDEN/)).not.toBeInTheDocument()
+  })
+})
+

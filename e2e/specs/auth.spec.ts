@@ -35,13 +35,14 @@ test.describe('Getting in and out', () => {
     await page.getByLabel('Password', { exact: true }).fill('not-the-password')
     await page.getByRole('button', { name: 'Sign in' }).click()
 
-    // Still on the login screen, with something readable on it. The exact
-    // wording is not asserted — that is M4's job and will change — but a
-    // raw Matrix error code reaching the user would be a bug.
+    // Still on the login screen, saying what is wrong in words. What the
+    // SDK puts around the server's answer — "MatrixError: [403] … (https://…)"
+    // — reached the screen as it stood until plain errors came in.
     await expectSignedOut(page)
-    const error = page.locator('p.text-red-300')
-    await expect(error).toBeVisible()
-    await expect(error).not.toContainText('M_FORBIDDEN')
+    const error = page.getByRole('alert')
+    await expect(error).toHaveText('The username or password is wrong.')
+    await expect(error).not.toContainText('MatrixError')
+    await expect(error).not.toContainText('_matrix')
   })
 
   test('registering refuses a mistyped confirmation', async ({ page }) => {

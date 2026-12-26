@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react'
+import { plainError } from '../../utils/plainError'
 
 /**
  * The inline form that starts a conversation.
@@ -31,7 +32,11 @@ export default function NewDmForm({ onClose, onCreate, onCreateGroup }: {
       }
       onClose()
     } catch (err: unknown) {
-      setError((err as { message?: string })?.message ?? 'User not found')
+      setError(
+        plainError(err, 'The conversation could not be started.', {
+          words: { M_NOT_FOUND: 'There is no such person on that server.' },
+        }),
+      )
     } finally {
       setLoading(false)
     }

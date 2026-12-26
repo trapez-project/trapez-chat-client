@@ -5,6 +5,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { HistoryOptions } from '../../types/matrix'
 import InviteModal from './InviteModal'
+import { matrixError } from '../../test/matrixError'
 
 /**
  * The invitation, and what it hands over.
@@ -113,7 +114,7 @@ describe('what the invitation carries', () => {
   })
 
   it('reports a refused invitation rather than claiming it was sent', async () => {
-    const onInvite = vi.fn(async () => { throw new Error('M_FORBIDDEN') })
+    const onInvite = vi.fn(async () => { throw matrixError('M_FORBIDDEN', 'You don\'t have permission to invite users') })
     render(
       <InviteModal onClose={vi.fn()} onInvite={onInvite} loadHistoryOptions={async () => ENCRYPTED} />,
     )
@@ -122,7 +123,10 @@ describe('what the invitation carries', () => {
     await user.type(screen.getByLabelText('Who to invite'), 'bob')
     await user.click(screen.getByRole('button', { name: 'Send invite' }))
 
-    await waitFor(() => expect(screen.getByText('M_FORBIDDEN')).toBeInTheDocument())
+    await waitFor(() =>
+      expect(screen.getByText('You are not allowed to invite people to this channel.')).toBeInTheDocument(),
+    )
+    expect(screen.queryByText(/MatrixError|M_FORBIDDEN/)).not.toBeInTheDocument()
     expect(screen.queryByText('Invitation sent!')).not.toBeInTheDocument()
   })
 })

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import SearchPanel from './SearchPanel'
 import { aRoom, renderWithMatrix } from '../test/matrix'
 import type { SearchHit } from '../types/matrix'
+import { matrixError } from '../test/matrixError'
 
 /**
  * The search panel, against the fake Matrix context.
@@ -104,13 +105,13 @@ describe('SearchPanel', () => {
   })
 
   it('reports a homeserver that will not search', async () => {
-    const searchMessages = vi.fn().mockRejectedValue(new Error('M_FORBIDDEN'))
+    const searchMessages = vi.fn().mockRejectedValue(matrixError('M_UNRECOGNIZED', 'Unrecognized request', 404))
     const { user } = open({ searchMessages })
 
     await user.type(screen.getByLabelText('Search messages'), 'quarterly')
     await user.click(screen.getByRole('button', { name: 'Search' }))
 
-    expect(await screen.findByText('M_FORBIDDEN')).toBeInTheDocument()
+    expect(await screen.findByText('This server does not offer search.')).toBeInTheDocument()
   })
 
   it('refuses to search for nothing', async () => {
