@@ -267,6 +267,14 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
   const dividerRef = useRef<HTMLDivElement>(null)
   const memberPanelRef = useRef<HTMLDivElement>(null)
   const [showMembers, setShowMembers] = useState(false)
+  // Switching rooms closes the member list, and coming back finds it closed.
+  // Followed while rendering rather than in an effect, which would draw the
+  // old list over the new room once first.
+  const [membersRoom, setMembersRoom] = useState(currentRoomId)
+  if (membersRoom !== currentRoomId) {
+    setMembersRoom(currentRoomId)
+    setShowMembers(false)
+  }
   const [showInvite, setShowInvite] = useState(false)
 
   /**
@@ -323,11 +331,6 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
       document.removeEventListener('keydown', handleKey)
     }
   }, [showMembers, isShortList])
-
-  // Close member list when switching rooms
-  useEffect(() => {
-    setShowMembers(false)
-  }, [currentRoomId])
 
   // A different room starts at its newest message, whatever the reader was
   // doing in the last one.

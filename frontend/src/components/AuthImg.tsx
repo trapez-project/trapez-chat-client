@@ -15,7 +15,7 @@ export default function AuthImg({ mxcUrl, size = 64, className, alt = '' }: Prop
   const activeBlobRef = useRef<string | null>(null)
 
   useEffect(() => {
-    if (!mxcUrl) { setBlobUrl(null); return }
+    if (!mxcUrl) return
     const httpUrl = mxcToHttp(mxcUrl, size, size)
     if (!httpUrl) return
 
@@ -41,6 +41,10 @@ export default function AuthImg({ mxcUrl, size = 64, className, alt = '' }: Prop
     if (activeBlobRef.current) URL.revokeObjectURL(activeBlobRef.current)
   }, [])
 
-  if (!blobUrl) return null
-  return <img src={blobUrl} alt={alt} className={className} />
+  // Without an address there is nothing to show, whatever was fetched for
+  // the last one. Derived here rather than reset in the effect, which would
+  // render once more for nothing.
+  const shown = mxcUrl ? blobUrl : null
+  if (!shown) return null
+  return <img src={shown} alt={alt} className={className} />
 }
