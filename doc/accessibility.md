@@ -30,6 +30,7 @@ deliverable and will be written when there is something to state.
 | **Focus indicator** | A violet 2px `:focus-visible` outline in the base stylesheet, so it holds on the dark sidebars and the white conversation alike |
 | **Target size** | The controls in the sidebars and dialogs are at least 24×24 px (WCAG 2.5.8) |
 | **Reduced motion** | `prefers-reduced-motion: reduce` turns off transitions, animations and smooth scrolling |
+| **Read-aloud** | Any message can be read out from its own row of controls (*Read this message aloud*, which becomes *Stop reading aloud* while it speaks). A switch in the channel header's *Read aloud* panel reads new messages in the open channel as they arrive, one after the other, and not your own; while it is on, the screen-reader status line stays quiet so the two are never heard together. The panel also sets the voice, speed and pitch, has a *Try it* button, and a *Stop reading* button stands beside it whenever anything is being read. What is said is the sender, then the message made fit to hear: markdown markers dropped, a link named by its site (*"a link to github.com"*), a code block announced with its length instead of being read out, a file by its kind and name. The speaking is done by the browser, and **only with a voice installed on the device**: Chrome's *Google* and Edge's *Online* voices send the text to their maker to be spoken, so Trapez never offers or uses them, and a device with no local voice does not get the function at all. The settings stay in this browser, because voices are per device. `src/a11y/speech.ts` decides what is said, `src/a11y/ReadAloudProvider.tsx` says it |
 | **Colour contrast** | Every screen the gate scans passes, and a contrast failure fails the build like any other violation. Placeholder text, which axe does not measure, is held to 4.5:1 by hand: `placeholder-gray-300` on the dark fields (about 7:1 on `bg-gray-700`), `placeholder-gray-500` on the white message box (about 4.8:1) |
 
 ---
@@ -122,7 +123,6 @@ Nothing below is implemented. All of it belongs to
 | **Going to the messages a summary counted** | *"3 new messages from Bob"* says that they came, not where they start. There is no key yet that moves to the first of them; a screen-reader user reads back up the timeline to find them |
 | **A screen-reader session** | NVDA and VoiceOver, by a person, on the real client. Nothing here substitutes for it, and until it has happened the client should not be described as usable with a screen reader |
 | **Low-vision mode** | High contrast, font scaling, larger targets |
-| **Read-aloud** | Using the browser's own speech synthesis — no cloud service |
 | **Plain-language errors, first-run onboarding** | |
 | **The conformance statement** | Written against what the screen-reader session finds, not against this page |
 

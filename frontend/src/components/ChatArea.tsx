@@ -21,6 +21,10 @@ import UnreadDivider from './UnreadDivider'
 import InviteModal from './modals/InviteModal'
 import LiveAnnouncement from '../a11y/LiveAnnouncement'
 import { useArrivalAnnouncer } from '../a11y/useArrivalAnnouncer'
+import { useArrivals } from '../a11y/useArrivals'
+import { useReadAloud } from '../a11y/readAloud'
+import { spokenMessage } from '../a11y/speech'
+import ReadAloudSettings from './ReadAloudSettings'
 import { firstUnreadIndex, unreadCount } from '../matrix/timeline'
 import { anchoredScrollTop, isAtBottom, isNearTop } from '../utils/scroll'
 import type { PresenceStatus, RoomMember } from '../types/matrix'
@@ -259,6 +263,19 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
   } = useMatrix()
 
   const arrivals = useArrivalAnnouncer(currentRoomId, messages, currentUserId)
+
+  // Reading new messages aloud, when the person asked for it: each one in
+  // full, in the order it came. The screen-reader line says nothing
+  // meanwhile, so the two are never heard over each other.
+  const readAloud = useReadAloud()
+  const readingNew = readAloud.available && readAloud.settings.continuous
+  useArrivals(currentRoomId, messages, currentUserId, (arrived) => {
+    if (!readingNew) return
+    for (const message of arrived) readAloud.queue(message.eventId, spokenMessage(message))
+  })
+  // Leaving the room, or turning the switch off, stops what was queued for it.
+  const stopReading = readAloud.stop
+  useEffect(() => stopReading, [currentRoomId, readingNew, stopReading])
   const scrollRef = useRef<HTMLDivElement>(null)
   const dividerRef = useRef<HTMLDivElement>(null)
   const memberPanelRef = useRef<HTMLDivElement>(null)
@@ -523,6 +540,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
             are in, and because it has to be reachable from the first screen
             somebody sees — a setting nobody can find is not a choice. */}
         <div className="ml-auto flex items-center gap-1">
+          <ReadAloudSettings />
           <RecoverySettings />
           <DeviceVerification />
           <PrivacySettings />
@@ -549,7 +567,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
       )}
 
       {/* Messages */}
-      <LiveAnnouncement text={arrivals} />
+      <LiveAnnouncement text={readingNew ? '' : arrivals} />
       <div
         ref={scrollRef}
         onScroll={handleScroll}

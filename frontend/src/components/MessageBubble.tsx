@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { jumpToMessage } from '../utils/jumpToMessage'
 import type { MatrixMessage } from '../types/matrix'
 import { useMatrix } from '../hooks/useMatrix'
+import { useReadAloud } from '../a11y/readAloud'
+import { spokenMessage } from '../a11y/speech'
 import { authedFetch } from '../matrix/sessionWorker'
 import UnreadableMessage from './UnreadableMessage'
 import { isRemoved } from '../matrix/messages'
@@ -235,6 +237,8 @@ const ICON = {
   thread: 'M7 8h10M7 12h6m-6 4h10M5 20l-2 2V6a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H7l-2 2z',
   edit: 'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z',
   pin: 'M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z',
+  speak: 'M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14',
+  stop: 'M6 6h12v12H6z',
   delete:
     'M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16',
 }
@@ -330,6 +334,8 @@ export default function MessageBubble({ message, isThread = false }: Props) {
     canPinMessages,
     currentUserId,
   } = useMatrix()
+  const readAloud = useReadAloud()
+  const readingThis = readAloud.speaking === message.eventId
 
   const [editing, setEditing] = useState(false)
   const [replying, setReplying] = useState(false)
@@ -638,6 +644,20 @@ export default function MessageBubble({ message, isThread = false }: Props) {
         {!isThread && !isChannelThreadReply && (
           <ActionButton label="Reply in thread" onClick={() => openThread(message.eventId)}>
             <Icon d={ICON.thread} />
+          </ActionButton>
+        )}
+
+        {readAloud.available && (
+          <ActionButton
+            // The name changes and `aria-pressed` stays off: a toggle whose
+            // name also changes is read as "Stop reading aloud, pressed",
+            // which says the opposite of what pressing it does.
+            label={readingThis ? 'Stop reading aloud' : 'Read this message aloud'}
+            onClick={() =>
+              readingThis ? readAloud.stop() : readAloud.read(message.eventId, spokenMessage(message))
+            }
+          >
+            <Icon d={readingThis ? ICON.stop : ICON.speak} />
           </ActionButton>
         )}
 

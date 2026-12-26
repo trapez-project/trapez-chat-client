@@ -40,6 +40,16 @@ export interface AppConfig {
    * what each setting is worth and what it is not.
    */
   session: { keepSignedIn: boolean }
+  /**
+   * Whether people may have messages read out to them.
+   *
+   * On by default: the speech is made by the browser on the device, from a
+   * voice installed there, and nothing leaves the machine — Trapez offers no
+   * voice that would send the text anywhere. The switch exists for an
+   * installation that wants the function gone all the same, for instance on
+   * shared machines in an open office.
+   */
+  readAloud: { enabled: boolean }
 }
 
 const DEFAULT: AppConfig = {
@@ -58,6 +68,7 @@ const DEFAULT: AppConfig = {
   presence: { mode: 'user', userDefault: true },
   // The strict answer, for everybody who has not chosen one.
   session: { keepSignedIn: false },
+  readAloud: { enabled: true },
 }
 
 /**
@@ -114,6 +125,10 @@ function withDefaults(raw: unknown): AppConfig {
     session: {
       keepSignedIn:
         (section('session') as unknown as Record<string, unknown>).keepSignedIn === true,
+    },
+    // Only a real `false` turns it off; anything else leaves the default.
+    readAloud: {
+      enabled: (section('readAloud') as unknown as Record<string, unknown>).enabled !== false,
     },
   }
 }

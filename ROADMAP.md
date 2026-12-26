@@ -120,7 +120,7 @@ this table is still the last row for a reason.
 | ✅ | Contrast, focus indicators and target sizes brought to AA. A `:focus-visible` indicator for the whole client, 24×24 targets, `prefers-reduced-motion`, and placeholder text at 4.5:1 or better, which axe does not measure |
 | 📋 | Low-vision mode: high contrast, font scaling, larger targets |
 | ✅ | The colour-contrast debt the axe gate recorded — 20 elements across five screens when the gate was written — is cleared, and the budget file that held it is gone. Contrast now fails the build like every other violation |
-| 📋 | Read-aloud, using the browser's own speech synthesis — no cloud service |
+| ✅ | Read-aloud with the browser's own speech synthesis and only voices installed on the device: one message on request, or new messages as they arrive; voice, speed and pitch adjustable; an administrator can turn it off |
 | 🚧 | Full keyboard operation, documented. `e2e/specs/keyboard.spec.ts` covers signing in, the skip link, dialog focus, hover-only controls in the sidebar, the message box's formatting toolbar, and opening, answering and closing a thread from the controls on a message. Still open: a documented key map |
 | 📋 | First-run onboarding, plain-language errors |
 | 📋 | A screen-reader session — NVDA and VoiceOver, by a person. Until it has happened, nothing here should be read as "works with a screen reader" |

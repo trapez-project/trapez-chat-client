@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import MessageBubble from './MessageBubble'
 import { aMessage, renderWithMatrix } from '../test/matrix'
+import { WithReadAloud, fakeReadAloud } from '../test/readAloud'
 
 /**
  * What a person can do to a message, from the person's side.
@@ -337,5 +338,38 @@ describe('the controls themselves', () => {
     const toolbar = screen.getByRole('button', { name: 'Reply in thread' }).closest('div.absolute')
     expect(toolbar?.className).toContain('opacity-0')
     expect(toolbar?.className).toContain('group-focus-within:opacity-100')
+  })
+})
+
+describe('reading aloud', () => {
+  it('is not offered where reading aloud is not available', () => {
+    renderWithMatrix(<MessageBubble message={aMessage()} />)
+    expect(screen.queryByRole('button', { name: 'Read this message aloud' })).toBeNull()
+  })
+
+  it('reads the message, with who sent it, when asked', async () => {
+    const readAloud = fakeReadAloud()
+    const message = aMessage({ eventId: '$hello', body: 'see **you** at noon' })
+    const { user } = renderWithMatrix(
+      <WithReadAloud value={readAloud}>
+        <MessageBubble message={message} />
+      </WithReadAloud>,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Read this message aloud' }))
+    expect(readAloud.read).toHaveBeenCalledWith('$hello', 'Alice: see you at noon')
+  })
+
+  it('becomes a stop button while this message is being read', async () => {
+    const readAloud = fakeReadAloud({ speaking: '$hello' })
+    const { user } = renderWithMatrix(
+      <WithReadAloud value={readAloud}>
+        <MessageBubble message={aMessage({ eventId: '$hello' })} />
+      </WithReadAloud>,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Stop reading aloud' }))
+    expect(readAloud.stop).toHaveBeenCalled()
+    expect(readAloud.read).not.toHaveBeenCalled()
   })
 })
