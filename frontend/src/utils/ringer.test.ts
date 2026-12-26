@@ -19,14 +19,28 @@ function fakeAudio(state = 'running') {
   const gains: { value: number; connectedTo: unknown[]; disconnected: boolean }[] = []
   let resumed = 0
   const destination = { name: 'speakers' } as unknown as AudioNode
+  const stateListeners = new Set<() => void>()
   const audio: RingerAudio & {
     started: typeof started
     gains: typeof gains
     resumed: number
     state: string
+    becomes: (next: string) => void
+    listening: () => number
   } = {
     currentTime: 0,
     state,
+    addEventListener: (_type: 'statechange', listener: () => void) => {
+      stateListeners.add(listener)
+    },
+    removeEventListener: (_type: 'statechange', listener: () => void) => {
+      stateListeners.delete(listener)
+    },
+    becomes(next: string) {
+      this.state = next
+      stateListeners.forEach((listener) => listener())
+    },
+    listening: () => stateListeners.size,
     started,
     gains,
     get resumed() {
@@ -315,6 +329,34 @@ describe('waking the sound card while somebody touches the page', () => {
     expect(audio.resumed).toBe(0)
   })
 
+  it('asks again when the page comes back into view, without waiting for a tap', () => {
+    const audio = fakeAudio('suspended')
+    const page = Object.assign(new EventTarget(), { visibilityState: 'visible' })
+    primeAudioOnGesture(new EventTarget(), () => audio, page)
+    page.dispatchEvent(new Event('visibilitychange'))
+    expect(audio.resumed).toBe(1)
+    // Not a gesture, so no silent note: that is only worth playing while a
+    // finger is down.
+    expect(audio.started).toHaveLength(0)
+  })
+
+  it('leaves the context alone when the page goes out of view', () => {
+    const audio = fakeAudio('suspended')
+    const page = Object.assign(new EventTarget(), { visibilityState: 'hidden' })
+    primeAudioOnGesture(new EventTarget(), () => audio, page)
+    page.dispatchEvent(new Event('visibilitychange'))
+    expect(audio.resumed).toBe(0)
+  })
+
+  it('stops watching the page when told to', () => {
+    const audio = fakeAudio('suspended')
+    const page = Object.assign(new EventTarget(), { visibilityState: 'visible' })
+    const stop = primeAudioOnGesture(new EventTarget(), () => audio, page)
+    stop()
+    page.dispatchEvent(new Event('visibilitychange'))
+    expect(audio.resumed).toBe(0)
+  })
+
   it('does nothing where the browser has no sound to give', () => {
     const page = new EventTarget()
     primeAudioOnGesture(page, () => null)
@@ -330,5 +372,89 @@ describe('waking the sound card while somebody touches the page', () => {
     primeAudioOnGesture(page, () => audio)
     expect(() => page.dispatchEvent(new Event('click'))).not.toThrow()
     expect(audio.resumed).toBe(1)
+  })
+})
+
+describe('a ring the browser is holding back', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('says it can be heard when the browser lets sound out', () => {
+    const ringer = createRinger(() => fakeAudio('running'))
+    ringer.start()
+    expect(ringer.sound).toBe('playing')
+  })
+
+  it('says it needs a tap when the context is suspended', () => {
+    const ringer = createRinger(() => fakeAudio('suspended'))
+    ringer.start()
+    expect(ringer.sound).toBe('needs-tap')
+  })
+
+  it('counts an interrupted context — what WebKit calls one it took away — as needing a tap', () => {
+    const ringer = createRinger(() => fakeAudio('interrupted'))
+    ringer.start()
+    expect(ringer.sound).toBe('needs-tap')
+  })
+
+  it('says nothing about sound when it is not ringing, or has no sound to give', () => {
+    const idle = createRinger(() => fakeAudio('suspended'))
+    expect(idle.sound).toBe('none')
+    const mute = createRinger(() => null)
+    mute.start()
+    expect(mute.sound).toBe('none')
+  })
+
+  it('queues no tones while held back, so a tap does not set them all off at once', () => {
+    const audio = fakeAudio('suspended')
+    const ringer = createRinger(() => audio)
+    ringer.start()
+    vi.advanceTimersByTime(RING_CYCLE_MS * 5)
+    expect(audio.started).toHaveLength(0)
+  })
+
+  it('rings at once when a tap lets the sound out, and from then on', () => {
+    const audio = fakeAudio('suspended')
+    const ringer = createRinger(() => audio)
+    ringer.start()
+    vi.advanceTimersByTime(RING_CYCLE_MS * 2)
+    audio.becomes('running')
+    expect(audio.started).toHaveLength(2)
+    expect(ringer.sound).toBe('playing')
+    vi.advanceTimersByTime(RING_CYCLE_MS)
+    expect(audio.started).toHaveLength(4)
+  })
+
+  it('tells whoever listens each time the answer may have changed', () => {
+    const audio = fakeAudio('suspended')
+    const ringer = createRinger(() => audio)
+    const heard: string[] = []
+    ringer.subscribe(() => heard.push(ringer.sound))
+    ringer.start()
+    audio.becomes('running')
+    ringer.stop()
+    expect(heard).toEqual(['needs-tap', 'playing', 'none'])
+  })
+
+  it('stops listening to the context when it stops ringing', () => {
+    const audio = fakeAudio('running')
+    const ringer = createRinger(() => audio)
+    ringer.start()
+    expect(audio.listening()).toBe(1)
+    ringer.stop()
+    expect(audio.listening()).toBe(0)
+    audio.becomes('suspended')
+    audio.becomes('running')
+    expect(audio.started).toHaveLength(2)
+  })
+
+  it('lets a listener go when asked', () => {
+    const audio = fakeAudio('running')
+    const ringer = createRinger(() => audio)
+    const listener = vi.fn()
+    const unsubscribe = ringer.subscribe(listener)
+    unsubscribe()
+    ringer.start()
+    expect(listener).not.toHaveBeenCalled()
   })
 })

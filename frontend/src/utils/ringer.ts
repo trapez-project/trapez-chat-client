@@ -55,7 +55,22 @@ export interface RingerAudio {
   createOscillator(): OscillatorNode
   createGain(): GainNode
   readonly destination: AudioNode
+  /** Optional only so that a stand-in need not have them; every browser does. */
+  addEventListener?(type: 'statechange', listener: () => void): void
+  removeEventListener?(type: 'statechange', listener: () => void): void
 }
+
+/**
+ * Whether a ring can be heard right now.
+ *
+ * - `playing`: ringing, and the browser is letting sound out.
+ * - `needs-tap`: ringing, but the browser is holding the sound back until
+ *   somebody touches the page — on an iPhone, the state a page falls back
+ *   into when nobody has touched it for a while.
+ * - `none`: not ringing, or a browser with no sound to give, where a tap
+ *   would change nothing.
+ */
+export type RingSound = 'playing' | 'needs-tap' | 'none'
 
 export interface Ringer {
   /** Begin, or carry on if already ringing. Safe to call twice. */
@@ -64,6 +79,13 @@ export interface Ringer {
   stop(): void
   /** Whether a sound is being made right now. */
   readonly ringing: boolean
+  /** Whether that sound can be heard; see `RingSound`. */
+  readonly sound: RingSound
+  /**
+   * Called whenever `sound` may have changed. Returns the function that stops
+   * the calls. Shaped for `useSyncExternalStore`.
+   */
+  subscribe(listener: () => void): () => void
 }
 
 type AudioFactory = () => RingerAudio | null
@@ -138,11 +160,20 @@ const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as
  * silent keeps web audio silent, and so keeps a Trapez call silent. That is
  * what the switch is for, and it is not this page's to overrule.
  *
+ * Coming back into view is tried as well, though it is not a gesture. A phone
+ * puts an idle page to sleep, and when it wakes the page a call may arrive
+ * within seconds, before anybody has touched anything — exactly what happened
+ * on the test instance. WebKit may refuse a resume at that moment; asking
+ * costs nothing, a browser that agrees then rings aloud, and where it refuses
+ * the call bar says that a tap is needed.
+ *
  * Returns the function that stops listening.
  */
 export function primeAudioOnGesture(
   target: EventTarget = window,
   getAudio: AudioFactory = sharedAudio,
+  page: (EventTarget & { readonly visibilityState?: string }) | undefined =
+    typeof document === 'undefined' ? undefined : document,
 ): () => void {
   const wake = (): void => {
     const audio = getAudio()
@@ -160,11 +191,19 @@ export function primeAudioOnGesture(
       // Waking is what mattered; the note was a courtesy to older WebKit.
     }
   }
+  const onVisible = (): void => {
+    if (page?.visibilityState !== 'visible') return
+    const audio = getAudio()
+    if (audio === null || audio.state === 'running') return
+    void audio.resume().catch(() => {})
+  }
   for (const type of GESTURES) {
     target.addEventListener(type, wake, { capture: true, passive: true })
   }
+  page?.addEventListener('visibilitychange', onVisible)
   return () => {
     for (const type of GESTURES) target.removeEventListener(type, wake, { capture: true })
+    page?.removeEventListener('visibilitychange', onVisible)
   }
 }
 
@@ -174,12 +213,15 @@ export function primeAudioOnGesture(
  * Nothing is asked of the browser until the first `start`, so a client that
  * never receives a call never makes the ringer reach for a sound card.
  *
- * **On a browser that refuses to make a sound.** Until somebody has touched
- * the page, an audio context stays suspended and `resume` is refused. That is
- * not an error worth reporting: a person who has not touched the page is not
- * sitting in front of it either, and the notification and the bar are still
- * there when they come back. The ringer says it is ringing in that case,
- * because as far as the rest of the client is concerned it is.
+ * **On a browser that holds the sound back.** Until somebody has touched the
+ * page, an audio context stays suspended and `resume` is refused. This used
+ * to go unreported, on the theory that whoever has not touched the page is
+ * not in front of it. On a phone that theory does not hold: the page can be
+ * on the screen, in somebody's hand, and still silent. So the ringer keeps
+ * ringing as far as the rest of the client is concerned, and `sound` says
+ * `needs-tap`, which the call bar turns into one line telling the person that
+ * a tap lets the ring play. It also keeps the bar honest on the device: what
+ * it shows is the browser's own answer, not ours.
  */
 export function createRinger(getAudio: AudioFactory = sharedAudio): Ringer {
   let audio: RingerAudio | null = null
@@ -188,9 +230,15 @@ export function createRinger(getAudio: AudioFactory = sharedAudio): Ringer {
   let master: GainNode | null = null
   let timer: ReturnType<typeof setInterval> | undefined
   let ringing = false
+  const listeners = new Set<() => void>()
+  const notify = (): void => listeners.forEach((listener) => listener())
 
   const playCycle = (): void => {
     if (audio === null || master === null) return
+    // Not on a context that is holding its sound back. Its clock stands
+    // still, so every cycle scheduled meanwhile would be set for the same
+    // moment — and would all go off together on the next tap.
+    if (audio.state !== 'running') return
     const start = audio.currentTime
     for (const beep of ringCycle()) {
       let oscillator: OscillatorNode
@@ -212,33 +260,62 @@ export function createRinger(getAudio: AudioFactory = sharedAudio): Ringer {
     }
   }
 
+  const ringFromNow = (): void => {
+    if (timer !== undefined) clearInterval(timer)
+    playCycle()
+    timer = setInterval(playCycle, RING_CYCLE_MS)
+  }
+
+  // The moment the browser lets sound out — usually a tap while the call is
+  // ringing — the ring starts over at once rather than at the next tick.
+  const onStateChange = (): void => {
+    if (ringing && audio?.state === 'running') ringFromNow()
+    notify()
+  }
+
   return {
     get ringing() {
       return ringing
+    },
+
+    get sound(): RingSound {
+      if (!ringing || audio === null || master === null) return 'none'
+      return audio.state === 'running' ? 'playing' : 'needs-tap'
+    },
+
+    subscribe(listener: () => void): () => void {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
     },
 
     start(): void {
       if (ringing) return
       ringing = true
       audio = getAudio()
-      if (audio === null) return
-      // Asking is free, and the answer does not change what happens next.
-      void audio.resume().catch(() => {})
+      if (audio === null) {
+        notify()
+        return
+      }
       try {
         master = audio.createGain()
         master.connect(audio.destination)
       } catch {
         master = null
+        notify()
         return
       }
-      playCycle()
-      timer = setInterval(playCycle, RING_CYCLE_MS)
+      audio.addEventListener?.('statechange', onStateChange)
+      // Asking is free, and where it is refused the bar says so (`sound`).
+      void audio.resume().catch(() => {})
+      ringFromNow()
+      notify()
     },
 
     stop(): void {
       ringing = false
       if (timer !== undefined) clearInterval(timer)
       timer = undefined
+      audio?.removeEventListener?.('statechange', onStateChange)
       try {
         master?.disconnect()
       } catch {
@@ -246,6 +323,7 @@ export function createRinger(getAudio: AudioFactory = sharedAudio): Ringer {
       }
       master = null
       audio = null
+      notify()
     },
   }
 }

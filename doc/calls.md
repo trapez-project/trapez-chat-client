@@ -233,9 +233,20 @@ carry on without comment.
   somebody is touching the page, and a call arrives when nobody is. So the
   client keeps one audio context for the whole page, wakes it on every tap,
   and plays the ring through that one. In practice: on an iPhone, a call rings
-  aloud if you have touched Trapez since you opened it or came back to it. An
-  iPhone whose ring switch is set to silent keeps the call silent too; that is
-  what the switch is for.
+  aloud if you have touched Trapez since you opened it or came back to it —
+  confirmed on a real iPhone. Trapez does not try to override the ring switch;
+  whether a given browser lets the switch silence web audio was not settled
+  on the device.
+
+  When the browser is holding the sound back, the call bar says so: *Ringing
+  silently: tap anywhere to hear it*, and the first tap lets the ring play at
+  once. That line exists because of a test call that rang in silence: the
+  iPhone had been left alone for a minute and a half, put the page to sleep,
+  woke it again 3.5 seconds before the call arrived — and nobody had touched
+  it since. Without the line, a phone that rings silently and a phone that
+  cannot ring look exactly alike. Trapez also tries to wake the sound when the
+  page comes back into view; WebKit may refuse that, since it is not a tap,
+  and the line is there for when it does.
 - **The notification needs permission**, which is asked for when you choose
   notifications from the bell above the channel list and at no other moment
   (see [search-and-notifications.md](search-and-notifications.md#permission-is-asked-for-when-you-ask-for-notifications)).

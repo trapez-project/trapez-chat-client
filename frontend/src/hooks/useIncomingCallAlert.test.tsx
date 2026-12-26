@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
-import { renderHook } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import { alertText, useIncomingCallAlert, type IncomingCallAlert } from './useIncomingCallAlert'
-import type { Ringer } from '../utils/ringer'
+import type { Ringer, RingSound } from '../utils/ringer'
 
 /**
  * What a call does besides drawing a bar.
@@ -13,10 +13,27 @@ import type { Ringer } from '../utils/ringer'
  * once rather than once per render.
  */
 
-function fakeRinger(): Ringer & { starts: number; stops: number } {
+function fakeRinger(sound: RingSound = 'playing'): Ringer & {
+  starts: number
+  stops: number
+  hear: (next: RingSound) => void
+} {
   let starts = 0
   let stops = 0
+  let current: RingSound = 'none'
+  const listeners = new Set<() => void>()
   return {
+    get sound() {
+      return current
+    },
+    subscribe: (listener: () => void) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    hear: (next: RingSound) => {
+      current = next
+      listeners.forEach((listener) => listener())
+    },
     get starts() {
       return starts
     },
@@ -26,11 +43,17 @@ function fakeRinger(): Ringer & { starts: number; stops: number } {
     get ringing() {
       return starts > stops
     },
+    // Both tell their listeners, as the real ringer does: the bar learns of a
+    // change from the ringer, never by asking at the right moment.
     start: () => {
       starts += 1
+      current = sound
+      listeners.forEach((listener) => listener())
     },
     stop: () => {
       stops += 1
+      current = 'none'
+      listeners.forEach((listener) => listener())
     },
   }
 }
@@ -157,5 +180,43 @@ describe('getting the sound ready before a call arrives', () => {
     )
     unmount()
     expect(stop).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('saying when the ring cannot be heard', () => {
+  it('says nothing while the ring can be heard', () => {
+    const ringer = fakeRinger('playing')
+    const { result } = renderHook(() =>
+      useIncomingCallAlert(call, { makeRinger: () => ringer, notify: vi.fn(), primeAudio: () => () => {} }),
+    )
+    expect(result.current.soundNeedsTap).toBe(false)
+  })
+
+  it('says so when the browser is holding the sound back', () => {
+    const ringer = fakeRinger('needs-tap')
+    const { result } = renderHook(() =>
+      useIncomingCallAlert(call, { makeRinger: () => ringer, notify: vi.fn(), primeAudio: () => () => {} }),
+    )
+    expect(result.current.soundNeedsTap).toBe(true)
+  })
+
+  it('stops saying so the moment a tap lets the sound out', () => {
+    const ringer = fakeRinger('needs-tap')
+    const { result } = renderHook(() =>
+      useIncomingCallAlert(call, { makeRinger: () => ringer, notify: vi.fn(), primeAudio: () => () => {} }),
+    )
+    act(() => ringer.hear('playing'))
+    expect(result.current.soundNeedsTap).toBe(false)
+  })
+
+  it('says nothing once the call stops ringing', () => {
+    const ringer = fakeRinger('needs-tap')
+    const { result, rerender } = renderHook(
+      ({ alert }: { alert: IncomingCallAlert | null }) =>
+        useIncomingCallAlert(alert, { makeRinger: () => ringer, notify: vi.fn(), primeAudio: () => () => {} }),
+      { initialProps: { alert: call as IncomingCallAlert | null } },
+    )
+    rerender({ alert: null })
+    expect(result.current.soundNeedsTap).toBe(false)
   })
 })

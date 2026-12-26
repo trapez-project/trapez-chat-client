@@ -109,10 +109,14 @@ devices found that the browser suite does not:
 
 - **The iPhone does not ring when the laptop calls**, third test. Three separate
   things, only one of them a bug:
-  - *Sound* — a bug, fixed but not yet confirmed on the phone. The ring made its audio
-    context when the call arrived; WebKit lets sound out only while the page is being
-    touched. The page now keeps one context and wakes it on every tap. Confirm on the
-    iPhone, with its ring switch off silent.
+  - ~~*Sound*~~ — fixed and confirmed on the iPhone (Chrome for iOS, which is WebKit
+    underneath). The ring made its audio context when the call arrived; WebKit lets
+    sound out only while the page is being touched. The page now keeps one context and
+    wakes it on every tap. One test call still rang in silence, and it was not the
+    code: the phone had put the idle page to sleep and woken it 3.5 seconds before the
+    call, with no tap in between (Synapse's `/sync` log showed the 30-second gap). The
+    call bar now says "Ringing silently: tap anywhere to hear it" in that state. Still
+    open: whether the ring switch silences it in each iOS browser.
   - *System notification* — not available. Safari offers none to a page in a tab; only
     to a web app added to the Home Screen, which needs a manifest and the service
     worker to raise it. Worth doing with the mobile layout.
