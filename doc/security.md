@@ -240,7 +240,9 @@ version of Trapez changes `session-worker.js`, the browser fetches the new
 worker on the next page load and lets it take over at once, and the old
 worker, with the token in its memory, is gone. In the default mode that
 signs the person out, on the first reload after the update. The device is
-kept, as above. Most updates do not touch that file, and with the
+kept, as above, and the notice an open tab shows for a new version says so
+before its Reload button is pressed: the build writes a fingerprint of the
+worker into `index.html`, so the tab can tell whether the update changes it. Most updates do not touch that file, and with the
 switch on the session survives it, because the new worker finds the refresh
 token in its database. Whether the old worker should hand the session over to
 the new one, so that an update never costs a sign-in, is an open question in
