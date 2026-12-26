@@ -40,6 +40,10 @@ export default function LoginView() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
+    // The button is disabled while the worker is not in charge, but a
+    // password manager can submit the form without it. The sign-in itself
+    // refuses too; this saves the round trip.
+    if (sessionProblem) return
     setError('')
 
     if (tab === 'register' && password !== confirm) {
@@ -204,7 +208,11 @@ export default function LoginView() {
               will only let it do that over https — so there is nothing to try
               here, and the form says so instead of refusing after the fact.
             */}
-            {sessionProblem && (
+            {/*
+              Not twice. When signing in has just run into the same problem,
+              the alert above already says it, and says it out loud.
+            */}
+            {sessionProblem && error !== SESSION_WORKER_MESSAGES[sessionProblem] && (
               <p className="rounded-lg bg-amber-900/40 px-3 py-2 text-xs text-amber-200">
                 {SESSION_WORKER_MESSAGES[sessionProblem]}
               </p>

@@ -3,6 +3,7 @@ import {
   PLACEHOLDER_TOKEN,
   authedFetch,
   configureSessionWorker,
+  ensureSessionWorker,
   forgetSessionWorker,
   onSessionLost,
   sessionWorkerHasSession,
@@ -33,7 +34,7 @@ function fakeContainer(options: {
   }
 
   const container = {
-    controller: options.controlled === false ? null : controller,
+    controller: (options.controlled === false ? null : controller) as { postMessage: unknown } | null,
     register: options.register ?? (() => Promise.resolve({})),
     addEventListener: (type: string, handler: (event: unknown) => void) => {
       ;(listeners[type] ??= new Set()).add(handler)
@@ -132,6 +133,191 @@ describe('startSessionWorker', () => {
   it('reports a refusal when the browser will not register it', async () => {
     fakeContainer({ register: () => Promise.reject(new Error('no')) })
     expect(await startSessionWorker()).toBe('refused')
+  })
+
+  it('fetches the current worker when the active one may be too old to be asked', async () => {
+    // Found on the test instance after an update. A tab left open across it
+    // still had the old worker, a forced reload kept it — browsers fetch a
+    // new worker after an ordinary load, never after a forced one — and the
+    // old worker did not know what "take this page over" meant. The new one
+    // takes pages over as it starts.
+    const updated = vi.fn(() => Promise.resolve())
+    const container = fakeContainer({
+      controlled: false,
+      register: () => Promise.resolve({ active: { postMessage: () => {} }, update: updated }),
+    })
+    const started = startSessionWorker()
+
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(updated).toHaveBeenCalledOnce()
+    container.emit('controllerchange', {})
+    expect(await started).toBeNull()
+  })
+
+  it('does not mind an update that fails', async () => {
+    // Offline, say. The question to the active worker may still be answered.
+    const container = fakeContainer({
+      controlled: false,
+      register: () =>
+        Promise.resolve({
+          active: { postMessage: () => {} },
+          update: () => Promise.reject(new Error('offline')),
+        }),
+    })
+    const started = startSessionWorker()
+
+    await Promise.resolve()
+    await Promise.resolve()
+    container.emit('controllerchange', {})
+    expect(await started).toBeNull()
+  })
+})
+
+/**
+ * The last resort: reloading the page the ordinary way.
+ *
+ * An ordinary reload is always handed to the active worker; only a forced one
+ * goes past it. So when the worker was asked and still did not take the page
+ * over, one reload does it. One, and only one: a browser that never hands a
+ * page to a worker must not be reloaded for ever.
+ */
+describe('startSessionWorker, when asking is not enough', () => {
+  function storage(): Storage {
+    const items = new Map<string, string>()
+    return {
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (key: string, value: string) => { items.set(key, value) },
+      removeItem: (key: string) => { items.delete(key) },
+      clear: () => items.clear(),
+      key: () => null,
+      get length() { return items.size },
+    }
+  }
+
+  function setUp(options: { active?: boolean; store?: Storage | null } = {}) {
+    vi.useFakeTimers()
+    const reload = vi.fn()
+    vi.stubGlobal('location', { reload })
+    vi.stubGlobal('sessionStorage', options.store === undefined ? storage() : options.store)
+    const container = fakeContainer({
+      controlled: false,
+      register: () =>
+        Promise.resolve({ active: options.active === false ? null : { postMessage: () => {} } }),
+    })
+    return { reload, container }
+  }
+
+  it('reloads once, and the page that is going away waits for nothing', async () => {
+    const { reload } = setUp()
+    let settled = false
+    void startSessionWorker().then(() => { settled = true })
+
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(reload).toHaveBeenCalledOnce()
+    // Showing the form, or a refusal, on a page that is about to be replaced
+    // would only flash past. The promise is left unsettled on purpose.
+    expect(settled).toBe(false)
+  })
+
+  it('does not reload a second time, and says no instead', async () => {
+    const { reload } = setUp()
+    void startSessionWorker()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(reload).toHaveBeenCalledOnce()
+
+    // The page that came back, still not in charge: the mark is in the tab's
+    // session store, so it knows the reload was tried.
+    const started = startSessionWorker()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(await started).toBe('refused')
+    expect(reload).toHaveBeenCalledOnce()
+  })
+
+  it('forgets the reload once the worker is in charge, so the next forced reload gets one too', async () => {
+    const store = storage()
+    const { reload, container } = setUp({ store })
+    void startSessionWorker()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(reload).toHaveBeenCalledOnce()
+
+    // The reloaded page is in the worker's charge from the start.
+    container.controller = { postMessage: () => {} }
+    expect(await startSessionWorker()).toBeNull()
+    expect(store.length).toBe(0)
+  })
+
+  it('tries again after a while, because the mark is about one attempt and not a verdict', async () => {
+    const { reload } = setUp()
+    void startSessionWorker()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(reload).toHaveBeenCalledOnce()
+
+    await vi.advanceTimersByTimeAsync(60_000)
+    void startSessionWorker()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(reload).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not reload on a first visit that ran out of time', async () => {
+    // No active worker to hand the page to: a reload would only start over.
+    const { reload } = setUp({ active: false })
+    const started = startSessionWorker()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(await started).toBe('refused')
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('does not reload where it could not remember having done so', async () => {
+    // Without the mark the second attempt looks like the first, and so does
+    // every one after it.
+    const { reload } = setUp({ store: null })
+    const started = startSessionWorker()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(await started).toBe('refused')
+    expect(reload).not.toHaveBeenCalled()
+  })
+})
+
+describe('ensureSessionWorker', () => {
+  it('answers at once when the worker is already in charge', async () => {
+    const register = vi.fn(() => Promise.resolve({}))
+    fakeContainer({ register })
+    expect(await ensureSessionWorker()).toBeNull()
+    expect(register).not.toHaveBeenCalled()
+  })
+
+  it('gets the worker in charge before saying yes', async () => {
+    const container = fakeContainer({
+      controlled: false,
+      register: () => Promise.resolve({ active: { postMessage: () => {} } }),
+    })
+    const ensured = ensureSessionWorker()
+
+    await Promise.resolve()
+    await Promise.resolve()
+    container.controller = { postMessage: () => {} }
+    container.emit('controllerchange', {})
+    expect(await ensured).toBeNull()
+  })
+
+  it('says no when the takeover was announced but nobody is in charge', async () => {
+    // Belt and braces: the event alone is not what lets a password go out.
+    const container = fakeContainer({
+      controlled: false,
+      register: () => Promise.resolve({ active: { postMessage: () => {} } }),
+    })
+    const ensured = ensureSessionWorker()
+
+    await Promise.resolve()
+    await Promise.resolve()
+    container.emit('controllerchange', {})
+    expect(await ensured).toBe('refused')
+  })
+
+  it('passes a problem on as it is', async () => {
+    noContainer()
+    expect(await ensureSessionWorker()).toBe('insecure-context')
   })
 })
 
