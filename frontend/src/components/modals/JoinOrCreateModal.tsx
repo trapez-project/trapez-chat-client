@@ -115,9 +115,10 @@ export default function JoinOrCreateModal({
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [retrying, setRetrying] = useState(false)
 
-  function loadRooms() {
-    setLoadingRooms(true)
-    setRoomsError('')
+  // The asking, apart from the resetting: the first load starts from the
+  // state's own initial values, so the effect below needs no setState of its
+  // own, and only a reload has something to reset.
+  function fetchRooms() {
     fetchPublicRooms()
       .then(setPublicRooms)
       .catch((err: unknown) =>
@@ -126,7 +127,13 @@ export default function JoinOrCreateModal({
       .finally(() => setLoadingRooms(false))
   }
 
-  useEffect(() => { loadRooms() }, [fetchPublicRooms]) // eslint-disable-line react-hooks/exhaustive-deps
+  function loadRooms() {
+    setLoadingRooms(true)
+    setRoomsError('')
+    fetchRooms()
+  }
+
+  useEffect(() => { fetchRooms() }, [fetchPublicRooms]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const nameTrimmed = channelName.trim().replace(/^#+/, '')
   // Compute the alias the server would assign (mirrors createChannel logic in MatrixContext)

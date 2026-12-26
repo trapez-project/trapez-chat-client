@@ -117,7 +117,7 @@ typecheck:
 
 # Prüft den Code mit ESLint
 lint:
-	docker compose exec -T frontend npx eslint .
+	docker compose exec -T frontend npm run lint
 
 # Behebt, was ESLint selbst beheben kann
 lint-fix:
@@ -278,6 +278,6 @@ check:
 	docker run --rm -v "$PWD/frontend":/app -w /app trapez-frontend-dev sh -c "
 	  npm install --no-audit --no-fund &&
 	  npx tsc --noEmit &&
-	  npx eslint . &&
+	  npm run lint &&
 	  npx vitest run --config vitest.config.ts"
 	python3 scripts/check-docs.py

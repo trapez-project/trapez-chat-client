@@ -21,7 +21,7 @@ Open <http://localhost:5173> and register a user.
 ```bash
 just test        # unit tests
 just typecheck   # types
-just lint        # ESLint
+just lint        # ESLint; a warning fails it, as in CI
 just down        # stop everything
 ```
 

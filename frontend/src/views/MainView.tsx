@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useMatrix } from '../hooks/useMatrix'
 import WorkspaceSidebar from '../components/WorkspaceSidebar'
 import ChannelSidebar from '../components/ChannelSidebar'
@@ -13,10 +13,17 @@ export default function MainView() {
   const [mobileShowChat, setMobileShowChat] = useState(false)
   const [showWorkspaceDrawer, setShowWorkspaceDrawer] = useState(false)
 
-  // Catch room selections that come through join/accept-invite (not direct sidebar taps)
-  useEffect(() => {
+  // A room opened some other way than a tap in the sidebar (joining,
+  // accepting an invitation, a room already open at sign-in) shows the
+  // conversation on a phone too. Followed while rendering, the way React
+  // advises for state that tracks a value, rather than in an effect that
+  // would draw the sidebar once more first. It starts at null so that a room
+  // open from the start counts as a change.
+  const [roomFollowed, setRoomFollowed] = useState<string | null>(null)
+  if (currentRoomId !== roomFollowed) {
+    setRoomFollowed(currentRoomId)
     if (currentRoomId) setMobileShowChat(true)
-  }, [currentRoomId])
+  }
 
   return (
     // A column, so that the call bar can stand above the three panels

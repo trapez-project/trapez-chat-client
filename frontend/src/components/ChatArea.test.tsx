@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import ChatArea from './ChatArea'
-import { aMessage, aRoom, renderWithMatrix } from '../test/matrix'
+import { aMessage, aRoom, fakeMatrix, renderWithMatrix } from '../test/matrix'
+import { Ctx } from '../context/matrixContextValue'
 
 /**
  * The conversation area, as far as history and unread state go.
@@ -164,5 +166,27 @@ describe('ChatArea — what the channel has pinned', () => {
     renderWithMatrix(<ChatArea />, inGeneral)
 
     expect(screen.queryByRole('button', { name: /pinned message/ })).toBeNull()
+  })
+})
+
+describe('ChatArea — the member list', () => {
+  it('closes when another room is opened, and is still closed on coming back', async () => {
+    const other = aRoom({ name: 'random' })
+    const rooms = [room, other]
+    const { user, rerender } = renderWithMatrix(<ChatArea />, { ...inGeneral, rooms })
+    const showIn = (roomId: string) => (
+      <Ctx.Provider value={fakeMatrix({ ...inGeneral, rooms, currentRoomId: roomId })}>
+        <ChatArea />
+      </Ctx.Provider>
+    )
+
+    await user.click(screen.getByTitle('Show members'))
+    expect(screen.getByText(/^Members —/)).toBeInTheDocument()
+
+    rerender(showIn(other.roomId))
+    expect(screen.queryByText(/^Members —/)).not.toBeInTheDocument()
+
+    rerender(showIn(room.roomId))
+    expect(screen.queryByText(/^Members —/)).not.toBeInTheDocument()
   })
 })

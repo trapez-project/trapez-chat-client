@@ -29,46 +29,46 @@ export default function UrlPreview({ url }: { url: string }) {
   }, [])
 
   useEffect(() => {
-    if (enabled !== true || encryptedRoom) return
-    if (cache.has(url)) {
-      setPreview(cache.get(url) ?? null)
-      return
-    }
+    if (enabled !== true || encryptedRoom || cache.has(url)) return
     fetchUrlPreview(url).then((result) => {
       cache.set(url, result)
       setPreview(result)
     })
   }, [url, fetchUrlPreview, enabled, encryptedRoom])
 
-  if (enabled !== true || encryptedRoom || preview === 'loading' || !preview?.title) return null
+  // A preview fetched before, by this bubble or another, is read straight
+  // from the cache instead of being copied into state by an effect.
+  const shown = cache.has(url) ? (cache.get(url) ?? null) : preview
+
+  if (enabled !== true || encryptedRoom || shown === 'loading' || !shown?.title) return null
 
   let domain = url
   try { domain = new URL(url).hostname } catch { /* keep full url */ }
 
   return (
     <div className="mt-2 flex max-w-md gap-3 overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
-      {preview.imageUrl && (
+      {shown.imageUrl && (
         <div className="relative h-20 w-20 shrink-0 overflow-hidden bg-gray-200">
           <AuthImg
-            mxcUrl={preview.imageUrl}
+            mxcUrl={shown.imageUrl}
             size={80}
             className="h-full w-full object-cover"
             alt=""
           />
         </div>
       )}
-      <div className="min-w-0 flex-1 py-2 pr-3" style={{ paddingLeft: preview.imageUrl ? 0 : '0.75rem' }}>
+      <div className="min-w-0 flex-1 py-2 pr-3" style={{ paddingLeft: shown.imageUrl ? 0 : '0.75rem' }}>
         <a
           href={url}
           target="_blank"
           rel="noopener noreferrer"
           className="block truncate text-sm font-semibold text-purple-700 hover:underline"
         >
-          {preview.title}
+          {shown.title}
         </a>
-        {preview.description && (
+        {shown.description && (
           <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-gray-600">
-            {preview.description}
+            {shown.description}
           </p>
         )}
         {/* `text-gray-400` on this card is about 2.5:1 against a required
