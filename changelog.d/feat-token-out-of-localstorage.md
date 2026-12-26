@@ -32,3 +32,17 @@
   start now waits for the worker and could finish after they had already acted. It
   checks again at every step whether somebody has overtaken it. Found by the browser
   suite.
+
+### Documentation
+
+- **The README no longer contradicts itself.** Its opening warning still said there was
+  no encryption and that nobody was rung when a call started — both of which had
+  shipped, the second of them described in its own feature list a few lines below. The
+  warning now names what is actually missing, the feature list carries encryption, the
+  room's mode, verification and the recovery key, and the *What does not exist yet*
+  table says what encryption costs instead of claiming there is none.
+
+  `scripts/check-docs.py` did not catch this and structurally cannot: it looks for
+  documentation that claims too much, not for documentation that has gone stale.
+  `CONTRIBUTING.md` now says so, and asks for that part of the README to be re-read by
+  hand when a package lands.
