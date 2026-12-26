@@ -59,12 +59,12 @@ export async function startSessionWorker(): Promise<SessionWorkerProblem | null>
   if (!container) return 'insecure-context'
 
   try {
-    await container.register(WORKER_URL, { scope: '/' })
+    const registration = await container.register(WORKER_URL, { scope: '/' })
     if (container.controller) return null
 
-    // The first visit after a registration: the worker claims the page, and
-    // that arrives as an event. Without a deadline a browser that never sends
-    // it would leave the sign-in form waiting for ever.
+    // Not in charge of this page yet, and the takeover arrives as an event.
+    // Without a deadline a browser that never sends it would leave the
+    // sign-in form waiting for ever.
     await new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => {
         container.removeEventListener('controllerchange', onChange)
@@ -76,6 +76,15 @@ export async function startSessionWorker(): Promise<SessionWorkerProblem | null>
         resolve()
       }
       container.addEventListener('controllerchange', onChange)
+
+      // Two ways to get here. On a first visit the worker is still being
+      // installed and takes the page over when it activates. After a forced
+      // reload (Ctrl+Shift+R) it is already active and the page is not its,
+      // because a forced reload bypasses service workers by definition — and
+      // activation will not come again. So an active worker is asked to take
+      // the page over now. Found on the test instance, where a hard reload
+      // left the sign-in form refusing to sign anybody in.
+      registration?.active?.postMessage({ type: 'trapez-claim' })
     })
     return null
   } catch {

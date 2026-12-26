@@ -90,6 +90,36 @@ describe('startSessionWorker', () => {
     expect(container.countListeners('controllerchange')).toBe(0)
   })
 
+  it('asks an active worker to take over a page a forced reload left uncontrolled', async () => {
+    // Ctrl+Shift+R brings the page back past the worker by definition, with
+    // the worker active — and activation, where it used to take pages over,
+    // does not come again. Asked, it takes the page over now.
+    const asked: unknown[] = []
+    const container = fakeContainer({
+      controlled: false,
+      register: () => Promise.resolve({ active: { postMessage: (m: unknown) => asked.push(m) } }),
+    })
+    const started = startSessionWorker()
+
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(asked).toEqual([{ type: 'trapez-claim' }])
+    container.emit('controllerchange', {})
+    expect(await started).toBeNull()
+  })
+
+  it('asks nobody on a first visit, where the worker is still being installed', async () => {
+    const container = fakeContainer({
+      controlled: false,
+      register: () => Promise.resolve({ active: null, installing: {} }),
+    })
+    const started = startSessionWorker()
+
+    await Promise.resolve()
+    container.emit('controllerchange', {})
+    expect(await started).toBeNull()
+  })
+
   it('gives up waiting rather than leaving the form hanging', async () => {
     vi.useFakeTimers()
     fakeContainer({ controlled: false })

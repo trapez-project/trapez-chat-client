@@ -133,6 +133,18 @@ Three rules the worker keeps, each with a test behind it:
   and tells every open tab — so the screen goes back to the sign-in form
   rather than filling with requests that quietly fail.
 
+A page the worker does not control sees none of this: its requests go
+straight to the network, and a sign-in started there would hand the token to
+the page. So the sign-in form waits until the worker is in charge. On a first
+visit that happens when the worker activates. After a **forced reload**
+(Ctrl+Shift+R, or Cmd+Shift+R) it does not: a forced reload is defined to
+bypass service workers, so the page comes back uncontrolled while the worker
+sits there active, and activation does not come again. The page then asks the
+worker to take it over (`trapez-claim`, which calls `clients.claim()`). Until
+that was added, a hard reload on the test instance left the form saying this
+browser would not start the part of Trapez that holds the sign-in, and only a
+second, ordinary reload got past it.
+
 ### What this buys, and what it does not
 
 It buys three things. The credential is out of `localStorage`, which is the
