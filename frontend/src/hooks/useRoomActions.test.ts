@@ -15,7 +15,7 @@ import { useRoomActions } from './useRoomActions'
 
 const ME = '@alice:example.org'
 
-function setUp(canEncrypt: boolean) {
+function setUp(canEncrypt: boolean, listing: () => Promise<void> = async () => {}) {
   const created: Record<string, unknown>[] = []
   const client = {
     getUserId: () => ME,
@@ -27,7 +27,7 @@ function setUp(canEncrypt: boolean) {
       created.push(options)
       return { room_id: '!new:example.org' }
     }),
-    setRoomDirectoryVisibility: vi.fn(async () => {}),
+    setRoomDirectoryVisibility: vi.fn(listing),
   } as unknown as MatrixClient
 
   const openRoom = vi.fn()
@@ -99,5 +99,40 @@ describe('creating a channel', () => {
     await actions.createChannel('general', undefined, true, true, false)
 
     expect(created).toHaveLength(1)
+  })
+})
+
+describe('a public channel and the directory', () => {
+  const refused = () => Promise.reject(Object.assign(new Error('Not allowed to publish room'), {
+    httpStatus: 403,
+    errcode: 'M_UNKNOWN',
+  }))
+
+  it('opens the new channel and hands back that it was listed', async () => {
+    const { actions, openRoom } = setUp(true)
+
+    await expect(actions.createChannel('general', undefined, true, true, false)).resolves.toBe('listed')
+    expect(openRoom).toHaveBeenCalledWith('!new:example.org')
+  })
+
+  it('opens it all the same when the server would not list it, and says so', async () => {
+    // The channel exists and works; what the person is missing is the news
+    // that nobody else can find it.
+    const { actions, openRoom } = setUp(true, refused)
+
+    await expect(actions.createChannel('general', undefined, true, true, false))
+      .resolves.toBe('not-allowed')
+    expect(openRoom).toHaveBeenCalledWith('!new:example.org')
+  })
+
+  it('reports no listing for a private channel', async () => {
+    const { actions } = setUp(true)
+
+    await expect(actions.createChannel('secret', undefined, false, true, true)).resolves.toBeNull()
+  })
+
+  it('asks again for a channel that exists, with the same three answers', async () => {
+    await expect(setUp(true).actions.listChannel('!g:example.org')).resolves.toBe('listed')
+    await expect(setUp(true, refused).actions.listChannel('!g:example.org')).resolves.toBe('not-allowed')
   })
 })
