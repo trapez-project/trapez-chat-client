@@ -42,7 +42,8 @@ run in containers, so nothing is installed on the developer's machine.
   media endpoints
 - **Link previews**, fetched by the Synapse server rather than by the browser, so a user's
   IP address is never exposed to the linked site
-  ([how and why](doc/admin-configuration.md))
+  ([how and why](doc/admin-configuration.md)). In an encrypted room only when somebody
+  presses for one, because the server has to be told the link
 - **Federated invitations** — an invitation from another Matrix server asks before it
   joins you to anything, rather than silently adding you
 - **Search** — through the homeserver's own index, narrowed to a channel or a person
@@ -104,7 +105,7 @@ roadmap entry that says when it is meant to arrive.
 | | Status |
 |---|---|
 | **Searching an encrypted room** | Planned — [M3](ROADMAP.md#m3--security-and-compliance). The homeserver cannot index what it cannot read, so the search finds nothing there and says so. The device has the keys; what it lacks is the supply, and the index that fixes it is not built |
-| **Link previews in an encrypted room** | Planned — [M3](ROADMAP.md#m3--security-and-compliance). None are fetched, deliberately: asking the homeserver for one would hand it a link out of a conversation it cannot read. An allowlist and a tap-to-load are the way back |
+| **Link previews that load by themselves in an encrypted room** | Planned — [M3](ROADMAP.md#m3--security-and-compliance). Today one is fetched only when somebody presses the button under the link, because asking the homeserver hands it a link out of a conversation it cannot read. A list of domains that load without asking is the rest |
 | **Signing in through a company identity provider** | Planned — [M3](ROADMAP.md#m3--security-and-compliance). Passwords only for now |
 | **Encryption for rooms that already existed** | Not planned, on purpose. Encryption is set when a room is made. A room switched on later leaves everything said before the switch readable on the server for ever, with no line in the conversation to show where ([why](doc/encryption.md)) |
 | **Being seen by other Matrix clients in a call** | Not planned. Ringing needs call memberships in the newer MSC4354 format, so a Trapez user and an Element user in one room may not see each other in a call. Federation in Trapez is server to server; the client is ours ([why](doc/calls.md#what-this-costs-and-the-one-thing-that-does-not-work-yet)) |
