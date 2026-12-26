@@ -62,8 +62,6 @@ Then:
 - **No persistent store.** `createClient()` is called without a store, so every reload
   does a fresh initial sync. The Rust crypto stack will require an IndexedDB store anyway,
   so this gets solved in M0 rather than later.
-- **Access token in `localStorage`.** Scheduled to change in
-  [M3](ROADMAP.md#m3--security-and-compliance).
 - **`node-emoji` shortcode tokenizer** in `utils/markdown.ts` runs on every inline `:`.
   Worth a test before anyone optimises it.
 - **An edit sent too soon after the message fails silently.** Until a sent message comes

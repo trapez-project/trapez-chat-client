@@ -94,12 +94,30 @@ def main() -> int:
             problems.append(f"{asset}: Cache-Control is {headers.get('Cache-Control')!r}, expected immutable")
         check_headers(asset, headers, problems)
 
-    # 6. Dotfiles are never part of the build output.
+    # 6. The service worker that holds the access token. Its name carries no
+    #    hash, because a service worker lives at a fixed path, so a cached
+    #    copy would mean a change to the part of Trapez that handles the
+    #    credential arriving whenever a browser happened to look again. The
+    #    content type matters as much: a browser refuses to run a service
+    #    worker that is not served as JavaScript, and then nobody can sign in.
+    status, headers, body = fetch(f"{base}/session-worker.js")
+    if status != 200:
+        problems.append(f"/session-worker.js: {status}, expected 200 — without it nobody can sign in")
+    if "javascript" not in headers.get("Content-Type", ""):
+        problems.append(
+            f"/session-worker.js: Content-Type is {headers.get('Content-Type')!r};"
+            " a browser will not run a service worker served as anything but JavaScript"
+        )
+    if "no-cache" not in headers.get("Cache-Control", ""):
+        problems.append(f"/session-worker.js: Cache-Control is {headers.get('Cache-Control')!r}, expected no-cache")
+    check_headers("/session-worker.js", headers, problems)
+
+    # 7. Dotfiles are never part of the build output.
     status, _, _ = fetch(f"{base}/.env")
     if status != 403:
         problems.append(f"/.env: {status}, expected 403")
 
-    # 7. The version of the web server is nobody's business.
+    # 8. The version of the web server is nobody's business.
     _, headers, _ = fetch(f"{base}/")
     server = headers.get("Server", "")
     if any(character.isdigit() for character in server):
@@ -112,8 +130,9 @@ def main() -> int:
         return 1
 
     print("The production image serves what it should: the application on every "
-          "path, settings that are never cached, assets that are cached forever, "
-          "security headers on all of them, and no dotfiles.")
+          "path, settings that are never cached, a session worker that is always "
+          "revalidated, assets that are cached forever, security headers on all of "
+          "them, and no dotfiles.")
     return 0
 
 

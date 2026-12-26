@@ -7,9 +7,11 @@ import type { SessionStore } from '@trapez-project/matrix-core'
  * rather than using `localStorage` itself: the archivar signs in from Node,
  * where there is no such thing.
  *
- * `localStorage` is also the wrong place for an access token — any script on
- * the page can read it — and moving it is on the roadmap for M3. Keeping the
- * storage behind this interface is what will make that a change in one file.
+ * Nothing secret goes in here. The access token used to, and any script on
+ * the page could read it; it now lives in a service worker and is written
+ * down nowhere. What is left is which server, which account, which device —
+ * and the library has no function that could put a credential beside them.
+ * See `doc/security.md`.
  */
 export const browserStore: SessionStore = {
   get: (key) => localStorage.getItem(key),

@@ -35,6 +35,9 @@ look again.
   "presence": {
     "mode": "user",
     "userDefault": true
+  },
+  "session": {
+    "keepSignedIn": false
   }
 }
 ```
@@ -56,6 +59,80 @@ does not overwrite it.
 Default: `http://localhost:8008` — the development homeserver. A production
 instance that forgets to set this shows its users `localhost`, which is wrong
 in a way they can see, rather than wrong in a way that hides.
+
+---
+
+## Staying signed in
+
+```json
+{ "session": { "keepSignedIn": false } }
+```
+
+Default: `false`.
+
+Trapez keeps the access token in a service worker, and the page itself never
+holds it. With this setting off — the default — the token is held in that
+worker's memory and written nowhere at all. Nothing on the disk is a
+credential, so nothing on the disk is worth stealing.
+
+The price is that a session ends when the token does. That is when the browser
+is closed, and also when the browser decides to stop a worker that has had
+nothing to do for a while — a tab left in the background long enough. The
+person signs in again with their password. **The device is kept**: the same
+device id, the same encryption keys, the same verification, and the history on
+that machine stays readable. It costs a password and nothing more.
+
+Set it to `true` and the worker keeps a refresh token in its own database, so
+a session survives both. Who this is for: an installation whose machines are
+managed, where a password several times a day is a real cost and the disks are
+encrypted anyway.
+
+### What `true` actually costs
+
+A refresh token on the disk is a credential on the disk. A service worker's
+database is not a vault — it is the same origin as the page, and a script
+injected into the page could open it. The honest summary is in
+[security.md](../doc/security.md#two-modes-and-the-switch-between-them): the
+page still never handles the token, which is most of the value; what you give
+up is "there is nothing there to take".
+
+Be clear-eyed about what managed clients do for you here. Disk encryption and
+endpoint software protect a machine at rest, and against a stolen laptop they
+work. They do nothing about a script running inside the page, which is the
+threat this setting is really about: for that script the disk is unlocked and
+the endpoint software is content.
+
+### How long such a session lasts is the homeserver's decision
+
+Not the client's. With this setting on, Trapez asks Synapse for a refresh
+token at sign-in, and Synapse decides how long it and the access tokens it
+mints remain valid:
+
+```yaml
+# homeserver.yaml
+refreshable_access_token_lifetime: 5m
+refresh_token_lifetime: 24h
+```
+
+`refresh_token_lifetime` is the one that matters here: it is how long somebody
+can come back without typing a password. Leave it unset and a kept session
+lasts until it is signed out or the device is removed, which for a product
+sold on its handling of credentials is not a good default to inherit silently.
+A working day is a defensible number; pick one deliberately.
+
+Turning the setting back off takes effect for the people already signed in,
+not only for the next ones: the stored copy is deleted the next time their
+browser reads the configuration. It does not sign them out — their session
+carries on in memory until that worker stops, and then behaves as the default
+mode does.
+
+### Trapez needs https either way
+
+A browser refuses to start a service worker on a page served over plain http,
+and the sign-in depends on one. Over http Trapez says so in the form rather
+than failing after the password is typed. `localhost` counts as secure, so
+development is unaffected. Encryption has the same requirement, so this is one
+more reason for TLS rather than a new one.
 
 ---
 

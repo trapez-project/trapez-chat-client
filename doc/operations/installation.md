@@ -214,6 +214,9 @@ cat > data/client-config.json <<'JSON'
   },
   "urlPreview": {
     "enabled": true
+  },
+  "session": {
+    "keepSignedIn": false
   }
 }
 JSON
@@ -224,6 +227,34 @@ filled in with on the sign-in screen, so that nobody has to know the address.
 It is served uncached: edit the file, reload the page, done — no rebuild and no
 restart. The full list of settings is in
 [doc/admin-configuration.md](../admin-configuration.md).
+
+### Two things about `session.keepSignedIn`
+
+**Trapez needs https to sign anybody in at all.** The access token is held by
+a service worker so that the page never has it, and a browser will not start
+a service worker on a page served over plain http. Over http the sign-in form
+says so instead of failing after the password is typed. This is already true
+of encryption, so if you were planning to run without TLS, two things stop
+you rather than one.
+
+**`false` means a session ends when the browser closes**, and also when the
+browser stops a worker that has been idle — a tab left in the background long
+enough. The person signs in again with their password; their device, its keys
+and its verification are kept, so nothing has to be verified again and no
+recovery key is needed. Nothing on their disk is a credential.
+
+If that is too strict for your users, set it to `true` and then decide how
+long such a session may last, in `homeserver.yaml`:
+
+```yaml
+refreshable_access_token_lifetime: 5m
+refresh_token_lifetime: 24h
+```
+
+Leave `refresh_token_lifetime` unset and a kept session lasts until somebody
+signs out or the device is removed. Choose a number deliberately;
+[doc/admin-configuration.md](../admin-configuration.md#staying-signed-in) says
+what the setting is worth and what it is not.
 
 ## 7. Start it
 

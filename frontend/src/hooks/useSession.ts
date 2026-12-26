@@ -3,19 +3,20 @@ import type { RefObject } from 'react'
 import { RoomEvent } from 'matrix-js-sdk'
 import type { MatrixClient } from 'matrix-js-sdk'
 import {
-  clearSession,
+  clearIdentity,
   endSession,
+  forgetAbandonedToken,
   getOwnProfile,
   getRoomMembers as listRoomMembers,
-  loadSession,
+  loadIdentity,
   mxcToHttp as mxcUrlToHttp,
-  saveSession,
+  saveIdentity,
   signIn,
   signUp,
   startSession,
   updateProfile as setProfile,
 } from '@trapez-project/matrix-core'
-import type { PendingInvite } from '@trapez-project/matrix-core'
+import type { PendingInvite, SessionIdentity } from '@trapez-project/matrix-core'
 import { fetchUrlPreview as fetchPreview } from '../matrix/messages'
 import { startCrypto, type CryptoProblem } from '../matrix/crypto'
 import {
@@ -28,8 +29,44 @@ import {
   type RecoveryState,
 } from '../matrix/recovery'
 import { forgetStoredData, openSyncStore } from '../matrix/stores'
+import {
+  PLACEHOLDER_TOKEN,
+  SESSION_WORKER_MESSAGES,
+  configureSessionWorker,
+  forgetSessionWorker,
+  onSessionLost,
+  startSessionWorker,
+  type SessionWorkerProblem,
+} from '../matrix/sessionWorker'
+import { getAppConfig } from '../appConfig'
 import { browserStore } from '../utils/browserStore'
 import type { LoginState, PresenceStatus, RoomMember, UrlPreviewResult } from '../types/matrix'
+
+/**
+ * The device id to sign in with again, when there is one worth reusing.
+ *
+ * Signing in again is the ordinary way a session resumes now, so it must not
+ * cost anything beyond the password. Reusing the device id keeps this
+ * device's encryption keys, its verification and its place in everyone else's
+ * device list: nothing to verify, no recovery key to type, and the encrypted
+ * history on this machine stays readable.
+ *
+ * Only for the same account on the same server. Somebody else signing in on
+ * this browser gets a device of their own, as they must — a shared device id
+ * would hand them the previous person's place in the room.
+ */
+export function deviceToReuse(
+  identity: SessionIdentity | null,
+  homeserver: string,
+  user: string,
+): string | undefined {
+  if (!identity || identity.homeserver !== homeserver) return undefined
+
+  const localpart = (name: string) => name.replace(/^@/, '').split(':')[0].toLowerCase()
+  if (localpart(identity.userId) !== localpart(user)) return undefined
+
+  return identity.deviceId
+}
 
 /** What the rest of the app wants to hear about while a session is running. */
 export interface SessionCallbacks {
@@ -49,8 +86,15 @@ export interface SessionCallbacks {
  * Who is signed in, and the client that keeps them signed in.
  *
  * This hook fills the client ref; everything else reads it. It also owns
- * what the client alone can answer — the access token, media URLs, room
- * members, link previews — so that no other part has to reach past it.
+ * what the client alone can answer — media URLs, room members, link previews
+ * — so that no other part has to reach past it.
+ *
+ * What it does not own, and no longer hands out, is the access token. That
+ * belongs to the service worker (`src/matrix/sessionWorker.ts`), and the
+ * client here is built with a placeholder where the token goes. The sequence
+ * matters in two places: the worker has to be in charge of this page before a
+ * sign-in starts, and it has to be told which server the sign-in is to, so
+ * that it recognises the answer that comes back.
  */
 export function useSession(
   clientRef: RefObject<MatrixClient | null>,
@@ -67,6 +111,10 @@ export function useSession(
   const [presence, setPresence] = useState<Record<string, PresenceStatus>>({})
   const [displayName, setDisplayName] = useState<string | null>(null)
   const [cryptoProblem, setCryptoProblem] = useState<CryptoProblem | null>(null)
+  // Why this browser cannot hold a sign-in, when it cannot. Not a degraded
+  // mode: with nowhere to put the token that is not the page itself, signing
+  // in is refused rather than done badly.
+  const [sessionProblem, setSessionProblem] = useState<SessionWorkerProblem | null>(null)
   const [recoveryState, setRecoveryState] = useState<RecoveryState>('not-set-up')
   // One per session, and in memory only: the whole point of secret storage is
   // that this key never reaches the server or another script.
@@ -167,49 +215,175 @@ export function useSession(
     [clientRef],
   )
 
-  // Pick up a session left behind by the last visit. Where it is kept is the
-  // browser store's business, not this hook's.
-  useEffect(() => {
-    const session = loadSession(browserStore)
-    if (!session) {
-      setLoginState('logged_out')
-      return
-    }
+  /**
+   * Puts this browser back to signed-out, without asking the server.
+   *
+   * Signing out properly goes through `logout`, which tells the server too.
+   * This is the other way a session ends: the worker no longer has the token,
+   * so there is nothing left to tell the server with.
+   */
+  const endLocally = useCallback(() => {
+    const client = clientRef.current
+    clientRef.current = null
+    client?.stopClient()
 
-    start(session.homeserver, session.userId, session.accessToken, session.deviceId)
-      .catch(() => {
-        // A token the server no longer accepts, most often. Keeping it would
-        // mean failing the same way on every reload.
-        clearSession(browserStore)
+    setLoginState('logged_out')
+    setCurrentUserId(null)
+    setCurrentDeviceId(null)
+    setPresence({})
+    setDisplayName(null)
+    setAvatarUrl(null)
+    callbacksRef.current.onSignedOut()
+  }, [clientRef])
+
+  // Start the worker, then pick up a session it may still be holding.
+  useEffect(() => {
+    let cancelled = false
+
+    /**
+     * Whether this run still has anything to say.
+     *
+     * Asked again after every wait, and that is the point: starting the
+     * worker and reading the configuration take long enough that somebody
+     * can sign in through the form while this is still going. A client in the
+     * ref means they did — and a run that carried on regardless would build a
+     * second client over the top of theirs, or, worse, put the screen back to
+     * signed-in a moment after they signed out.
+     *
+     * Found by the browser suite: logging out did not take, because this ran
+     * to the end afterwards and started everything again.
+     */
+    const overtaken = () => cancelled || clientRef.current !== null
+
+    void (async () => {
+      // An earlier version of Trapez wrote the token into `localStorage`, and
+      // it is still there, still working. Deleting it signs that person out
+      // once; leaving it would mean this whole change did nothing for the
+      // people who were already using Trapez.
+      forgetAbandonedToken(browserStore)
+
+      const problem = await startSessionWorker()
+      if (overtaken()) return
+      if (problem) {
+        setSessionProblem(problem)
         setLoginState('logged_out')
-      })
+        return
+      }
+
+      const identity = loadIdentity(browserStore)
+      if (!identity) {
+        setLoginState('logged_out')
+        return
+      }
+
+      const config = await getAppConfig()
+      if (overtaken()) return
+
+      const { signedIn } = await configureSessionWorker(
+        identity.homeserver,
+        config.session.keepSignedIn,
+      )
+      if (overtaken()) return
+
+      // Nothing held. In the default mode that is how a session ends — the
+      // browser closed, or stopped a worker that had been idle — and it is
+      // not an error. The identity stays, so signing in again keeps this
+      // device and the keys on it.
+      if (!signedIn) {
+        setLoginState('logged_out')
+        return
+      }
+
+      start(identity.homeserver, identity.userId, PLACEHOLDER_TOKEN, identity.deviceId)
+        .catch(() => {
+          // A session the server no longer accepts, most often. Trying again
+          // on every reload would fail the same way every time.
+          clearIdentity(browserStore)
+          setLoginState('logged_out')
+        })
+    })()
+
+    return () => { cancelled = true }
     // Only on mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const login = useCallback(
-    async (homeserver: string, user: string, password: string) => {
-      const session = await signIn(homeserver, user, password)
-      saveSession(browserStore, session)
-      await start(session.homeserver, session.userId, session.accessToken, session.deviceId)
+  // The worker can lose the session without anybody asking it to: in the
+  // default mode the token is only in its memory, and a browser may stop a
+  // worker that has had nothing to do. Hearing it here is what turns that
+  // into the sign-in form rather than a screen of requests that quietly fail.
+  useEffect(() => onSessionLost(() => { endLocally() }), [endLocally])
+
+  /**
+   * Signs in, having first made sure the worker is ready to catch the token.
+   *
+   * The device id is reused when the same person signs in to the same server
+   * again, which is what makes signing in again cheap: the device keeps its
+   * encryption keys and its verification, so there is nothing to verify and
+   * no recovery key to type. A different account on this browser gets a new
+   * device, as it must.
+   */
+  const begin = useCallback(
+    async (
+      homeserver: string,
+      user: string,
+      password: string,
+      join: typeof signIn,
+    ) => {
+      const config = await getAppConfig()
+      const keepSignedIn = config.session.keepSignedIn
+      await configureSessionWorker(homeserver, keepSignedIn)
+
+      const session = await join(homeserver, user, password, {
+        refreshable: keepSignedIn,
+        deviceId: deviceToReuse(loadIdentity(browserStore), homeserver, user),
+      })
+
+      // The worker takes the token out of the answer before this code sees
+      // it. Finding one here means it did not — the page is not controlled,
+      // or the worker is not the one we think it is — and carrying on would
+      // put the credential exactly where this change took it from.
+      if (session.accessToken) {
+        setSessionProblem('refused')
+        throw new Error(SESSION_WORKER_MESSAGES.refused)
+      }
+
+      saveIdentity(browserStore, session)
+      setSessionProblem(null)
+      await start(session.homeserver, session.userId, PLACEHOLDER_TOKEN, session.deviceId)
     },
     [start],
   )
 
+  const login = useCallback(
+    (homeserver: string, user: string, password: string) =>
+      begin(homeserver, user, password, signIn),
+    [begin],
+  )
+
   const register = useCallback(
-    async (homeserver: string, user: string, password: string) => {
-      const session = await signUp(homeserver, user, password)
-      saveSession(browserStore, session)
-      await start(session.homeserver, session.userId, session.accessToken, session.deviceId)
-    },
-    [start],
+    (homeserver: string, user: string, password: string) =>
+      begin(homeserver, user, password, signUp),
+    [begin],
   )
 
   const logout = useCallback(() => {
     const client = clientRef.current
     const who = currentUserId
-    clientRef.current = null
+
+    // Tells the server, then forgets who we were. The request that revokes
+    // the token goes through the worker, and the worker drops the token once
+    // it has sent it — which is why there is no message to it here in the
+    // ordinary case. Telling it to forget now would arrive *before* that
+    // request, and the request would be refused with the token still valid
+    // on the server.
     endSession(client, browserStore)
+
+    // With no client there is no sign-out request for the worker to notice,
+    // so it has to be told. This is signing out after the session had already
+    // failed — the token is most likely dead anyway, but "most likely" is not
+    // a reason to leave one lying in a worker.
+    if (!client) void forgetSessionWorker()
 
     // Signing out has to mean the data is gone, not hidden. Everything this
     // account synced sits in databases that outlive the page — and so do this
@@ -219,14 +393,8 @@ export function useSession(
     // `forgetSyncStore` resolves whatever happens.
     if (who) void forgetStoredData(who)
 
-    setLoginState('logged_out')
-    setCurrentUserId(null)
-    setCurrentDeviceId(null)
-    setPresence({})
-    setDisplayName(null)
-    setAvatarUrl(null)
-    callbacksRef.current.onSignedOut()
-  }, [clientRef, currentUserId])
+    endLocally()
+  }, [clientRef, currentUserId, endLocally])
 
   const setUpRecovery = useCallback(
     async (password: string): Promise<RecoverySetUp> => {
@@ -279,11 +447,6 @@ export function useSession(
     [clientRef],
   )
 
-  const getAccessToken = useCallback(
-    () => clientRef.current?.getAccessToken() ?? null,
-    [clientRef],
-  )
-
   const fetchUrlPreview = useCallback(
     async (url: string): Promise<UrlPreviewResult | null> => {
       if (!clientRef.current) return null
@@ -300,6 +463,7 @@ export function useSession(
     displayName,
     avatarUrl,
     cryptoProblem,
+    sessionProblem,
     recoveryState,
     setUpRecovery,
     unlockRecovery,
@@ -309,7 +473,6 @@ export function useSession(
     updateProfile,
     getRoomMembers,
     mxcToHttp,
-    getAccessToken,
     fetchUrlPreview,
   }
 }

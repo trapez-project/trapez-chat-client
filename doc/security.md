@@ -1,20 +1,25 @@
 # What this client keeps, and where
 
-> **Partial.** This page covers what the browser stores today. The threat model
-> and the reporting route for security problems are M3 work and are not written
-> yet — see [ROADMAP.md](../ROADMAP.md).
+> **Partial.** This page covers what the browser keeps and where the access
+> token lives. The threat model proper and the reporting route for security
+> problems are still to be written — see [ROADMAP.md](../ROADMAP.md).
 
 Trapez runs in a browser, and a browser is a machine other people also use. So
 the question is not only what the server knows, but what stays behind on the
 desk after somebody closes the lid.
 
-## The two places
+## Where things are kept
 
-| | What | Survives a reload | Survives signing out |
-|---|---|---|---|
-| `localStorage` | The session: server, user id, access token, device id | yes | **no** — deleted |
-| IndexedDB | Everything synced: rooms, members, messages, sync position | yes | **no** — deleted |
-| IndexedDB | This device's encryption keys | yes | **no** — deleted |
+| | What | Survives a reload | Survives the browser closing | Survives signing out |
+|---|---|---|---|---|
+| `localStorage` | Who you are: server, user id, device id | yes | yes | **no** — deleted |
+| IndexedDB | Everything synced: rooms, members, messages, sync position | yes | yes | **no** — deleted |
+| IndexedDB | This device's encryption keys | yes | yes | **no** — deleted |
+| A service worker's memory | The access token | yes | **no** | **no** |
+
+The access token is the odd one out, and deliberately so. It is the only thing
+in that list that is a credential, and it is the only thing that is not
+written down. See [The access token is not in the page](#the-access-token-is-not-in-the-page).
 
 ## Why there is a database at all
 
@@ -90,11 +95,145 @@ and what it does not, is written down in
 organisation has to decide before it hands this to people is in
 [doc/operations/installation.md](operations/installation.md).
 
-## The access token is still in `localStorage`
+## The access token is not in the page
 
-It should not be: any script on the page can read it. Moving it is on the
-roadmap for M3 and the variant — a service worker holding it in memory, or an
-`httpOnly` cookie with a narrow intermediary — is not decided yet. The storage
-already sits behind one small interface
-([`browserStore`](../frontend/src/utils/browserStore.ts)), so the change is
-meant to be one file rather than a search through the codebase.
+Until M3 it was, in `localStorage`, and that was the weakest point in the
+client. A token there is a full credential: one line of injected JavaScript
+reads it, and the copy keeps working from anywhere in the world until somebody
+revokes it. Nothing about it is tied to this browser, this device or this
+session.
+
+It now lives in a service worker —
+[`frontend/public/session-worker.js`](../frontend/public/session-worker.js) —
+and the page never sees it.
+
+### How it works
+
+The Matrix client is built with a placeholder where the token goes, so every
+request it makes arrives at the worker carrying
+`Authorization: Bearer trapez-session-worker`. The worker swaps that for the
+real token on the way out. The same marker is used by the two places that ask
+the homeserver directly rather than through the Matrix client — pictures and
+file downloads — through `authedFetch`.
+
+The token is taken straight out of the sign-in response, before the page is
+handed the body: the worker reads the answer to `/login` or `/register`,
+keeps `access_token`, `refresh_token` and `expires_in_ms`, and gives the page
+what is left. So there is no moment at which the page held the credential and
+then put it away. It was never given one.
+
+Three rules the worker keeps, each with a test behind it:
+
+- A request without the marker is none of its business and goes to the network
+  untouched. This is not a cache and must never become one.
+- A request *with* the marker that is not addressed to this session's
+  homeserver is refused outright, and the marker is not passed on. That is the
+  rule that keeps the session off every other server in the world.
+- With no session, it answers the way the homeserver answers an expired token,
+  and tells every open tab — so the screen goes back to the sign-in form
+  rather than filling with requests that quietly fail.
+
+### What this buys, and what it does not
+
+It buys three things. The credential is out of `localStorage`, which is the
+first place anything looking for one goes. No code in the page can leak it,
+because no code in the page is given it — not a component, not a dependency,
+not a stray `console.log`. And in the default mode it is written nowhere at
+all, so there is nothing on the disk to take and nothing to find in a browser
+profile copied off a machine.
+
+It does not make Trapez immune to a script injected into the page. Such a
+script could ask the worker to make requests in the user's name, exactly as
+the real client does. What it could not do is carry the credential away — to
+use later, from elsewhere, after the tab is closed, or against an API this
+client never calls.
+
+A service worker's storage is not a privilege boundary either. It is the same
+origin, and a script on the page can open that database. The default mode's
+claim is therefore the narrow, checkable one: there is nothing in there worth
+taking. A browser test opens the worker's database from the page and reads it,
+precisely to show that.
+
+**The first line of defence is still the Content-Security-Policy and the
+Markdown sanitiser.** This is the second. A page that can be injected into has
+a serious problem whatever it does with its token; what this change decides is
+how far that problem travels.
+
+### Two modes, and the switch between them
+
+| | Default | `session.keepSignedIn: true` |
+|---|---|---|
+| Where the token lives | the worker's memory | the same, plus a refresh token in its database |
+| Written to disk | nothing | the refresh token |
+| Survives a reload | yes | yes |
+| Survives the browser closing | no | yes, until the homeserver's limit |
+| Survives the browser pausing the worker | no | yes |
+
+The default is the strict one, because the safe answer is the one that applies
+to everybody who has not thought about the question. An installation whose
+machines are managed — encrypted disks, a locked screen, software the company
+controls — may decide that price is too high and turn the switch on; how to,
+and what it is worth, is in
+[admin-configuration.md](admin-configuration.md#staying-signed-in).
+
+Worth saying plainly: managed clients argue for the switch less than they look
+as though they do. Disk encryption and endpoint software protect a machine at
+rest, and a credential on an encrypted disk is genuinely safer than one on a
+bare disk. But the threat that decides where a token should live is a script
+running inside the page, and for that script the disk is already unlocked and
+the endpoint software is already satisfied.
+
+### The browser may end a session before the person does
+
+In the default mode the token is only ever in the worker's memory, and a
+browser stops a worker that has had nothing to do for a while. While Trapez is
+open and syncing that does not happen — the sync keeps the worker busy — but a
+tab left in the background long enough can be frozen, and then the worker goes
+and the session with it.
+
+So in the default mode a session can end on its own, and not only when the
+browser closes. Trapez handles it as a sign-out rather than as a fault: the
+worker says so, the screen returns to the sign-in form, and **the device is
+kept**. Signing in again reuses the same device id, so this device keeps its
+encryption keys, its verification and its place in everyone else's device
+list. The cost is a password, not a re-verification and not the recovery key.
+
+That cost is the honest argument for the switch above — and the reason
+[SSO is on the roadmap](../ROADMAP.md). With an identity provider the browser
+already has a session with, signing in again is a redirect rather than a
+password, and the strict default stops costing anything at all. The work there
+is not the client's side of it, which is small, but a test environment: an
+identity provider in the browser-test stack, Synapse configured against it,
+and accounts in both.
+
+### Why not an `httpOnly` cookie
+
+The other variant the plan weighed was a cookie the page cannot read, with a
+small service in front of Synapse to set it and to turn it back into an
+`Authorization` header. It was not built, for three reasons.
+
+It needs a self-written component in the path of every request including every
+`/sync`, which `agents.md` rules out and which is a poor thing to own. The
+sign-in form lets a person type any homeserver, and a cookie set by our origin
+is no use for a server somewhere else. And the property it adds over this
+arrangement is narrow: the token is unreachable from JavaScript either way,
+and a script on the page can make requests in the user's name either way —
+with a cookie the browser attaches it without even being asked.
+
+### Trapez needs https for this
+
+A browser will not start a service worker on a page served over plain http.
+Since the sign-in depends on one, Trapez cannot sign anybody in over http, and
+it says so in the form instead of failing afterwards. `localhost` counts as
+secure, so development is unaffected. Encryption already had the same
+requirement — `crypto.subtle` is likewise refused in an insecure context — so
+this adds a reason rather than a restriction. See
+[operations/installation.md](operations/installation.md).
+
+### What an upgrade does to somebody already signed in
+
+It signs them out, once. A browser that ran an earlier version still has a
+working token in `localStorage`; leaving it there would mean this change did
+nothing for the people who were already using Trapez. So it is deleted on the
+first start, and they sign in again — keeping their device, their keys and
+their history.

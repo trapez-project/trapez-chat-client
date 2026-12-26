@@ -103,3 +103,22 @@ export async function rawEvents(
   }
   return body.chunk
 }
+
+/**
+ * The devices the homeserver still has for this account.
+ *
+ * Asked with the account's own registration token, which is a device of its
+ * own and therefore survives whatever the browser does. What it is for:
+ * checking that signing out in the browser revoked the session on the server,
+ * and not merely in the browser.
+ */
+export async function devicesOf(user: TestUser): Promise<string[]> {
+  const response = await fetch(`${SYNAPSE}/_matrix/client/v3/devices`, {
+    headers: { Authorization: `Bearer ${user.accessToken}` },
+  })
+  if (!response.ok) {
+    throw new Error(`Could not list devices: ${response.status} ${await response.text()}`)
+  }
+  const body = (await response.json()) as { devices: Array<{ device_id: string }> }
+  return body.devices.map((device) => device.device_id)
+}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMatrix } from '../hooks/useMatrix'
+import { authedFetch } from '../matrix/sessionWorker'
 
 interface Props {
   mxcUrl: string | undefined
@@ -9,7 +10,7 @@ interface Props {
 }
 
 export default function AuthImg({ mxcUrl, size = 64, className, alt = '' }: Props) {
-  const { mxcToHttp, getAccessToken } = useMatrix()
+  const { mxcToHttp } = useMatrix()
   const [blobUrl, setBlobUrl] = useState<string | null>(null)
   const activeBlobRef = useRef<string | null>(null)
 
@@ -18,10 +19,11 @@ export default function AuthImg({ mxcUrl, size = 64, className, alt = '' }: Prop
     const httpUrl = mxcToHttp(mxcUrl, size, size)
     if (!httpUrl) return
 
-    const token = getAccessToken()
     let cancelled = false
 
-    fetch(httpUrl, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+    // No token here, and none to be had: `authedFetch` marks the request and
+    // the service worker puts the real one on it.
+    authedFetch(httpUrl)
       .then((r) => { if (!r.ok) throw new Error(`${r.status}`); return r.blob() })
       .then((blob) => {
         if (cancelled) return
@@ -33,7 +35,7 @@ export default function AuthImg({ mxcUrl, size = 64, className, alt = '' }: Prop
       .catch(() => { if (!cancelled) setBlobUrl(null) })
 
     return () => { cancelled = true }
-  }, [mxcUrl, size, mxcToHttp, getAccessToken])
+  }, [mxcUrl, size, mxcToHttp])
 
   useEffect(() => () => {
     if (activeBlobRef.current) URL.revokeObjectURL(activeBlobRef.current)

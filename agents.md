@@ -95,6 +95,12 @@ lost, so the rule is now explicit:
   installation guide was run step by step on the stack it describes, and three of its
   steps were wrong — including one that produced a homeserver which refuses to start.
   None of them were visible by re-reading.
+- **DO NOT** give the page the access token.** It belongs to the service worker in
+  `frontend/public/session-worker.js`; the Matrix client is built with a placeholder and
+  the worker swaps in the real one. Anything that needs the homeserver and does not go
+  through the Matrix client uses `authedFetch`. A `getAccessToken` anywhere in the
+  client, or a token written into any browser store, undoes the whole arrangement — see
+  `doc/security.md`.
 - **DO NOT** describe something as working because it is about to be written.
 ## 8. Working serially, and what to do when you nonetheless do not
 
