@@ -539,6 +539,7 @@ docker compose -f docker-compose.prod.yml exec -T db \
 | A call connects but nobody hears anything | 7882/udp is closed, or the published media port and the one in `deploy/rtc/livekit.yaml` are different numbers. There is no error message for either |
 | Starting a call says something went wrong | the three spellings of the SFU's address disagree, or the registration file still has a placeholder in it. `python3 scripts/check-rtc.py --static` reads the first; `docker compose -f docker-compose.prod.yml logs lk-jwt-service` says the second |
 | Synapse will not start, and the log names `matrix-rtc.yaml` | step 7 was skipped. The stack passes that file to Synapse whether or not you want calls |
+| Everything starts, and the client offers no call at all | the homeserver is too old for MatrixRTC. It does not complain: a Synapse that does not know these experimental features ignores them, and `/_matrix/client/versions` then does not advertise `org.matrix.msc4143`. Needs v1.167.1 or newer |
 
 Logs for one service:
 

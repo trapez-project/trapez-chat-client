@@ -18,6 +18,12 @@
 
 ### Changed
 
+- The suggested `SYNAPSE_VERSION` pin in `.env.example` is now `v1.167.1`. It
+  was `v1.145.0`, which is too old for MatrixRTC — and the way it is too old is
+  the problem: Synapse ignores experimental features it does not know, starts
+  normally, and simply does not advertise them, so the client offers no call
+  and nothing anywhere says why. Found by deploying it.
+
 - The production stack passes Synapse a third configuration file,
   `data/synapse/matrix-rtc.yaml`, and **does not start without it**. Existing
   installations: copy `deploy/rtc/matrix-rtc.yaml.example` into the data
