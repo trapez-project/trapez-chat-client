@@ -228,7 +228,8 @@ it should be once empty. A new contrast failure is now a failure like any other.
 A second browser spec, [`e2e/specs/keyboard.spec.ts`](../e2e/specs/keyboard.spec.ts),
 covers what a scanner cannot see at all — signing in without a mouse, the skip link
 moving the focus rather than only the scroll position, Tab failing to escape an open
-dialog, and a hover-only control being reachable and visible from the keyboard. The full
+dialog, a hover-only control being reachable and visible from the keyboard, and a thread
+opened, answered and closed without a mouse. The full
 picture, including what is still missing, is in
 [accessibility.md](accessibility.md).
 
