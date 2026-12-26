@@ -82,9 +82,8 @@ test.describe('Search', () => {
    * channel dialog, whose create tab had two unnamed switches on it for
    * exactly that reason.
    *
-   * It is held to zero rather than to a budget: the contrast debt in
-   * `fixtures/a11y-budget.ts` predates the check, and nothing new should
-   * join it.
+   * Held to zero, like every screen now that the contrast debt from before
+   * the gate is paid off.
    */
   test('the search panel passes the accessibility gate', async ({ page }) => {
     const user = await registerUser('searcher')

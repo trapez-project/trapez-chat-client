@@ -409,7 +409,7 @@ export default function JoinOrCreateModal({
                   disabled={creating}
                   aria-describedby={duplicate ? 'create-channel-duplicate' : undefined}
                   aria-invalid={duplicate ? true : undefined}
-                  className="flex-1 bg-transparent py-2 text-sm text-white placeholder-gray-500 outline-hidden disabled:opacity-50"
+                  className="flex-1 bg-transparent py-2 text-sm text-white placeholder-gray-300 outline-hidden disabled:opacity-50"
                 />
               </div>
               {duplicate && (
@@ -431,7 +431,7 @@ export default function JoinOrCreateModal({
                 onChange={(e) => setTopic(e.target.value)}
                 placeholder="What's this channel about?"
                 disabled={creating}
-                className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-500 outline-hidden ring-1 ring-gray-600 focus:ring-purple-500 transition-colors disabled:opacity-50"
+                className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-300 outline-hidden ring-1 ring-gray-600 focus:ring-purple-500 transition-colors disabled:opacity-50"
               />
             </div>
 

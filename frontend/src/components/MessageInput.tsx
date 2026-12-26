@@ -323,7 +323,7 @@ export default function MessageInput({
           // as long. `submit` refuses a second send on its own, which is the
           // protection that was wanted; disabling the box was never it.
           disabled={uploading}
-          className="flex-1 resize-none rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-400 outline-hidden focus:border-purple-400 focus:ring-1 focus:ring-purple-400 disabled:opacity-60 max-h-40 overflow-y-auto"
+          className="flex-1 resize-none rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-500 outline-hidden focus:border-purple-400 focus:ring-1 focus:ring-purple-400 disabled:opacity-60 max-h-40 overflow-y-auto"
           style={{ minHeight: '42px' }}
         />
         <button

@@ -116,9 +116,9 @@ this table is still the last row for a reason.
 | ✅ | Dialogs with `role="dialog"`, focus trapping and focus restoration, through a shared shell in `src/a11y/` — every dialog in the client, the long member list last |
 | ✅ | Landmarks, heading hierarchy, skip link. `main`, named `nav` and `aside` regions, an `h1`/`h2` hierarchy, the channel on screen among the `h2`s, and a working skip link |
 | 🚧 | Message list as a polite live region. Both timelines are `role="log"` with `aria-live="polite"`; a burst of twenty messages is still announced twenty times, and summarising it is open |
-| 🚧 | Contrast, focus indicators and target sizes brought to AA. A `:focus-visible` indicator for the whole client, 24×24 targets and `prefers-reduced-motion` are in; placeholder text is still about 2.1:1, which axe does not measure |
+| ✅ | Contrast, focus indicators and target sizes brought to AA. A `:focus-visible` indicator for the whole client, 24×24 targets, `prefers-reduced-motion`, and placeholder text at 4.5:1 or better, which axe does not measure |
 | 📋 | Low-vision mode: high contrast, font scaling, larger targets |
-| 🚧 | Clear the colour-contrast debt the axe gate records in `e2e/fixtures/a11y-budget.ts` — 20 elements across five screens, mostly `text-gray-400` and `text-gray-500` on dark at about 2.8:1. Sixteen are fixed and the sign-in screens are clear. Everything still counted is in `ChatArea.tsx` or `MessageBubble.tsx`: the date divider, the message timestamp, the placeholder header and the empty state |
+| ✅ | The colour-contrast debt the axe gate recorded — 20 elements across five screens when the gate was written — is cleared, and the budget file that held it is gone. Contrast now fails the build like every other violation |
 | 📋 | Read-aloud, using the browser's own speech synthesis — no cloud service |
 | 🚧 | Full keyboard operation, documented. `e2e/specs/keyboard.spec.ts` covers signing in, the skip link, dialog focus, hover-only controls in the sidebar and the message box's formatting toolbar. **The control that opens a thread cannot be reached with a keyboard at all** |
 | 📋 | First-run onboarding, plain-language errors |

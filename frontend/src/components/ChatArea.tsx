@@ -37,7 +37,7 @@ const LOAD_OLDER_AT = 200
 
 function EmptyState({ roomSelected }: { roomSelected: boolean }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center text-center text-gray-400">
+    <div className="flex flex-1 flex-col items-center justify-center text-center text-gray-500">
       {roomSelected ? (
         <>
           <span className="mb-2 text-4xl">💬</span>
@@ -118,7 +118,7 @@ function DateDivider({ date }: { date: string }) {
   return (
     <div className="my-2 flex items-center gap-3 px-4">
       <div className="flex-1 border-t border-gray-200" />
-      <span className="text-xs font-medium text-gray-400">{date}</span>
+      <span className="text-xs font-medium text-gray-500">{date}</span>
       <div className="flex-1 border-t border-gray-200" />
     </div>
   )
@@ -512,7 +512,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
             </div>
           </>
         ) : (
-          <span className="text-sm text-gray-400">Trapez</span>
+          <span className="text-sm text-gray-500">Trapez</span>
         )}
 
         {/* What this client tells the server about you. It sits here rather

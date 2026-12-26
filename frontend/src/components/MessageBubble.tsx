@@ -468,7 +468,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
 
         <div className="flex items-baseline gap-2">
           <span className="text-sm font-semibold text-gray-900">{message.senderDisplayName}</span>
-          <span className="text-xs text-gray-400">{formatTime(message.timestamp)}</span>
+          <span className="text-xs text-gray-500">{formatTime(message.timestamp)}</span>
           {isPinned && (
             <span className="text-xs text-gray-600">
               <span aria-hidden="true">📌</span> Pinned

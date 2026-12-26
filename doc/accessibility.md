@@ -30,7 +30,7 @@ deliverable and will be written when there is something to state.
 | **Focus indicator** | A violet 2px `:focus-visible` outline in the base stylesheet, so it holds on the dark sidebars and the white conversation alike |
 | **Target size** | The controls in the sidebars and dialogs are at least 24×24 px (WCAG 2.5.8) |
 | **Reduced motion** | `prefers-reduced-motion: reduce` turns off transitions, animations and smooth scrolling |
-| **Colour contrast** | Sixteen of the twenty elements the budget recorded are fixed, and the sign-in and registration screens are clear. What is left is listed per screen in `e2e/fixtures/a11y-budget.ts`, and all of it is in `ChatArea.tsx` and `MessageBubble.tsx` |
+| **Colour contrast** | Every screen the gate scans passes, and a contrast failure fails the build like any other violation. Placeholder text, which axe does not measure, is held to 4.5:1 by hand: `placeholder-gray-300` on the dark fields (about 7:1 on `bg-gray-700`), `placeholder-gray-500` on the white message box (about 4.8:1) |
 
 ---
 
@@ -99,11 +99,11 @@ first-hand examples of why.
 
 Three more limits, specific to what is written above:
 
-- **axe does not measure placeholder contrast.** `placeholder-gray-500` on
-  `bg-gray-700` is about 2.1:1 against a required 4.5:1, on every text field in the
-  client. It has never appeared in the budget, and fixing it is a palette decision
-  rather than a one-line change, so it is listed under *What is still missing* instead
-  of being half-corrected.
+- **axe does not measure placeholder contrast.** It was `placeholder-gray-500` on
+  `bg-gray-700`, about 2.1:1 against a required 4.5:1, on every dark text field, and no
+  scan ever said so. It is now `placeholder-gray-300`, the lightest grey that still
+  reads as a placeholder beside white typed text, and the one the search field already
+  used. Nothing checks that it stays that way except reading the class.
 - **axe cannot tell whether a name is a good name.** `aria-label="Button"` passes. So
   does a label that describes the icon instead of the action.
 - **No automated check has an opinion on reading order, or on whether a live region
@@ -119,7 +119,6 @@ Nothing below is implemented. All of it belongs to
 | | |
 |---|---|
 | **Bursts in the live region** | `aria-live="polite"` announces every message that arrives. Twenty messages at once are read out twenty times, which is unusable. It needs to summarise — "three new messages" — and announce the detail on request |
-| **Placeholder contrast** | About 2.1:1, everywhere. See above |
 | **A screen-reader session** | NVDA and VoiceOver, by a person, on the real client. Nothing here substitutes for it, and until it has happened the client should not be described as usable with a screen reader |
 | **Low-vision mode** | High contrast, font scaling, larger targets |
 | **Read-aloud** | Using the browser's own speech synthesis — no cloud service |

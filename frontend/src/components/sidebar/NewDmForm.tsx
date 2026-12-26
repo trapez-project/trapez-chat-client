@@ -54,7 +54,7 @@ export default function NewDmForm({ onClose, onCreate, onCreateGroup }: {
           autoCorrect="off"
           spellCheck={false}
           disabled={loading}
-          className="min-w-0 flex-1 rounded-sm bg-gray-700 px-2 py-1 text-xs text-white placeholder-gray-500 outline-hidden ring-1 ring-gray-600 focus:ring-purple-500 disabled:opacity-50"
+          className="min-w-0 flex-1 rounded-sm bg-gray-700 px-2 py-1 text-xs text-white placeholder-gray-300 outline-hidden ring-1 ring-gray-600 focus:ring-purple-500 disabled:opacity-50"
         />
         <button
           type="submit"

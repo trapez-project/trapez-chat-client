@@ -2,7 +2,6 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 import { registerUser, uniqueName } from '../fixtures/synapse'
 import { createChannel, sendMessage, signIn, timeline } from '../fixtures/app'
-import { contrastBudget, type A11yScreen } from '../fixtures/a11y-budget'
 
 /**
  * Automated accessibility checks.
@@ -15,12 +14,16 @@ import { contrastBudget, type A11yScreen } from '../fixtures/a11y-budget'
  * A green run here is a floor, not a pass. M4 adds the keyboard walkthrough and
  * the screen-reader session, and neither of those can be replaced by this.
  *
- * Everything except colour contrast fails the build outright.
+ * Every violation fails the build outright, colour contrast included. Contrast
+ * was on a ratchet until the debt from before this check was paid off: a
+ * budget file recorded how many elements per screen might still fail it, and
+ * the suite failed when a number went up or quietly came down. The last six —
+ * date divider, timestamp, header placeholder, empty state — were fixed in
+ * M4, and the file went with them, as it said it should.
  *
- * Colour contrast is on a ratchet instead: `fixtures/a11y-budget.ts` records
- * how many elements on each screen are allowed to fail it, and the suite fails
- * both when the count goes up and when it drops without the budget being
- * lowered. Each entry there says which element it stands for.
+ * What axe does not measure is placeholder text. That is held to 4.5:1 by
+ * hand: `placeholder-gray-300` on the dark fields, `placeholder-gray-500` on
+ * the white message box. See doc/accessibility.md.
  */
 
 const STANDARD = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
@@ -43,32 +46,21 @@ function describe(found: Violation[]): string {
     .join('\n\n')
 }
 
-/**
- * Asserts on one screen: nothing but contrast, and contrast within budget.
- */
+/** Every screen the gate scans. The names are the test's own. */
+type A11yScreen =
+  | 'login'
+  | 'register'
+  | 'channel'
+  | 'channelDialog'
+  | 'channelCreate'
+  | 'profile'
+  | 'leaveChannel'
+  | 'thread'
+
+/** Asserts on one screen: no violation of any kind. */
 async function check(page: Page, screen: A11yScreen) {
   const found = await scan(page)
-
-  const contrast = found.filter((v) => v.id === 'color-contrast')
-  const rest = found.filter((v) => v.id !== 'color-contrast')
-
-  // Anything that is not contrast is a hard failure.
-  expect(describe(rest), `accessibility violations on "${screen}"`).toBe('')
-
-  const elements = contrast.reduce((n, v) => n + v.nodes.length, 0)
-  // No entry means no debt. That is what a screen looks like once it has been
-  // cleared, and it keeps the budget file from filling up with zeroes.
-  const budget = contrastBudget[screen] ?? 0
-
-  expect(
-    elements,
-    elements > budget
-      ? `"${screen}" has ${elements} elements failing colour contrast, up from ` +
-        `${budget}. Fix the new one, or if this is a deliberate change, raise ` +
-        `the budget in fixtures/a11y-budget.ts and say why.\n\n${describe(contrast)}`
-      : `"${screen}" is below its contrast budget (${elements} of ${budget}). ` +
-        `Lower the budget in fixtures/a11y-budget.ts so the gain cannot be lost again.`,
-  ).toBe(budget)
+  expect(describe(found), `accessibility violations on "${screen}"`).toBe('')
 }
 
 test.describe('Accessibility', () => {
