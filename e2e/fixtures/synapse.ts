@@ -122,3 +122,46 @@ export async function devicesOf(user: TestUser): Promise<string[]> {
   const body = (await response.json()) as { devices: Array<{ device_id: string }> }
   return body.devices.map((device) => device.device_id)
 }
+
+/**
+ * A call to the client-server API as this user, for a test that needs the
+ * homeserver to do something without a browser: create a room, join one, say
+ * something.
+ */
+export async function matrixApi(
+  user: TestUser,
+  method: string,
+  path: string,
+  body: unknown = {},
+): Promise<Record<string, unknown>> {
+  const response = await fetch(`${SYNAPSE}/_matrix/client/v3${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${user.accessToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) throw new Error(`${method} ${path}: ${response.status} ${await response.text()}`)
+  return (await response.json()) as Record<string, unknown>
+}
+
+let sent = 0
+
+/** A text message from this user, sent straight to the homeserver. */
+export async function sayAs(user: TestUser, roomId: string, body: string): Promise<void> {
+  sent += 1
+  await matrixApi(
+    user,
+    'PUT',
+    `/rooms/${encodeURIComponent(roomId)}/send/m.room.message/e2e-${Date.now()}-${sent}`,
+    { msgtype: 'm.text', body },
+  )
+}
+
+/** A public, unencrypted room created by `owner`, with `others` already in it. */
+export async function publicRoom(owner: TestUser, name: string, ...others: TestUser[]): Promise<string> {
+  const { room_id: roomId } = (await matrixApi(owner, 'POST', '/createRoom', {
+    name,
+    preset: 'public_chat',
+  })) as { room_id: string }
+  for (const other of others) await matrixApi(other, 'POST', `/join/${encodeURIComponent(roomId)}`)
+  return roomId
+}

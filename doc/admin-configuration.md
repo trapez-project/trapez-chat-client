@@ -38,6 +38,9 @@ look again.
   },
   "session": {
     "keepSignedIn": false
+  },
+  "readAloud": {
+    "enabled": true
   }
 }
 ```
@@ -378,6 +381,32 @@ docker compose -f docker-compose.prod.yml restart matrix-backend    # production
 With this setting, Synapse returns a 403 for any `preview_url` request. The frontend already handles this gracefully (no card, no error shown to the user). This is the stronger guarantee: even if a client or third-party Matrix app ignores the frontend config, Synapse will never reach out to external sites for previews.
 
 **Recommendation:** disable at both levels for a GDPR-conservative deployment. Enable only if users have been informed and consent has been obtained via your privacy notice.
+
+---
+
+## Reading messages aloud
+
+```json
+{ "readAloud": { "enabled": true } }
+```
+
+Default: `true`. Only a real `false` turns it off.
+
+People can have a message read out to them, or have new messages in the open
+channel read out as they arrive. The speech is made by the browser on the
+device. Browsers also list voices that are not on the device: Chrome's
+*Google* voices and Edge's *Online* voices send the text to Google or
+Microsoft to be spoken. Trapez never offers or uses those. It speaks only with a
+voice the browser reports as installed locally, and on a device that has
+none, the function does not appear. So reading aloud sends nothing anywhere,
+including messages from end-to-end encrypted rooms.
+
+What it does do is make a message audible to anyone near the speaker. Set
+`false` where that matters more than the function, for instance on shared
+machines in an open office; the button on each message and the panel in the
+channel header then disappear. Each person's choice of voice, speed and pitch
+is kept in their browser, not in their account, because voices differ from
+one device to the next.
 
 ---
 

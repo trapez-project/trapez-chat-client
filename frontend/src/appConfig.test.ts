@@ -200,3 +200,20 @@ describe('getAppConfig — staying signed in', () => {
     },
   )
 })
+
+describe('getAppConfig — reading aloud', () => {
+  it('is on when the file says nothing', async () => {
+    respondWith({})
+    expect((await getAppConfig()).readAloud).toEqual({ enabled: true })
+  })
+
+  it('is off for a real false', async () => {
+    respondWith({ readAloud: { enabled: false } })
+    expect((await getAppConfig()).readAloud.enabled).toBe(false)
+  })
+
+  it('stays on for anything that is not false', async () => {
+    respondWith({ readAloud: { enabled: 'no' } })
+    expect((await getAppConfig()).readAloud.enabled).toBe(true)
+  })
+})

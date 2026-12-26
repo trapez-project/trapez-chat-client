@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import ChatArea from './ChatArea'
 import { aMessage, aRoom, fakeMatrix, renderWithMatrix } from '../test/matrix'
 import { Ctx } from '../context/matrixContextValue'
+import { WithReadAloud, fakeReadAloud } from '../test/readAloud'
+import { DEFAULT_SETTINGS } from '../a11y/readAloud'
 
 /**
  * The conversation area, as far as history and unread state go.
@@ -225,5 +227,65 @@ describe('ChatArea — for people who do not see the screen', () => {
     await user.click(screen.getByTitle('Show members'))
     // Two ways out, both called "Close": the cross and the button at the foot.
     expect(screen.getAllByRole('button', { name: 'Close' })).toHaveLength(2)
+  })
+})
+
+describe('ChatArea — reading new messages aloud', () => {
+  const statusLine = () => document.querySelector('p.sr-only[role="status"]')!
+
+  it('reads each message that arrives, in full, when the switch is on, and keeps the status line quiet', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+    vi.setSystemTime(10_000)
+    const readAloud = fakeReadAloud({ settings: { ...DEFAULT_SETTINGS, continuous: true } })
+    const showWith = (messages: typeof three) => (
+      <WithReadAloud value={readAloud}>
+        <Ctx.Provider value={fakeMatrix({ ...inGeneral, messages })}>
+          <ChatArea />
+        </Ctx.Provider>
+      </WithReadAloud>
+    )
+    // `render`, not `renderWithMatrix`: that one wraps the first render in a
+    // provider of its own and `rerender` does not, which would mount a new
+    // ChatArea and prove nothing about messages arriving in the same one.
+    const { rerender } = render(showWith(three))
+    // From Carol: the fake signs Alice in, and your own messages are not read.
+    const fresh = aMessage({
+      eventId: '$d',
+      sender: '@carol:example.org',
+      senderDisplayName: 'Carol',
+      body: 'fourth',
+      timestamp: 4_000,
+    })
+    rerender(showWith([...three, fresh]))
+
+    expect(readAloud.queue).toHaveBeenCalledWith('$d', 'Carol: fourth')
+    expect(readAloud.queue).toHaveBeenCalledTimes(1)
+    act(() => vi.advanceTimersByTime(1_500))
+    expect(statusLine().textContent).toBe('')
+    vi.useRealTimers()
+  })
+
+  it('reads nothing when the switch is off, and the status line speaks instead', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+    vi.setSystemTime(10_000)
+    const readAloud = fakeReadAloud()
+    const showWith = (messages: typeof three) => (
+      <WithReadAloud value={readAloud}>
+        <Ctx.Provider value={fakeMatrix({ ...inGeneral, messages })}>
+          <ChatArea />
+        </Ctx.Provider>
+      </WithReadAloud>
+    )
+    const { rerender } = render(showWith(three))
+    rerender(
+      showWith([
+        ...three,
+        aMessage({ eventId: '$d', sender: '@carol:example.org', senderDisplayName: 'Carol', body: 'fourth' }),
+      ]),
+    )
+    expect(readAloud.queue).not.toHaveBeenCalled()
+    act(() => vi.advanceTimersByTime(1_500))
+    expect(statusLine().textContent).toBe('Carol: fourth')
+    vi.useRealTimers()
   })
 })

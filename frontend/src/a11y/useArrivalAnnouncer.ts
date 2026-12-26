@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { arrivedSince, summarise, type Arrival } from './arrivals'
+import { summarise, type Arrival } from './arrivals'
+import { useArrivals } from './useArrivals'
 
 /**
  * How long to gather a burst before saying anything about it.
@@ -29,31 +30,20 @@ export function useArrivalAnnouncer(
   me: string | null,
 ): string {
   const [announcement, setAnnouncement] = useState('')
-  // Starts on no conversation at all, so the first run opens this one and
-  // takes the time there rather than during render.
-  const seen = useRef<{
-    conversation: string | null | undefined
-    messages: readonly Arrival[]
-    openedAt: number
-  }>({ conversation: undefined, messages: [], openedAt: 0 })
   const gathered = useRef<Arrival[]>([])
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  useEffect(() => {
-    const before = seen.current
-
-    if (before.conversation !== conversation) {
+  // Another conversation: whatever was being gathered belonged to the old one.
+  useEffect(
+    () => () => {
       if (timer.current) clearTimeout(timer.current)
       timer.current = null
       gathered.current = []
-      seen.current = { conversation, messages, openedAt: Date.now() }
-      return
-    }
+    },
+    [conversation],
+  )
 
-    const arrived = arrivedSince(before.messages, messages, me, before.openedAt, Date.now())
-    seen.current = { ...before, messages }
-    if (arrived.length === 0) return
-
+  useArrivals(conversation, messages, me, (arrived) => {
     gathered.current.push(...arrived)
     if (timer.current) return
     timer.current = setTimeout(() => {
@@ -62,15 +52,7 @@ export function useArrivalAnnouncer(
       gathered.current = []
       if (sentence) setAnnouncement((last) => (last === sentence ? `${sentence} ` : sentence))
     }, GATHER_MS)
-  }, [conversation, messages, me])
-
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current)
-      timer.current = null
-    },
-    [],
-  )
+  })
 
   return announcement
 }
