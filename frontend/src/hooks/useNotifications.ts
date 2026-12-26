@@ -8,7 +8,7 @@ import {
   setRoomMuted as writeRoomMuted,
   shouldNotify,
 } from '@trapez-project/matrix-core'
-import type { NotificationMode } from '@trapez-project/matrix-core'
+import type { NotificationMode, SessionStore } from '@trapez-project/matrix-core'
 import { browserStore } from '../utils/browserStore'
 
 /**
@@ -36,6 +36,9 @@ import { browserStore } from '../utils/browserStore'
 /** Whether notifications were switched on, remembered between visits. */
 const PREFERENCE_KEY = 'trapez.notifications.mode'
 
+/** That the first call has asked, so that no later one asks again. */
+export const ASKED_ON_CALL_KEY = 'trapez.notifications.askedOnCall'
+
 export type NotificationPermissionState = 'unsupported' | NotificationPermission
 
 function currentPermission(): NotificationPermissionState {
@@ -43,6 +46,40 @@ function currentPermission(): NotificationPermissionState {
   // Reading the current answer does not prompt. Asking does, and that only
   // happens in `enable`.
   return Notification.permission
+}
+
+/**
+ * Asks the browser's permission to notify, once, as the first call starts or
+ * is answered.
+ *
+ * A call that rings in a tab nobody is looking at is only heard if the
+ * browser lets Trapez raise a notification, and until now it was asked only
+ * from the notification menu, which is about messages. Found on the test
+ * instance: the iPhone rang the laptop, and nothing appeared in the system
+ * until the browser's settings were changed by hand. Starting or answering a
+ * call is the moment the question makes sense to the person being asked.
+ *
+ * Inside the click, before anything is awaited: Firefox and Safari answer the
+ * question only during a user action, and a call takes several round trips
+ * before the microphone is even asked for.
+ *
+ * Once per browser, whatever the answer. Somebody who closed the question
+ * without choosing has answered too, and browsers start refusing on a site's
+ * behalf when it keeps asking. Message notifications stay off until somebody
+ * switches them on: this only gets the browser's permission, which the ring
+ * needs and the menu will find already given.
+ *
+ * Returns the browser's answer, or null when it did not ask.
+ */
+export function askOnFirstCall(
+  store: Pick<SessionStore, 'get' | 'set'>,
+  notification: Pick<typeof Notification, 'permission' | 'requestPermission'> | undefined =
+    globalThis.Notification,
+): Promise<NotificationPermission> | null {
+  if (notification === undefined || notification.permission !== 'default') return null
+  if (store.get(ASKED_ON_CALL_KEY)) return null
+  store.set(ASKED_ON_CALL_KEY, 'yes')
+  return notification.requestPermission()
 }
 
 function readMode(): NotificationMode {
@@ -248,6 +285,11 @@ export function useNotifications(
     [],
   )
 
+  /** The first call's question; see `askOnFirstCall`. Call it from the click. */
+  const askForCallNotifications = useCallback(() => {
+    askOnFirstCall(browserStore)?.then(setPermission, () => {})
+  }, [])
+
   /** Switches them off again. The browser permission is the person's to keep. */
   const disable = useCallback(() => {
     setMode('none')
@@ -273,6 +315,7 @@ export function useNotifications(
     notificationPermission: permission,
     notificationMode: mode,
     enableNotifications: enable,
+    askForCallNotifications,
     disableNotifications: disable,
     mutedRoomIds,
     setRoomMuted,

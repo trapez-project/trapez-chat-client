@@ -434,6 +434,34 @@ test.describe('Calls', () => {
 
     const aliceContext = await browser.newContext()
     const bobContext = await browser.newContext()
+    // Counts how often the page asks the browser whether it may notify. The
+    // first call started, and the first answered, each ask once: the ring
+    // needs that permission, and nothing else on the way to a call asks. A
+    // stand-in, as in notifications.spec.ts, because headless Chromium
+    // answers "denied" before anybody asks, and a page that has been refused
+    // has nothing left to ask.
+    for (const context of [aliceContext, bobContext]) {
+      await context.addInitScript(() => {
+        const probe = window as unknown as { asked: number }
+        probe.asked = 0
+        class StandIn {
+          static permission: string = 'default'
+          static async requestPermission(): Promise<string> {
+            probe.asked += 1
+            StandIn.permission = 'granted'
+            return 'granted'
+          }
+          onclick: (() => void) | null = null
+          close(): void {}
+        }
+        Object.defineProperty(window, 'Notification', {
+          value: StandIn,
+          configurable: true,
+          writable: true,
+        })
+      })
+    }
+    const asked = (page: Page) => page.evaluate(() => (window as unknown as { asked: number }).asked)
     const alicePage = await aliceContext.newPage()
     const bobPage = await bobContext.newPage()
 
@@ -444,6 +472,7 @@ test.describe('Calls', () => {
       await createChannel(alicePage, channel, { isPublic: true })
       await joinChannel(bobPage, channel)
       await openChannel(alicePage, channel)
+      expect(await asked(alicePage)).toBe(0)
 
       // Bob walks off to somewhere else. The whole point of ringing is that
       // he finds out about the call without watching the channel it is in.
@@ -474,6 +503,10 @@ test.describe('Calls', () => {
       })
       // And the ringing stops.
       await expect(ring).toHaveCount(0)
+
+      // Each was asked once, by the click that started or answered the call.
+      expect(await asked(alicePage)).toBe(1)
+      expect(await asked(bobPage)).toBe(1)
     } finally {
       await aliceContext.close()
       await bobContext.close()

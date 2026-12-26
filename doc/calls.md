@@ -234,9 +234,11 @@ carry on without comment.
   client keeps one audio context for the whole page, wakes it on every tap,
   and plays the ring through that one. In practice: on an iPhone, a call rings
   aloud if you have touched Trapez since you opened it or came back to it —
-  confirmed on a real iPhone. Trapez does not try to override the ring switch;
-  whether a given browser lets the switch silence web audio was not settled
-  on the device.
+  confirmed on a real iPhone. That confirmation was made with the ring switch
+  set to silent, so on that iPhone Safari let the ring through the switch —
+  unlike a phone call, which the switch silences. Trapez does nothing either
+  way about the switch, and whether it should follow it is open
+  ([TODO.md](../TODO.md)).
 
   When the browser is holding the sound back, the call bar says so: *Ringing
   silently: tap anywhere to hear it*, and the first tap lets the ring play at
@@ -247,11 +249,17 @@ carry on without comment.
   cannot ring look exactly alike. Trapez also tries to wake the sound when the
   page comes back into view; WebKit may refuse that, since it is not a tap,
   and the line is there for when it does.
-- **The notification needs permission**, which is asked for when you choose
-  notifications from the bell above the channel list and at no other moment
+- **The notification needs permission.** The browser is asked the first time
+  you start or answer a call on it, and when you choose notifications from the
+  bell above the channel list — never at any other moment, and the first call
+  asks only once, whatever the answer
   (see [search-and-notifications.md](search-and-notifications.md#permission-is-asked-for-when-you-ask-for-notifications)).
-  A browser that was set up before that, or never asked, shows the panel and
-  plays the sound but raises nothing in the system. Safari on iOS offers no
+  Found on the test instance: the iPhone rang the laptop, and the laptop showed
+  nothing in the system until its browser settings were changed by hand. The
+  ring needs the browser's permission, not message notifications, and nothing
+  had asked for it on the way to a call. A browser that
+  refused, or whose question was closed unanswered, shows the panel and plays
+  the sound but raises nothing in the system. Safari on iOS offers no
   notifications to a page in a tab at all — only to a web app added to the
   Home Screen, which Trapez is not yet.
 - **Nothing rings on a phone that is locked, or with the browser in the

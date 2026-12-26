@@ -63,13 +63,20 @@ can read, which is the thing encryption exists to prevent.
 ### Permission is asked for when you ask for notifications
 
 Open the bell above the channel list and choose **Notify me about every message** or
-**Only when I am mentioned**. The browser's permission prompt appears at that moment
-and at no other.
+**Only when I am mentioned**. The browser's permission prompt appears at that moment.
+
+The one other moment is the first call. Starting or answering a call on a browser
+that has never been asked asks once, so that the next call can be heard in a tab
+nobody is looking at ([calls.md](calls.md#ringing)). It asks only for the browser's
+permission: message notifications stay off until they are chosen here. And it asks
+once per browser, whatever the answer — closing the question counts as an answer.
 
 This is deliberate. A site that asks on page load, before the visitor has expressed
 any interest, gets "block" — permanently, from most people — and both Chrome and
 Firefox now penalise sites that do it. Trapez therefore never calls
-`Notification.requestPermission()` outside a control somebody operated.
+`Notification.requestPermission()` outside a control somebody operated, and the call
+asks during the click itself, before it does anything else: Firefox and Safari take
+the question only then.
 
 ### Nothing is sent anywhere
 

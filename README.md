@@ -49,7 +49,8 @@ run in containers, so nothing is installed on the developer's machine.
   ([what it will and will not find](doc/search-and-notifications.md))
 - **Desktop notifications**, raised by the open tab and no push gateway anywhere, with
   per-room muting that holds on every device. The browser is asked for permission when
-  you ask for notifications, never on page load
+  you ask for notifications, or once when you first start or answer a call — never on
+  page load
 - **Mentions** — `@name` with autocomplete, and a mention that reaches the person named
 - **Typing indicators** (`m.typing`)
 - **Presence** — online, away, offline
