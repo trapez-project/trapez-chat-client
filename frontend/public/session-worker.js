@@ -413,6 +413,22 @@
       return
     }
 
+    // A page that comes back uncontrolled while this worker is active: what a
+    // forced reload (Ctrl+Shift+R) produces, because a forced reload is
+    // defined to bypass the service worker. Activation was the only moment
+    // this worker took pages over, and it was long past, so such a page
+    // waited for a takeover that never came and refused to sign anybody in.
+    // `claim` may be called at any time; it takes over pages of this origin
+    // in this worker's scope and hands nobody anything.
+    if (data.type === 'trapez-claim') {
+      event.waitUntil(
+        self.clients.claim()
+          .then(function () { reply({ claimed: true }) })
+          .catch(function () { reply({ claimed: false }) }),
+      )
+      return
+    }
+
     if (data.type === 'trapez-forget') {
       event.waitUntil(forget().then(function () { reply({ signedIn: false }) }))
       return

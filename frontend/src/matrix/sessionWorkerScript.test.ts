@@ -466,6 +466,21 @@ describe('signing out', () => {
   })
 })
 
+describe('a page it does not control', () => {
+  it('takes it over when asked, which a forced reload makes necessary', async () => {
+    const worker = loadWorker({ database })
+    const claim = vi.spyOn(worker.self.clients, 'claim')
+    expect(await worker.tell({ type: 'trapez-claim' })).toEqual({ claimed: true })
+    expect(claim).toHaveBeenCalledTimes(1)
+  })
+
+  it('says so when the browser will not let it', async () => {
+    const worker = loadWorker({ database })
+    worker.self.clients.claim = () => Promise.reject(new Error('not now'))
+    expect(await worker.tell({ type: 'trapez-claim' })).toEqual({ claimed: false })
+  })
+})
+
 describe('questions it does not understand', () => {
   it('says so rather than going quiet', async () => {
     const worker = loadWorker({ database })

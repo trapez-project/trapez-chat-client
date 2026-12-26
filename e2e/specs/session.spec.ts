@@ -120,6 +120,37 @@ test.describe('Where the sign-in is kept', () => {
       expect(kept).toContain('keepSignedIn')
     })
 
+  test('a hard reload still signs in, although it bypasses the worker', async ({ page }) => {
+    // Found on the test instance: Ctrl+Shift+R on the laptop, and the sign-in
+    // form said this browser would not start the part of Trapez that holds
+    // the sign-in. A forced reload is defined to bypass the service worker —
+    // the page comes back uncontrolled while the worker sits there active —
+    // and the worker only ever took pages over when it was first activated,
+    // which had happened long before. So nothing took the page over, the wait
+    // ran out, and the person could not sign in until they reloaded again,
+    // normally. CDP's reload with `ignoreCache` is the same forced reload.
+    const user = await registerUser('hardreload')
+    await signIn(page, user)
+
+    const cdp = await page.context().newCDPSession(page)
+    // CDP answers before the reload has happened, so wait for the new page.
+    await Promise.all([
+      page.waitForEvent('load'),
+      cdp.send('Page.reload', { ignoreCache: true }),
+    ])
+
+    // The worker has to be in charge of the page again — the refusal only
+    // shows after a five-second wait, so its absence alone proves nothing —
+    // and the session it holds carries on.
+    await expect
+      .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null).catch(() => false), {
+        timeout: 10_000,
+      })
+      .toBe(true)
+    await expectSignedIn(page)
+    await expect(page.getByText(/would not start the part of Trapez/)).toHaveCount(0)
+  })
+
   test('a session held this way still works', async ({ page }) => {
     // The other half. A page that cannot reach its own token is no use if the
     // requests it makes stop working. Two paths need the token and they are
