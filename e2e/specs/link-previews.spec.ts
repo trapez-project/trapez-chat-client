@@ -11,6 +11,13 @@ async function accountDomains(user: TestUser): Promise<unknown> {
   return response.ok ? response.json() : null
 }
 
+/** The host of the link a preview request asks about, or `null` for another request. */
+function previewedHost(requestUrl: string): string | null {
+  if (!requestUrl.includes('preview_url')) return null
+  const link = new URL(requestUrl).searchParams.get('url')
+  return link ? new URL(link).hostname : null
+}
+
 /** Every link the page has asked the homeserver to preview, as it was asked. */
 function previewRequests(page: Page): string[] {
   const asked: string[] = []
@@ -79,7 +86,7 @@ test.describe('Link previews in an encrypted room', () => {
 
     // Anything under the domain previews by itself, with no button.
     await Promise.all([
-      page.waitForRequest((r) => r.url().includes('preview_url') && decodeURIComponent(r.url()).includes('docs.example.org')),
+      page.waitForRequest((r) => previewedHost(r.url()) === 'docs.example.org'),
       sendMessage(page, channel, 'Then https://docs.example.org/two'),
     ])
     await expect(page.getByRole('button', { name: /Show a preview of docs\.example\.org/ })).toHaveCount(0)
@@ -114,7 +121,7 @@ test.describe('Link previews in an encrypted room', () => {
     await createChannel(page, channel)
 
     await Promise.all([
-      page.waitForRequest((r) => r.url().includes('preview_url') && decodeURIComponent(r.url()).includes('wiki.example.net')),
+      page.waitForRequest((r) => previewedHost(r.url()) === 'wiki.example.net'),
       sendMessage(page, channel, 'The runbook: https://wiki.example.net/runbook'),
     ])
     await expect(page.getByRole('button', { name: /Show a preview of wiki\.example\.net/ })).toHaveCount(0)
