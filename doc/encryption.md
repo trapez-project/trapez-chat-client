@@ -244,6 +244,23 @@ cases the person can still read and write in channels that are not encrypted.
 That is a deliberate choice: encryption failing should cost encrypted traffic,
 not the whole application.
 
+**Keys an earlier device left behind.** The keys in that database belong to one
+device of the account, and the engine refuses to open them as any other. A
+browser that forgets which device it was and signs in again becomes a new
+device, sitting on the old one's keys. Earlier versions let that happen: a
+session the server no longer accepted cleared the remembered
+device but left its keys where they were, and from then on encryption failed in
+that browser on every sign-in, with nothing the person could do about it.
+
+Two things now prevent and repair that. Wherever the remembered device is
+cleared, its stored data is deleted with it. And a browser that already holds
+an earlier device's keys deletes them and starts the engine again, once. Nothing
+is lost by that which was still reachable: this browser can no longer sign in
+as that device, so nothing can open those keys. The history they opened comes
+back through recovery, as it does on any new device. Only that one refusal
+leads to deleting anything. When the engine fails for any other reason, the
+keys stay.
+
 ## A message this device cannot read
 
 The SDK decrypts in place, so a message it could read looks like any other by

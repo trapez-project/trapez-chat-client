@@ -2,8 +2,10 @@ import { describe, expect, it, vi, afterEach } from 'vitest'
 import { IndexedDBStore } from 'matrix-js-sdk'
 import {
   SYNC_DB_PREFIX,
+  cryptoDatabasesFor,
   cryptoStorePrefix,
   databasesFor,
+  forgetCryptoStore,
   forgetStoredData,
   openSyncStore,
   syncDatabaseName,
@@ -126,11 +128,13 @@ describe('forgetting what was stored', () => {
     })
   })
 
-  const fakeIndexedDB = (): { deleteDatabase: ReturnType<typeof vi.fn> } => {
+  const fakeIndexedDB = (
+    answer: 'onsuccess' | 'onblocked' = 'onsuccess',
+  ): { deleteDatabase: ReturnType<typeof vi.fn> } => {
     const deleteDatabase = vi.fn(() => {
       const request: Record<string, unknown> = {}
       queueMicrotask(() => {
-        ;(request.onsuccess as (() => void) | undefined)?.()
+        ;(request[answer] as (() => void) | undefined)?.()
       })
       return request
     })
@@ -164,5 +168,22 @@ describe('forgetting what was stored', () => {
     })
 
     await expect(forgetStoredData('@alice:example.org')).resolves.toBeUndefined()
+  })
+
+  it('can forget only the keys, leaving what was synced', async () => {
+    const { deleteDatabase } = fakeIndexedDB()
+
+    await expect(forgetCryptoStore('@alice:example.org')).resolves.toBe(true)
+
+    expect(deleteDatabase.mock.calls.flat()).toEqual(cryptoDatabasesFor('@alice:example.org'))
+    expect(deleteDatabase).not.toHaveBeenCalledWith(syncDatabaseName('@alice:example.org'))
+  })
+
+  it('says so when the keys are still held open and have not gone yet', async () => {
+    // The caller must not open them again meanwhile: that would wait behind
+    // the deletion for as long as somebody holds them.
+    fakeIndexedDB('onblocked')
+
+    await expect(forgetCryptoStore('@alice:example.org')).resolves.toBe(false)
   })
 })

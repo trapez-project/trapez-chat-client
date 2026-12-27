@@ -57,12 +57,13 @@ export function cryptoStorePrefix(userId: string): string {
  * kept in two places is a list that will disagree with itself.
  */
 export function databasesFor(userId: string): string[] {
+  return [syncDatabaseName(userId), ...cryptoDatabasesFor(userId)]
+}
+
+/** The two databases the encryption engine keeps this account's device keys in. */
+export function cryptoDatabasesFor(userId: string): string[] {
   const crypto = cryptoStorePrefix(userId)
-  return [
-    syncDatabaseName(userId),
-    `${crypto}::matrix-sdk-crypto`,
-    `${crypto}::matrix-sdk-crypto-meta`,
-  ]
+  return [`${crypto}::matrix-sdk-crypto`, `${crypto}::matrix-sdk-crypto-meta`]
 }
 
 /**
@@ -113,24 +114,43 @@ export async function openSyncStore(
  * that leaves something behind and says nothing.
  */
 export async function forgetStoredData(userId: string): Promise<void> {
-  const db = globalThis.indexedDB
-  if (!db) return
+  await deleteDatabases(databasesFor(userId))
+}
 
-  await Promise.all(
-    databasesFor(userId).map(
+/**
+ * Deletes the encryption keys stored for this account, and only those.
+ *
+ * For the one case where the keys in this browser belong to a device the
+ * account no longer signs in as: see `startCrypto`. Answers whether they are
+ * gone now. `false` means a database is still held open and will go once it
+ * is let go of — on the next reload at the latest — which is the caller's cue
+ * not to open it again in the meantime.
+ */
+export async function forgetCryptoStore(userId: string): Promise<boolean> {
+  return deleteDatabases(cryptoDatabasesFor(userId))
+}
+
+/** Asks for every one of these to be deleted; true when all of them went. */
+async function deleteDatabases(names: string[]): Promise<boolean> {
+  const db = globalThis.indexedDB
+  if (!db) return true
+
+  const outcomes = await Promise.all(
+    names.map(
       (name) =>
-        new Promise<void>((resolve) => {
+        new Promise<boolean>((resolve) => {
           try {
             const request = db.deleteDatabase(name)
-            request.onsuccess = () => resolve()
-            request.onerror = () => resolve()
+            request.onsuccess = () => resolve(true)
+            request.onerror = () => resolve(false)
             // Another tab still has it open. It goes when that tab lets go;
             // there is nothing to wait for here.
-            request.onblocked = () => resolve()
+            request.onblocked = () => resolve(false)
           } catch {
-            resolve()
+            resolve(false)
           }
         }),
     ),
   )
+  return outcomes.every(Boolean)
 }
