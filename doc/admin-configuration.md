@@ -26,7 +26,8 @@ look again.
     "default": "https://matrix.example.org"
   },
   "urlPreview": {
-    "enabled": true
+    "enabled": true,
+    "encryptedRoomDomains": []
   },
   "readReceipts": {
     "mode": "user",
@@ -330,8 +331,44 @@ room is sent.
 
 That is a client decision, not a server setting. With previews switched off
 here (`urlPreview.enabled: false`) there is no button either, because the
-server would refuse. A list of domains whose previews load without asking is
-planned. See [doc/encryption.md](encryption.md).
+server would refuse. See [doc/encryption.md](encryption.md).
+
+#### Domains that preview without asking
+
+Two lists lift the question for the domains on them.
+
+**The operator's**, `urlPreview.encryptedRoomDomains` in `config.json`:
+
+```json
+{
+  "urlPreview": {
+    "enabled": true,
+    "encryptedRoomDomains": ["intranet.example.com", "git.example.com"]
+  }
+}
+```
+
+A link to a listed domain, or to anything under it (`wiki.intranet.example.com`),
+previews in every encrypted room without anybody pressing. That means Synapse
+is told every such link, from every encrypted room, without anybody being
+asked — which is the point for a company's own intranet, ticket tracker or code
+forge, whose links are the company's business in the first place, and why the
+list belongs to whoever runs the installation. Nobody has to wonder about it:
+the Privacy panel shows the list to everybody under *Set by your
+administrator*, and nobody can take a domain off it there. An entry that is not
+a domain is ignored; `*.example.com`, a whole URL and a leading `www.` are
+understood and reduced to the domain.
+
+**Each person's own.** Under a link in an encrypted room there is a second
+button, *Always show previews from example.org*, and the Privacy panel adds and
+removes domains by hand. The list is kept in the person's account as
+`chat.trapez.preview_domains` account data, so that it applies on every device
+they sign in on. Account data is not encrypted: whoever runs the homeserver can
+read the list — a list of domains, read by the same server that fetches every
+preview on it. See [doc/security.md](security.md#the-preview-list-is-readable-by-the-server).
+
+With previews switched off (`urlPreview.enabled: false`) neither list does
+anything, and the Privacy panel shows neither.
 
 ### Privacy implications (GDPR)
 
@@ -434,7 +471,8 @@ See [search-and-notifications.md](search-and-notifications.md).
 
 > **Encrypted rooms.** Synapse cannot see a link in an encrypted room unless the client
 > tells it, so there the preview is opt-in: a button under the link, pressed per link.
-> A domain allowlist is planned. Unencrypted rooms keep the server-side behaviour
+> Domains on the operator's list or a person's own preview without the question.
+> Unencrypted rooms keep the server-side behaviour
 > described above, because it is the more privacy-preserving of the two.
 > See [Encrypted rooms get previews only when somebody asks](#encrypted-rooms-get-previews-only-when-somebody-asks).
 

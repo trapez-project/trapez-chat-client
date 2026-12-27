@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import '@testing-library/jest-dom/vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, screen } from '@testing-library/react'
 import PrivacySettings from './PrivacySettings'
 import { renderWithMatrix } from '../test/matrix'
 import type { PrivacySwitch } from '../hooks/useReadState'
@@ -22,17 +23,46 @@ const aSwitch = (overrides: Partial<PrivacySwitch> = {}): PrivacySwitch => ({
   ...overrides,
 })
 
+let previews = { enabled: true, encryptedRoomDomains: [] as string[] }
+vi.mock('../appConfig', () => ({
+  getAppConfig: async () => ({ urlPreview: previews }),
+}))
+
 /** Both switches hidden unless a test says otherwise. */
 const hidden = aSwitch({ shown: false, changeable: false })
 
 describe('PrivacySettings', () => {
-  it('is not there at all when the operator has fixed both settings', async () => {
+  beforeEach(() => {
+    previews = { enabled: true, encryptedRoomDomains: [] }
+  })
+
+  it('is not there at all when the operator has fixed both settings and switched previews off', async () => {
+    previews = { enabled: false, encryptedRoomDomains: [] }
     renderWithMatrix(<PrivacySettings />, {
       readReceiptsSetting: hidden,
       presenceSetting: hidden,
     })
+    // The configuration arrives in an effect; let it.
+    await act(() => Promise.resolve())
 
     expect(screen.queryByRole('button', { name: 'Privacy settings' })).toBeNull()
+  })
+
+  it('is there for the preview list alone when both switches are fixed', async () => {
+    previews = { enabled: true, encryptedRoomDomains: ['intranet.example.com'] }
+    const { user } = renderWithMatrix(<PrivacySettings />, {
+      readReceiptsSetting: hidden,
+      presenceSetting: hidden,
+    })
+
+    await user.click(await screen.findByRole('button', { name: 'Privacy settings' }))
+
+    expect(screen.getByRole('heading', { name: 'Link previews in encrypted rooms' })).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Set by your administrator, for everybody here' })).toHaveTextContent(
+      'intranet.example.com',
+    )
+    // The sentence about switches would be about nothing here.
+    expect(screen.queryByText(/These switches control this client/)).toBeNull()
   })
 
   it('lets the person switch on what the operator left to them', async () => {

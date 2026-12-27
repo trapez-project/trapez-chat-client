@@ -1,0 +1,131 @@
+import { useId, useState, type FormEvent } from 'react'
+import { useMatrix } from '../hooks/useMatrix'
+import { normaliseDomain } from '../matrix/previewDomains'
+import { plainError } from '../utils/plainError'
+
+/**
+ * The domains whose link previews load in an encrypted room without asking:
+ * the person's own list, which they can change, and the administrator's,
+ * which they can only see.
+ *
+ * Shown so that nobody has to guess why a link in an encrypted room previews
+ * by itself — and so that a domain somebody added with one press under a
+ * link can be taken off again. The costs are said where the choice is made:
+ * the server fetches each preview and so sees the link, and the list itself
+ * is kept where the server can read it.
+ */
+export default function PreviewDomainsSettings({ adminDomains }: { adminDomains: readonly string[] }) {
+  const { previewDomains, addPreviewDomain, removePreviewDomain } = useMatrix()
+  const [draft, setDraft] = useState('')
+  const [problem, setProblem] = useState<string | null>(null)
+  const ids = useId()
+
+  async function add(event: FormEvent) {
+    event.preventDefault()
+    const domain = normaliseDomain(draft)
+    if (!domain) {
+      setProblem('That is not a domain. Write it like example.com.')
+      return
+    }
+    try {
+      await addPreviewDomain(domain)
+      setDraft('')
+      setProblem(null)
+    } catch (err) {
+      setProblem(plainError(err, 'The list could not be saved. Try again.'))
+    }
+  }
+
+  async function remove(domain: string) {
+    try {
+      await removePreviewDomain(domain)
+      setProblem(null)
+    } catch (err) {
+      setProblem(plainError(err, `${domain} could not be removed. Try again.`))
+    }
+  }
+
+  return (
+    <section aria-labelledby={`${ids}-title`} className="py-3">
+      <h3 id={`${ids}-title`} className="text-sm font-medium text-white">
+        Link previews in encrypted rooms
+      </h3>
+      <p className="mt-0.5 text-xs text-gray-300">
+        Links to these domains, and to anything under them, show their preview without asking. Your
+        server fetches each one, and sees the link to do so.
+      </p>
+
+      {previewDomains.length === 0 ? (
+        <p className="mt-2 text-xs text-gray-300">
+          Your list is empty. Add a domain here, or press <em>Always show previews</em> under a link.
+        </p>
+      ) : (
+        <ul aria-label="Your domains" className="mt-2 space-y-1">
+          {previewDomains.map((domain) => (
+            <li key={domain} className="flex items-center gap-2 rounded-md bg-gray-700 px-2 py-1">
+              <span className="min-w-0 flex-1 truncate text-sm text-white">{domain}</span>
+              <button
+                type="button"
+                aria-label={`Remove ${domain}`}
+                onClick={() => void remove(domain)}
+                className="rounded-sm px-2 py-0.5 text-xs text-gray-200 transition-colors hover:bg-gray-600 hover:text-white"
+              >
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <form onSubmit={(e) => void add(e)} className="mt-2 flex gap-2">
+        <label htmlFor={`${ids}-new`} className="sr-only">
+          Domain to add
+        </label>
+        <input
+          id={`${ids}-new`}
+          type="text"
+          inputMode="url"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          placeholder="example.com"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          aria-invalid={problem ? true : undefined}
+          aria-describedby={problem ? `${ids}-problem` : undefined}
+          className="min-w-0 flex-1 rounded-md bg-gray-700 px-2 py-1 text-sm text-white ring-1 ring-gray-600 placeholder:text-gray-300"
+        />
+        <button
+          type="submit"
+          className="rounded-md bg-purple-600 px-3 py-1 text-sm font-medium text-white transition-colors hover:bg-purple-500"
+        >
+          Add
+        </button>
+      </form>
+      {problem && (
+        <p id={`${ids}-problem`} role="alert" className="mt-1 text-xs text-red-300">
+          {problem}
+        </p>
+      )}
+      <p className="mt-2 text-xs text-gray-300">
+        Kept in your account, so it applies on every device you sign in on. Whoever runs the server
+        can read it.
+      </p>
+
+      {adminDomains.length > 0 && (
+        <div className="mt-3">
+          <p id={`${ids}-admin`} className="text-xs font-medium text-gray-200">
+            Set by your administrator, for everybody here
+          </p>
+          <ul aria-labelledby={`${ids}-admin`} className="mt-1 flex flex-wrap gap-1">
+            {adminDomains.map((domain) => (
+              <li key={domain} className="rounded-sm bg-gray-700 px-2 py-0.5 text-xs text-gray-100">
+                {domain}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  )
+}

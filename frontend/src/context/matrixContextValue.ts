@@ -154,6 +154,13 @@ export interface MatrixContextValue {
   deviceMoreContrast: boolean
   /** Loads a conversation back to its start and writes it out as a file. */
   exportHistory: ExportHistory
+  /**
+   * The person's own domains whose link previews load in an encrypted room
+   * without asking, kept in the account. See `matrix/previewDomains.ts`.
+   */
+  previewDomains: string[]
+  addPreviewDomain: (domain: string) => Promise<void>
+  removePreviewDomain: (domain: string) => Promise<void>
   /** Finds messages, through the homeserver. */
   searchMessages: (query: SearchQuery) => Promise<SearchOutcome>
 

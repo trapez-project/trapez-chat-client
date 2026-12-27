@@ -13,6 +13,7 @@ import { useTyping } from '../hooks/useTyping'
 import { useCall } from '../hooks/useCall'
 import { useVerification } from '../hooks/useVerification'
 import { useDisplaySettings } from '../hooks/useDisplaySettings'
+import { usePreviewDomains } from '../hooks/usePreviewDomains'
 import { useHistoryExport } from '../hooks/useHistoryExport'
 
 /**
@@ -52,6 +53,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
 
   const verification = useVerification(clientRef, session.currentUserId)
   const display = useDisplaySettings(clientRef, session.loginState === 'logged_in')
+  const previewDomains = usePreviewDomains(clientRef, session.loginState === 'logged_in')
   const exportHistory = useHistoryExport(clientRef)
 
   /** Shows a room, whichever way the user got to it. */
@@ -189,6 +191,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         presenceSetting: readState.presence,
 
         searchMessages: search.searchMessages,
+        ...previewDomains,
 
         ...display,
         exportHistory,

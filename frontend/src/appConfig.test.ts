@@ -92,6 +92,20 @@ describe('getAppConfig', () => {
 
     expect(fetch).toHaveBeenCalledTimes(1)
   })
+
+  it("reads the administrator's preview domains, and drops what is not one", async () => {
+    respondWith({ urlPreview: { encryptedRoomDomains: ['Intranet.Example.com', 'not a domain', 7, '*.git.example.com'] } })
+
+    const config = await getAppConfig()
+
+    expect(config.urlPreview).toEqual({ enabled: true, encryptedRoomDomains: ['git.example.com', 'intranet.example.com'] })
+  })
+
+  it('has no preview domains unless the file lists them', async () => {
+    respondWith({ urlPreview: { enabled: true, encryptedRoomDomains: 'intranet.example.com' } })
+
+    expect((await getAppConfig()).urlPreview.encryptedRoomDomains).toEqual([])
+  })
 })
 
 /**

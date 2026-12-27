@@ -3,7 +3,8 @@
     "default": "http://localhost:8008"
   },
   "urlPreview": {
-    "enabled": true
+    "enabled": true,
+    "encryptedRoomDomains": []
   },
   "session": {
     "keepSignedIn": false
