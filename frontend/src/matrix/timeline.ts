@@ -154,8 +154,12 @@ export function buildMessages(room: Room): MatrixMessage[] {
       if (rel?.rel_type === 'm.replace') return false // an edit, applied below
       if (!rel || rel.rel_type !== 'm.thread') return true // an ordinary message
       // A thread reply reaches the channel only if it was sent with "also post
-      // to channel", which is what the `m.in_reply_to` fallback records.
-      return !!rel['m.in_reply_to']
+      // to channel", which this client records as a real `m.in_reply_to`.
+      // Element puts an `m.in_reply_to` on every thread reply, as a fallback
+      // for clients that know nothing of threads, and marks it as one with
+      // `is_falling_back: true`. Read as a real reply, every answer written in
+      // Element showed up twice: in its thread and in the channel.
+      return !!rel['m.in_reply_to'] && rel.is_falling_back !== true
     })
     .map((e) => {
       if (arrivedEncrypted(e)) {

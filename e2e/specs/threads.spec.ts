@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { registerUser, uniqueName } from '../fixtures/synapse'
+import { SYNAPSE, matrixApi, publicRoom, registerUser, sayAs, uniqueName } from '../fixtures/synapse'
 import {
   createChannel,
   openChannel,
@@ -19,8 +19,9 @@ import {
  * out of the channel and lives only in the thread.
  *
  * Both halves of that rule are invisible to the server, and the code holding
- * them is exactly what the refactor moves. The two tests below pin down one
- * half each — a single test could pass while the switch did nothing at all.
+ * them is exactly what the refactor moves. The first two tests below pin down
+ * one half each — a single test could pass while the switch did nothing at
+ * all. The third is the same rule met by another client's reply.
  */
 
 /** Opens the thread belonging to a message already on screen. */
@@ -131,5 +132,34 @@ test.describe('Threads', () => {
     // The reply did not vanish, it moved: reopening the thread finds it.
     await openThreadOn(page, 'worth a wider audience')
     await expect(page.getByText('between us in the thread').first()).toBeVisible()
+  })
+  test('a reply written in Element stays in its thread', async ({ page }) => {
+    // Element puts an `m.in_reply_to` on every thread reply, marked as a
+    // fallback for clients without threads. Taken for "also post to channel",
+    // every answer from Element appeared twice.
+    const reader = await registerUser('elemreader')
+    const writer = await registerUser('elemwriter')
+    const channel = uniqueName('element')
+    const roomId = await publicRoom(writer, channel, reader)
+    await sayAs(writer, roomId, 'asked in the channel')
+    const { chunk } = (await (
+      await fetch(`${SYNAPSE}/_matrix/client/v3/rooms/${encodeURIComponent(roomId)}/messages?dir=b&limit=1`, {
+        headers: { Authorization: `Bearer ${writer.accessToken}` },
+      })
+    ).json()) as { chunk: { event_id: string }[] }
+    const rootId = chunk[0].event_id
+    await matrixApi(writer, 'PUT', `/rooms/${encodeURIComponent(roomId)}/send/m.room.message/element-${Date.now()}`, {
+      msgtype: 'm.text',
+      body: 'answered from Element',
+      'm.relates_to': { rel_type: 'm.thread', event_id: rootId, is_falling_back: true, 'm.in_reply_to': { event_id: rootId } },
+    })
+
+    await signIn(page, reader)
+    await openChannel(page, channel)
+    await expect(timeline(page).getByText('1 reply').first()).toBeVisible({ timeout: 20_000 })
+    await expect(timeline(page).getByText('answered from Element')).toHaveCount(0)
+
+    await openThreadOn(page, 'asked in the channel')
+    await expect(page.getByText('answered from Element').first()).toBeVisible()
   })
 })
