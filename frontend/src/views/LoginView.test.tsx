@@ -5,7 +5,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import LoginView from './LoginView'
 import { fakeMatrix, renderWithMatrix } from '../test/matrix'
 import { Ctx } from '../context/matrixContextValue'
-import { SESSION_WORKER_MESSAGES } from '../matrix/sessionWorker'
+import { sessionWorkerMessage } from '../matrix/sessionWorker'
 import { matrixError } from '../test/matrixError'
 
 vi.mock('../appConfig', () => ({
@@ -36,7 +36,7 @@ describe('LoginView when the worker is not in charge', () => {
   })
 
   it('says it once when a sign-in runs into it, and says it out loud', async () => {
-    const login = vi.fn().mockRejectedValue(new Error(SESSION_WORKER_MESSAGES.refused))
+    const login = vi.fn().mockRejectedValue(new Error(sessionWorkerMessage('refused')))
     const { user, rerender } = renderWithMatrix(<LoginView />, { login })
 
     await user.type(screen.getByLabelText('Username'), 'alice')
@@ -51,8 +51,8 @@ describe('LoginView when the worker is not in charge', () => {
       </Ctx.Provider>,
     )
 
-    expect(screen.getAllByText(SESSION_WORKER_MESSAGES.refused)).toHaveLength(1)
-    expect(screen.getByRole('alert')).toHaveTextContent(SESSION_WORKER_MESSAGES.refused)
+    expect(screen.getAllByText(sessionWorkerMessage('refused'))).toHaveLength(1)
+    expect(screen.getByRole('alert')).toHaveTextContent(sessionWorkerMessage('refused'))
   })
 
   it('says what to do next', () => {

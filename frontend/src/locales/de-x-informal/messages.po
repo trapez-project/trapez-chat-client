@@ -1,0 +1,245 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-27 17:40+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: de-x-informal\n"
+
+#: src/components/DisplaySettings.tsx
+msgid "100% (standard)"
+msgstr ""
+
+#: src/views/LoginView.tsx
+msgid "100% open source · Built for GDPR · Matrix protocol"
+msgstr ""
+
+#: src/utils/plainError.ts
+msgid "A username can only use lower-case letters, digits and the characters . _ = - /"
+msgstr ""
+
+#: src/components/DisplaySettings.tsx
+msgid "Close"
+msgstr ""
+
+#: src/views/LoginView.tsx
+msgid "Confirm password"
+msgstr ""
+
+#: src/App.tsx
+msgid "Connecting…"
+msgstr ""
+
+#: src/components/DisplaySettings.tsx
+msgid "Contrast"
+msgstr ""
+
+#: src/views/LoginView.tsx
+msgid "Create account"
+msgstr ""
+
+#: src/components/DisplaySettings.tsx
+msgid "Display"
+msgstr ""
+
+#: src/components/DisplaySettings.tsx
+msgid "Display settings"
+msgstr ""
+
+#: src/views/LoginView.tsx
+msgid "Federated enterprise chat — self-hosted"
+msgstr ""
+
+#: src/components/DisplaySettings.tsx
+msgid "High"
+msgstr ""
+
+#: src/components/DisplaySettings.tsx
+msgid "High contrast is black on white and white on black, with firm lines."
+msgstr ""
+
+#: src/a11y/display.ts
+msgid "High contrast, large controls and text at 150%."
+msgstr ""
+
+#: src/a11y/display.ts
+msgid "High contrast, large text"
+msgstr ""
+
+#: src/a11y/display.ts
+msgid "How Trapez looks out of the box. Contrast follows this device."
+msgstr ""
+
+#: src/components/LanguageSelect.tsx
+msgid "Language"
+msgstr ""
+
+#: src/components/DisplaySettings.tsx
+msgid "Large controls"
+msgstr ""
+
+#: src/a11y/display.ts
+msgid "Large text"
+msgstr ""
+
+#: src/components/DisplaySettings.tsx
+msgid "More room in and around every button and field."
+msgstr ""
+
+#: src/views/LoginView.tsx
+msgid "Password"
+msgstr ""
+
+#: src/views/LoginView.tsx
+msgid "Passwords do not match."
+msgstr ""
+
+#: src/views/LoginView.tsx
+msgid "Please wait…"
+msgstr ""
+
+#: src/components/DisplaySettings.tsx
+msgid "Presets"
+msgstr ""
+
+#: src/views/LoginView.tsx
+msgid "Register"
+msgstr ""
+
+#: src/components/DisplaySettings.tsx
+msgid "Same as this device"
+msgstr ""
+
+#: src/components/LanguageSelect.tsx
+msgid "Same as this device ({deviceName})"
+msgstr ""
+
+#: src/components/DisplaySettings.tsx
+msgid "Saved to your account, so every device you sign in on looks the same."
+msgstr "In deinem Konto gespeichert, damit jedes Gerät, auf dem du dich anmeldest, gleich aussieht."
+
+#: src/views/LoginView.tsx
+msgid "Server"
+msgstr ""
+
+#: src/views/LoginView.tsx
+msgid "Sign in"
+msgstr ""
+
+#: src/views/LoginView.tsx
+msgid "Sign in or create an account"
+msgstr ""
+
+#: src/views/LoginView.tsx
+msgid "Signing in did not work. Try again."
+msgstr "Die Anmeldung ist fehlgeschlagen. Versuch es noch einmal."
+
+#: src/a11y/display.ts
+#: src/components/DisplaySettings.tsx
+msgid "Standard"
+msgstr ""
+
+#: src/a11y/display.ts
+msgid "Text at 150%. Contrast follows this device."
+msgstr ""
+
+#: src/components/DisplaySettings.tsx
+msgid "Text size"
+msgstr ""
+
+#: src/utils/plainError.ts
+msgid "That is larger than this server accepts."
+msgstr ""
+
+#: src/utils/plainError.ts
+msgid "That username is taken. Try another one."
+msgstr "Dieser Benutzername ist vergeben. Nimm einen anderen."
+
+#: src/views/LoginView.tsx
+msgid "The account could not be created. Try again."
+msgstr "Das Konto konnte nicht erstellt werden. Versuch es noch einmal."
+
+#: src/utils/plainError.ts
+msgid "The server could not find that."
+msgstr ""
+
+#: src/utils/plainError.ts
+msgid "The server did not allow that."
+msgstr ""
+
+#: src/utils/plainError.ts
+msgid "The server has reached a limit its administrator set. Ask them to look at it."
+msgstr "Der Server hat eine Grenze erreicht, die seine Administration festgelegt hat. Bitte sie, sich das anzusehen."
+
+#: src/utils/plainError.ts
+msgid "The server ran into a problem. Try again in a moment."
+msgstr "Auf dem Server ist ein Fehler aufgetreten. Versuch es gleich noch einmal."
+
+#: src/views/LoginView.tsx
+msgid "The username or password is wrong."
+msgstr ""
+
+#: src/views/LoginView.tsx
+msgid "There is no chat server at this address."
+msgstr ""
+
+#: src/utils/plainError.ts
+msgid "This account has been deactivated."
+msgstr ""
+
+#: src/matrix/sessionWorker.ts
+msgid "This browser would not start the part of Trapez that holds your sign-in. Reload the page; if this message comes back, signing in is not possible in this browser."
+msgstr "Dieser Browser hat den Teil von Trapez nicht gestartet, der deine Anmeldung verwahrt. Lade die Seite neu. Erscheint diese Meldung wieder, ist eine Anmeldung in diesem Browser nicht möglich."
+
+#: src/components/DisplaySettings.tsx
+msgid "This device asks for more contrast, so it is on."
+msgstr ""
+
+#: src/components/DisplaySettings.tsx
+msgid "This device does not ask for more contrast, so it is off."
+msgstr ""
+
+#: src/utils/plainError.ts
+msgid "This needs an account on the server."
+msgstr ""
+
+#: src/views/LoginView.tsx
+msgid "This server does not take new accounts. Ask its administrator for one."
+msgstr "Dieser Server nimmt keine neuen Konten an. Frag die Administration nach einem Konto."
+
+#: src/utils/plainError.ts
+msgid "This server wants a stronger password. Try a longer one."
+msgstr "Dieser Server verlangt ein stärkeres Passwort. Nimm ein längeres."
+
+#: src/utils/plainError.ts
+msgid "Too many attempts. Try again in {wait, plural, one {a second} other {# seconds}}."
+msgstr "Zu viele Versuche. Versuch es in {wait, plural, one {einer Sekunde} other {# Sekunden}} noch einmal."
+
+#: src/utils/plainError.ts
+msgid "Too many attempts. Wait a moment, then try again."
+msgstr "Zu viele Versuche. Warte einen Moment und versuch es dann noch einmal."
+
+#: src/utils/plainError.ts
+msgid "Trapez could not reach {server}. Check the address and your connection, then try again."
+msgstr "Trapez konnte {server} nicht erreichen. Prüf die Adresse und deine Verbindung und versuch es dann noch einmal."
+
+#: src/utils/plainError.ts
+msgid "Trapez could not reach the server. Check the address and your connection, then try again."
+msgstr "Trapez konnte den Server nicht erreichen. Prüf die Adresse und deine Verbindung und versuch es dann noch einmal."
+
+#: src/matrix/sessionWorker.ts
+msgid "Trapez keeps your sign-in out of the page, and browsers only allow that over https. Open Trapez over https, or over localhost while developing."
+msgstr "Trapez hält deine Anmeldung aus der Seite heraus, und Browser erlauben das nur über https. Öffne Trapez über https, bei der Entwicklung über localhost."
+
+#: src/views/LoginView.tsx
+msgid "Username"
+msgstr ""
+
+#: src/views/LoginView.tsx
+msgid "Write the address of your server, like chat.example.com."
+msgstr "Gib die Adresse deines Servers ein, etwa chat.example.com."
+
+#: src/utils/plainError.ts
+msgid "Your session has ended. Sign in again."
+msgstr "Deine Sitzung ist abgelaufen. Melde dich erneut an."

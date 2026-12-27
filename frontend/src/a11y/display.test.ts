@@ -78,7 +78,7 @@ describe('presets', () => {
   })
 
   it('are named for the look, not for a need', () => {
-    for (const preset of DISPLAY_PRESETS) expect(preset.label).not.toMatch(/vision|blind|impair/i)
+    for (const preset of DISPLAY_PRESETS) expect(preset.label.message).not.toMatch(/vision|blind|impair/i)
   })
 })
 

@@ -42,7 +42,9 @@ on you.
 
 1. **Tests exist.** Pure functions are written test-first — see below. Every user-facing
    path gets a browser test once Playwright is in place.
-2. **CI is green.** Types, lint, unit tests, build.
+2. **CI is green.** Types, lint, translations, unit tests, build. Text that a person
+   reads goes through Lingui and is translated into German in the same pull request
+   ([doc/i18n.md](doc/i18n.md)).
 3. **Documentation is updated in the same commit.** README, `doc/`, `ROADMAP.md`.
    Not in a follow-up.
 4. **`CHANGELOG.md` has an entry** under `[Unreleased]`, describing what is different

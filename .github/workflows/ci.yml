@@ -56,6 +56,12 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # The catalogs hold every message the code says, and every language has
+      # all of them: a text changed in a component is translated in the same
+      # pull request, or this fails. See doc/i18n.md.
+      - name: Translations
+        run: npm run i18n:check
+
       - name: Unit tests
         run: npm run test -- --config vitest.config.ts
 

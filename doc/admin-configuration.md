@@ -42,6 +42,9 @@ look again.
   },
   "readAloud": {
     "enabled": true
+  },
+  "language": {
+    "default": "device"
   }
 }
 ```
@@ -444,6 +447,33 @@ machines in an open office; the button on each message and the panel in the
 channel header then disappear. Each person's choice of voice, speed and pitch
 is kept in their browser, not in their account, because voices differ from
 one device to the next.
+
+---
+
+## Language
+
+```json
+{ "language": { "default": "device" } }
+```
+
+Default: `"device"`. Also possible: `"en"`, `"de"` (German, addressing people
+as "Sie") or `"de-x-informal"` (German with "du").
+
+The language for everybody who has not chosen one. `device` follows each
+browser's own languages, and English where Trapez has none of them; a German
+browser gets the formal German. `de` speaks German to everybody until they
+choose otherwise, which suits an
+installation whose people mostly read German but whose browsers are set to
+English.
+
+It is a default, not a lock: everybody can choose their language in the
+Display panel or on the sign-in screen, and that choice wins. Somebody who
+picked *Same as this device* keeps it when the default changes later;
+somebody who never picked follows the new default on the next page load. An
+unknown value, a typo included, means `device`.
+
+How the choice is stored, and what the server can read of it, is in
+[doc/i18n.md](i18n.md#how-the-language-is-chosen).
 
 ---
 

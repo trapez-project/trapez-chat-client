@@ -8,5 +8,8 @@
   },
   "session": {
     "keepSignedIn": false
+  },
+  "language": {
+    "default": "device"
   }
 }

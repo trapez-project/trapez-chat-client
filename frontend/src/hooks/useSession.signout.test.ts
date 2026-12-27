@@ -33,7 +33,7 @@ vi.mock('@trapez-project/matrix-core', async (importOriginal) => ({
 
 vi.mock('../matrix/sessionWorker', () => ({
   PLACEHOLDER_TOKEN: 'placeholder',
-  SESSION_WORKER_MESSAGES: {},
+  sessionWorkerMessage: (problem: string) => problem,
   startSessionWorker: () => Promise.resolve(null),
   ensureSessionWorker: () => Promise.resolve(null),
   configureSessionWorker: () => Promise.resolve({ signedIn: true }),

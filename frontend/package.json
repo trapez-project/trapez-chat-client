@@ -12,9 +12,13 @@
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
-    "lint:fix": "eslint . --fix"
+    "lint:fix": "eslint . --fix",
+    "i18n:extract": "lingui extract --clean",
+    "i18n:check": "lingui check sync && lingui check missing"
   },
   "dependencies": {
+    "@lingui/core": "^6.13.0",
+    "@lingui/react": "^6.13.0",
     "@trapez-project/matrix-core": "github:trapez-project/trapez-matrix-core#main",
     "dompurify": "^3.5.1",
     "highlight.js": "^11.13.0",
@@ -27,6 +31,9 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@lingui/cli": "^6.13.0",
+    "@lingui/format-po": "^6.13.0",
+    "@lingui/vite-plugin": "^6.13.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",

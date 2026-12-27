@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
 import { screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import DisplaySettings from './DisplaySettings'
 import { renderWithMatrix } from '../test/matrix'
 
@@ -86,5 +86,35 @@ describe('DisplaySettings', () => {
     ])
     await user.selectOptions(size, '200')
     expect(matrix.setDisplay).toHaveBeenCalledWith({ textScale: 200 })
+  })
+
+  describe('language', () => {
+    afterEach(() => vi.restoreAllMocks())
+
+    it('offers the device, and every language by its own name and in it', async () => {
+      vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['de-DE'])
+      await open({ languageChoice: 'device' })
+
+      const language = screen.getByLabelText('Language')
+      expect(language).toHaveValue('device')
+      const options = within(language).getAllByRole('option')
+      expect(options.map((o) => o.textContent)).toEqual([
+        'Same as this device (Deutsch)',
+        'English',
+        'Deutsch',
+        'Deutsch (Du)',
+      ])
+      // Marked as their language, so a screen reader says "Deutsch" in German
+      // to somebody who cannot read the English around it.
+      expect(options[1]).toHaveAttribute('lang', 'en')
+      expect(options[2]).toHaveAttribute('lang', 'de')
+      expect(options[3]).toHaveAttribute('lang', 'de')
+    })
+
+    it('chooses a language', async () => {
+      const { user, matrix } = await open()
+      await user.selectOptions(screen.getByLabelText('Language'), 'de')
+      expect(matrix.setLanguage).toHaveBeenCalledWith('de')
+    })
   })
 })

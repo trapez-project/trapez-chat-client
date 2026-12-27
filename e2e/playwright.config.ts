@@ -62,6 +62,11 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
 
+    // Trapez speaks the browser's language, and every test finds its buttons
+    // by their English words. Pinned, so that a machine set up in German does
+    // not fail the whole suite; specs/languages.spec.ts asks for German itself.
+    locale: 'en-US',
+
     // Calls need a microphone and a camera that do not exist in a container.
     // Chromium's fake devices produce a test tone and a moving pattern, which
     // is enough to prove a track was negotiated and is flowing.
