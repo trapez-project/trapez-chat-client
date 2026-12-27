@@ -58,6 +58,10 @@ run in containers, so nothing is installed on the developer's machine.
 - **The whole history of a channel** — scrolling up fetches the messages before the
   ones on screen, keeping your place while they arrive, and one button goes straight to
   the first message anybody ever sent
+- **Exporting a conversation** — the whole history, from the first message, as a page that
+  opens in any browser or as JSON, threads kept under their message. It holds what the
+  person exporting can read, in an encrypted room in plain text, and says so before and
+  inside the file
 - **What you missed** — a line across the conversation where you stopped reading last
   time, a count of what is below it, and a way straight to it
 - **Read receipts, off unless somebody turns them on**, with an administrator switch

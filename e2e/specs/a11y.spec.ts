@@ -58,6 +58,7 @@ type A11yScreen =
   | 'thread'
   | 'channelHighContrast'
   | 'displaySettings'
+  | 'exportHistory'
 
 /** Asserts on one screen: no violation of any kind. */
 async function check(page: Page, screen: A11yScreen) {
@@ -186,5 +187,16 @@ test.describe('Accessibility', () => {
     await page.getByRole('button', { name: 'Display settings' }).click()
     await expect(page.getByRole('dialog', { name: 'Display settings' })).toBeVisible()
     await check(page, 'displaySettings')
+  })
+  test('the export dialog', async ({ page }) => {
+    const channel = uniqueName('a11yexport')
+    const user = await registerUser('a11yexport')
+
+    await signIn(page, user)
+    await createChannel(page, channel)
+    await page.getByRole('button', { name: 'Export history' }).click()
+    await expect(page.getByRole('dialog', { name: /Export the history of/ })).toBeVisible()
+
+    await check(page, 'exportHistory')
   })
 })
