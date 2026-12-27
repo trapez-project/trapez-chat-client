@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   DEFAULT_DISPLAY,
   DISPLAY_KEY,
   DISPLAY_PRESETS,
   applyDisplay,
+  deviceWantsMoreContrast,
+  highContrastOn,
   loadDisplay,
   matchingPreset,
   parseDisplay,
@@ -23,7 +25,7 @@ function memoryStorage(initial: Record<string, string> = {}) {
   }
 }
 
-const strong = { highContrast: true, largeControls: true, textScale: 150 } as const
+const strong = { contrast: 'high', largeControls: true, textScale: 150 } as const
 
 describe('what is stored', () => {
   it('says what the screen looks like, and nothing about why', () => {
@@ -54,7 +56,7 @@ describe('what is stored', () => {
       textScale: 100,
     })
     expect(parseDisplay({ contrast: 'extreme', text_scale: 200 })).toEqual({
-      highContrast: false,
+      contrast: 'device',
       largeControls: false,
       textScale: 200,
     })
@@ -69,11 +71,46 @@ describe('presets', () => {
   it('are distinct, and a hand-tuned mix matches none', () => {
     const keys = DISPLAY_PRESETS.map((p) => JSON.stringify(p.settings))
     expect(new Set(keys).size).toBe(keys.length)
-    expect(matchingPreset({ highContrast: true, largeControls: false, textScale: 200 })).toBeUndefined()
+    expect(matchingPreset({ contrast: 'high', largeControls: false, textScale: 200 })).toBeUndefined()
+    // Contrast chosen as Standard by hand is not the Standard preset, which
+    // leaves contrast to the device.
+    expect(matchingPreset({ ...DEFAULT_DISPLAY, contrast: 'standard' })).toBeUndefined()
   })
 
   it('are named for the look, not for a need', () => {
     for (const preset of DISPLAY_PRESETS) expect(preset.label).not.toMatch(/vision|blind|impair/i)
+  })
+})
+
+describe('contrast', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('follows the device out of the box, and a choice made here wins', () => {
+    expect(DEFAULT_DISPLAY.contrast).toBe('device')
+    expect(highContrastOn('device', true)).toBe(true)
+    expect(highContrastOn('device', false)).toBe(false)
+    expect(highContrastOn('standard', true)).toBe(false)
+    expect(highContrastOn('high', false)).toBe(true)
+  })
+
+  it('is stored as the choice, never as what the device said', () => {
+    expect(toContent(DEFAULT_DISPLAY).contrast).toBe('device')
+    expect(parseDisplay({ contrast: 'standard' }).contrast).toBe('standard')
+    expect(parseDisplay({ contrast: 'device' }).contrast).toBe('device')
+    // Written before there was a choice to make, or by a client that does
+    // not know the field: the device decides.
+    expect(parseDisplay({ text_scale: 125 }).contrast).toBe('device')
+  })
+
+  it("asks the device, and takes no answer for a no", () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(prefers-contrast: more)' }))
+    expect(deviceWantsMoreContrast()).toBe(true)
+    vi.stubGlobal('matchMedia', undefined)
+    expect(deviceWantsMoreContrast()).toBe(false)
+    vi.stubGlobal('matchMedia', () => {
+      throw new Error('not supported')
+    })
+    expect(deviceWantsMoreContrast()).toBe(false)
   })
 })
 
@@ -89,8 +126,15 @@ describe('applyDisplay', () => {
     expect(root.style.getPropertyValue('--text-scale')).toBe('1.5')
   })
 
+  it('draws high contrast when the device asks and nothing else was chosen', () => {
+    applyDisplay(root, DEFAULT_DISPLAY, true)
+    expect(root.dataset.contrast).toBe('high')
+    applyDisplay(root, { ...DEFAULT_DISPLAY, contrast: 'standard' }, true)
+    expect(root.dataset.contrast).toBeUndefined()
+  })
+
   it('leaves the page as the browser drew it by default', () => {
-    applyDisplay(root, { highContrast: true, largeControls: true, textScale: 200 })
+    applyDisplay(root, { contrast: 'high', largeControls: true, textScale: 200 })
     applyDisplay(root, DEFAULT_DISPLAY)
     expect(root.dataset.contrast).toBeUndefined()
     expect(root.dataset.controls).toBeUndefined()

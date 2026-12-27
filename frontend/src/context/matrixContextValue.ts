@@ -145,11 +145,13 @@ export interface MatrixContextValue {
    */
   presenceSetting: PrivacySwitch
   /**
-   * The low-vision mode and the text size, kept in the account so that every
-   * device signed in to it looks the same.
+   * Contrast, the size of the controls and the size of the text, kept in the
+   * account so that every device signed in to it looks the same.
    */
   display: DisplaySettings
   setDisplay: (change: Partial<DisplaySettings>) => void
+  /** Whether this device asks for more contrast; see `useDisplaySettings`. */
+  deviceMoreContrast: boolean
   /** Loads a conversation back to its start and writes it out as a file. */
   exportHistory: ExportHistory
   /** Finds messages, through the homeserver. */

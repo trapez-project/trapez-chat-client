@@ -35,6 +35,13 @@ never the name of the preset that chose it. High contrast and large text are
 chosen for glare, a projector or a long day as often as for eyesight, and the
 values do not say which.
 
+Contrast has a third value, `device`, which is the default: high contrast then
+comes on whenever the phone or computer asks for it (`prefers-contrast: more`,
+which the browser tells every page it opens). What the device answered is
+never stored, neither in the account nor in the browser — it is a fact about
+one machine at one moment, and an accessibility setting of the device besides.
+Only a choice somebody makes in Trapez is written down.
+
 ## Why there is a database at all
 
 Until M3 there was none. `createClient` was called without a store, which means

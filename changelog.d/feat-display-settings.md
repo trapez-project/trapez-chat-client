@@ -1,8 +1,7 @@
 ### Added
 
 - **Display settings for low vision.** A *Display* panel in the channel header sets
-  high contrast, large controls and the text size (100 to 200%), each off until somebody
-  chooses it. Three presets set them together: *Standard*, *Large text* and *High
+  high contrast, large controls and the text size (100 to 200%). Three presets set them together: *Standard*, *Large text* and *High
   contrast, large text*. High contrast turns the dark sidebars and the white conversation
   to black and white, draws firm lines instead of faint grey ones, drops shadows and
   widens the focus outline. Padding grows at half the rate of the text, so that 200% text

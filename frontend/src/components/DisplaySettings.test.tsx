@@ -34,30 +34,47 @@ describe('DisplaySettings', () => {
   it('sets all three values from a preset', async () => {
     const { user, matrix } = await open()
     await user.click(screen.getByRole('button', { name: 'High contrast, large text' }))
-    expect(matrix.setDisplay).toHaveBeenCalledWith({ highContrast: true, largeControls: true, textScale: 150 })
+    expect(matrix.setDisplay).toHaveBeenCalledWith({ contrast: 'high', largeControls: true, textScale: 150 })
   })
 
   it('presses no preset for a mix tuned by hand', async () => {
-    await open({ display: { highContrast: true, largeControls: false, textScale: 200 } })
+    await open({ display: { contrast: 'high', largeControls: false, textScale: 200 } })
     for (const preset of within(screen.getByRole('group', { name: 'Presets' })).getAllByRole('button')) {
       expect(preset).toHaveAttribute('aria-pressed', 'false')
     }
   })
 
   it('changes contrast and controls one at a time', async () => {
-    const { user, matrix } = await open({ display: { highContrast: false, largeControls: true, textScale: 100 } })
-    const contrast = screen.getByRole('switch', { name: 'High contrast' })
-    expect(contrast).toHaveAttribute('aria-checked', 'false')
-    expect(contrast).toHaveAccessibleDescription(/Black on white/)
+    const { user, matrix } = await open({ display: { contrast: 'standard', largeControls: true, textScale: 100 } })
+    const contrast = screen.getByRole('combobox', { name: 'Contrast' })
+    expect(contrast).toHaveValue('standard')
+    expect(within(contrast).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Same as this device',
+      'Standard',
+      'High',
+    ])
+    expect(contrast).toHaveAccessibleDescription(/black on white/)
     expect(screen.getByRole('switch', { name: 'Large controls' })).toHaveAttribute('aria-checked', 'true')
-    await user.click(contrast)
-    expect(matrix.setDisplay).toHaveBeenCalledWith({ highContrast: true })
+    await user.selectOptions(contrast, 'high')
+    expect(matrix.setDisplay).toHaveBeenCalledWith({ contrast: 'high' })
     await user.click(screen.getByRole('switch', { name: 'Large controls' }))
     expect(matrix.setDisplay).toHaveBeenCalledWith({ largeControls: false })
   })
 
+  it("says what the device asks for while contrast follows it", async () => {
+    await open({ deviceMoreContrast: true })
+    const contrast = screen.getByRole('combobox', { name: 'Contrast' })
+    expect(contrast).toHaveValue('device')
+    expect(contrast).toHaveAccessibleDescription(/This device asks for more contrast, so it is on\./)
+  })
+
+  it("says nothing about the device once contrast is chosen here", async () => {
+    await open({ deviceMoreContrast: true, display: { contrast: 'standard', largeControls: false, textScale: 100 } })
+    expect(screen.getByRole('combobox', { name: 'Contrast' })).not.toHaveAccessibleDescription(/This device/)
+  })
+
   it('offers the text sizes, and changes the size', async () => {
-    const { user, matrix } = await open({ display: { highContrast: false, largeControls: false, textScale: 125 } })
+    const { user, matrix } = await open({ display: { contrast: 'device', largeControls: false, textScale: 125 } })
     const size = screen.getByRole('combobox', { name: 'Text size' })
     expect(size).toHaveValue('125')
     expect(within(size).getAllByRole('option').map((o) => o.textContent)).toEqual([
