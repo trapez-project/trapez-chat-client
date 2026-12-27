@@ -53,6 +53,14 @@ RUN npm ci --no-audit --no-fund
 
 COPY frontend/ ./
 
+# The commit the bundle is built from, for the line at the foot of the
+# sidebar. Declared here and not at the top: a build argument that changes
+# rebuilds every layer after it, and above `npm ci` that would mean a fresh
+# dependency install on every rollout. The build context has no `.git`, so
+# without it the line says the commit is unknown and shows only the time.
+ARG TRAPEZ_REVISION=unknown
+ENV TRAPEZ_REVISION=${TRAPEZ_REVISION}
+
 # `npm run build` type-checks first (`tsc && vite build`), so an image cannot be
 # produced from code that does not compile.
 RUN npm run build

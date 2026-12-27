@@ -581,6 +581,19 @@ The stack's own nginx sends `Cache-Control: no-cache` for it, and the check
 asks past the browser's cache. If you put a caching proxy or CDN of your own
 in front, make sure it does not keep `/index.html`.
 
+To see which version a tab is running, look at the foot of the channel list:
+*Version 0fd8e47 · 27 Dec, 18:40* is the commit and the time it was built, in
+the browser's own time zone. Hovering shows the full commit. A published image
+knows its commit. An image you build yourself knows it only if you pass it:
+
+```bash
+TRAPEZ_REVISION=$(git rev-parse HEAD) docker compose -f docker-compose.prod.yml build client
+```
+
+Without it the line shows only the build time. A commit followed by `-dirty`
+means the checkout it was built from had changes of its own. `just prod-build`
+passes both.
+
 Turning `TRAPEZ_IPV6` on for a stack that has run before: the network keeps
 IPv4 only until you take the stack `down` and bring it `up -d` once. See
 [Visitors who come over IPv6](#before-the-first-start-visitors-who-come-over-ipv6).
@@ -718,6 +731,7 @@ docker compose -f docker-compose.prod.yml exec -T db \
 | A call connects but nobody hears anything | 7882/udp is closed, or the published media port and the one in `deploy/rtc/livekit.yaml` are different numbers. There is no error message for either |
 | Starting a call says something went wrong | the three spellings of the SFU's address disagree, or the registration file still has a placeholder in it. `python3 scripts/check-rtc.py --static` reads the first; `docker compose -f docker-compose.prod.yml logs lk-jwt-service` says the second |
 | Synapse will not start, and the log names `matrix-rtc.yaml` | step 7 was skipped. The stack passes that file to Synapse whether or not you want calls |
+| A fix should be live, and a tab does not have it | compare the line at the foot of the channel list with the commit you rolled out. A different commit means the tab is older: it offers a reload within five minutes, or at once when you switch back to it. The same commit with a build time older than your rollout means the image was not rebuilt |
 | Everything starts, and the client offers no call at all | the homeserver is too old for MatrixRTC. It does not complain: a Synapse that does not know these experimental features ignores them, and `/_matrix/client/versions` then does not advertise `org.matrix.msc4143`. Needs v1.167.1 or newer |
 
 Logs for one service:

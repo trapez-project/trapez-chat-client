@@ -5,6 +5,7 @@ import ProfileModal from './ProfileModal'
 import SectionHeader from './sidebar/SectionHeader'
 import ChannelItem from './sidebar/ChannelItem'
 import DmItem from './sidebar/DmItem'
+import BuildLine from './sidebar/BuildLine'
 import NewDmForm from './sidebar/NewDmForm'
 import LeaveRoomModal from './modals/LeaveRoomModal'
 import JoinOrCreateModal from './modals/JoinOrCreateModal'
@@ -157,6 +158,7 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
             </button>
           </div>
         </div>
+        <BuildLine />
       </nav>
 
       {showJoinOrCreate && (

@@ -19,8 +19,20 @@ msgstr ""
 msgid "A username can only use lower-case letters, digits and the characters . _ = - /"
 msgstr ""
 
+#: src/components/sidebar/BuildLine.tsx
+msgid "Built {fullTime}"
+msgstr ""
+
+#: src/components/sidebar/BuildLine.tsx
+msgid "Built {when}"
+msgstr ""
+
 #: src/components/DisplaySettings.tsx
 msgid "Close"
+msgstr ""
+
+#: src/components/sidebar/BuildLine.tsx
+msgid "Commit {commit}"
 msgstr ""
 
 #: src/views/LoginView.tsx
@@ -234,6 +246,14 @@ msgstr "Trapez hält deine Anmeldung aus der Seite heraus, und Browser erlauben 
 
 #: src/views/LoginView.tsx
 msgid "Username"
+msgstr ""
+
+#: src/components/sidebar/BuildLine.tsx
+msgid "Version {revision}"
+msgstr ""
+
+#: src/components/sidebar/BuildLine.tsx
+msgid "Version {revision} · {when}"
 msgstr ""
 
 #: src/views/LoginView.tsx
