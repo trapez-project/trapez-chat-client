@@ -18,6 +18,7 @@ desk after somebody closes the lid.
 | A service worker's memory | The access token | yes | **no** | **no** |
 | `localStorage` | The display settings: contrast, controls, text size | yes | yes | yes — they are about the screen, not the person, and the sign-in screen is drawn with them |
 | The account, on the homeserver | The same display settings, as account data (`chat.trapez.display`) | yes | yes | yes |
+| The account, on the homeserver | The domains whose link previews load in an encrypted room without asking, as account data (`chat.trapez.preview_domains`) | yes | yes | yes |
 
 The access token is the odd one out, and deliberately so. It is the only thing
 in that list that is a credential, and it is the only thing that is not
@@ -41,6 +42,18 @@ which the browser tells every page it opens). What the device answered is
 never stored, neither in the account nor in the browser — it is a fact about
 one machine at one moment, and an accessibility setting of the device besides.
 Only a choice somebody makes in Trapez is written down.
+
+## The preview list is readable by the server
+
+In an encrypted room a link preview is fetched only when somebody asks, because
+the homeserver fetches it and has to be told the link. Each person can name
+domains whose previews load without asking, and that list is kept in their
+account, so that it applies on every device. Account data is not encrypted, so
+whoever runs the homeserver can read which domains are on it. That was a
+choice, against keeping the list on each device: the same server is told every
+link on the list whenever a preview is fetched, so the list tells it little
+that the previews do not. The administrator's list, in `config.json`, is
+public to everybody using the installation, and the Privacy panel shows it.
 
 ## Why there is a database at all
 

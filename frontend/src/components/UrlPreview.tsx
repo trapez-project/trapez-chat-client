@@ -3,7 +3,9 @@ import { useMatrix } from '../hooks/useMatrix'
 import { useCurrentRoom } from '../hooks/useCurrentRoom'
 import type { UrlPreviewResult } from '../types/matrix'
 import AuthImg from './AuthImg'
-import { getAppConfig } from '../appConfig'
+import { getAppConfig, type AppConfig } from '../appConfig'
+import { hostOfLink, previewListed } from '../matrix/previewDomains'
+import { plainError } from '../utils/plainError'
 
 // Module-level cache — persists for the session, avoids re-fetching
 const cache = new Map<string, UrlPreviewResult | null>()
@@ -19,20 +21,27 @@ const cache = new Map<string, UrlPreviewResult | null>()
  * server is asked only when somebody presses it: their decision, about this
  * one link. A preview already in memory is shown at once, because showing it
  * asks nobody anything.
+ *
+ * A link whose domain is on a list — the administrator's in `config.json`, or
+ * the person's own in their account — previews without the question, as it
+ * would in an open room. The button can put a domain on the person's list in
+ * one press; the Privacy panel shows both lists and takes a domain off again.
  */
 export default function UrlPreview({ url }: { url: string }) {
-  const { fetchUrlPreview } = useMatrix()
+  const { fetchUrlPreview, previewDomains } = useMatrix()
   const encryptedRoom = useCurrentRoom()?.encrypted === true
   const [preview, setPreview] = useState<UrlPreviewResult | null | 'loading'>('loading')
-  const [enabled, setEnabled] = useState<boolean | null>(null)
+  const [config, setConfig] = useState<AppConfig['urlPreview'] | null>(null)
   // Somebody pressed "Show a preview" on this link, in this bubble.
   const [asked, setAsked] = useState(false)
 
   useEffect(() => {
-    getAppConfig().then((cfg) => setEnabled(cfg.urlPreview.enabled))
+    getAppConfig().then((cfg) => setConfig(cfg.urlPreview))
   }, [])
 
-  const mayAsk = enabled === true && (!encryptedRoom || asked)
+  const enabled = config?.enabled ?? null
+  const listed = config !== null && previewListed(url, config.encryptedRoomDomains, previewDomains)
+  const mayAsk = enabled === true && (!encryptedRoom || asked || listed)
 
   useEffect(() => {
     if (!mayAsk || cache.has(url)) return
@@ -48,7 +57,7 @@ export default function UrlPreview({ url }: { url: string }) {
 
   if (enabled !== true) return null
 
-  if (encryptedRoom && !asked && !cache.has(url)) {
+  if (encryptedRoom && !asked && !listed && !cache.has(url)) {
     return <AskForPreview url={url} onAsk={() => setAsked(true)} />
   }
 
@@ -110,8 +119,24 @@ function hostOf(url: string): string {
  *
  * Plain about the cost, because the cost is the point: the server fetches
  * the page, and to do that it has to be told the link.
+ *
+ * The second button answers the question for the whole domain, from now on
+ * and on every device: it puts the domain on the person's list, and the
+ * preview then loads like any listed one. Saying "always" in its name is the
+ * warning that it is not about this one link.
  */
 function AskForPreview({ url, onAsk }: { url: string; onAsk: () => void }) {
+  const { addPreviewDomain } = useMatrix()
+  const domain = hostOfLink(url)
+  const [failed, setFailed] = useState<string | null>(null)
+
+  function always() {
+    if (!domain) return
+    addPreviewDomain(domain).catch((err: unknown) =>
+      setFailed(plainError(err, `${domain} could not be added to your list. Try again.`)),
+    )
+  }
+
   return (
     <div className="mt-2 flex max-w-md flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-dashed border-gray-300 px-3 py-2">
       <button
@@ -121,7 +146,21 @@ function AskForPreview({ url, onAsk }: { url: string; onAsk: () => void }) {
       >
         Show a preview of {hostOf(url)}
       </button>
+      {domain && (
+        <button
+          type="button"
+          onClick={always}
+          className="rounded-md px-2 py-1 text-xs text-gray-700 ring-1 ring-gray-300 hover:bg-gray-100"
+        >
+          Always show previews from {domain}
+        </button>
+      )}
       <p className="text-xs text-gray-600">Your server fetches it, and sees the link to do so.</p>
+      {failed && (
+        <p role="alert" className="w-full text-xs text-red-700">
+          {failed}
+        </p>
+      )}
     </div>
   )
 }

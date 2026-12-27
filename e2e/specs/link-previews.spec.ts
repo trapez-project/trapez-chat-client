@@ -1,6 +1,24 @@
-import { expect, test } from '@playwright/test'
-import { registerUser } from '../fixtures/synapse'
+import { expect, test, type Page } from '@playwright/test'
+import { SYNAPSE, registerUser, uniqueName, type TestUser } from '../fixtures/synapse'
 import { createChannel, sendMessage, signIn } from '../fixtures/app'
+
+/** The person's own list, as the homeserver holds it. */
+async function accountDomains(user: TestUser): Promise<unknown> {
+  const response = await fetch(
+    `${SYNAPSE}/_matrix/client/v3/user/${encodeURIComponent(user.userId)}/account_data/chat.trapez.preview_domains`,
+    { headers: { Authorization: `Bearer ${user.accessToken}` } },
+  )
+  return response.ok ? response.json() : null
+}
+
+/** Every link the page has asked the homeserver to preview, as it was asked. */
+function previewRequests(page: Page): string[] {
+  const asked: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('preview_url')) asked.push(decodeURIComponent(request.url()))
+  })
+  return asked
+}
 
 /**
  * Link previews in an encrypted room.
@@ -15,6 +33,9 @@ import { createChannel, sendMessage, signIn } from '../fixtures/app'
  * press, no request carrying the link goes anywhere. The test homeserver has
  * previews switched off, so what comes back is "no preview"; the request
  * leaving is what is being tested, not the card.
+ *
+ * Two lists lift the question for the domains on them: the person's own, in
+ * their account, and the administrator's, in `config.json`.
  */
 test.describe('Link previews in an encrypted room', () => {
   test('ask the homeserver only when somebody presses for one', async ({ page }) => {
@@ -38,5 +59,70 @@ test.describe('Link previews in an encrypted room', () => {
     expect(asked).toHaveLength(1)
     expect(asked[0]).toContain('https://example.org/report')
     await expect(page.getByText('There is no preview for this link.')).toBeVisible()
+  })
+
+  test("a domain on the person's own list previews without asking, until it comes off", async ({ page }) => {
+    const user = await registerUser('previewlist')
+    const asked = previewRequests(page)
+    await signIn(page, user)
+    const channel = uniqueName('vault')
+    await createChannel(page, channel)
+    await sendMessage(page, channel, 'Start at https://example.org/one')
+
+    // One press for the whole domain, from now on: the preview of this link
+    // is asked for because the domain is now listed.
+    await Promise.all([
+      page.waitForRequest(/preview_url/),
+      page.getByRole('button', { name: 'Always show previews from example.org' }).click(),
+    ])
+    await expect.poll(() => accountDomains(user)).toEqual({ domains: ['example.org'] })
+
+    // Anything under the domain previews by itself, with no button.
+    await Promise.all([
+      page.waitForRequest((r) => r.url().includes('preview_url') && decodeURIComponent(r.url()).includes('docs.example.org')),
+      sendMessage(page, channel, 'Then https://docs.example.org/two'),
+    ])
+    await expect(page.getByRole('button', { name: /Show a preview of docs\.example\.org/ })).toHaveCount(0)
+
+    // The Privacy panel shows the list, and takes the domain off again.
+    await page.getByRole('button', { name: 'Privacy settings' }).click()
+    const panel = page.getByRole('dialog', { name: 'Privacy settings' })
+    await expect(panel.getByRole('list', { name: 'Your domains' })).toHaveText('example.orgRemove')
+    await panel.getByRole('button', { name: 'Remove example.org' }).click()
+    await expect(panel.getByText(/Your list is empty/)).toBeVisible()
+    await expect.poll(() => accountDomains(user)).toEqual({ domains: [] })
+    await page.keyboard.press('Escape')
+
+    // And the question is back for a new link.
+    await sendMessage(page, channel, 'Last https://example.org/three')
+    await expect(page.getByRole('button', { name: 'Show a preview of example.org' })).toBeVisible()
+    expect(asked.some((url) => url.includes('/three'))).toBe(false)
+  })
+
+  test("a domain on the administrator's list previews without asking, and the Privacy panel says so", async ({ page }) => {
+    // The operator's config.json, with one domain listed.
+    await page.route('**/config.json', async (route) => {
+      const response = await route.fetch()
+      const config = await response.json()
+      config.urlPreview = { ...config.urlPreview, encryptedRoomDomains: ['example.net'] }
+      await route.fulfill({ response, json: config })
+    })
+    const user = await registerUser('previewadmin')
+    previewRequests(page)
+    await signIn(page, user)
+    const channel = uniqueName('vault')
+    await createChannel(page, channel)
+
+    await Promise.all([
+      page.waitForRequest((r) => r.url().includes('preview_url') && decodeURIComponent(r.url()).includes('wiki.example.net')),
+      sendMessage(page, channel, 'The runbook: https://wiki.example.net/runbook'),
+    ])
+    await expect(page.getByRole('button', { name: /Show a preview of wiki\.example\.net/ })).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Privacy settings' }).click()
+    const panel = page.getByRole('dialog', { name: 'Privacy settings' })
+    await expect(panel.getByRole('list', { name: 'Set by your administrator, for everybody here' })).toHaveText('example.net')
+    // Nothing went into the person's own list.
+    expect(await accountDomains(user)).toBeNull()
   })
 })

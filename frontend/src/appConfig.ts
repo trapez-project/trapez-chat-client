@@ -8,9 +8,27 @@
  */
 import { isPolicyMode } from '@trapez-project/matrix-core'
 import type { FeaturePolicy } from '@trapez-project/matrix-core'
+import { parseDomainList } from './matrix/previewDomains'
 
 export interface AppConfig {
-  urlPreview: { enabled: boolean }
+  urlPreview: {
+    enabled: boolean
+    /**
+     * Domains whose previews load in an encrypted room without anybody
+     * pressing for them — the company's intranet, its ticket tracker, its
+     * code forge.
+     *
+     * In an encrypted room a preview is otherwise fetched only on request,
+     * because fetching it hands the homeserver the link. A domain listed here
+     * tells the server every link to it from every encrypted room, without
+     * asking anyone; that is the operator's call to make, and the Privacy
+     * panel shows the list to everybody, so that nobody has to wonder why
+     * some links preview by themselves. Each person can add their own
+     * domains on top. An entry covers its subdomains. See
+     * `matrix/previewDomains.ts` and `doc/admin-configuration.md`.
+     */
+    encryptedRoomDomains: string[]
+  }
   /** What the homeserver field is filled in with before anyone types. */
   homeserver: { default: string }
   /**
@@ -53,7 +71,7 @@ export interface AppConfig {
 }
 
 const DEFAULT: AppConfig = {
-  urlPreview: { enabled: true },
+  urlPreview: { enabled: true, encryptedRoomDomains: [] },
   // The development stack. A deployment overrides this in config.json; an
   // installation that forgets to shows its users localhost, which is wrong in
   // a way they can see and correct, rather than wrong in a way that hides.
@@ -115,7 +133,14 @@ function withDefaults(raw: unknown): AppConfig {
   }
 
   return {
-    urlPreview: section('urlPreview'),
+    urlPreview: {
+      ...section('urlPreview'),
+      // Read entry by entry: a typo in one domain must not take the list —
+      // or the whole file — with it, and what is not a domain is dropped.
+      encryptedRoomDomains: parseDomainList(
+        (section('urlPreview') as unknown as Record<string, unknown>).encryptedRoomDomains,
+      ),
+    },
     homeserver: section('homeserver'),
     readReceipts: policy('readReceipts'),
     presence: policy('presence'),

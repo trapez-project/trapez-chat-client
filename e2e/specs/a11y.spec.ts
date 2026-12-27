@@ -59,6 +59,8 @@ type A11yScreen =
   | 'channelHighContrast'
   | 'displaySettings'
   | 'exportHistory'
+  | 'encryptedLink'
+  | 'privacySettings'
 
 /** Asserts on one screen: no violation of any kind. */
 async function check(page: Page, screen: A11yScreen) {
@@ -198,5 +200,32 @@ test.describe('Accessibility', () => {
     await expect(page.getByRole('dialog', { name: /Export the history of/ })).toBeVisible()
 
     await check(page, 'exportHistory')
+  })
+
+  // The card under a link in an encrypted room has two buttons and a sentence
+  // in a dashed box; the Privacy panel has a list, a field and the
+  // administrator's domains. Both are new enough to be worth a scan of their
+  // own.
+  test('a link in an encrypted channel, and the Privacy settings with domains listed', async ({ page }) => {
+    await page.route('**/config.json', async (route) => {
+      const response = await route.fetch()
+      const config = await response.json()
+      config.urlPreview = { ...config.urlPreview, encryptedRoomDomains: ['example.net'] }
+      await route.fulfill({ response, json: config })
+    })
+    const channel = uniqueName('a11ypreview')
+    const user = await registerUser('a11ypreview')
+
+    await signIn(page, user)
+    await createChannel(page, channel)
+    await sendMessage(page, channel, 'See https://example.org/page')
+    const always = page.getByRole('button', { name: 'Always show previews from example.org' })
+    await expect(always).toBeVisible()
+    await check(page, 'encryptedLink')
+
+    await always.click()
+    await page.getByRole('button', { name: 'Privacy settings' }).click()
+    await expect(page.getByRole('list', { name: 'Your domains' })).toHaveText('example.orgRemove')
+    await check(page, 'privacySettings')
   })
 })

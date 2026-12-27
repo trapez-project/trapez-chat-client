@@ -3,6 +3,8 @@ import { useMatrix } from '../hooks/useMatrix'
 import Toggle from './ui/Toggle'
 import type { PrivacySwitch } from '../hooks/useReadState'
 import { HEADER_PANEL } from './ui/headerPanel'
+import PreviewDomainsSettings from './PreviewDomainsSettings'
+import { getAppConfig, type AppConfig } from '../appConfig'
 
 /**
  * The two switches a works council asks about.
@@ -19,8 +21,10 @@ import { HEADER_PANEL } from './ui/headerPanel'
  *   be able to find that out;
  * - a switch the operator forced off is not here at all.
  *
- * When neither is shown there is nothing to open, so the button does not
- * appear either.
+ * Below them, while link previews are switched on, the list of domains whose
+ * previews load in an encrypted room without asking — see
+ * `PreviewDomainsSettings`. When none of the three is there, there is
+ * nothing to open, so the button does not appear either.
  */
 
 function SettingRow({
@@ -59,7 +63,12 @@ function SettingRow({
 
 export default function PrivacySettings() {
   const { readReceiptsSetting: readReceipts, presenceSetting: presence } = useMatrix()
+  const [previews, setPreviews] = useState<AppConfig['urlPreview'] | null>(null)
   const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    getAppConfig().then((cfg) => setPreviews(cfg.urlPreview))
+  }, [])
   const dialogRef = useRef<HTMLDivElement>(null)
   const openerRef = useRef<HTMLButtonElement>(null)
 
@@ -90,7 +99,9 @@ export default function PrivacySettings() {
     }
   }, [open])
 
-  if (!readReceipts.shown && !presence.shown) return null
+  const switches = readReceipts.shown || presence.shown
+  const previewList = previews?.enabled === true
+  if (!switches && !previewList) return null
 
   return (
     // Not positioned: the panel hangs from the header's group of settings.
@@ -143,10 +154,18 @@ export default function PrivacySettings() {
             )}
           </div>
 
-          <p className="mt-3 text-xs text-gray-300">
-            These switches control this client. Another Matrix app signed in to the
-            same account has its own.
-          </p>
+          {switches && (
+            <p className="mt-3 text-xs text-gray-300">
+              These switches control this client. Another Matrix app signed in to the
+              same account has its own.
+            </p>
+          )}
+
+          {previewList && (
+            <div className={switches ? 'mt-3 border-t border-gray-700' : ''}>
+              <PreviewDomainsSettings adminDomains={previews.encryptedRoomDomains} />
+            </div>
+          )}
 
           <div className="mt-3 flex justify-end">
             <button

@@ -154,6 +154,9 @@ export function fakeMatrix(overrides: Partial<MatrixContextValue> = {}): MatrixC
     display: DEFAULT_DISPLAY,
     setDisplay: vi.fn(),
     deviceMoreContrast: false,
+    previewDomains: [],
+    addPreviewDomain: vi.fn(async () => {}),
+    removePreviewDomain: vi.fn(async () => {}),
     exportHistory: vi.fn().mockResolvedValue({
       fileName: 'trapez-general-2026-12-27.html',
       content: '<!DOCTYPE html>',

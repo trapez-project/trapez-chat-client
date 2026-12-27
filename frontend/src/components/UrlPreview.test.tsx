@@ -6,8 +6,9 @@ import { renderWithMatrix, aRoom } from '../test/matrix'
 import UrlPreview from './UrlPreview'
 
 let previewsEnabled = true
+let adminDomains: string[] = []
 vi.mock('../appConfig', () => ({
-  getAppConfig: async () => ({ urlPreview: { enabled: previewsEnabled } }),
+  getAppConfig: async () => ({ urlPreview: { enabled: previewsEnabled, encryptedRoomDomains: adminDomains } }),
 }))
 
 /**
@@ -100,6 +101,77 @@ describe('the link preview', () => {
     await waitFor(() => expect(container).toBeEmptyDOMElement())
     expect(matrix.fetchUrlPreview).not.toHaveBeenCalled()
     previewsEnabled = true
+  })
+
+  it("previews a link without asking when the administrator's list covers its domain", async () => {
+    adminDomains = ['example.com']
+    const secret = aRoom({ name: 'secret', encrypted: true })
+    const { matrix } = renderWithMatrix(<UrlPreview url="https://intranet.example.com/page" />, {
+      rooms: [secret],
+      currentRoomId: secret.roomId,
+      fetchUrlPreview: vi.fn().mockResolvedValue({ title: 'The intranet' }),
+    })
+
+    expect(await screen.findByText('The intranet')).toBeInTheDocument()
+    expect(matrix.fetchUrlPreview).toHaveBeenCalledExactlyOnceWith('https://intranet.example.com/page')
+    expect(screen.queryByRole('button', { name: /Show a preview/ })).not.toBeInTheDocument()
+    adminDomains = []
+  })
+
+  it("previews a link without asking when the person's own list covers it", async () => {
+    const secret = aRoom({ name: 'secret', encrypted: true })
+    const { matrix } = renderWithMatrix(<UrlPreview url="https://www.github.com/org/repo" />, {
+      rooms: [secret],
+      currentRoomId: secret.roomId,
+      previewDomains: ['github.com'],
+      fetchUrlPreview: vi.fn().mockResolvedValue({ title: 'org/repo' }),
+    })
+
+    expect(await screen.findByText('org/repo')).toBeInTheDocument()
+    expect(matrix.fetchUrlPreview).toHaveBeenCalledOnce()
+  })
+
+  it('still asks for a domain no list covers', async () => {
+    adminDomains = ['intranet.example.com']
+    const secret = aRoom({ name: 'secret', encrypted: true })
+    const { matrix } = renderWithMatrix(<UrlPreview url="https://example.com/elsewhere" />, {
+      rooms: [secret],
+      currentRoomId: secret.roomId,
+      previewDomains: ['github.com'],
+    })
+
+    expect(await screen.findByRole('button', { name: 'Show a preview of example.com' })).toBeInTheDocument()
+    expect(matrix.fetchUrlPreview).not.toHaveBeenCalled()
+    adminDomains = []
+  })
+
+  it("puts the link's domain on the person's list in one press", async () => {
+    const secret = aRoom({ name: 'secret', encrypted: true })
+    const { matrix, user } = renderWithMatrix(<UrlPreview url="https://www.codeberg.org/x" />, {
+      rooms: [secret],
+      currentRoomId: secret.roomId,
+    })
+
+    await user.click(await screen.findByRole('button', { name: 'Always show previews from codeberg.org' }))
+
+    expect(matrix.addPreviewDomain).toHaveBeenCalledExactlyOnceWith('codeberg.org')
+    // Adding to the list is not asking for this one link: the preview comes
+    // when the list does, not before.
+    expect(matrix.fetchUrlPreview).not.toHaveBeenCalled()
+  })
+
+  it('says so when the domain could not be added', async () => {
+    const secret = aRoom({ name: 'secret', encrypted: true })
+    const { user } = renderWithMatrix(<UrlPreview url="https://codeberg.org/y" />, {
+      rooms: [secret],
+      currentRoomId: secret.roomId,
+      // A refusal with nothing in it worth showing a person.
+      addPreviewDomain: vi.fn().mockRejectedValue({ httpStatus: 400 }),
+    })
+
+    await user.click(await screen.findByRole('button', { name: /Always show previews/ }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('codeberg.org could not be added to your list. Try again.')
   })
 
   it('shows a preview fetched once again from memory, without asking a second time', async () => {

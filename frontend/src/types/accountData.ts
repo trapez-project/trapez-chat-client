@@ -1,4 +1,5 @@
 import type { DisplayContent } from '../a11y/display'
+import type { PreviewDomainsContent } from '../matrix/previewDomains'
 
 /**
  * The account data this client writes that the SDK does not know about.
@@ -10,6 +11,7 @@ import type { DisplayContent } from '../a11y/display'
 declare module 'matrix-js-sdk/lib/@types/event' {
   interface AccountDataEvents {
     'chat.trapez.display': DisplayContent
+    'chat.trapez.preview_domains': PreviewDomainsContent
   }
 }
 
