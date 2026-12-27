@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../hooks/useMatrix'
 import type { MatrixRoom } from '../types/matrix'
 import ProfileModal from './ProfileModal'
@@ -25,6 +26,7 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
     displayName,
     getRoomMembers,
   } = useMatrix()
+  const { t } = useLingui()
 
   const [showDmForm, setShowDmForm] = useState(false)
   const [showJoinOrCreate, setShowJoinOrCreate] = useState(false)
@@ -35,24 +37,24 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
 
   const workspaceName =
     selectedSpaceId
-      ? (spaces.find((s) => s.roomId === selectedSpaceId)?.name ?? 'Workspace')
+      ? (spaces.find((s) => s.roomId === selectedSpaceId)?.name ?? t`Workspace`)
       : 'Trapez'
 
-  const userDisplayName = displayNameFor(displayName, currentUserId, 'you')
+  const userDisplayName = displayNameFor(displayName, currentUserId, t`you`)
 
   return (
     <>
       {/* Named, because this screen has three landmarks and "complementary"
           on its own says nothing about which one you have landed in. */}
-      <nav aria-label="Channels and conversations"
+      <nav aria-label={t`Channels and conversations`}
            className="flex h-full w-full flex-col bg-gray-800 sidebar-scroll overflow-y-auto">
         {/* Workspace header */}
         <div className="flex h-12 shrink-0 items-center gap-2 border-b border-gray-700 px-3">
           {/* Apps/grid button — opens workspace drawer on small screens */}
           <button
             onClick={onOpenWorkspace}
-            title="Workspaces"
-            aria-label="Workspaces"
+            title={t`Workspaces`}
+            aria-label={t`Workspaces`}
             className="lg:hidden shrink-0 rounded-md p-1.5 text-gray-400 transition-colors hover:bg-gray-700 hover:text-gray-200"
           >
             <svg aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
@@ -69,39 +71,44 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
         <div className="flex-1 overflow-y-auto sidebar-scroll py-2">
           {federatedInvites.length > 0 && (
             <>
-              <SectionHeader label="Invitations" />
-              {federatedInvites.map((invite) => (
+              <SectionHeader label={t`Invitations`} />
+              {federatedInvites.map((invite) => {
+                // Named for the translator, who sees `{roomName}` rather than `{0}`.
+                const roomName = invite.roomName
+                const inviter = handleOf(invite.inviterId, currentUserId)
+                return (
                 <div key={invite.roomId} className="mx-3 my-1 rounded-lg bg-gray-700 p-2 text-xs">
                   <p className="truncate font-medium text-white">{invite.roomName}</p>
-                  <p className="truncate text-gray-300">from {handleOf(invite.inviterId, currentUserId)}</p>
+                  <p className="truncate text-gray-300"><Trans>from {inviter}</Trans></p>
                   <div className="mt-2 flex gap-1">
                     {/* Several invitations mean several "Accept" buttons.
                         Read out of the row they sit in, they are identical. */}
                     <button
                       onClick={() => acceptInvite(invite.roomId)}
-                      aria-label={`Accept the invitation to ${invite.roomName}`}
+                      aria-label={t`Accept the invitation to ${roomName}`}
                       className="min-h-6 flex-1 rounded-sm bg-purple-600 py-1 text-white hover:bg-purple-500 transition-colors"
                     >
-                      Accept
+                      <Trans>Accept</Trans>
                     </button>
                     <button
                       onClick={() => declineInvite(invite.roomId)}
-                      aria-label={`Decline the invitation to ${invite.roomName}`}
+                      aria-label={t`Decline the invitation to ${roomName}`}
                       className="min-h-6 flex-1 rounded-sm bg-gray-600 py-1 text-gray-200 hover:bg-gray-500 transition-colors"
                     >
-                      Decline
+                      <Trans>Decline</Trans>
                     </button>
                   </div>
                 </div>
-              ))}
+                )
+              })}
             </>
           )}
 
-          <SectionHeader label="Channels" addLabel="New channel"
+          <SectionHeader label={t`Channels`} addLabel={t`New channel`}
                          onAdd={() => setShowJoinOrCreate(true)} />
 
           {rooms.length === 0 ? (
-            <p className="px-3 py-2 text-xs text-gray-400">No channels yet</p>
+            <p className="px-3 py-2 text-xs text-gray-400"><Trans>No channels yet</Trans></p>
           ) : (
             rooms.map((room) => (
               <ChannelItem
@@ -115,8 +122,8 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
           )}
 
           <SectionHeader
-            label="Direct messages"
-            addLabel="New direct message"
+            label={t`Direct messages`}
+            addLabel={t`New direct message`}
             onAdd={() => setShowDmForm((v) => !v)}
           />
 
@@ -143,12 +150,12 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
 
           {/* Current user footer — mirrors DM entry layout */}
           <div className="flex items-center gap-2 border-t border-gray-700/60 px-3 py-1">
-            <span aria-hidden="true" className="inline-block h-2 w-2 shrink-0 rounded-full bg-green-500" title="Online" />
+            <span aria-hidden="true" className="inline-block h-2 w-2 shrink-0 rounded-full bg-green-500" title={t`Online`} />
             <span className="min-w-0 flex-1 truncate text-sm text-gray-300">{userDisplayName}</span>
             <button
               onClick={() => setShowProfile(true)}
-              title="Profile Settings"
-              aria-label="Profile Settings"
+              title={t`Profile Settings`}
+              aria-label={t`Profile Settings`}
               className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-gray-700 hover:text-gray-200"
             >
               <svg aria-hidden="true" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

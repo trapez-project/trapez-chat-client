@@ -1,3 +1,6 @@
+import { i18n } from '@lingui/core'
+import { t as tNow } from '@lingui/core/macro'
+import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import Dialog from '../a11y/Dialog'
 import {
   type ReactElement,
@@ -50,13 +53,13 @@ function EmptyState({ roomSelected }: { roomSelected: boolean }) {
       {roomSelected ? (
         <>
           <span className="mb-2 text-4xl">💬</span>
-          <p className="text-sm font-medium">No messages yet</p>
-          <p className="mt-1 text-xs">Be the first to say something!</p>
+          <p className="text-sm font-medium"><Trans>No messages yet</Trans></p>
+          <p className="mt-1 text-xs"><Trans>Be the first to say something!</Trans></p>
         </>
       ) : (
         <>
           <span className="mb-2 text-4xl">☁️</span>
-          <p className="text-sm font-medium text-gray-500">Select a channel to start chatting</p>
+          <p className="text-sm font-medium text-gray-500"><Trans>Select a channel to start chatting</Trans></p>
         </>
       )}
     </div>
@@ -85,7 +88,7 @@ function HistoryControls({
   if (!canLoadOlder) {
     return (
       <p className="py-2 text-center text-xs text-gray-600">
-        This is the beginning of the conversation.
+        <Trans>This is the beginning of the conversation.</Trans>
       </p>
     )
   }
@@ -97,27 +100,34 @@ function HistoryControls({
     a control that disappears from under the pointer is how a click lands on
     whatever slid into its place. It is also what made the browser test for
     this flake.
+
+    The status line has a row of its own, with its height kept when it is
+    empty. In the same centred row as the buttons, its text appearing pushed
+    both buttons sideways at exactly the moment somebody reached for one,
+    and the German sentence is longer than the English.
   */
   return (
-    <div className="flex items-center justify-center gap-3 py-2">
-      <button
-        type="button"
-        onClick={onLoadOlder}
-        disabled={loading}
-        className="rounded-md px-2 py-1 text-xs font-medium text-purple-700 transition-colors hover:bg-purple-50 disabled:opacity-50"
-      >
-        Load earlier messages
-      </button>
-      <button
-        type="button"
-        onClick={onLoadToStart}
-        disabled={loading}
-        className="rounded-md px-2 py-1 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100 disabled:opacity-50"
-      >
-        Go to the beginning
-      </button>
-      <span role="status" className="text-xs text-gray-600">
-        {loading ? 'Loading earlier messages…' : ''}
+    <div className="flex flex-col items-center gap-1 py-2">
+      <div className="flex items-center justify-center gap-3">
+        <button
+          type="button"
+          onClick={onLoadOlder}
+          disabled={loading}
+          className="rounded-md px-2 py-1 text-xs font-medium text-purple-700 transition-colors hover:bg-purple-50 disabled:opacity-50"
+        >
+          <Trans>Load earlier messages</Trans>
+        </button>
+        <button
+          type="button"
+          onClick={onLoadToStart}
+          disabled={loading}
+          className="rounded-md px-2 py-1 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100 disabled:opacity-50"
+        >
+          <Trans>Go to the beginning</Trans>
+        </button>
+      </div>
+      <span role="status" className="min-h-4 text-xs text-gray-600">
+        {loading ? <Trans>Loading earlier messages…</Trans> : ''}
       </span>
     </div>
   )
@@ -136,11 +146,13 @@ function DateDivider({ date }: { date: string }) {
 function formatDate(ts: number) {
   const d = new Date(ts)
   const today = new Date()
-  if (d.toDateString() === today.toDateString()) return 'Today'
+  if (d.toDateString() === today.toDateString()) return tNow`Today`
   const yesterday = new Date(today)
   yesterday.setDate(today.getDate() - 1)
-  if (d.toDateString() === yesterday.toDateString()) return 'Yesterday'
-  return d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
+  if (d.toDateString() === yesterday.toDateString()) return tNow`Yesterday`
+  // In the language Trapez speaks, not the browser's: a German screen with an
+  // English weekday over every day's messages is half translated.
+  return i18n.date(d, { weekday: 'long', month: 'long', day: 'numeric' })
 }
 
 function presenceDotClass(status: PresenceStatus | undefined): string {
@@ -150,9 +162,9 @@ function presenceDotClass(status: PresenceStatus | undefined): string {
 }
 
 function presenceTitle(status: PresenceStatus | undefined): string {
-  if (status === 'online') return 'Online'
-  if (status === 'unavailable') return 'Away'
-  return 'Offline'
+  if (status === 'online') return tNow`Online`
+  if (status === 'unavailable') return tNow`Away`
+  return tNow`Offline`
 }
 
 function sortMembers(
@@ -176,15 +188,16 @@ function MemberRow({
   status: PresenceStatus | undefined
   isYou: boolean
 }) {
+  const { t } = useLingui()
   const effectiveStatus: PresenceStatus = isYou ? 'online' : (status ?? 'offline')
   return (
     <div className="flex items-center gap-2.5 px-3 py-1.5">
       <span
         className={`h-2 w-2 shrink-0 rounded-full ${presenceDotClass(effectiveStatus)}`}
-        title={isYou ? 'Online (you)' : presenceTitle(status)}
+        title={isYou ? t`Online (you)` : presenceTitle(status)}
       />
       <span className="truncate text-sm text-gray-200">{member.displayName}</span>
-      {isYou && <span className="ml-auto shrink-0 text-xs text-gray-600">you</span>}
+      {isYou && <span className="ml-auto shrink-0 text-xs text-gray-600"><Trans>you</Trans></span>}
     </div>
   )
 }
@@ -200,7 +213,9 @@ function MemberModal({
   currentUserId: string | null
   onClose: () => void
 }) {
+  const { t } = useLingui()
   const sorted = sortMembers(members, presence)
+  const memberCount = members.length
 
   // The shared shell gives it what the other dialogs already had: a role and
   // a name, Escape, and the focus kept inside and handed back on closing.
@@ -211,11 +226,11 @@ function MemberModal({
       panelClassName="flex w-80 flex-col rounded-xl bg-gray-800 shadow-2xl ring-1 ring-gray-700"
     >
         <div className="flex items-center justify-between border-b border-gray-700 px-4 py-3">
-          <h2 id="member-list-title" className="text-sm font-semibold text-white">Members — {members.length}</h2>
+          <h2 id="member-list-title" className="text-sm font-semibold text-white"><Trans>Members — {memberCount}</Trans></h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t`Close`}
             className="text-lg leading-none text-gray-400 transition-colors hover:text-gray-200"
           >
             <span aria-hidden="true">✕</span>
@@ -237,7 +252,7 @@ function MemberModal({
             onClick={onClose}
             className="rounded-md px-4 py-2 text-sm text-gray-400 transition-colors hover:bg-gray-700 hover:text-gray-200"
           >
-            Close
+            <Trans>Close</Trans>
           </button>
         </div>
     </Dialog>
@@ -264,6 +279,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
     setTyping,
     typingUserIds,
   } = useMatrix()
+  const { t } = useLingui()
 
   const arrivals = useArrivalAnnouncer(currentRoomId, messages, currentUserId)
 
@@ -319,6 +335,9 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
   // box that said "Send a message…" instead of naming them.
   const room = useCurrentRoom()
   const members = room && currentRoomId ? getRoomMembers(currentRoomId) : []
+  // Named for the translator, who sees `{roomName}` rather than `{0}`.
+  const roomName = room ? room.name : null
+  const memberCount = members.length
 
   /**
    * Who else is typing, under the name the room knows them by.
@@ -445,7 +464,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
           <button
             onClick={onMobileBack}
             className="sm:hidden shrink-0 rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors"
-            aria-label="Back to channels"
+            aria-label={t`Back to channels`}
           >
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
@@ -460,7 +479,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
                 line of its own and leaving the "#" behind. */}
             <div className="flex min-w-0 grow basis-0 items-center gap-2 sm:grow-0 sm:basis-auto">
               {room.isPrivate ? (
-                <svg role="img" aria-label="Private channel" className="h-4 w-4 shrink-0 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <svg role="img" aria-label={t`Private channel`} className="h-4 w-4 shrink-0 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                 </svg>
               ) : (
@@ -505,8 +524,8 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
             {/* Invite user button */}
             <button
               onClick={() => setShowInvite(true)}
-              aria-label="Invite user to channel"
-              title="Invite user to channel"
+              aria-label={t`Invite user to channel`}
+              title={t`Invite user to channel`}
               className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
             >
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -518,7 +537,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
             <div ref={memberPanelRef} className="relative">
               <button
                 onClick={() => setShowMembers((v) => !v)}
-                title="Show members"
+                title={t`Show members`}
                 className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors ${
                   showMembers
                     ? 'bg-gray-100 text-gray-700'
@@ -533,7 +552,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
               {showMembers && isShortList && (
                 <div className="absolute right-0 top-full z-30 mt-1 w-52 rounded-xl bg-gray-800 shadow-2xl ring-1 ring-gray-700">
                   <p className="border-b border-gray-700 px-3 pb-1.5 pt-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
-                    Members — {members.length}
+                    <Trans>Members — {memberCount}</Trans>
                   </p>
                   <div className="py-1">
                     {sortedMembers.map((m) => (
@@ -574,7 +593,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
       {unreadIndex >= 0 && (
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-red-200 bg-red-50 px-4 py-1.5">
           <span className="text-xs font-medium text-red-800">
-            {unread === 1 ? '1 new message' : `${unread} new messages`}
+            <Plural value={unread} one="# new message" other="# new messages" />
           </span>
           <button
             type="button"
@@ -584,7 +603,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
             }}
             className="rounded-md px-2 py-1 text-xs font-medium text-red-800 underline transition-colors hover:bg-red-100"
           >
-            Jump to the first unread message
+            <Trans>Jump to the first unread message</Trans>
           </button>
         </div>
       )}
@@ -603,7 +622,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
         // (WCAG 4.1.3).
         role="log"
         aria-live="off"
-        aria-label="Messages"
+        aria-label={t`Messages`}
       >
         {messages.length === 0 ? (
           <EmptyState roomSelected={!!currentRoomId} />
@@ -624,7 +643,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
       {currentRoomId && (
         <div className="shrink-0 border-t border-gray-200">
           <MessageInput
-            placeholder={room ? `Message #${room.name}` : 'Send a message…'}
+            placeholder={roomName !== null ? t`Message #${roomName}` : t`Send a message…`}
             onSend={(body) => sendMessage(body)}
             onFile={(file) => sendFile(file)}
             members={members}

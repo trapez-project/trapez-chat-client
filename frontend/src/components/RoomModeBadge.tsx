@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { describeRoomMode } from '../matrix/roomMode'
 import type { MatrixRoom } from '../types/matrix'
 
@@ -15,8 +16,10 @@ import type { MatrixRoom } from '../types/matrix'
  * are deliberately not the same thing.
  */
 export default function RoomModeBadge({ room }: { room: MatrixRoom }): React.JSX.Element {
+  const { t } = useLingui()
   const [open, setOpen] = useState(false)
   const words = describeRoomMode(room)
+  const label = words.label
   const encrypted = words.mode === 'confidential'
 
   return (
@@ -46,13 +49,13 @@ export default function RoomModeBadge({ room }: { room: MatrixRoom }): React.JSX
             the button ends up named "Encryption:Encrypted". "Room mode" was
             Matrix's word and the plan's; what the badge answers is whether
             what is said here is encrypted. */}
-        <span className="sr-only">Encryption: {words.label}</span>
+        <span className="sr-only"><Trans>Encryption: {label}</Trans></span>
         <span aria-hidden="true">{words.label}</span>
       </button>
 
       {open && (
         <div
-          aria-label="Encryption"
+          aria-label={t`Encryption`}
           className="absolute left-0 top-full z-30 mt-1 w-80 rounded-xl bg-gray-800 p-3 text-xs text-gray-200 shadow-2xl ring-1 ring-gray-700"
         >
           <p className="font-medium text-white">{words.sentence}</p>

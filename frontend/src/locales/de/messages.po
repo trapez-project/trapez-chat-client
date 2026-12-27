@@ -7,6 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: de\n"
 
+#: src/components/ChatArea.tsx
+msgid "{unread, plural, one {# new message} other {# new messages}}"
+msgstr "{unread, plural, one {# neue Nachricht} other {# neue Nachrichten}}"
+
 #: src/components/DisplaySettings.tsx
 msgid "100% (standard)"
 msgstr "100 % (Standard)"
@@ -19,6 +23,51 @@ msgstr "100 % Open Source · Für die DSGVO gebaut · Matrix-Protokoll"
 msgid "A username can only use lower-case letters, digits and the characters . _ = - /"
 msgstr "Ein Benutzername darf nur Kleinbuchstaben, Ziffern und die Zeichen . _ = - / enthalten."
 
+#: src/components/ChannelSidebar.tsx
+msgid "Accept"
+msgstr "Annehmen"
+
+#: src/components/ChannelSidebar.tsx
+msgid "Accept the invitation to {roomName}"
+msgstr "Einladung in {roomName} annehmen"
+
+#: src/components/sidebar/DmItem.tsx
+msgid "Add user (creates a new conversation to preserve history)"
+msgstr "Person hinzufügen (legt eine neue Unterhaltung an, damit der bisherige Verlauf bleibt)"
+
+#: src/components/sidebar/DmItem.tsx
+msgid "Add user to {name} (creates a new conversation to preserve history)"
+msgstr "Person zu {name} hinzufügen (legt eine neue Unterhaltung an, damit der bisherige Verlauf bleibt)"
+
+#: src/components/WorkspaceSidebar.tsx
+msgid "Add workspace (coming soon)"
+msgstr "Arbeitsbereich hinzufügen (folgt später)"
+
+#: src/components/sidebar/NewDmForm.tsx
+msgid "alice  or  alice, karl"
+msgstr "alice  oder  alice, karl"
+
+#: src/components/WorkspaceSidebar.tsx
+msgid "All channels"
+msgstr "Alle Kanäle"
+
+#: src/matrix/roomMode.ts
+msgid "Anybody on this server can join this channel and read what is said here."
+msgstr "Alle auf diesem Server können diesem Kanal beitreten und lesen, was hier gesagt wird."
+
+#: src/components/ChatArea.tsx
+#: src/components/sidebar/DmItem.tsx
+msgid "Away"
+msgstr "Abwesend"
+
+#: src/components/ChatArea.tsx
+msgid "Back to channels"
+msgstr "Zurück zu den Kanälen"
+
+#: src/components/ChatArea.tsx
+msgid "Be the first to say something!"
+msgstr "Schreiben Sie die erste Nachricht."
+
 #: src/components/sidebar/BuildLine.tsx
 msgid "Built {fullTime}"
 msgstr "Gebaut am {fullTime}"
@@ -27,6 +76,15 @@ msgstr "Gebaut am {fullTime}"
 msgid "Built {when}"
 msgstr "Gebaut am {when}"
 
+#: src/components/ChannelSidebar.tsx
+msgid "Channels"
+msgstr "Kanäle"
+
+#: src/components/ChannelSidebar.tsx
+msgid "Channels and conversations"
+msgstr "Kanäle und Unterhaltungen"
+
+#: src/components/ChatArea.tsx
 #: src/components/DisplaySettings.tsx
 msgid "Close"
 msgstr "Schließen"
@@ -47,9 +105,33 @@ msgstr "Verbindung wird hergestellt…"
 msgid "Contrast"
 msgstr "Kontrast"
 
+#: src/components/sidebar/DmItem.tsx
+msgid "Convert to named channel"
+msgstr "In einen Kanal mit Namen umwandeln"
+
+#: src/components/sidebar/DmItem.tsx
+msgid "Convert to named channel — {name}"
+msgstr "{name} in einen Kanal mit Namen umwandeln"
+
 #: src/views/LoginView.tsx
 msgid "Create account"
 msgstr "Konto erstellen"
+
+#: src/components/ChannelSidebar.tsx
+msgid "Decline"
+msgstr "Ablehnen"
+
+#: src/components/ChannelSidebar.tsx
+msgid "Decline the invitation to {roomName}"
+msgstr "Einladung in {roomName} ablehnen"
+
+#: src/components/NotificationMenu.tsx
+msgid "Desktop notifications"
+msgstr "Desktop-Benachrichtigungen"
+
+#: src/components/ChannelSidebar.tsx
+msgid "Direct messages"
+msgstr "Direktnachrichten"
 
 #: src/components/DisplaySettings.tsx
 msgid "Display"
@@ -59,9 +141,49 @@ msgstr "Anzeige"
 msgid "Display settings"
 msgstr "Anzeigeeinstellungen"
 
+#: src/matrix/roomMode.ts
+msgid "Encrypted"
+msgstr "Verschlüsselt"
+
+#: src/components/RoomModeBadge.tsx
+msgid "Encryption"
+msgstr "Verschlüsselung"
+
+#: src/hooks/useRoomActions.ts
+msgid "Encryption did not start in this browser, so a conversation cannot be started here."
+msgstr "Die Verschlüsselung ist in diesem Browser nicht gestartet. Deshalb lässt sich hier keine Unterhaltung beginnen."
+
+#: src/hooks/useRoomActions.ts
+msgid "Encryption did not start in this browser. Turn encryption off to make this channel anyway."
+msgstr "Die Verschlüsselung ist in diesem Browser nicht gestartet. Schalten Sie die Verschlüsselung aus, um den Kanal trotzdem anzulegen."
+
+#: src/components/RoomModeBadge.tsx
+msgid "Encryption: {label}"
+msgstr "Verschlüsselung: {label}"
+
 #: src/views/LoginView.tsx
 msgid "Federated enterprise chat — self-hosted"
 msgstr "Föderierter Unternehmens-Chat – selbst betrieben"
+
+#: src/components/ChannelSidebar.tsx
+msgid "from {inviter}"
+msgstr "von {inviter}"
+
+#: src/components/ChatArea.tsx
+msgid "Go to the beginning"
+msgstr "Zum Anfang"
+
+#: src/components/sidebar/NewDmForm.tsx
+msgid "Group conversation with {count} people"
+msgstr "Gruppenunterhaltung mit {count} Personen"
+
+#: src/components/sidebar/DmItem.tsx
+msgid "Hide conversation"
+msgstr "Unterhaltung ausblenden"
+
+#: src/components/sidebar/DmItem.tsx
+msgid "Hide conversation {name}"
+msgstr "Unterhaltung {name} ausblenden"
 
 #: src/components/DisplaySettings.tsx
 msgid "High"
@@ -83,6 +205,30 @@ msgstr "Hoher Kontrast, große Schrift"
 msgid "How Trapez looks out of the box. Contrast follows this device."
 msgstr "So sieht Trapez ab Werk aus. Der Kontrast folgt diesem Gerät."
 
+#: src/matrix/roomMode.ts
+msgid "Invitation only — but the server can read what is said here."
+msgstr "Nur auf Einladung – aber der Server kann lesen, was hier gesagt wird."
+
+#: src/components/ChannelSidebar.tsx
+msgid "Invitations"
+msgstr "Einladungen"
+
+#: src/components/ChatArea.tsx
+msgid "Invite user to channel"
+msgstr "Person in den Kanal einladen"
+
+#: src/components/call/CallButton.tsx
+msgid "Join call · {people}"
+msgstr "Anruf beitreten · {people}"
+
+#: src/components/call/CallButton.tsx
+msgid "Joining…"
+msgstr "Verbindung wird aufgebaut…"
+
+#: src/components/ChatArea.tsx
+msgid "Jump to the first unread message"
+msgstr "Zur ersten ungelesenen Nachricht"
+
 #: src/components/LanguageSelect.tsx
 msgid "Language"
 msgstr "Sprache"
@@ -95,9 +241,120 @@ msgstr "Große Bedienelemente"
 msgid "Large text"
 msgstr "Große Schrift"
 
+#: src/components/call/CallButton.tsx
+msgid "Leave call"
+msgstr "Anruf verlassen"
+
+#: src/components/sidebar/ChannelItem.tsx
+msgid "Leave channel"
+msgstr "Kanal verlassen"
+
+#: src/components/sidebar/ChannelItem.tsx
+msgid "Leave channel {name}"
+msgstr "Kanal {name} verlassen"
+
+#: src/matrix/roomMode.ts
+msgid "Link previews are not fetched here unless you ask, or the domain is on your list or your administrator's: fetching one hands the link to the server."
+msgstr "Linkvorschauen werden hier nur geladen, wenn Sie darum bitten oder die Domain auf Ihrer Liste oder der Ihrer Administration steht: Wer eine Vorschau lädt, gibt den Link an den Server."
+
+#: src/components/ChatArea.tsx
+msgid "Load earlier messages"
+msgstr "Ältere Nachrichten laden"
+
+#: src/components/ChatArea.tsx
+msgid "Loading earlier messages…"
+msgstr "Ältere Nachrichten werden geladen…"
+
+#: src/components/WorkspaceSidebar.tsx
+msgid "Log out"
+msgstr "Abmelden"
+
+#: src/components/ChatArea.tsx
+msgid "Members — {memberCount}"
+msgstr "Mitglieder – {memberCount}"
+
+#: src/components/ChatArea.tsx
+msgid "Message #{roomName}"
+msgstr "Nachricht an #{roomName}"
+
+#: src/components/ChatArea.tsx
+msgid "Messages"
+msgstr "Nachrichten"
+
 #: src/components/DisplaySettings.tsx
 msgid "More room in and around every button and field."
 msgstr "Mehr Platz in und um jede Schaltfläche und jedes Feld."
+
+#: src/components/NotificationMenu.tsx
+msgid "Mute {roomName}"
+msgstr "{roomName} stummschalten"
+
+#: src/components/NotificationMenu.tsx
+msgid "Muting is kept in your account, so it holds on every device you sign in from."
+msgstr "Die Stummschaltung wird in Ihrem Konto gespeichert und gilt auf jedem Gerät, auf dem Sie sich anmelden."
+
+#: src/components/ChannelSidebar.tsx
+msgid "New channel"
+msgstr "Neuer Kanal"
+
+#: src/components/ChannelSidebar.tsx
+msgid "New direct message"
+msgstr "Neue Direktnachricht"
+
+#: src/components/ChannelSidebar.tsx
+msgid "No channels yet"
+msgstr "Noch keine Kanäle"
+
+#: src/components/ChatArea.tsx
+msgid "No messages yet"
+msgstr "Noch keine Nachrichten"
+
+#: src/matrix/roomMode.ts
+msgid "Nobody can switch this off. A conversation is encrypted from the moment it is made, or never."
+msgstr "Niemand kann das ausschalten. Eine Unterhaltung ist vom ersten Moment an verschlüsselt – oder nie."
+
+#: src/matrix/roomMode.ts
+msgid "Not encrypted"
+msgstr "Nicht verschlüsselt"
+
+#: src/components/NotificationMenu.tsx
+msgid "Notifications"
+msgstr "Benachrichtigungen"
+
+#: src/components/ChannelToolbar.tsx
+msgid "Notifications, off"
+msgstr "Benachrichtigungen, aus"
+
+#: src/components/ChannelToolbar.tsx
+msgid "Notifications, on"
+msgstr "Benachrichtigungen, an"
+
+#: src/components/NotificationMenu.tsx
+msgid "Notify me about every message"
+msgstr "Bei jeder Nachricht benachrichtigen"
+
+#: src/components/ChatArea.tsx
+#: src/components/sidebar/DmItem.tsx
+msgid "Offline"
+msgstr "Offline"
+
+#: src/components/ChannelSidebar.tsx
+#: src/components/ChatArea.tsx
+#: src/components/sidebar/DmItem.tsx
+msgid "Online"
+msgstr "Online"
+
+#: src/components/ChatArea.tsx
+msgid "Online (you)"
+msgstr "Online (Sie)"
+
+#: src/matrix/roomMode.ts
+msgid "Only the people in this conversation can read it. The server holds what it cannot open."
+msgstr "Nur die Personen in dieser Unterhaltung können sie lesen. Der Server verwahrt, was er nicht öffnen kann."
+
+#: src/components/NotificationMenu.tsx
+msgid "Only when I am mentioned"
+msgstr "Nur wenn ich erwähnt werde"
 
 #: src/views/LoginView.tsx
 msgid "Password"
@@ -115,6 +372,16 @@ msgstr "Bitte warten…"
 msgid "Presets"
 msgstr "Voreinstellungen"
 
+#: src/components/ChatArea.tsx
+#: src/components/sidebar/ChannelItem.tsx
+msgid "Private channel"
+msgstr "Privater Kanal"
+
+#: src/components/ChannelSidebar.tsx
+#: src/components/WorkspaceSidebar.tsx
+msgid "Profile Settings"
+msgstr "Profileinstellungen"
+
 #: src/views/LoginView.tsx
 msgid "Register"
 msgstr "Registrieren"
@@ -131,9 +398,37 @@ msgstr "Wie dieses Gerät ({deviceName})"
 msgid "Saved to your account, so every device you sign in on looks the same."
 msgstr "In Ihrem Konto gespeichert, damit jedes Gerät, auf dem Sie sich anmelden, gleich aussieht."
 
+#: src/components/ChannelToolbar.tsx
+msgid "Search and notifications"
+msgstr "Suche und Benachrichtigungen"
+
+#: src/components/ChannelToolbar.tsx
+msgid "Search messages"
+msgstr "Nachrichten durchsuchen"
+
+#: src/matrix/roomMode.ts
+msgid "Search, link previews and notifications all work here."
+msgstr "Suche, Linkvorschauen und Benachrichtigungen funktionieren hier."
+
+#: src/matrix/roomMode.ts
+msgid "Searching does not reach these messages — the server has nothing to look through. A search that skipped this conversation says so."
+msgstr "Die Suche erreicht diese Nachrichten nicht – der Server hat nichts, was er durchsuchen könnte. Eine Suche, die diese Unterhaltung auslässt, sagt das dazu."
+
+#: src/components/ChatArea.tsx
+msgid "Select a channel to start chatting"
+msgstr "Wählen Sie einen Kanal, um zu schreiben."
+
+#: src/components/ChatArea.tsx
+msgid "Send a message…"
+msgstr "Nachricht schreiben…"
+
 #: src/views/LoginView.tsx
 msgid "Server"
 msgstr "Server"
+
+#: src/components/ChatArea.tsx
+msgid "Show members"
+msgstr "Mitglieder anzeigen"
 
 #: src/views/LoginView.tsx
 msgid "Sign in"
@@ -147,10 +442,34 @@ msgstr "Anmelden oder Konto erstellen"
 msgid "Signing in did not work. Try again."
 msgstr "Die Anmeldung ist fehlgeschlagen. Bitte versuchen Sie es erneut."
 
+#: src/components/ChannelToolbar.tsx
+msgid "Some channels are muted"
+msgstr "Einige Kanäle sind stummgeschaltet"
+
+#: src/matrix/roomMode.ts
+msgid "Somebody who joins later can read what was said before they arrived."
+msgstr "Wer später beitritt, kann lesen, was vorher gesagt wurde."
+
+#: src/matrix/roomMode.ts
+msgid "Somebody who joins later reads what was said before they arrived only if the person inviting them passes it on."
+msgstr "Wer später beitritt, liest das Vorherige nur, wenn die einladende Person es weitergibt."
+
 #: src/a11y/display.ts
 #: src/components/DisplaySettings.tsx
 msgid "Standard"
 msgstr "Standard"
+
+#: src/components/call/CallButton.tsx
+msgid "Start call"
+msgstr "Anruf starten"
+
+#: src/components/sidebar/NewDmForm.tsx
+msgid "Start conversation"
+msgstr "Unterhaltung beginnen"
+
+#: src/components/sidebar/NewDmForm.tsx
+msgid "Start group conversation"
+msgstr "Gruppenunterhaltung beginnen"
 
 #: src/a11y/display.ts
 msgid "Text at 150%. Contrast follows this device."
@@ -171,6 +490,14 @@ msgstr "Dieser Benutzername ist vergeben. Bitte wählen Sie einen anderen."
 #: src/views/LoginView.tsx
 msgid "The account could not be created. Try again."
 msgstr "Das Konto konnte nicht erstellt werden. Bitte versuchen Sie es erneut."
+
+#: src/components/NotificationMenu.tsx
+msgid "The browser is blocking notifications for this site. Allow them in the address bar, then try again."
+msgstr "Der Browser blockiert Benachrichtigungen für diese Seite. Bitte erlauben Sie sie in der Adressleiste und versuchen Sie es dann erneut."
+
+#: src/components/sidebar/NewDmForm.tsx
+msgid "The conversation could not be started."
+msgstr "Die Unterhaltung konnte nicht begonnen werden."
 
 #: src/utils/plainError.ts
 msgid "The server could not find that."
@@ -196,9 +523,17 @@ msgstr "Benutzername oder Passwort ist falsch."
 msgid "There is no chat server at this address."
 msgstr "Unter dieser Adresse gibt es keinen Chat-Server."
 
+#: src/components/sidebar/NewDmForm.tsx
+msgid "There is no such person on that server."
+msgstr "Auf diesem Server gibt es diese Person nicht."
+
 #: src/utils/plainError.ts
 msgid "This account has been deactivated."
 msgstr "Dieses Konto wurde deaktiviert."
+
+#: src/components/NotificationMenu.tsx
+msgid "This browser cannot show desktop notifications."
+msgstr "Dieser Browser kann keine Desktop-Benachrichtigungen anzeigen."
 
 #: src/matrix/sessionWorker.ts
 msgid "This browser would not start the part of Trapez that holds your sign-in. Reload the page; if this message comes back, signing in is not possible in this browser."
@@ -212,6 +547,10 @@ msgstr "Dieses Gerät verlangt mehr Kontrast, deshalb ist er an."
 msgid "This device does not ask for more contrast, so it is off."
 msgstr "Dieses Gerät verlangt keinen höheren Kontrast, deshalb ist er aus."
 
+#: src/components/ChatArea.tsx
+msgid "This is the beginning of the conversation."
+msgstr "Hier beginnt die Unterhaltung."
+
 #: src/utils/plainError.ts
 msgid "This needs an account on the server."
 msgstr "Dafür ist ein Konto auf dem Server nötig."
@@ -223,6 +562,10 @@ msgstr "Dieser Server nimmt keine neuen Konten an. Bitte fragen Sie die Administ
 #: src/utils/plainError.ts
 msgid "This server wants a stronger password. Try a longer one."
 msgstr "Dieser Server verlangt ein stärkeres Passwort. Bitte wählen Sie ein längeres."
+
+#: src/components/ChatArea.tsx
+msgid "Today"
+msgstr "Heute"
 
 #: src/utils/plainError.ts
 msgid "Too many attempts. Try again in {wait, plural, one {a second} other {# seconds}}."
@@ -244,6 +587,14 @@ msgstr "Trapez konnte den Server nicht erreichen. Bitte prüfen Sie die Adresse 
 msgid "Trapez keeps your sign-in out of the page, and browsers only allow that over https. Open Trapez over https, or over localhost while developing."
 msgstr "Trapez hält Ihre Anmeldung aus der Seite heraus, und Browser erlauben das nur über https. Bitte öffnen Sie Trapez über https, bei der Entwicklung über localhost."
 
+#: src/components/NotificationMenu.tsx
+msgid "Trapez will ask the browser for permission when you choose one of these. Nothing is sent anywhere: the notification comes from this tab."
+msgstr "Trapez fragt den Browser um Erlaubnis, sobald Sie eine der beiden Möglichkeiten wählen. Es wird nichts verschickt: Die Benachrichtigung kommt aus diesem Tab."
+
+#: src/components/NotificationMenu.tsx
+msgid "Turn notifications off"
+msgstr "Benachrichtigungen ausschalten"
+
 #: src/views/LoginView.tsx
 msgid "Username"
 msgstr "Benutzername"
@@ -256,9 +607,47 @@ msgstr "Version {revision}"
 msgid "Version {revision} · {when}"
 msgstr "Version {revision} · {when}"
 
+#: src/matrix/roomMode.ts
+msgid "Who gets in is controlled; what is said is not hidden from whoever runs the server. That is a promise about how it is run, not something the arithmetic prevents."
+msgstr "Wer hereinkommt, ist geregelt; was gesagt wird, ist vor denen, die den Server betreiben, nicht verborgen. Das ist ein Versprechen über den Betrieb, nicht etwas, das die Mathematik verhindert."
+
+#: src/components/sidebar/NewDmForm.tsx
+msgid "Who to message — several names, separated by commas, start a group"
+msgstr "An wen? Mehrere Namen, durch Kommas getrennt, ergeben eine Gruppe"
+
+#: src/components/ChannelSidebar.tsx
+msgid "Workspace"
+msgstr "Arbeitsbereich"
+
+#: src/components/ChannelSidebar.tsx
+#: src/components/WorkspaceSidebar.tsx
+msgid "Workspaces"
+msgstr "Arbeitsbereiche"
+
 #: src/views/LoginView.tsx
 msgid "Write the address of your server, like chat.example.com."
 msgstr "Bitte geben Sie die Adresse Ihres Servers ein, etwa chat.example.com."
+
+#: src/components/ChatArea.tsx
+msgid "Yesterday"
+msgstr "Gestern"
+
+#: src/components/ChannelSidebar.tsx
+#: src/components/ChatArea.tsx
+msgid "you"
+msgstr "Sie"
+
+#: src/components/NotificationMenu.tsx
+msgid "You are notified about every message."
+msgstr "Sie werden bei jeder Nachricht benachrichtigt."
+
+#: src/components/NotificationMenu.tsx
+msgid "You are notified only when somebody mentions you."
+msgstr "Sie werden nur benachrichtigt, wenn jemand Sie erwähnt."
+
+#: src/components/WorkspaceSidebar.tsx
+msgid "Your account"
+msgstr "Ihr Konto"
 
 #: src/utils/plainError.ts
 msgid "Your session has ended. Sign in again."
