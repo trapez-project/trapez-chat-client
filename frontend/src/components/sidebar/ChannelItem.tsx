@@ -1,3 +1,4 @@
+import { Trans, useLingui } from '@lingui/react/macro'
 import type { MatrixRoom } from '../../types/matrix'
 
 /**
@@ -9,6 +10,8 @@ export default function ChannelItem({ room, selected, onLeave, onClick }: {
   onLeave?: () => void
   onClick: () => void
 }) {
+  const { t } = useLingui()
+  const name = room.name
   return (
     <div className={`group flex w-full items-center gap-1.5 rounded-md px-3 py-1 text-sm transition-colors ${
       selected
@@ -31,16 +34,16 @@ export default function ChannelItem({ room, selected, onLeave, onClick }: {
         )}
         {/* The padlock and the `#` are decoration for the eye. What a screen
             reader needs is the word, and only when the channel is private. */}
-        {room.isPrivate && <span className="sr-only">Private channel</span>}
+        {room.isPrivate && <span className="sr-only"><Trans>Private channel</Trans></span>}
         <span className="truncate">{room.name}</span>
       </button>
       <button
         onClick={onLeave}
-        title="Leave channel"
+        title={t`Leave channel`}
         // One "Leave channel" per row says nothing about which row. The words
         // of the tooltip stay at the front, so that the visible label is part
         // of the accessible name (WCAG 2.5.3).
-        aria-label={`Leave channel ${room.name}`}
+        aria-label={t`Leave channel ${name}`}
         // `opacity-0` until the pointer arrives hid this from the keyboard
         // completely: it could be focused, and there was nothing to see. The
         // focus-within rule brings it back. 24×24 for WCAG 2.5.8.

@@ -53,7 +53,10 @@ export async function registerThroughTheForm(
  * connected, not one that is still starting up.
  */
 export async function expectSignedIn(page: Page): Promise<void> {
-  await expect(page.getByText('Channels', { exact: true })).toBeVisible({
+  // In either language: an account that chose German shows the list in
+  // German from its first sync on, and a second device signing in to it is
+  // exactly the case a test wants to see.
+  await expect(page.getByRole('heading', { name: /^(Channels|Kanäle)$/ })).toBeVisible({
     timeout: 20_000,
   })
 }

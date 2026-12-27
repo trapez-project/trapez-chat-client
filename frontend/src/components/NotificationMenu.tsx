@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../hooks/useMatrix'
 import Toggle from './ui/Toggle'
 
@@ -28,6 +29,7 @@ export default function NotificationMenu({ onClose }: { onClose: () => void }) {
     rooms,
     dmRooms,
   } = useMatrix()
+  const { t } = useLingui()
 
   const [refused, setRefused] = useState(false)
 
@@ -42,6 +44,7 @@ export default function NotificationMenu({ onClose }: { onClose: () => void }) {
   const room =
     rooms.find((r) => r.roomId === currentRoomId) ??
     dmRooms.find((r) => r.roomId === currentRoomId)
+  const roomName = room?.name ?? ''
   const isMuted = currentRoomId ? mutedRoomIds.includes(currentRoomId) : false
   const on = notificationMode !== 'none'
 
@@ -53,37 +56,39 @@ export default function NotificationMenu({ onClose }: { onClose: () => void }) {
   return (
     <div
       role="dialog"
-      aria-label="Notifications"
+      aria-label={t`Notifications`}
       className="absolute right-0 top-full z-40 mt-1 w-72 rounded-xl bg-gray-800 p-3 shadow-2xl ring-1 ring-gray-700"
     >
-      <h2 className="mb-2 text-sm font-semibold text-white">Desktop notifications</h2>
+      <h2 className="mb-2 text-sm font-semibold text-white"><Trans>Desktop notifications</Trans></h2>
 
       {notificationPermission === 'unsupported' ? (
         <p className="text-xs text-gray-200">
-          This browser cannot show desktop notifications.
+          <Trans>This browser cannot show desktop notifications.</Trans>
         </p>
       ) : (
         <>
           {!on && (
             <div className="space-y-2">
               <p className="text-xs text-gray-200">
-                Trapez will ask the browser for permission when you choose one of
-                these. Nothing is sent anywhere: the notification comes from this
-                tab.
+                <Trans>
+                  Trapez will ask the browser for permission when you choose one of
+                  these. Nothing is sent anywhere: the notification comes from this
+                  tab.
+                </Trans>
               </p>
               <button
                 type="button"
                 onClick={() => turnOn('all')}
                 className="w-full rounded-md bg-purple-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-purple-500"
               >
-                Notify me about every message
+                <Trans>Notify me about every message</Trans>
               </button>
               <button
                 type="button"
                 onClick={() => turnOn('mentions')}
                 className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm font-medium text-gray-100 transition-colors hover:bg-gray-600"
               >
-                Only when I am mentioned
+                <Trans>Only when I am mentioned</Trans>
               </button>
             </div>
           )}
@@ -92,8 +97,8 @@ export default function NotificationMenu({ onClose }: { onClose: () => void }) {
             <div className="space-y-2">
               <p className="text-xs text-gray-200">
                 {notificationMode === 'all'
-                  ? 'You are notified about every message.'
-                  : 'You are notified only when somebody mentions you.'}
+                  ? t`You are notified about every message.`
+                  : t`You are notified only when somebody mentions you.`}
               </p>
               <button
                 type="button"
@@ -101,23 +106,25 @@ export default function NotificationMenu({ onClose }: { onClose: () => void }) {
                 className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm font-medium text-gray-100 transition-colors hover:bg-gray-600"
               >
                 {notificationMode === 'all'
-                  ? 'Only when I am mentioned'
-                  : 'Notify me about every message'}
+                  ? t`Only when I am mentioned`
+                  : t`Notify me about every message`}
               </button>
               <button
                 type="button"
                 onClick={disableNotifications}
                 className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm font-medium text-gray-100 transition-colors hover:bg-gray-600"
               >
-                Turn notifications off
+                <Trans>Turn notifications off</Trans>
               </button>
             </div>
           )}
 
           {refused && notificationPermission === 'denied' && (
             <p className="mt-2 text-xs text-red-300">
-              The browser is blocking notifications for this site. Allow them in the
-              address bar, then try again.
+              <Trans>
+                The browser is blocking notifications for this site. Allow them in the
+                address bar, then try again.
+              </Trans>
             </p>
           )}
         </>
@@ -126,16 +133,18 @@ export default function NotificationMenu({ onClose }: { onClose: () => void }) {
       {room && currentRoomId && (
         <div className="mt-3 border-t border-gray-700 pt-3">
           <div className="flex items-center justify-between gap-3">
-            <span className="truncate text-sm text-gray-100">Mute {room.name}</span>
+            <span className="truncate text-sm text-gray-100"><Trans>Mute {roomName}</Trans></span>
             <Toggle
               on={isMuted}
               onChange={() => setRoomMuted(currentRoomId, !isMuted)}
-              label={`Mute ${room.name}`}
+              label={t`Mute ${roomName}`}
             />
           </div>
           <p className="mt-1 text-xs text-gray-300">
-            Muting is kept in your account, so it holds on every device you sign
-            in from.
+            <Trans>
+              Muting is kept in your account, so it holds on every device you sign
+              in from.
+            </Trans>
           </p>
         </div>
       )}

@@ -1,3 +1,4 @@
+import { Trans, useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../../hooks/useMatrix'
 
 /**
@@ -10,6 +11,7 @@ import { useMatrix } from '../../hooks/useMatrix'
  */
 export default function CallButton({ roomId }: { roomId: string }) {
   const { roomCallPeople, inRoomCall, callJoining, joinCall, leaveCall } = useMatrix()
+  const { t } = useLingui()
 
   if (inRoomCall) {
     return (
@@ -19,12 +21,13 @@ export default function CallButton({ roomId }: { roomId: string }) {
         className="flex min-h-6 items-center gap-1 rounded-md bg-red-50 px-2 py-1 text-xs font-medium text-red-700 transition-colors hover:bg-red-100"
       >
         <PhoneIcon down />
-        Leave call
+        <Trans>Leave call</Trans>
       </button>
     )
   }
 
   const running = roomCallPeople > 0
+  const people = roomCallPeople
 
   return (
     <button
@@ -38,7 +41,7 @@ export default function CallButton({ roomId }: { roomId: string }) {
       }`}
     >
       <PhoneIcon />
-      {callJoining ? 'Joining…' : running ? `Join call · ${roomCallPeople}` : 'Start call'}
+      {callJoining ? t`Joining…` : running ? t`Join call · ${people}` : t`Start call`}
     </button>
   )
 }

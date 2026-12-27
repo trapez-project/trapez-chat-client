@@ -52,9 +52,15 @@ test.describe('Languages', () => {
     const panel = page.getByRole('dialog', { name: 'Anzeigeeinstellungen' })
     await expect(panel).toContainText('In Ihrem Konto gespeichert')
 
+    // The channel list behind it follows, and says "Sie".
+    await expect(page.getByRole('heading', { name: 'Kanäle' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Direktnachrichten' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Ihr Konto' })).toBeVisible()
+
     // The informal German says "du" where the formal one says "Sie".
     await panel.getByLabel('Sprache').selectOption('de-x-informal')
     await expect(panel).toContainText('In deinem Konto gespeichert')
+    await expect(page.getByRole('button', { name: 'Dein Konto' })).toBeVisible()
     await expect.poll(() => accountLanguage(user)).toEqual({ language: 'de-x-informal' })
     await panel.getByLabel('Sprache').selectOption('de')
     await expect.poll(() => accountLanguage(user)).toEqual({ language: 'de' })

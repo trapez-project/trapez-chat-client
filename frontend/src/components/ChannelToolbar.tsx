@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../hooks/useMatrix'
 import NotificationMenu from './NotificationMenu'
 import SearchPanel from './SearchPanel'
@@ -18,6 +19,7 @@ import SearchPanel from './SearchPanel'
  */
 export default function ChannelToolbar() {
   const { notificationMode, mutedRoomIds } = useMatrix()
+  const { t } = useLingui()
   const [showSearch, setShowSearch] = useState(false)
   const [showNotifications, setShowNotifications] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -48,7 +50,7 @@ export default function ChannelToolbar() {
 
   return (
     <section
-      aria-label="Search and notifications"
+      aria-label={t`Search and notifications`}
       className="flex shrink-0 items-center gap-1 border-b border-gray-700 bg-gray-800 px-3 py-2"
     >
       <button
@@ -59,7 +61,7 @@ export default function ChannelToolbar() {
         <svg aria-hidden="true" className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
         </svg>
-        Search messages
+        <Trans>Search messages</Trans>
       </button>
 
       <div ref={menuRef} className="relative">
@@ -68,14 +70,14 @@ export default function ChannelToolbar() {
           onClick={() => setShowNotifications((open) => !open)}
           aria-expanded={showNotifications}
           aria-label={
-            notificationsOn ? 'Notifications, on' : 'Notifications, off'
+            notificationsOn ? t`Notifications, on` : t`Notifications, off`
           }
           className="rounded-md p-1.5 text-gray-200 transition-colors hover:bg-gray-700 hover:text-white"
         >
           <svg aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2a2 2 0 01-.6 1.4L4 17h5m6 0a3 3 0 11-6 0m6 0H9" />
           </svg>
-          {mutedRoomIds.length > 0 && <span className="sr-only">Some channels are muted</span>}
+          {mutedRoomIds.length > 0 && <span className="sr-only"><Trans>Some channels are muted</Trans></span>}
         </button>
 
         {showNotifications && (

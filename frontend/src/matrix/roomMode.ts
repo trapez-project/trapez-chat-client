@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { roomMode } from '@trapez-project/matrix-core'
 import type { MatrixRoom, RoomMode } from '@trapez-project/matrix-core'
 
@@ -24,21 +25,22 @@ export interface RoomModeWords {
   consequences: string[]
 }
 
-const SERVER_SIDE_WORKS = 'Search, link previews and notifications all work here.'
-
 export function describeRoomMode(room: Pick<MatrixRoom, 'isPrivate' | 'encrypted'>): RoomModeWords {
   const mode = roomMode(room)
+  // Built on every call, not once when the file loads: a sentence made at
+  // load time is made before anybody has chosen a language, and stays English.
+  const serverSideWorks = t`Search, link previews and notifications all work here.`
 
   if (mode === 'confidential') {
     return {
       mode,
-      label: 'Encrypted',
-      sentence: 'Only the people in this conversation can read it. The server holds what it cannot open.',
+      label: t`Encrypted`,
+      sentence: t`Only the people in this conversation can read it. The server holds what it cannot open.`,
       consequences: [
-        'Searching does not reach these messages — the server has nothing to look through. A search that skipped this conversation says so.',
-        "Link previews are not fetched here unless you ask, or the domain is on your list or your administrator's: fetching one hands the link to the server.",
-        'Somebody who joins later reads what was said before they arrived only if the person inviting them passes it on.',
-        'Nobody can switch this off. A conversation is encrypted from the moment it is made, or never.',
+        t`Searching does not reach these messages — the server has nothing to look through. A search that skipped this conversation says so.`,
+        t`Link previews are not fetched here unless you ask, or the domain is on your list or your administrator's: fetching one hands the link to the server.`,
+        t`Somebody who joins later reads what was said before they arrived only if the person inviting them passes it on.`,
+        t`Nobody can switch this off. A conversation is encrypted from the moment it is made, or never.`,
       ],
     }
   }
@@ -46,22 +48,22 @@ export function describeRoomMode(room: Pick<MatrixRoom, 'isPrivate' | 'encrypted
   if (mode === 'closed') {
     return {
       mode,
-      label: 'Not encrypted',
-      sentence: 'Invitation only — but the server can read what is said here.',
+      label: t`Not encrypted`,
+      sentence: t`Invitation only — but the server can read what is said here.`,
       consequences: [
-        SERVER_SIDE_WORKS,
-        'Who gets in is controlled; what is said is not hidden from whoever runs the server. That is a promise about how it is run, not something the arithmetic prevents.',
+        serverSideWorks,
+        t`Who gets in is controlled; what is said is not hidden from whoever runs the server. That is a promise about how it is run, not something the arithmetic prevents.`,
       ],
     }
   }
 
   return {
     mode,
-    label: 'Not encrypted',
-    sentence: 'Anybody on this server can join this channel and read what is said here.',
+    label: t`Not encrypted`,
+    sentence: t`Anybody on this server can join this channel and read what is said here.`,
     consequences: [
-      SERVER_SIDE_WORKS,
-      'Somebody who joins later can read what was said before they arrived.',
+      serverSideWorks,
+      t`Somebody who joins later can read what was said before they arrived.`,
     ],
   }
 }

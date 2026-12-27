@@ -1,4 +1,5 @@
 import { useCallback } from 'react'
+import { t } from '@lingui/core/macro'
 import type { RefObject } from 'react'
 import type { MatrixClient } from 'matrix-js-sdk'
 import {
@@ -32,10 +33,12 @@ import type { CreatedChannel, DirectoryListing, HistoryChoice, ListedOrClosed, H
  * close again. See `doc/encryption.md`.
  */
 
-const NO_ENGINE_CONVERSATION =
-  'Encryption did not start in this browser, so a conversation cannot be started here.'
-const NO_ENGINE_CHANNEL =
-  'Encryption did not start in this browser. Turn encryption off to make this channel anyway.'
+// Functions rather than constants, so that each is said in the language of the
+// moment it is shown, not the one Trapez had when this file loaded.
+const noEngineForConversation = () =>
+  t`Encryption did not start in this browser, so a conversation cannot be started here.`
+const noEngineForChannel = () =>
+  t`Encryption did not start in this browser. Turn encryption off to make this channel anyway.`
 
 export function useRoomActions(
   clientRef: RefObject<MatrixClient | null>,
@@ -48,19 +51,19 @@ export function useRoomActions(
 ) {
   const createDm = useCallback(async (userInput: string) => {
     if (!clientRef.current || !currentUserId) return
-    if (!canEncrypt) throw new Error(NO_ENGINE_CONVERSATION)
+    if (!canEncrypt) throw new Error(noEngineForConversation())
     openRoom(await openOrCreateDm(clientRef.current, currentUserId, userInput))
   }, [canEncrypt, clientRef, currentUserId, openRoom])
 
   const createGroupDm = useCallback(async (userInputs: string[]) => {
     if (!clientRef.current || !currentUserId) return
-    if (!canEncrypt) throw new Error(NO_ENGINE_CONVERSATION)
+    if (!canEncrypt) throw new Error(noEngineForConversation())
     openRoom(await openOrCreateGroupDm(clientRef.current, currentUserId, userInputs))
   }, [canEncrypt, clientRef, currentUserId, openRoom])
 
   const addUserToGroupDm = useCallback(async (roomId: string, userInput: string) => {
     if (!clientRef.current || !currentUserId) return
-    if (!canEncrypt) throw new Error(NO_ENGINE_CONVERSATION)
+    if (!canEncrypt) throw new Error(noEngineForConversation())
     const newRoomId = await addToGroupDm(clientRef.current, currentUserId, roomId, userInput)
     if (newRoomId) openRoom(newRoomId)
   }, [canEncrypt, clientRef, currentUserId, openRoom])
@@ -107,7 +110,7 @@ export function useRoomActions(
       encrypted: boolean,
     ): Promise<CreatedChannel | null> => {
       if (!clientRef.current) return null
-      if (encrypted && !canEncrypt) throw new Error(NO_ENGINE_CHANNEL)
+      if (encrypted && !canEncrypt) throw new Error(noEngineForChannel())
       const created = await makeChannel(
         clientRef.current,
         { name, topic, isPublic, federate, encrypted },

@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { plainError } from '../../utils/plainError'
 
 /**
@@ -12,12 +13,14 @@ export default function NewDmForm({ onClose, onCreate, onCreateGroup }: {
   onCreate: (input: string) => Promise<void>
   onCreateGroup: (inputs: string[]) => Promise<void>
 }) {
+  const { t } = useLingui()
   const [value, setValue] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
   const names = value.split(',').map((s) => s.trim()).filter(Boolean)
   const isGroup = names.length > 1
+  const count = names.length
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -33,8 +36,8 @@ export default function NewDmForm({ onClose, onCreate, onCreateGroup }: {
       onClose()
     } catch (err: unknown) {
       setError(
-        plainError(err, 'The conversation could not be started.', {
-          words: { M_NOT_FOUND: 'There is no such person on that server.' },
+        plainError(err, t`The conversation could not be started.`, {
+          words: { M_NOT_FOUND: t`There is no such person on that server.` },
         }),
       )
     } finally {
@@ -46,7 +49,7 @@ export default function NewDmForm({ onClose, onCreate, onCreateGroup }: {
     <div className="mx-3 my-1">
       <form onSubmit={handleSubmit} className="flex gap-1">
         <label htmlFor="new-dm-who" className="sr-only">
-          Who to message — several names, separated by commas, start a group
+          <Trans>Who to message — several names, separated by commas, start a group</Trans>
         </label>
         <input
           id="new-dm-who"
@@ -54,7 +57,7 @@ export default function NewDmForm({ onClose, onCreate, onCreateGroup }: {
           value={value}
           onChange={(e) => { setValue(e.target.value); setError('') }}
           onKeyDown={(e) => { if (e.key === 'Escape') onClose() }}
-          placeholder="alice  or  alice, karl"
+          placeholder={t`alice  or  alice, karl`}
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
@@ -67,7 +70,7 @@ export default function NewDmForm({ onClose, onCreate, onCreateGroup }: {
           // Without this the button is announced as "right arrow": text content
           // wins over `title`, and an arrow glyph says nothing about what the
           // button does.
-          aria-label={isGroup ? 'Start group conversation' : 'Start conversation'}
+          aria-label={isGroup ? t`Start group conversation` : t`Start conversation`}
           // 24px tall and wide, the minimum of WCAG 2.5.8.
           className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-sm bg-purple-600 px-2 text-xs text-white hover:bg-purple-500 disabled:opacity-40 transition-colors"
         >
@@ -75,7 +78,7 @@ export default function NewDmForm({ onClose, onCreate, onCreateGroup }: {
         </button>
       </form>
       {isGroup && !error && (
-        <p className="mt-1 text-xs text-gray-400">Group conversation with {names.length} people</p>
+        <p className="mt-1 text-xs text-gray-400"><Trans>Group conversation with {count} people</Trans></p>
       )}
       {error && <p className="mt-1 text-xs text-red-400">{error}</p>}
     </div>

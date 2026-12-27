@@ -1,3 +1,4 @@
+import { useLingui } from '@lingui/react/macro'
 import type { MatrixRoom, PresenceStatus } from '../../types/matrix'
 
 /**
@@ -16,14 +17,16 @@ export default function DmItem({ room, selected, presenceStatus, onAddUser, onCo
   onLeave?: () => void
   onClick: () => void
 }) {
+  const { t } = useLingui()
+  const name = room.name
   const dotColor =
     presenceStatus === 'online' ? 'bg-green-500' :
     presenceStatus === 'unavailable' ? 'bg-red-400' :
     'bg-gray-500'
   const dotTitle =
-    presenceStatus === 'online' ? 'Online' :
-    presenceStatus === 'unavailable' ? 'Away' :
-    'Offline'
+    presenceStatus === 'online' ? t`Online` :
+    presenceStatus === 'unavailable' ? t`Away` :
+    t`Offline`
 
   return (
     <div className={`group flex w-full items-center gap-1.5 rounded-md px-3 py-1 text-sm transition-colors ${
@@ -54,8 +57,8 @@ export default function DmItem({ room, selected, presenceStatus, onAddUser, onCo
           <>
             <button
               onClick={onAddUser}
-              title="Add user (creates a new conversation to preserve history)"
-              aria-label={`Add user to ${room.name} (creates a new conversation to preserve history)`}
+              title={t`Add user (creates a new conversation to preserve history)`}
+              aria-label={t`Add user to ${name} (creates a new conversation to preserve history)`}
               className="flex h-6 w-6 items-center justify-center rounded-sm text-gray-400 hover:bg-gray-600 hover:text-gray-200"
             >
               <svg aria-hidden="true" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -64,8 +67,8 @@ export default function DmItem({ room, selected, presenceStatus, onAddUser, onCo
             </button>
             <button
               onClick={onConvert}
-              title="Convert to named channel"
-              aria-label={`Convert to named channel — ${room.name}`}
+              title={t`Convert to named channel`}
+              aria-label={t`Convert to named channel — ${name}`}
               className="flex h-6 w-6 items-center justify-center rounded-sm text-gray-400 hover:bg-gray-600 hover:text-gray-200"
             >
               <svg aria-hidden="true" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -76,8 +79,8 @@ export default function DmItem({ room, selected, presenceStatus, onAddUser, onCo
         )}
         <button
           onClick={onLeave}
-          title="Hide conversation"
-          aria-label={`Hide conversation ${room.name}`}
+          title={t`Hide conversation`}
+          aria-label={t`Hide conversation ${name}`}
           className="flex h-6 w-6 items-center justify-center rounded-sm text-gray-400 hover:bg-gray-600 hover:text-gray-200"
         >
           <svg aria-hidden="true" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../hooks/useMatrix'
 import AuthImg from './AuthImg'
 import ProfileModal from './ProfileModal'
@@ -16,6 +17,7 @@ const WORKSPACE_COLORS = [
 
 export default function WorkspaceSidebar() {
   const { spaces, selectedSpaceId, selectSpace, currentUserId, avatarUrl, displayName, logout } = useMatrix()
+  const { t } = useLingui()
 
   const [showMenu, setShowMenu] = useState(false)
   const [showProfile, setShowProfile] = useState(false)
@@ -57,15 +59,15 @@ export default function WorkspaceSidebar() {
     <>
       {/* One of three landmarks on this screen, so it needs a name of its own:
           "navigation" three times over tells nobody where they are. */}
-      <nav aria-label="Workspaces"
+      <nav aria-label={t`Workspaces`}
            className="flex h-full w-16 flex-col items-center gap-2 bg-gray-900 py-3 sidebar-scroll overflow-y-auto shrink-0">
         {/* "All channels" home */}
         <button
           onClick={() => selectSpace(null)}
-          title="All channels"
+          title={t`All channels`}
           // The visible text is a cloud. Text content wins over `title`, so
           // without this the button is announced as the glyph.
-          aria-label="All channels"
+          aria-label={t`All channels`}
           className={`flex h-10 w-10 items-center justify-center rounded-xl text-lg font-bold transition-all ${
             selectedSpaceId === null
               ? 'bg-white text-gray-900 rounded-2xl'
@@ -112,8 +114,8 @@ export default function WorkspaceSidebar() {
         */}
         <button
           disabled
-          title="Add workspace (coming soon)"
-          aria-label="Add workspace (coming soon)"
+          title={t`Add workspace (coming soon)`}
+          aria-label={t`Add workspace (coming soon)`}
           className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-700 text-xl text-gray-300 transition-all"
         >
           +
@@ -129,7 +131,7 @@ export default function WorkspaceSidebar() {
           title={userDisplayName || currentUserId || ''}
           // Without this the button is announced as its own initial — "A" — which
           // tells a screen-reader user nothing about what pressing it does.
-          aria-label="Your account"
+          aria-label={t`Your account`}
           aria-haspopup="menu"
           aria-expanded={showMenu}
           className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-purple-600 text-sm font-bold text-white transition-all hover:rounded-2xl"
@@ -216,7 +218,7 @@ function AccountMenu({ popupRef, userDisplayName, currentUserId, onProfile, onLo
             <path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
             <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
           </svg>
-          Profile Settings
+          <Trans>Profile Settings</Trans>
         </button>
         <div role="separator" className="border-t border-gray-700" />
         <button
@@ -228,7 +230,7 @@ function AccountMenu({ popupRef, userDisplayName, currentUserId, onProfile, onLo
           <svg aria-hidden="true" className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
           </svg>
-          Log out
+          <Trans>Log out</Trans>
         </button>
       </div>
     </div>
