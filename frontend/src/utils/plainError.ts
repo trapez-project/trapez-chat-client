@@ -15,26 +15,35 @@
  * - a request that never reached the server says so, and names the server;
  * - a server that failed says it was the server;
  * - an error Trapez raised itself already speaks plainly and is passed on.
+ *
+ * Every sentence is said in the language Trapez speaks at the moment it is
+ * asked for. The caller's `fallback` and `words` are its own, already
+ * translated where it wrote them.
  */
+
+import { i18n, type MessageDescriptor } from '@lingui/core'
+import { msg, plural, t } from '@lingui/core/macro'
 
 /** A sentence per Matrix error code, for whatever the caller was doing. */
 export type ErrorWords = Partial<Record<string, string>>
 
-/** What each code means when the caller has nothing more specific to say. */
-const GENERAL: ErrorWords = {
-  M_FORBIDDEN: 'The server did not allow that.',
-  M_UNKNOWN_TOKEN: 'Your session has ended. Sign in again.',
-  M_MISSING_TOKEN: 'Your session has ended. Sign in again.',
-  M_USER_DEACTIVATED: 'This account has been deactivated.',
-  M_USER_IN_USE: 'That username is taken. Try another one.',
-  M_INVALID_USERNAME:
-    'A username can only use lower-case letters, digits and the characters . _ = - /',
-  M_WEAK_PASSWORD: 'This server wants a stronger password. Try a longer one.',
-  M_NOT_FOUND: 'The server could not find that.',
-  M_TOO_LARGE: 'That is larger than this server accepts.',
-  M_GUEST_ACCESS_FORBIDDEN: 'This needs an account on the server.',
-  M_RESOURCE_LIMIT_EXCEEDED:
-    'The server has reached a limit its administrator set. Ask them to look at it.',
+/**
+ * What each code means when the caller has nothing more specific to say.
+ * Descriptors rather than strings: this table is built when the module loads,
+ * before anybody has chosen a language.
+ */
+const GENERAL: Partial<Record<string, MessageDescriptor>> = {
+  M_FORBIDDEN: msg`The server did not allow that.`,
+  M_UNKNOWN_TOKEN: msg`Your session has ended. Sign in again.`,
+  M_MISSING_TOKEN: msg`Your session has ended. Sign in again.`,
+  M_USER_DEACTIVATED: msg`This account has been deactivated.`,
+  M_USER_IN_USE: msg`That username is taken. Try another one.`,
+  M_INVALID_USERNAME: msg`A username can only use lower-case letters, digits and the characters . _ = - /`,
+  M_WEAK_PASSWORD: msg`This server wants a stronger password. Try a longer one.`,
+  M_NOT_FOUND: msg`The server could not find that.`,
+  M_TOO_LARGE: msg`That is larger than this server accepts.`,
+  M_GUEST_ACCESS_FORBIDDEN: msg`This needs an account on the server.`,
+  M_RESOURCE_LIMIT_EXCEEDED: msg`The server has reached a limit its administrator set. Ask them to look at it.`,
 }
 
 interface ErrorLike {
@@ -45,8 +54,8 @@ interface ErrorLike {
   data?: { error?: unknown; retry_after_ms?: unknown }
 }
 
-function serverOf(homeserver: string | undefined): string {
-  if (!homeserver) return 'the server'
+function hostOf(homeserver: string | undefined): string | undefined {
+  if (!homeserver) return undefined
   try {
     return new URL(homeserver).host
   } catch {
@@ -54,10 +63,10 @@ function serverOf(homeserver: string | undefined): string {
   }
 }
 
-function seconds(ms: unknown): string | null {
+/** Whole seconds to wait, or `null` when the server named no time. */
+function seconds(ms: unknown): number | null {
   if (typeof ms !== 'number' || !Number.isFinite(ms) || ms <= 0) return null
-  const s = Math.ceil(ms / 1000)
-  return s === 1 ? 'a second' : `${s} seconds`
+  return Math.ceil(ms / 1000)
 }
 
 /** A request that failed on the way, rather than being answered with an error. */
@@ -87,7 +96,10 @@ export function plainError(
   const e = error as ErrorLike
 
   if (unreachable(e)) {
-    return `Trapez could not reach ${serverOf(homeserver)}. Check the address and your connection, then try again.`
+    const server = hostOf(homeserver)
+    return server
+      ? t`Trapez could not reach ${server}. Check the address and your connection, then try again.`
+      : t`Trapez could not reach the server. Check the address and your connection, then try again.`
   }
 
   // A bare code as the whole message is a code all the same, and is never
@@ -100,13 +112,17 @@ export function plainError(
         : undefined
   if (code === 'M_LIMIT_EXCEEDED') {
     const wait = seconds(e.data?.retry_after_ms)
-    return wait ? `Too many attempts. Try again in ${wait}.` : 'Too many attempts. Wait a moment, then try again.'
+    return wait
+      ? t`Too many attempts. Try again in ${plural(wait, { one: 'a second', other: '# seconds' })}.`
+      : t`Too many attempts. Wait a moment, then try again.`
   }
-  const known = code ? (words[code] ?? GENERAL[code]) : undefined
-  if (known) return known
+  const specific = code ? words[code] : undefined
+  if (specific) return specific
+  const general = code ? GENERAL[code] : undefined
+  if (general) return i18n._(general)
 
   if (typeof e.httpStatus === 'number' && e.httpStatus >= 500) {
-    return 'The server ran into a problem. Try again in a moment.'
+    return t`The server ran into a problem. Try again in a moment.`
   }
 
   // The server's own explanation, without what the SDK wraps around it.

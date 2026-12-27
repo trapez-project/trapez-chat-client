@@ -1,7 +1,9 @@
 import { FormEvent, useEffect, useRef, useState } from 'react'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../hooks/useMatrix'
 import { getAppConfig } from '../appConfig'
-import { SESSION_WORKER_MESSAGES } from '../matrix/sessionWorker'
+import { sessionWorkerMessage } from '../matrix/sessionWorker'
+import LanguageSelect from '../components/LanguageSelect'
 import { plainError } from '../utils/plainError'
 import { serverAddress } from '../utils/serverAddress'
 
@@ -12,6 +14,7 @@ const DEFAULT_HS = 'http://localhost:8008'
 
 export default function LoginView() {
   const { login, register, sessionProblem } = useMatrix()
+  const { t } = useLingui()
   const [tab, setTab] = useState<'login' | 'register'>('login')
   const [homeserver, setHomeserver] = useState(DEFAULT_HS)
   // The administrator sets the homeserver in config.json, so that nobody
@@ -49,13 +52,13 @@ export default function LoginView() {
     setError('')
 
     if (tab === 'register' && password !== confirm) {
-      setError('Passwords do not match.')
+      setError(t`Passwords do not match.`)
       return
     }
 
     const address = serverAddress(homeserver)
     if (!address) {
-      setError('Write the address of your server, like chat.example.com.')
+      setError(t`Write the address of your server, like chat.example.com.`)
       return
     }
 
@@ -70,19 +73,19 @@ export default function LoginView() {
     } catch (err: unknown) {
       setError(
         tab === 'login'
-          ? plainError(err, 'Signing in did not work. Try again.', {
+          ? plainError(err, t`Signing in did not work. Try again.`, {
               homeserver: address,
               words: {
-                M_FORBIDDEN: 'The username or password is wrong.',
-                M_NOT_FOUND: 'There is no chat server at this address.',
+                M_FORBIDDEN: t`The username or password is wrong.`,
+                M_NOT_FOUND: t`There is no chat server at this address.`,
               },
             })
-          : plainError(err, 'The account could not be created. Try again.', {
+          : plainError(err, t`The account could not be created. Try again.`, {
               homeserver: address,
               words: {
                 // What Synapse answers when registration is switched off.
-                M_FORBIDDEN: 'This server does not take new accounts. Ask its administrator for one.',
-                M_NOT_FOUND: 'There is no chat server at this address.',
+                M_FORBIDDEN: t`This server does not take new accounts. Ask its administrator for one.`,
+                M_NOT_FOUND: t`There is no chat server at this address.`,
               },
             }),
       )
@@ -104,7 +107,7 @@ export default function LoginView() {
             T
           </div>
           <h1 className="text-2xl font-bold text-white">Trapez</h1>
-          <p className="mt-1 text-sm text-gray-400">Federated enterprise chat — self-hosted</p>
+          <p className="mt-1 text-sm text-gray-400"><Trans>Federated enterprise chat — self-hosted</Trans></p>
         </div>
 
         {/* Card */}
@@ -118,28 +121,28 @@ export default function LoginView() {
             "Sign in" too, so without distinct roles there are two controls
             with one name and no way to tell them apart.
           */}
-          <div role="tablist" aria-label="Sign in or create an account"
+          <div role="tablist" aria-label={t`Sign in or create an account`}
                className="mb-6 flex rounded-lg bg-gray-700 p-1">
-            {(['login', 'register'] as const).map((t) => (
+            {(['login', 'register'] as const).map((mode) => (
               <button
-                key={t}
+                key={mode}
                 type="button"
                 role="tab"
-                id={`auth-tab-${t}`}
-                aria-selected={tab === t}
+                id={`auth-tab-${mode}`}
+                aria-selected={tab === mode}
                 aria-controls="auth-panel"
-                onClick={() => { setTab(t); setError('') }}
+                onClick={() => { setTab(mode); setError('') }}
                 // The unselected tab was `text-gray-400` on `bg-gray-700`:
                 // about 4.1:1 where WCAG AA asks for 4.5:1. Grey-300 on the
                 // same background is 7:1 and still reads as the quieter of
                 // the two.
                 className={`flex-1 rounded-md py-1.5 text-sm font-medium transition-colors ${
-                  tab === t
+                  tab === mode
                     ? 'bg-white text-gray-900 shadow-xs'
                     : 'text-gray-300 hover:text-white'
                 }`}
               >
-                {t === 'login' ? 'Sign in' : 'Register'}
+                {mode === 'login' ? t`Sign in` : t`Register`}
               </button>
             ))}
           </div>
@@ -154,7 +157,7 @@ export default function LoginView() {
                   `chat.example.com` for lacking a scheme; `serverAddress`
                   adds it. `inputMode` keeps the keyboard a phone shows. */}
               <label htmlFor="login-homeserver" className="mb-1.5 block text-xs font-medium text-gray-300">
-                Server
+                <Trans>Server</Trans>
               </label>
               <input
                 id="login-homeserver"
@@ -176,7 +179,7 @@ export default function LoginView() {
 
             <div>
               <label htmlFor="login-username" className="mb-1.5 block text-xs font-medium text-gray-300">
-                Username
+                <Trans>Username</Trans>
               </label>
               <input
                 id="login-username"
@@ -195,7 +198,7 @@ export default function LoginView() {
 
             <div>
               <label htmlFor="login-password" className="mb-1.5 block text-xs font-medium text-gray-300">
-                Password
+                <Trans>Password</Trans>
               </label>
               <input
                 id="login-password"
@@ -211,7 +214,7 @@ export default function LoginView() {
             {tab === 'register' && (
               <div>
                 <label htmlFor="login-confirm" className="mb-1.5 block text-xs font-medium text-gray-300">
-                  Confirm password
+                  <Trans>Confirm password</Trans>
                 </label>
                 <input
                   id="login-confirm"
@@ -246,9 +249,9 @@ export default function LoginView() {
               Not twice. When signing in has just run into the same problem,
               the alert above already says it, and says it out loud.
             */}
-            {sessionProblem && error !== SESSION_WORKER_MESSAGES[sessionProblem] && (
+            {sessionProblem && error !== sessionWorkerMessage(sessionProblem) && (
               <p className="rounded-lg bg-amber-900/40 px-3 py-2 text-xs text-amber-200">
-                {SESSION_WORKER_MESSAGES[sessionProblem]}
+                {sessionWorkerMessage(sessionProblem)}
               </p>
             )}
 
@@ -257,7 +260,7 @@ export default function LoginView() {
               disabled={loading || sessionProblem !== null}
               className="w-full rounded-lg bg-purple-600 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-purple-500 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {loading ? 'Please wait…' : tab === 'login' ? 'Sign in' : 'Create account'}
+              {loading ? t`Please wait…` : tab === 'login' ? t`Sign in` : t`Create account`}
             </button>
           </form>
         </div>
@@ -265,8 +268,19 @@ export default function LoginView() {
         {/* `text-gray-600` on `bg-gray-900` is about 2.4:1. Grey-400 on the
             same background is 6.8:1. */}
         <p className="mt-4 text-center text-xs text-gray-400">
-          100% open-source · GDPR compliant · Matrix protocol
+          <Trans>100% open source · Built for GDPR · Matrix protocol</Trans>
         </p>
+
+        {/* Here as well as in the Display panel: somebody who cannot read
+            the words on this page has to be able to change them before
+            signing in. Before signing in the choice is kept in this browser;
+            the account takes it over from the Display panel. */}
+        <div className="mt-4 flex items-center justify-center gap-2 text-xs">
+          <LanguageSelect
+            labelClassName="text-gray-400"
+            selectClassName="rounded-md bg-gray-800 px-2 py-1 text-xs text-gray-200 ring-1 ring-gray-700"
+          />
+        </div>
       </div>
     </main>
   )

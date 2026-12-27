@@ -2,6 +2,7 @@ import { createContext } from 'react'
 import type { NotificationPermissionState } from '../hooks/useNotifications'
 import type { PrivacySwitch } from '../hooks/useReadState'
 import type { DisplaySettings } from '../a11y/display'
+import type { Language, LanguageChoice } from '../i18n/language'
 import type { ExportHistory } from '../hooks/useHistoryExport'
 import type { ReactionGroup } from '../matrix/messages'
 import type { ReadMarker } from '../matrix/timeline'
@@ -152,6 +153,12 @@ export interface MatrixContextValue {
   setDisplay: (change: Partial<DisplaySettings>) => void
   /** Whether this device asks for more contrast; see `useDisplaySettings`. */
   deviceMoreContrast: boolean
+  /** The language Trapez speaks right now; see `useLanguage`. */
+  language: Language
+  /** What the language menu shows: the person's choice, else the administrator's default. */
+  languageChoice: LanguageChoice
+  /** Chooses a language, kept in the account like the display settings. */
+  setLanguage: (choice: LanguageChoice) => void
   /** Loads a conversation back to its start and writes it out as a file. */
   exportHistory: ExportHistory
   /**

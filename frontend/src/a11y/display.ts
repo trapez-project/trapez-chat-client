@@ -35,6 +35,9 @@
  * the small page flash past on every load.
  */
 
+import { msg } from '@lingui/core/macro'
+import type { MessageDescriptor } from '@lingui/core'
+
 /** The text sizes on offer, in percent of the browser's own size. */
 export const TEXT_SCALES = [100, 125, 150, 175, 200] as const
 export type TextScale = (typeof TEXT_SCALES)[number]
@@ -57,8 +60,9 @@ export const DEFAULT_DISPLAY: DisplaySettings = { contrast: 'device', largeContr
 
 export interface DisplayPreset {
   id: string
-  label: string
-  description: string
+  /** Translated where it is shown: a module-level constant cannot know the language yet. */
+  label: MessageDescriptor
+  description: MessageDescriptor
   settings: DisplaySettings
 }
 
@@ -71,20 +75,20 @@ export interface DisplayPreset {
 export const DISPLAY_PRESETS: readonly DisplayPreset[] = [
   {
     id: 'standard',
-    label: 'Standard',
-    description: 'How Trapez looks out of the box. Contrast follows this device.',
+    label: msg`Standard`,
+    description: msg`How Trapez looks out of the box. Contrast follows this device.`,
     settings: DEFAULT_DISPLAY,
   },
   {
     id: 'large-text',
-    label: 'Large text',
-    description: 'Text at 150%. Contrast follows this device.',
+    label: msg`Large text`,
+    description: msg`Text at 150%. Contrast follows this device.`,
     settings: { contrast: 'device', largeControls: false, textScale: 150 },
   },
   {
     id: 'high-contrast-large',
-    label: 'High contrast, large text',
-    description: 'High contrast, large controls and text at 150%.',
+    label: msg`High contrast, large text`,
+    description: msg`High contrast, large controls and text at 150%.`,
     settings: { contrast: 'high', largeControls: true, textScale: 150 },
   },
 ]

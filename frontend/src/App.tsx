@@ -1,4 +1,7 @@
 import type React from 'react'
+import { I18nProvider } from '@lingui/react'
+import { Trans } from '@lingui/react/macro'
+import { i18n } from './i18n/activate'
 import { MatrixProvider } from './context/MatrixContext'
 import { useMatrix } from './hooks/useMatrix'
 import LoginView from './views/LoginView'
@@ -27,7 +30,7 @@ function AppInner() {
     return (
       <WithNotice>
         <div className="flex h-full items-center justify-center bg-gray-900">
-          <div className="text-gray-400 text-sm animate-pulse">Connecting…</div>
+          <div className="text-gray-400 text-sm animate-pulse"><Trans>Connecting…</Trans></div>
         </div>
       </WithNotice>
     )
@@ -45,9 +48,14 @@ function AppInner() {
 }
 
 export default function App() {
+  // Outside the Matrix provider, which is where the language is chosen: the
+  // choice activates a catalog, and the provider re-renders whatever says
+  // `<Trans>` or `t` when it does.
   return (
-    <MatrixProvider>
-      <AppInner />
-    </MatrixProvider>
+    <I18nProvider i18n={i18n}>
+      <MatrixProvider>
+        <AppInner />
+      </MatrixProvider>
+    </I18nProvider>
   )
 }

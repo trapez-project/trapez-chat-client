@@ -3,7 +3,7 @@ import '@testing-library/jest-dom/vitest'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 import ChatArea from './ChatArea'
-import { aMessage, aRoom, fakeMatrix, renderWithMatrix } from '../test/matrix'
+import { WithI18n, aMessage, aRoom, fakeMatrix, renderWithMatrix } from '../test/matrix'
 import { Ctx } from '../context/matrixContextValue'
 import { WithReadAloud, fakeReadAloud } from '../test/readAloud'
 import { DEFAULT_SETTINGS } from '../a11y/readAloud'
@@ -247,7 +247,7 @@ describe('ChatArea — reading new messages aloud', () => {
     // `render`, not `renderWithMatrix`: that one wraps the first render in a
     // provider of its own and `rerender` does not, which would mount a new
     // ChatArea and prove nothing about messages arriving in the same one.
-    const { rerender } = render(showWith(three))
+    const { rerender } = render(showWith(three), { wrapper: WithI18n })
     // From Carol: the fake signs Alice in, and your own messages are not read.
     const fresh = aMessage({
       eventId: '$d',
@@ -276,7 +276,7 @@ describe('ChatArea — reading new messages aloud', () => {
         </Ctx.Provider>
       </WithReadAloud>
     )
-    const { rerender } = render(showWith(three))
+    const { rerender } = render(showWith(three), { wrapper: WithI18n })
     rerender(
       showWith([
         ...three,

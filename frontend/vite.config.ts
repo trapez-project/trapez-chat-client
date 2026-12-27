@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { lingui } from '@lingui/vite-plugin'
 
 /**
  * Writes the session worker's version into `index.html`.
@@ -25,7 +26,9 @@ function sessionWorkerVersion(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), sessionWorkerVersion()],
+  // `macroTransform`: Lingui's own compiler turns `<Trans>` and `t` into
+  // catalog lookups. plugin-react 6 runs no Babel, and this needs none.
+  plugins: [react(), lingui({ macroTransform: true }), sessionWorkerVersion()],
   server: {
     host: true,
     port: 5173,

@@ -9,6 +9,7 @@
 import { isPolicyMode } from '@trapez-project/matrix-core'
 import type { FeaturePolicy } from '@trapez-project/matrix-core'
 import { parseDomainList } from './matrix/previewDomains'
+import { isLanguageChoice, type LanguageChoice } from './i18n/language'
 
 export interface AppConfig {
   urlPreview: {
@@ -68,6 +69,14 @@ export interface AppConfig {
    * shared machines in an open office.
    */
   readAloud: { enabled: boolean }
+  /**
+   * The language for everybody who has not chosen one.
+   *
+   * `device` follows each browser's own languages; `de` or `en` speaks that
+   * language to everybody until they choose. Either way the choice stays with
+   * the person: this is a default, not a lock. See `i18n/language.ts`.
+   */
+  language: { default: LanguageChoice }
 }
 
 const DEFAULT: AppConfig = {
@@ -87,6 +96,7 @@ const DEFAULT: AppConfig = {
   // The strict answer, for everybody who has not chosen one.
   session: { keepSignedIn: false },
   readAloud: { enabled: true },
+  language: { default: 'device' },
 }
 
 /**
@@ -154,6 +164,13 @@ function withDefaults(raw: unknown): AppConfig {
     // Only a real `false` turns it off; anything else leaves the default.
     readAloud: {
       enabled: (section('readAloud') as unknown as Record<string, unknown>).enabled !== false,
+    },
+    // A language Trapez does not have, or a typo, follows the device rather
+    // than putting ids on the screen.
+    language: {
+      default: ((value) => (isLanguageChoice(value) ? value : 'device'))(
+        (section('language') as unknown as Record<string, unknown>).default,
+      ),
     },
   }
 }

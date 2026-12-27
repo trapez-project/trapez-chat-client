@@ -31,7 +31,7 @@ import {
 import { forgetStoredData, openSyncStore } from '../matrix/stores'
 import {
   PLACEHOLDER_TOKEN,
-  SESSION_WORKER_MESSAGES,
+  sessionWorkerMessage,
   configureSessionWorker,
   forgetSessionWorker,
   onSessionLost,
@@ -361,7 +361,7 @@ export function useSession(
       const problem = await ensureSessionWorker()
       if (problem) {
         setSessionProblem(problem)
-        throw new Error(SESSION_WORKER_MESSAGES[problem])
+        throw new Error(sessionWorkerMessage(problem))
       }
 
       const config = await getAppConfig()
@@ -379,7 +379,7 @@ export function useSession(
       // put the credential exactly where this change took it from.
       if (session.accessToken) {
         setSessionProblem('refused')
-        throw new Error(SESSION_WORKER_MESSAGES.refused)
+        throw new Error(sessionWorkerMessage('refused'))
       }
 
       saveIdentity(browserStore, session)

@@ -10,6 +10,9 @@
  * rather than part of the bundle is explained there.
  */
 
+import { i18n, type MessageDescriptor } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
+
 /**
  * What goes where a token would go.
  *
@@ -48,11 +51,14 @@ export type SessionWorkerProblem =
   | 'refused'
 
 /** What a person should be told, per problem. No jargon, and what to do next. */
-export const SESSION_WORKER_MESSAGES: Record<SessionWorkerProblem, string> = {
-  'insecure-context':
-    'Trapez keeps your sign-in out of the page, and browsers only allow that over https. Open Trapez over https, or over localhost while developing.',
-  refused:
-    'This browser would not start the part of Trapez that holds your sign-in. Reload the page; if this message comes back, signing in is not possible in this browser.',
+const SESSION_WORKER_MESSAGES: Record<SessionWorkerProblem, MessageDescriptor> = {
+  'insecure-context': msg`Trapez keeps your sign-in out of the page, and browsers only allow that over https. Open Trapez over https, or over localhost while developing.`,
+  refused: msg`This browser would not start the part of Trapez that holds your sign-in. Reload the page; if this message comes back, signing in is not possible in this browser.`,
+}
+
+/** The problem in a sentence, in the language Trapez speaks right now. */
+export function sessionWorkerMessage(problem: SessionWorkerProblem): string {
+  return i18n._(SESSION_WORKER_MESSAGES[problem])
 }
 
 function controller(): ServiceWorker | null {

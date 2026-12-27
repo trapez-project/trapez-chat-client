@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config'
+import { lingui } from '@lingui/vite-plugin'
 
 // Deliberately separate from vite.config.ts.
 //
@@ -8,7 +9,12 @@ import { defineConfig } from 'vitest/config'
 // tests that do need a DOM opt in per file with the `@vitest-environment jsdom`
 // pragma at the top.
 export default defineConfig({
+  // The one plugin the tests do need: without it, a component that says
+  // `<Trans>` would render the macro, not the words, and a `.po` import would
+  // not load. See doc/i18n.md.
+  plugins: [lingui({ macroTransform: true })],
   test: {
+    setupFiles: ['src/test/i18n.ts'],
     // Pure functions first. A test that needs a DOM says so in its own file.
     environment: 'node',
     globals: true,

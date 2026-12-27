@@ -24,7 +24,9 @@ import { render } from '@testing-library/react'
 import type { RenderOptions, RenderResult } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { UserEvent } from '@testing-library/user-event'
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
+import { i18n } from '@lingui/core'
+import { I18nProvider } from '@lingui/react'
 import { vi } from 'vitest'
 import { Ctx } from '../context/matrixContextValue'
 import type { MatrixContextValue } from '../context/matrixContextValue'
@@ -154,6 +156,9 @@ export function fakeMatrix(overrides: Partial<MatrixContextValue> = {}): MatrixC
     display: DEFAULT_DISPLAY,
     setDisplay: vi.fn(),
     deviceMoreContrast: false,
+    language: 'en',
+    languageChoice: 'device',
+    setLanguage: vi.fn(),
     previewDomains: [],
     addPreviewDomain: vi.fn(async () => {}),
     removePreviewDomain: vi.fn(async () => {}),
@@ -236,12 +241,19 @@ export interface MatrixRenderResult extends RenderResult {
 }
 
 /** Render `ui` inside a fake Matrix context. */
+/** The translations, in English: see `src/test/i18n.ts`. */
+export function WithI18n({ children }: { children: ReactNode }) {
+  return <I18nProvider i18n={i18n}>{children}</I18nProvider>
+}
+
 export function renderWithMatrix(
   ui: ReactElement,
   overrides: Partial<MatrixContextValue> = {},
   options?: Omit<RenderOptions, 'wrapper'>,
 ): MatrixRenderResult {
   const matrix = fakeMatrix(overrides)
-  const result = render(<Ctx.Provider value={matrix}>{ui}</Ctx.Provider>, options)
+  // As a wrapper rather than part of the tree, so that it stays in place when
+  // a test rerenders with a provider of its own.
+  const result = render(<Ctx.Provider value={matrix}>{ui}</Ctx.Provider>, { ...options, wrapper: WithI18n })
   return { ...result, matrix, user: userEvent.setup() }
 }

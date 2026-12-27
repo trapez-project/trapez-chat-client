@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../hooks/useMatrix'
+import LanguageSelect from './LanguageSelect'
 import {
   DISPLAY_PRESETS,
   TEXT_SCALES,
@@ -11,8 +13,9 @@ import Toggle from './ui/Toggle'
 import { HEADER_PANEL } from './ui/headerPanel'
 
 /**
- * How Trapez looks: contrast, the size of the controls, and the size of the
- * text — with presets that set all three at once.
+ * How Trapez looks and which language it speaks: contrast, the size of the
+ * controls and of the text, with presets that set those three at once, and
+ * the language above them.
  *
  * A preset is only a way of choosing. What is saved to the account is the
  * three values, never the name of the preset, for the reason given in
@@ -25,6 +28,7 @@ import { HEADER_PANEL } from './ui/headerPanel'
  */
 export default function DisplaySettings() {
   const { display, setDisplay, deviceMoreContrast } = useMatrix()
+  const { t, i18n } = useLingui()
   const [open, setOpen] = useState(false)
   const dialogRef = useRef<HTMLDivElement>(null)
   const openerRef = useRef<HTMLButtonElement>(null)
@@ -63,7 +67,7 @@ export default function DisplaySettings() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        aria-label="Display settings"
+        aria-label={t`Display settings`}
         className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-800"
       >
         <svg aria-hidden="true" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -72,26 +76,33 @@ export default function DisplaySettings() {
         </svg>
         {/* The word on wider screens; on a phone the eye alone, so that the
             header does not take half the screen. The name stays either way. */}
-        <span className="hidden sm:inline">Display</span>
+        <span className="hidden sm:inline"><Trans>Display</Trans></span>
       </button>
 
       {open && (
         <div
           ref={dialogRef}
           role="dialog"
-          aria-label="Display settings"
+          aria-label={t`Display settings`}
           tabIndex={-1}
           className={`${HEADER_PANEL} z-40 rounded-xl bg-gray-800 p-4 shadow-2xl ring-1 ring-gray-700 focus:outline-hidden`}
         >
-          <h2 className="text-sm font-semibold text-white">Display</h2>
+          <h2 className="text-sm font-semibold text-white"><Trans>Display</Trans></h2>
           <p className="mt-1 text-xs text-gray-300">
-            Saved to your account, so every device you sign in on looks the same.
+            <Trans>Saved to your account, so every device you sign in on looks the same.</Trans>
           </p>
+
+          <div className="mt-3 flex items-center gap-3">
+            <LanguageSelect
+              labelClassName="min-w-0 flex-1 text-sm font-medium text-white"
+              selectClassName="rounded-md bg-gray-700 px-2 py-1 text-sm text-white ring-1 ring-gray-600"
+            />
+          </div>
 
           {/* Buttons that say whether they are pressed, rather than radio
               buttons: a mix tuned by hand matches no preset, and a radio group
               with nothing selected reads as a form left unfinished. */}
-          <div role="group" aria-label="Presets" className="mt-3 flex flex-wrap gap-2">
+          <div role="group" aria-label={t`Presets`} className="mt-3 flex flex-wrap gap-2">
             {DISPLAY_PRESETS.map((p) => (
               <button
                 key={p.id}
@@ -105,7 +116,7 @@ export default function DisplaySettings() {
                     : 'bg-gray-700 text-gray-100 hover:bg-gray-600'
                 }`}
               >
-                {p.label}
+                {i18n._(p.label)}
               </button>
             ))}
             {/* Outside the buttons, or they would be part of each name. Hidden,
@@ -114,7 +125,7 @@ export default function DisplaySettings() {
                 sentences a second time as loose text. */}
             {DISPLAY_PRESETS.map((p) => (
               <span key={p.id} id={`${ids}-${p.id}`} hidden>
-                {p.description}
+                {i18n._(p.description)}
               </span>
             ))}
           </div>
@@ -126,7 +137,7 @@ export default function DisplaySettings() {
             <div className="py-3">
               <div className="flex items-center gap-3">
                 <label htmlFor={`${ids}-contrast`} className="min-w-0 flex-1 text-sm font-medium text-white">
-                  Contrast
+                  <Trans>Contrast</Trans>
                 </label>
                 <select
                   id={`${ids}-contrast`}
@@ -135,38 +146,38 @@ export default function DisplaySettings() {
                   onChange={(e) => setDisplay({ contrast: e.target.value as ContrastChoice })}
                   className="rounded-md bg-gray-700 px-2 py-1 text-sm text-white ring-1 ring-gray-600"
                 >
-                  <option value="device">Same as this device</option>
-                  <option value="standard">Standard</option>
-                  <option value="high">High</option>
+                  <option value="device">{t`Same as this device`}</option>
+                  <option value="standard">{t`Standard`}</option>
+                  <option value="high">{t`High`}</option>
                 </select>
               </div>
               <p id={`${ids}-contrast-note`} className="mt-1 text-xs text-gray-300">
-                High contrast is black on white and white on black, with firm lines.
+                <Trans>High contrast is black on white and white on black, with firm lines.</Trans>
                 {display.contrast === 'device' &&
-                  (deviceMoreContrast
-                    ? ' This device asks for more contrast, so it is on.'
-                    : ' This device does not ask for more contrast, so it is off.')}
+                  ' ' + (deviceMoreContrast
+                    ? t`This device asks for more contrast, so it is on.`
+                    : t`This device does not ask for more contrast, so it is off.`)}
               </p>
             </div>
 
             <div className="flex items-start gap-3 py-3">
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-white">Large controls</p>
+                <p className="text-sm font-medium text-white"><Trans>Large controls</Trans></p>
                 <p id={`${ids}-controls`} className="mt-0.5 text-xs text-gray-300">
-                  More room in and around every button and field.
+                  <Trans>More room in and around every button and field.</Trans>
                 </p>
               </div>
               <Toggle
                 on={display.largeControls}
                 onChange={() => setDisplay({ largeControls: !display.largeControls })}
-                label="Large controls"
+                label={t`Large controls`}
                 describedBy={`${ids}-controls`}
               />
             </div>
 
             <div className="flex items-center gap-3 py-3">
               <label htmlFor={`${ids}-text-size`} className="min-w-0 flex-1 text-sm font-medium text-white">
-                Text size
+                <Trans>Text size</Trans>
               </label>
               <select
                 id={`${ids}-text-size`}
@@ -176,7 +187,7 @@ export default function DisplaySettings() {
               >
                 {TEXT_SCALES.map((scale) => (
                   <option key={scale} value={scale}>
-                    {scale === 100 ? '100% (standard)' : `${scale}%`}
+                    {scale === 100 ? t`100% (standard)` : `${scale}%`}
                   </option>
                 ))}
               </select>
@@ -189,7 +200,7 @@ export default function DisplaySettings() {
               onClick={() => setOpen(false)}
               className="rounded-md px-3 py-1.5 text-sm text-gray-200 transition-colors hover:bg-gray-700 hover:text-white"
             >
-              Close
+              <Trans>Close</Trans>
             </button>
           </div>
         </div>
