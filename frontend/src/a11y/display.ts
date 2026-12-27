@@ -6,6 +6,16 @@
  * choosing — "high contrast, large text" sets three values in one go — but it
  * is never stored. Only the three values are.
  *
+ * **Contrast follows the device unless somebody chooses.** A phone or a
+ * computer whose person has switched on "Increase contrast" tells every web
+ * page so (`prefers-contrast: more`), and Trapez listens: out of the box the
+ * contrast setting is `device`, and high contrast comes on and goes off with
+ * the device's own switch. Choosing Standard or High here overrides that, on
+ * every device of the account, until somebody chooses "Same as this device"
+ * again. What is stored is still only what the screen does — `device`,
+ * `standard` or `high` — and the device's answer itself is never stored,
+ * because it is a fact about one machine and not a choice.
+ *
  * **Why the values and not the preset.** These settings are kept in the
  * account, as `chat.trapez.display` account data, so that a phone and a laptop
  * signed in to the same account look the same. Account data lies unencrypted
@@ -29,15 +39,21 @@
 export const TEXT_SCALES = [100, 125, 150, 175, 200] as const
 export type TextScale = (typeof TEXT_SCALES)[number]
 
+/**
+ * Whether the screen is drawn in high contrast: near-black on white and
+ * near-white on black, firm lines, no shadows. `device` does what the phone
+ * or computer asks for, which is the default.
+ */
+export type ContrastChoice = 'device' | 'standard' | 'high'
+
 export interface DisplaySettings {
-  /** Near-black on white and near-white on black, firm lines, no shadows. */
-  highContrast: boolean
+  contrast: ContrastChoice
   /** More room in and around every button, field and row. */
   largeControls: boolean
   textScale: TextScale
 }
 
-export const DEFAULT_DISPLAY: DisplaySettings = { highContrast: false, largeControls: false, textScale: 100 }
+export const DEFAULT_DISPLAY: DisplaySettings = { contrast: 'device', largeControls: false, textScale: 100 }
 
 export interface DisplayPreset {
   id: string
@@ -56,20 +72,20 @@ export const DISPLAY_PRESETS: readonly DisplayPreset[] = [
   {
     id: 'standard',
     label: 'Standard',
-    description: 'How Trapez looks out of the box.',
+    description: 'How Trapez looks out of the box. Contrast follows this device.',
     settings: DEFAULT_DISPLAY,
   },
   {
     id: 'large-text',
     label: 'Large text',
-    description: 'Text at 150%, everything else as it was.',
-    settings: { highContrast: false, largeControls: false, textScale: 150 },
+    description: 'Text at 150%. Contrast follows this device.',
+    settings: { contrast: 'device', largeControls: false, textScale: 150 },
   },
   {
     id: 'high-contrast-large',
     label: 'High contrast, large text',
     description: 'High contrast, large controls and text at 150%.',
-    settings: { highContrast: true, largeControls: true, textScale: 150 },
+    settings: { contrast: 'high', largeControls: true, textScale: 150 },
   },
 ]
 
@@ -86,14 +102,14 @@ export const DISPLAY_KEY = 'trapez.display'
 
 /** The shape on the wire: snake case, the way Matrix spells its own content. */
 export interface DisplayContent {
-  contrast?: 'standard' | 'high'
+  contrast?: ContrastChoice
   controls?: 'standard' | 'large'
   text_scale?: number
 }
 
 export function toContent(settings: DisplaySettings): DisplayContent {
   return {
-    contrast: settings.highContrast ? 'high' : 'standard',
+    contrast: settings.contrast,
     controls: settings.largeControls ? 'large' : 'standard',
     text_scale: settings.textScale,
   }
@@ -110,14 +126,35 @@ export function parseDisplay(raw: unknown): DisplaySettings {
   const content = raw as Record<string, unknown>
   const scale = content.text_scale
   return {
-    highContrast: content.contrast === 'high',
+    // Anything else, the field missing included, follows the device.
+    contrast: content.contrast === 'high' || content.contrast === 'standard' ? content.contrast : 'device',
     largeControls: content.controls === 'large',
     textScale: TEXT_SCALES.includes(scale as TextScale) ? (scale as TextScale) : DEFAULT_DISPLAY.textScale,
   }
 }
 
 export function sameDisplay(a: DisplaySettings, b: DisplaySettings): boolean {
-  return a.highContrast === b.highContrast && a.largeControls === b.largeControls && a.textScale === b.textScale
+  return a.contrast === b.contrast && a.largeControls === b.largeControls && a.textScale === b.textScale
+}
+
+/** The question a device answers yes to when its person wants more contrast. */
+export const MORE_CONTRAST = '(prefers-contrast: more)'
+
+/**
+ * Whether this device asks for more contrast right now. No answer — an old
+ * browser, or a test without `matchMedia` — counts as no.
+ */
+export function deviceWantsMoreContrast(): boolean {
+  try {
+    return globalThis.matchMedia?.(MORE_CONTRAST).matches ?? false
+  } catch {
+    return false
+  }
+}
+
+/** Whether high contrast is on, given the setting and what the device asks for. */
+export function highContrastOn(contrast: ContrastChoice, deviceWantsMore: boolean): boolean {
+  return contrast === 'high' || (contrast === 'device' && deviceWantsMore)
 }
 
 /**
@@ -130,10 +167,11 @@ export function sameDisplay(a: DisplaySettings, b: DisplaySettings): boolean {
  * rate, which `index.css` explains.
  *
  * Contrast and controls are data attributes; `index.css` says what each one
- * changes.
+ * changes. The contrast attribute says what is drawn, after the device has
+ * had its say, so the stylesheet has one rule to follow and not two.
  */
-export function applyDisplay(root: HTMLElement, settings: DisplaySettings): void {
-  if (settings.highContrast) root.dataset.contrast = 'high'
+export function applyDisplay(root: HTMLElement, settings: DisplaySettings, deviceWantsMore = false): void {
+  if (highContrastOn(settings.contrast, deviceWantsMore)) root.dataset.contrast = 'high'
   else delete root.dataset.contrast
   if (settings.largeControls) root.dataset.controls = 'large'
   else delete root.dataset.controls

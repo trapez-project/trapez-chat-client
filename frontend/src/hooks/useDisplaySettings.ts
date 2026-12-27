@@ -4,8 +4,10 @@ import { ClientEvent } from 'matrix-js-sdk'
 import type { MatrixClient, MatrixEvent } from 'matrix-js-sdk'
 import {
   DISPLAY_EVENT,
+  MORE_CONTRAST,
   applyDisplay,
   browserStorage,
+  deviceWantsMoreContrast,
   loadDisplay,
   parseDisplay,
   sameDisplay,
@@ -18,6 +20,25 @@ import '../types/accountData'
 export interface DisplayControl {
   display: DisplaySettings
   setDisplay: (change: Partial<DisplaySettings>) => void
+  /** Whether this device asks for more contrast, which `device` follows. */
+  deviceMoreContrast: boolean
+}
+
+/**
+ * What this device says about contrast, kept current: somebody who switches
+ * "Increase contrast" on in the phone's settings and comes back to the page
+ * finds it already changed.
+ */
+function useDeviceMoreContrast(): boolean {
+  const [more, setMore] = useState(deviceWantsMoreContrast)
+  useEffect(() => {
+    const query = globalThis.matchMedia?.(MORE_CONTRAST)
+    if (!query) return
+    const onChange = () => setMore(query.matches)
+    query.addEventListener('change', onChange)
+    return () => query.removeEventListener('change', onChange)
+  }, [])
+  return more
 }
 
 /**
@@ -27,15 +48,22 @@ export interface DisplayControl {
  * Once signed in it takes the account's value if there is one, and follows
  * it from then on: a change made on the phone shows on the laptop without a
  * reload. A change made here goes to both places.
+ *
+ * What the device asks for is not part of the settings and is never saved:
+ * it only decides what `contrast: 'device'` draws, here and now.
  */
 export function useDisplaySettings(
   clientRef: RefObject<MatrixClient | null>,
   signedIn: boolean,
 ): DisplayControl {
   const [display, setState] = useState<DisplaySettings>(() => loadDisplay(browserStorage()))
+  const deviceMoreContrast = useDeviceMoreContrast()
 
   useEffect(() => {
-    applyDisplay(document.documentElement, display)
+    applyDisplay(document.documentElement, display, deviceMoreContrast)
+  }, [display, deviceMoreContrast])
+
+  useEffect(() => {
     saveDisplay(browserStorage(), display)
   }, [display])
 
@@ -69,5 +97,5 @@ export function useDisplaySettings(
     [clientRef, display],
   )
 
-  return { display, setDisplay }
+  return { display, setDisplay, deviceMoreContrast }
 }

@@ -8,8 +8,9 @@ import { openChannel, sendMessage, signIn } from '../fixtures/app'
  * The settings are kept in the account so that every device looks the same,
  * and what is kept there must say what the screen looks like and nothing
  * about the person — the first test reads the account data back to prove it.
- * The second makes sure the largest settings still leave a usable client, on
- * a phone as well as on a laptop.
+ * The second follows the device's own contrast setting, and the last make
+ * sure the largest settings still leave a usable client, on a phone as well
+ * as on a laptop.
  */
 
 async function accountDisplay(user: TestUser): Promise<unknown> {
@@ -90,6 +91,45 @@ test.describe('Display settings', () => {
     await page.reload()
     await expect(root(page)).toHaveAttribute('data-contrast', 'high')
     await laptop.close()
+  })
+
+  test("follow the device's contrast until somebody chooses", async ({ page }) => {
+    const user = await registerUser('contrast')
+    // A phone or computer with "Increase contrast" switched on in its own
+    // settings. The sign-in screen already follows it: there is no session
+    // yet, so nothing but the device can have asked.
+    await page.emulateMedia({ contrast: 'more' })
+    await page.goto('/')
+    await expect(root(page)).toHaveAttribute('data-contrast', 'high')
+    await signIn(page, user)
+    await expect(root(page)).toHaveAttribute('data-contrast', 'high')
+
+    const dialog = await openDisplaySettings(page)
+    const contrast = dialog.getByRole('combobox', { name: 'Contrast' })
+    await expect(contrast).toHaveValue('device')
+    await expect(dialog.getByText('This device asks for more contrast, so it is on.')).toBeVisible()
+
+    // Switched off on the device while the page is open: the page follows
+    // without a reload.
+    await page.emulateMedia({ contrast: 'no-preference' })
+    await expect(root(page)).not.toHaveAttribute('data-contrast', 'high')
+    await expect(dialog.getByText('This device does not ask for more contrast, so it is off.')).toBeVisible()
+    await page.emulateMedia({ contrast: 'more' })
+    await expect(root(page)).toHaveAttribute('data-contrast', 'high')
+
+    // Following the device is not a choice, so nothing went to the account.
+    expect(await accountDisplay(user)).toBeNull()
+
+    // A choice made here wins over the device, and it is the choice that is
+    // kept — never what the device said.
+    await contrast.selectOption('standard')
+    await expect(root(page)).not.toHaveAttribute('data-contrast', 'high')
+    await expect.poll(() => accountDisplay(user)).toEqual({ contrast: 'standard', controls: 'standard', text_scale: 100 })
+
+    // And the way back.
+    await contrast.selectOption('device')
+    await expect(root(page)).toHaveAttribute('data-contrast', 'high')
+    await expect.poll(() => accountDisplay(user)).toEqual({ contrast: 'device', controls: 'standard', text_scale: 100 })
   })
 
   for (const device of [

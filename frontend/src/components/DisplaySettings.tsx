@@ -1,6 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useMatrix } from '../hooks/useMatrix'
-import { DISPLAY_PRESETS, TEXT_SCALES, matchingPreset, type TextScale } from '../a11y/display'
+import {
+  DISPLAY_PRESETS,
+  TEXT_SCALES,
+  matchingPreset,
+  type ContrastChoice,
+  type TextScale,
+} from '../a11y/display'
 import Toggle from './ui/Toggle'
 import { HEADER_PANEL } from './ui/headerPanel'
 
@@ -18,7 +24,7 @@ import { HEADER_PANEL } from './ui/headerPanel'
  * than by guessing.
  */
 export default function DisplaySettings() {
-  const { display, setDisplay } = useMatrix()
+  const { display, setDisplay, deviceMoreContrast } = useMatrix()
   const [open, setOpen] = useState(false)
   const dialogRef = useRef<HTMLDivElement>(null)
   const openerRef = useRef<HTMLButtonElement>(null)
@@ -114,19 +120,33 @@ export default function DisplaySettings() {
           </div>
 
           <div className="mt-2 divide-y divide-gray-700">
-            <div className="flex items-start gap-3 py-3">
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-white">High contrast</p>
-                <p id={`${ids}-contrast`} className="mt-0.5 text-xs text-gray-300">
-                  Black on white and white on black, with firm lines.
-                </p>
+            {/* Three choices, not a switch: out of the box Trapez does what
+                the device asks for, and a switch could not say "as the
+                device says" — nor offer the way back to it. */}
+            <div className="py-3">
+              <div className="flex items-center gap-3">
+                <label htmlFor={`${ids}-contrast`} className="min-w-0 flex-1 text-sm font-medium text-white">
+                  Contrast
+                </label>
+                <select
+                  id={`${ids}-contrast`}
+                  value={display.contrast}
+                  aria-describedby={`${ids}-contrast-note`}
+                  onChange={(e) => setDisplay({ contrast: e.target.value as ContrastChoice })}
+                  className="rounded-md bg-gray-700 px-2 py-1 text-sm text-white ring-1 ring-gray-600"
+                >
+                  <option value="device">Same as this device</option>
+                  <option value="standard">Standard</option>
+                  <option value="high">High</option>
+                </select>
               </div>
-              <Toggle
-                on={display.highContrast}
-                onChange={() => setDisplay({ highContrast: !display.highContrast })}
-                label="High contrast"
-                describedBy={`${ids}-contrast`}
-              />
+              <p id={`${ids}-contrast-note`} className="mt-1 text-xs text-gray-300">
+                High contrast is black on white and white on black, with firm lines.
+                {display.contrast === 'device' &&
+                  (deviceMoreContrast
+                    ? ' This device asks for more contrast, so it is on.'
+                    : ' This device does not ask for more contrast, so it is off.')}
+              </p>
             </div>
 
             <div className="flex items-start gap-3 py-3">
