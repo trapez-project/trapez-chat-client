@@ -134,9 +134,22 @@ export function useSession(
   const callbacksRef = useRef(callbacks)
   useEffect(() => { callbacksRef.current = callbacks })
 
+  // Which session is the current one, counted up by every start and every
+  // end. A client that has been stopped can still finish the sync it was in
+  // the middle of, and say so: `stopClient` stops the next request, not the
+  // answer already on its way. Its events then have to be ignored, or the
+  // screen goes back to signed-in a moment after somebody signed out, with
+  // nobody signed in to it.
+  //
+  // Found by the browser suite: logging out straight after signing in left
+  // the main view on screen.
+  const sessionRef = useRef(0)
+
   const start = useCallback(
     async (homeserver: string, userId: string, accessToken: string, deviceId: string) => {
       clientRef.current?.stopClient()
+      const session = ++sessionRef.current
+      const current = () => sessionRef.current === session
 
       // Opened before the client is built, because a browser that refuses to
       // persist answers with `undefined` and the session starts anyway —
@@ -147,11 +160,14 @@ export function useSession(
         { homeserver, userId, accessToken, deviceId },
         {
           synced: () => {
+            if (!current()) return
             callbacksRef.current.onSynced()
             setLoginState('logged_in')
           },
-          presence: (who, state) =>
-            setPresence((prev) => ({ ...prev, [who]: state as PresenceStatus })),
+          presence: (who, state) => {
+            if (!current()) return
+            setPresence((prev) => ({ ...prev, [who]: state as PresenceStatus }))
+          },
           roomActivity: (roomId) => callbacksRef.current.onRoomActivity(roomId),
           federatedInvite: (invite) => callbacksRef.current.onFederatedInvite(invite),
           invitationAccepted: () => callbacksRef.current.onInvitationAccepted(),
@@ -182,6 +198,11 @@ export function useSession(
           },
         },
       )
+      // Signed out while this was being built: the client is not wanted.
+      if (!current()) {
+        client.stopClient()
+        return
+      }
       clientRef.current = client
 
       // A redaction never reaches `RoomEvent.Timeline`, so without this the
@@ -226,6 +247,7 @@ export function useSession(
   const endLocally = useCallback(() => {
     const client = clientRef.current
     clientRef.current = null
+    sessionRef.current++
     client?.stopClient()
 
     setLoginState('logged_out')
