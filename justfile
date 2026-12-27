@@ -244,7 +244,7 @@ prod-build:
 	# und genau das fragt ein Auditor als Erstes.
 	docker build \
 	  --build-arg TRAPEZ_VERSION="$(node -p "require('./frontend/package.json').version" 2>/dev/null || echo 0.1.0-dev)" \
-	  --build-arg TRAPEZ_REVISION="$(git rev-parse HEAD)" \
+	  --build-arg TRAPEZ_REVISION="$(git rev-parse HEAD)$(test -n "$(git status --porcelain)" && echo -dirty)" \
 	  --build-arg TRAPEZ_CREATED="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
 	  -t trapez-client:local .
 	echo

@@ -95,6 +95,11 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        # The commit, for the line at the foot of the sidebar and the image's
+        # revision label. Unset, both say "unknown". Building from a checkout:
+        #   TRAPEZ_REVISION=$(git rev-parse HEAD) docker compose ... build client
+        TRAPEZ_REVISION: "${TRAPEZ_REVISION:-unknown}"
     restart: unless-stopped
     volumes:
       # The administrator's settings, replacing the file inside the image.

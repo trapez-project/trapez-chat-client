@@ -19,9 +19,21 @@ msgstr "100 % Open Source · Für die DSGVO gebaut · Matrix-Protokoll"
 msgid "A username can only use lower-case letters, digits and the characters . _ = - /"
 msgstr "Ein Benutzername darf nur Kleinbuchstaben, Ziffern und die Zeichen . _ = - / enthalten."
 
+#: src/components/sidebar/BuildLine.tsx
+msgid "Built {fullTime}"
+msgstr "Gebaut am {fullTime}"
+
+#: src/components/sidebar/BuildLine.tsx
+msgid "Built {when}"
+msgstr "Gebaut am {when}"
+
 #: src/components/DisplaySettings.tsx
 msgid "Close"
 msgstr "Schließen"
+
+#: src/components/sidebar/BuildLine.tsx
+msgid "Commit {commit}"
+msgstr "Commit {commit}"
 
 #: src/views/LoginView.tsx
 msgid "Confirm password"
@@ -235,6 +247,14 @@ msgstr "Trapez hält Ihre Anmeldung aus der Seite heraus, und Browser erlauben d
 #: src/views/LoginView.tsx
 msgid "Username"
 msgstr "Benutzername"
+
+#: src/components/sidebar/BuildLine.tsx
+msgid "Version {revision}"
+msgstr "Version {revision}"
+
+#: src/components/sidebar/BuildLine.tsx
+msgid "Version {revision} · {when}"
+msgstr "Version {revision} · {when}"
 
 #: src/views/LoginView.tsx
 msgid "Write the address of your server, like chat.example.com."

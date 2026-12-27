@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { defineConfig, type Plugin } from 'vite'
@@ -25,7 +26,39 @@ function sessionWorkerVersion(): Plugin {
   }
 }
 
+/** Asks git, quietly. Null when there is no git or no repository. */
+function git(...args: string[]): string | null {
+  try {
+    return execFileSync('git', args, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Which commit this is and when it was built, for the line at the foot of
+ * the sidebar (`src/utils/build.ts`).
+ *
+ * The commit comes from `TRAPEZ_REVISION` when the build is told, which is
+ * how an image gets it: the Docker build context leaves `.git` out. Otherwise
+ * from git itself, as in development and in CI's own checkout. A checkout
+ * with changes of its own says so with `-dirty`, because a line that showed
+ * the bare commit would be wrong in exactly the case it is there for.
+ */
+function buildInfo(): { revision: string; builtAt: string } {
+  const told = process.env.TRAPEZ_REVISION?.trim()
+  let revision = told || null
+  if (!revision) {
+    const head = git('rev-parse', 'HEAD')
+    if (head) revision = git('status', '--porcelain') ? `${head}-dirty` : head
+  }
+  return { revision: revision ?? 'unknown', builtAt: new Date().toISOString() }
+}
+
 export default defineConfig({
+  define: {
+    __TRAPEZ_BUILD__: JSON.stringify(buildInfo()),
+  },
   // `macroTransform`: Lingui's own compiler turns `<Trans>` and `t` into
   // catalog lookups. plugin-react 6 runs no Babel, and this needs none.
   plugins: [react(), lingui({ macroTransform: true }), sessionWorkerVersion()],
