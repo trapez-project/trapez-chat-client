@@ -232,7 +232,7 @@ export default function MessageInput({
         role="toolbar"
         aria-label="Formatting"
         aria-orientation="horizontal"
-        className="mb-1 flex items-center gap-0.5"
+        className="mb-1 flex flex-wrap items-center gap-0.5"
       >
         {TOOLBAR.map((btn) => (
           <button
@@ -252,7 +252,7 @@ export default function MessageInput({
             // here as well would hand the row its eight tab stops back on the
             // next render.
             data-roving-item
-            className={`flex h-7 min-w-[28px] items-center justify-center rounded bg-gray-300 px-1.5 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-400 hover:text-gray-900 active:bg-gray-500 ${
+            className={`flex h-7 min-w-7 items-center justify-center rounded bg-gray-300 px-1.5 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-400 hover:text-gray-900 active:bg-gray-500 ${
               btn.action === 'bold' ? 'font-bold' :
               btn.action === 'italic' ? 'italic' :
               btn.action === 'strike' ? 'line-through' : ''
@@ -323,15 +323,27 @@ export default function MessageInput({
           // as long. `submit` refuses a second send on its own, which is the
           // protection that was wanted; disabling the box was never it.
           disabled={uploading}
-          className="flex-1 resize-none rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 placeholder-gray-500 outline-hidden focus:border-purple-400 focus:ring-1 focus:ring-purple-400 disabled:opacity-60 max-h-40 overflow-y-auto"
+          className="min-w-0 flex-1 resize-none rounded-xl border border-gray-300 bg-white px-3 py-2.5 sm:px-4 text-sm text-gray-900 placeholder-gray-500 outline-hidden focus:border-purple-400 focus:ring-1 focus:ring-purple-400 disabled:opacity-60 max-h-40 overflow-y-auto"
           style={{ minHeight: '42px' }}
         />
         <button
           type="submit"
           disabled={!text.trim() || busy}
-          className="shrink-0 rounded-xl bg-purple-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-purple-500 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          className="shrink-0 rounded-xl bg-purple-600 px-3 py-2.5 text-sm font-semibold text-white hover:bg-purple-500 disabled:opacity-40 disabled:cursor-not-allowed transition-colors sm:px-4"
         >
-          {sending ? '…' : 'Send'}
+          {sending ? (
+            '…'
+          ) : (
+            // An arrow on a phone, the word on wider screens: with large text
+            // the word took the width the message box needed. Named "Send"
+            // either way.
+            <>
+              <svg aria-hidden="true" className="h-5 w-5 sm:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+              </svg>
+              <span className="sr-only sm:not-sr-only">Send</span>
+            </>
+          )}
         </button>
       </form>
     </div>

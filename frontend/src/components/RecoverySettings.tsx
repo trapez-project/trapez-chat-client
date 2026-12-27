@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMatrix } from '../hooks/useMatrix'
 import { explainRecoveryProblem, formatRecoveryKey } from '../matrix/recovery'
 import type { RecoveryProblem } from '../matrix/recovery'
+import { HEADER_PANEL } from './ui/headerPanel'
 
 /**
  * Setting up a recovery key, and letting a new device in with one.
@@ -62,10 +63,11 @@ export default function RecoverySettings(): React.JSX.Element | null {
   }
 
   return (
-    // Positioned, so the panel below can float over the page instead of
-    // growing the toolbar. In the flow it pushed the header apart and ended up
-    // underneath the conversation — visible, and not clickable.
-    <div className="relative">
+    // The panel below floats over the page instead of growing the toolbar —
+    // in the flow it pushed the header apart and ended up underneath the
+    // conversation, visible and not clickable. It hangs from the header's
+    // group of settings, which is positioned, rather than from this button.
+    <div>
       <button
         type="button"
         onClick={() => setOpen((was) => !was)}
@@ -82,7 +84,7 @@ export default function RecoverySettings(): React.JSX.Element | null {
       {open && (
         <section
           aria-label="Recovery"
-          className="absolute right-0 top-full z-30 mt-1 w-80 rounded-xl bg-gray-800 p-3 text-sm text-gray-100 shadow-2xl ring-1 ring-gray-700"
+          className={`${HEADER_PANEL} z-30 rounded-xl bg-gray-800 p-3 text-sm text-gray-100 shadow-2xl ring-1 ring-gray-700`}
         >
           {newKey ? (
             <>

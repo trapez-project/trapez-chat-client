@@ -12,6 +12,7 @@ import { useTimeline } from '../hooks/useTimeline'
 import { useTyping } from '../hooks/useTyping'
 import { useCall } from '../hooks/useCall'
 import { useVerification } from '../hooks/useVerification'
+import { useDisplaySettings } from '../hooks/useDisplaySettings'
 
 /**
  * Holds the five hooks the client is made of and hands their values down.
@@ -49,6 +50,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
   })
 
   const verification = useVerification(clientRef, session.currentUserId)
+  const display = useDisplaySettings(clientRef, session.loginState === 'logged_in')
 
   /** Shows a room, whichever way the user got to it. */
   const openRoom = useCallback((roomId: string) => {
@@ -185,6 +187,8 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         presenceSetting: readState.presence,
 
         searchMessages: search.searchMessages,
+
+        ...display,
 
         typingUserIds: typing.typingUserIds,
         setTyping: typing.setTyping,

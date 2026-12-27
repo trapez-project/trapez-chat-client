@@ -1,5 +1,6 @@
 import { useMatrix } from '../hooks/useMatrix'
 import { describeStage, explainVerificationProblem } from '../matrix/verification'
+import { HEADER_PANEL } from './ui/headerPanel'
 
 /**
  * Verifying one of your devices from another, by comparing seven pictures.
@@ -32,7 +33,8 @@ export default function DeviceVerification(): React.JSX.Element | null {
   const stage = verification?.stage ?? 'none'
 
   return (
-    <div className="relative">
+    // Not positioned: the panel hangs from the header's group of settings.
+    <div>
       <button
         type="button"
         onClick={() => void startVerification()}
@@ -45,7 +47,7 @@ export default function DeviceVerification(): React.JSX.Element | null {
       {open && (
         <section
           aria-label="Device verification"
-          className="absolute right-0 top-full z-30 mt-1 w-80 rounded-xl bg-gray-800 p-3 text-sm text-gray-100 shadow-2xl ring-1 ring-gray-700"
+          className={`${HEADER_PANEL} z-30 rounded-xl bg-gray-800 p-3 text-sm text-gray-100 shadow-2xl ring-1 ring-gray-700`}
         >
           {verification && (
             <p className="text-xs text-gray-300">
@@ -64,7 +66,7 @@ export default function DeviceVerification(): React.JSX.Element | null {
                     <span className="block text-2xl" aria-hidden="true">
                       {symbol}
                     </span>
-                    <span className="block text-[10px] text-gray-300">{name}</span>
+                    <span className="block text-[0.625rem] text-gray-300">{name}</span>
                   </li>
                 ))}
               </ul>

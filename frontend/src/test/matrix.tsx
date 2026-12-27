@@ -29,6 +29,7 @@ import { vi } from 'vitest'
 import { Ctx } from '../context/matrixContextValue'
 import type { MatrixContextValue } from '../context/matrixContextValue'
 import type { MatrixMessage, MatrixRoom } from '../types/matrix'
+import { DEFAULT_DISPLAY } from '../a11y/display'
 
 /** A room, with everything you did not care about filled in. */
 export function aRoom(overrides: Partial<MatrixRoom> = {}): MatrixRoom {
@@ -149,6 +150,9 @@ export function fakeMatrix(overrides: Partial<MatrixContextValue> = {}): MatrixC
       shown: true,
       set: vi.fn(),
     },
+    // The look a new account has: no low-vision mode, the browser's own size.
+    display: DEFAULT_DISPLAY,
+    setDisplay: vi.fn(),
     searchMessages: vi.fn().mockResolvedValue({
       hits: [],
       count: 0,

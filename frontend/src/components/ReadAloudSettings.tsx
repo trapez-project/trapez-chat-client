@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useReadAloud } from '../a11y/readAloud'
 import Toggle from './ui/Toggle'
+import { HEADER_PANEL } from './ui/headerPanel'
 
 const SAMPLE = 'This is how Trapez reads a message to you.'
 
@@ -34,7 +35,9 @@ export default function ReadAloudSettings() {
   useEffect(() => {
     if (open) {
       hasOpened.current = true
-      dialogRef.current?.focus()
+      // Without `preventScroll` the browser scrolls the conversation to
+      // bring the panel into view, and the header goes off the top with it.
+      dialogRef.current?.focus({ preventScroll: true })
     } else if (hasOpened.current) {
       openerRef.current?.focus({ preventScroll: true })
     }
@@ -43,7 +46,8 @@ export default function ReadAloudSettings() {
   if (!readAloud.available) return null
 
   return (
-    <div className="relative flex items-center gap-1">
+    // Not positioned: the panel hangs from the header's group of settings.
+    <div className="flex items-center gap-1">
       {speaking && (
         <button
           type="button"
@@ -68,7 +72,7 @@ export default function ReadAloudSettings() {
             d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"
           />
         </svg>
-        <span>Read aloud</span>
+        <span className="hidden sm:inline">Read aloud</span>
       </button>
 
       {open && (
@@ -77,7 +81,7 @@ export default function ReadAloudSettings() {
           role="dialog"
           aria-label="Read-aloud settings"
           tabIndex={-1}
-          className="absolute right-0 top-full z-40 mt-1 w-80 rounded-xl bg-gray-800 p-4 shadow-2xl ring-1 ring-gray-700 focus:outline-hidden"
+          className={`${HEADER_PANEL} z-40 rounded-xl bg-gray-800 p-4 shadow-2xl ring-1 ring-gray-700 focus:outline-hidden`}
         >
           <h2 className="text-sm font-semibold text-white">Read aloud</h2>
           <p className="mt-1 text-xs text-gray-300">
