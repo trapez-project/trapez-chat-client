@@ -3,6 +3,7 @@ import { useMatrix } from '../hooks/useMatrix'
 import { getAppConfig } from '../appConfig'
 import { SESSION_WORKER_MESSAGES } from '../matrix/sessionWorker'
 import { plainError } from '../utils/plainError'
+import { serverAddress } from '../utils/serverAddress'
 
 // Replaced by whatever `config.json` says as soon as it has been read. It is
 // only what the field holds for the moment before that, so it must be
@@ -52,30 +53,36 @@ export default function LoginView() {
       return
     }
 
+    const address = serverAddress(homeserver)
+    if (!address) {
+      setError('Write the address of your server, like chat.example.com.')
+      return
+    }
+
     setLoading(true)
     try {
       const lowerUser = username.toLowerCase().trim()
       if (tab === 'login') {
-        await login(homeserver, lowerUser, password)
+        await login(address, lowerUser, password)
       } else {
-        await register(homeserver, lowerUser, password)
+        await register(address, lowerUser, password)
       }
     } catch (err: unknown) {
       setError(
         tab === 'login'
           ? plainError(err, 'Signing in did not work. Try again.', {
-              homeserver,
+              homeserver: address,
               words: {
                 M_FORBIDDEN: 'The username or password is wrong.',
-                M_NOT_FOUND: 'There is no Matrix server at this address.',
+                M_NOT_FOUND: 'There is no chat server at this address.',
               },
             })
           : plainError(err, 'The account could not be created. Try again.', {
-              homeserver,
+              homeserver: address,
               words: {
                 // What Synapse answers when registration is switched off.
                 M_FORBIDDEN: 'This server does not take new accounts. Ask its administrator for one.',
-                M_NOT_FOUND: 'There is no Matrix server at this address.',
+                M_NOT_FOUND: 'There is no chat server at this address.',
               },
             }),
       )
@@ -94,7 +101,7 @@ export default function LoginView() {
           {/* Decoration. The product's name is the `h1` directly below it,
               so a screen reader reading out a stray "S" adds nothing. */}
           <div aria-hidden="true" className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-purple-600 text-2xl font-bold text-white">
-            S
+            T
           </div>
           <h1 className="text-2xl font-bold text-white">Trapez</h1>
           <p className="mt-1 text-sm text-gray-400">Federated enterprise chat — self-hosted</p>
@@ -141,12 +148,22 @@ export default function LoginView() {
                 id="auth-panel" role="tabpanel"
                 aria-labelledby={`auth-tab-${tab}`}>
             <div>
+              {/* "Server", not "Homeserver": the word is Matrix's, and the
+                  person signing in only needs to know which server is theirs.
+                  A text field, not `type="url"`, which turned away
+                  `chat.example.com` for lacking a scheme; `serverAddress`
+                  adds it. `inputMode` keeps the keyboard a phone shows. */}
               <label htmlFor="login-homeserver" className="mb-1.5 block text-xs font-medium text-gray-300">
-                Homeserver
+                Server
               </label>
               <input
                 id="login-homeserver"
-                type="url"
+                type="text"
+                inputMode="url"
+                autoComplete="url"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 value={homeserver}
                 onChange={(e) => {
                   homeserverTouched.current = true

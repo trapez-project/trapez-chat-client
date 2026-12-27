@@ -52,7 +52,7 @@ write just the one line you care about.
 
 ### `homeserver.default`
 
-What the homeserver field on the sign-in screen is filled in with. Set it, and
+What the **Server** field on the sign-in screen is filled in with. Set it, and
 nobody signing in has to know their own server's address.
 
 It is a default, not a restriction: the field stays editable, which is what
@@ -272,7 +272,7 @@ a room is visible outside this homeserver is decided by federation:
 
 | Setting | What it decides |
 |---|---|
-| The **Federated** switch when a channel is created (`m.federate`) | Whether people on other servers can take part in that channel at all. Cannot be changed later |
+| The **Open to other servers** switch when a channel is created (`m.federate`) | Whether people on other servers can take part in that channel at all. Cannot be changed later |
 | `allow_public_rooms_over_federation` | Whether other servers may read this server's directory. Off by default |
 | `federation_domain_whitelist` | Which servers this one talks to at all. An empty list means none |
 

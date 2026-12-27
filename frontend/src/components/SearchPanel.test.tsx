@@ -101,7 +101,7 @@ describe('SearchPanel', () => {
     await user.type(screen.getByLabelText('Search messages'), 'quarterly')
     await user.click(screen.getByRole('button', { name: 'Search' }))
 
-    expect(await screen.findByText(/1 encrypted room was not searched/)).toBeInTheDocument()
+    expect(await screen.findByText(/1 encrypted conversation was not\s+searched: the server cannot read them/)).toBeInTheDocument()
   })
 
   it('reports a homeserver that will not search', async () => {

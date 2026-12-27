@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { displayNameFor, initialsOf } from './names'
+import { displayNameFor, handleOf, initialsOf } from './names'
 
 describe('initialsOf', () => {
   it('takes the first letter of each part, at most two', () => {
@@ -42,5 +42,29 @@ describe('displayNameFor', () => {
 
   it('does not treat an empty display name as a name', () => {
     expect(displayNameFor('', '@anna:example.org')).toBe('anna')
+  })
+})
+
+describe('handleOf', () => {
+  it('gives somebody on your own server the name they sign in with', () => {
+    expect(handleOf('@bob:example.org', '@anna:example.org')).toBe('bob')
+  })
+
+  it('names the server for somebody elsewhere, because that is who they are', () => {
+    expect(handleOf('@bob:partner.example', '@anna:example.org')).toBe('bob on partner.example')
+  })
+
+  it('keeps a port with the server it belongs to', () => {
+    expect(handleOf('@bob:example.org:8448', '@anna:example.org')).toBe('bob on example.org:8448')
+    expect(handleOf('@bob:example.org:8448', '@anna:example.org:8448')).toBe('bob')
+  })
+
+  it('names the server when it cannot tell whose server is yours', () => {
+    expect(handleOf('@bob:example.org', null)).toBe('bob on example.org')
+    expect(handleOf('@bob:example.org')).toBe('bob on example.org')
+  })
+
+  it('gives back something that is not an id as it is, rather than failing in a label', () => {
+    expect(handleOf('bob', '@anna:example.org')).toBe('bob')
   })
 })

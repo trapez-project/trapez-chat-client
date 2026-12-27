@@ -14,7 +14,7 @@ import { renderWithMatrix } from '../test/matrix'
 describe('PreviewDomainsSettings', () => {
   it('says what the list does and what it costs, and how to fill it', () => {
     renderWithMatrix(<PreviewDomainsSettings adminDomains={[]} />)
-    expect(screen.getByRole('heading', { name: 'Link previews in encrypted rooms' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Link previews in encrypted conversations' })).toBeInTheDocument()
     expect(screen.getByText(/sees the link to do so/)).toBeInTheDocument()
     expect(screen.getByText(/Whoever runs the server can read it/)).toBeInTheDocument()
     expect(screen.getByText(/Your list is empty/)).toBeInTheDocument()

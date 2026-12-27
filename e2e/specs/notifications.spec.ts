@@ -102,7 +102,7 @@ test.describe('Desktop notifications', () => {
       await signIn(annaPage, anna)
       await createChannel(annaPage, busy)
       await annaPage.getByRole('button', { name: 'Invite user to channel' }).click()
-      await annaPage.getByPlaceholder('username or @user:server').fill(bob.username)
+      await annaPage.getByPlaceholder('alice  or  @alice:example.org').fill(bob.username)
       await annaPage.getByRole('button', { name: 'Send invite' }).click()
       await expect(annaPage.getByText('Invitation sent!')).toBeVisible({ timeout: 20_000 })
 

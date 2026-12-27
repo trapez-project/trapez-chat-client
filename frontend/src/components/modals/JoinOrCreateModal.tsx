@@ -478,12 +478,14 @@ export default function JoinOrCreateModal({
 
             <div className="flex items-center justify-between rounded-md bg-gray-700/50 px-3 py-2.5">
               <div>
-                <p className="text-sm font-medium text-white">Federated</p>
+                <p className="text-sm font-medium text-white">Open to other servers</p>
                 <p id="create-channel-federate-hint" className="text-xs text-gray-300">
-                  {federate ? 'Visible to other Matrix servers' : 'Restricted to this server only'}
+                  {federate
+                    ? 'People on other servers can be invited'
+                    : 'Only people on this server, and that cannot be changed later'}
                 </p>
               </div>
-              <Toggle on={federate} label="Federated"
+              <Toggle on={federate} label="Open to other servers"
                       describedBy="create-channel-federate-hint"
                       onChange={() => setFederate((v) => !v)} />
             </div>

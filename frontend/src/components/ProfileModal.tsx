@@ -2,6 +2,7 @@ import { ChangeEvent, useRef, useState } from 'react'
 import { useMatrix } from '../hooks/useMatrix'
 import AuthImg from './AuthImg'
 import Dialog from '../a11y/Dialog'
+import { localpartOf } from '@trapez-project/matrix-core'
 import { displayNameFor, initialsOf } from '../utils/names'
 import { plainError } from '../utils/plainError'
 
@@ -137,13 +138,21 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
             onChange={(e) => { setName(e.target.value); setError('') }}
             placeholder="Your name"
             disabled={saving}
-            aria-describedby="profile-login-name"
+            aria-describedby={currentUserId ? 'profile-login-name' : undefined}
             className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-300 outline-hidden ring-1 ring-gray-600 transition-colors focus:ring-purple-500 disabled:opacity-50"
           />
-          <p id="profile-login-name" className="mt-1 text-xs text-gray-400">
-            Login name:{' '}
-            <span className="font-mono text-gray-300">{currentUserId}</span>
-          </p>
+          {/* It said "Login name" and showed the full id, which is not what
+              anybody types to sign in. The two are different things with
+              different uses: one is for signing in, the other is what a
+              partner on another server needs in order to invite you. */}
+          {currentUserId && (
+            <p id="profile-login-name" className="mt-1 text-xs text-gray-400">
+              You sign in as{' '}
+              <span className="font-mono text-gray-300">{localpartOf(currentUserId)}</span>.
+              Someone on another server invites you as{' '}
+              <span className="font-mono text-gray-300">{currentUserId}</span>.
+            </p>
+          )}
         </div>
 
         {error && <p className="text-xs text-red-400">{error}</p>}

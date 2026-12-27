@@ -134,8 +134,8 @@ export default function NotificationMenu({ onClose }: { onClose: () => void }) {
             />
           </div>
           <p className="mt-1 text-xs text-gray-300">
-            Muting writes a push rule on your account, so it holds on every device
-            you sign in from.
+            Muting is kept in your account, so it holds on every device you sign
+            in from.
           </p>
         </div>
       )}

@@ -103,12 +103,13 @@ describe('the call bar', () => {
     expect(screen.getByRole('listitem')).toHaveTextContent('joining')
   })
 
-  it('falls back to the Matrix id for somebody whose name it does not know', () => {
+  it('names somebody it has no name for by their sign-in name and their server', () => {
     renderWithMatrix(<CallBar />, {
       ...inACall,
       callParticipants: [participant({ userId: '@carol:elsewhere.org' })],
     })
-    expect(screen.getByRole('listitem')).toHaveTextContent('@carol:elsewhere.org')
+    expect(screen.getByRole('listitem')).toHaveTextContent('carol on elsewhere.org')
+    expect(screen.getByRole('listitem')).not.toHaveTextContent('@carol:elsewhere.org')
   })
 
   it('turns the microphone off when asked', async () => {

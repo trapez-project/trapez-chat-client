@@ -27,7 +27,7 @@ test.describe('Mentions and typing', () => {
 
       await signIn(bobPage, bob)
       await annaPage.getByRole('button', { name: 'Invite user to channel' }).click()
-      await annaPage.getByPlaceholder('username or @user:server').fill(bob.username)
+      await annaPage.getByPlaceholder('alice  or  @alice:example.org').fill(bob.username)
       await annaPage.getByRole('button', { name: 'Send invite' }).click()
       await expect(annaPage.getByText('Invitation sent!')).toBeVisible({ timeout: 20_000 })
       // The invite dialog stays open until it is dismissed, and it covers the
@@ -89,7 +89,7 @@ test.describe('Mentions and typing', () => {
 
       await signIn(bobPage, bob)
       await annaPage.getByRole('button', { name: 'Invite user to channel' }).click()
-      await annaPage.getByPlaceholder('username or @user:server').fill(bob.username)
+      await annaPage.getByPlaceholder('alice  or  @alice:example.org').fill(bob.username)
       await annaPage.getByRole('button', { name: 'Send invite' }).click()
       await expect(annaPage.getByText('Invitation sent!')).toBeVisible({ timeout: 20_000 })
       // The invite dialog stays open until it is dismissed, and it covers the

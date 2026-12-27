@@ -11,48 +11,48 @@ describe('the room mode badge', () => {
     // means, and here it does not mean "invitation only".
     renderWithMatrix(<RoomModeBadge room={aRoom({ encrypted: true, isPrivate: true })} />)
 
-    expect(screen.getByRole('button', { name: 'Room mode: Encrypted' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Encryption: Encrypted' })).toBeInTheDocument()
   })
 
   it('does not call an invite-only room encrypted', () => {
     renderWithMatrix(<RoomModeBadge room={aRoom({ isPrivate: true })} />)
 
-    expect(screen.getByRole('button', { name: 'Room mode: Not encrypted' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Encryption: Not encrypted' })).toBeInTheDocument()
   })
 
   it('keeps the sentence one press away', async () => {
     const { user } = renderWithMatrix(<RoomModeBadge room={aRoom({ encrypted: true })} />)
-    expect(screen.queryByLabelText('Room mode')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Encryption')).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /Room mode/ }))
+    await user.click(screen.getByRole('button', { name: /Encryption/ }))
 
-    expect(screen.getByLabelText('Room mode')).toHaveTextContent(
-      'Only the people in this room can read it',
+    expect(screen.getByLabelText('Encryption')).toHaveTextContent(
+      'Only the people in this conversation can read it',
     )
   })
 
   it('says what an encrypted room costs, where somebody will read it', async () => {
     const { user } = renderWithMatrix(<RoomModeBadge room={aRoom({ encrypted: true })} />)
-    await user.click(screen.getByRole('button', { name: /Room mode/ }))
+    await user.click(screen.getByRole('button', { name: /Encryption/ }))
 
-    const panel = screen.getByLabelText('Room mode')
+    const panel = screen.getByLabelText('Encryption')
     expect(panel).toHaveTextContent(/Searching does not reach/)
     expect(panel).toHaveTextContent(/Link previews are not fetched/)
   })
 
   it('tells an open channel that anybody can join it', async () => {
     const { user } = renderWithMatrix(<RoomModeBadge room={aRoom({ isPrivate: false })} />)
-    await user.click(screen.getByRole('button', { name: /Room mode/ }))
+    await user.click(screen.getByRole('button', { name: /Encryption/ }))
 
-    expect(screen.getByLabelText('Room mode')).toHaveTextContent(/Anybody on this server/)
+    expect(screen.getByLabelText('Encryption')).toHaveTextContent(/Anybody on this server/)
   })
 
   it('closes on Escape', async () => {
     const { user } = renderWithMatrix(<RoomModeBadge room={aRoom({ encrypted: true })} />)
-    await user.click(screen.getByRole('button', { name: /Room mode/ }))
+    await user.click(screen.getByRole('button', { name: /Encryption/ }))
 
     await user.keyboard('{Escape}')
 
-    expect(screen.queryByLabelText('Room mode')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Encryption')).not.toBeInTheDocument()
   })
 })

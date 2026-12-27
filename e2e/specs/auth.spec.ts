@@ -30,7 +30,7 @@ test.describe('Getting in and out', () => {
     const user = await registerUser('typo')
 
     await page.goto('/')
-    await page.getByLabel('Homeserver').fill(SYNAPSE)
+    await page.getByLabel('Server', { exact: true }).fill(SYNAPSE)
     await page.getByLabel('Username').fill(user.username)
     await page.getByLabel('Password', { exact: true }).fill('not-the-password')
     await page.getByRole('button', { name: 'Sign in' }).click()
@@ -50,7 +50,7 @@ test.describe('Getting in and out', () => {
 
     await page.goto('/')
     await page.getByRole('tab', { name: 'Register' }).click()
-    await page.getByLabel('Homeserver').fill(SYNAPSE)
+    await page.getByLabel('Server', { exact: true }).fill(SYNAPSE)
     await page.getByLabel('Username').fill(username)
     await page.getByLabel('Password', { exact: true }).fill('one-password')
     await page.getByLabel('Confirm password').fill('a-different-one')
