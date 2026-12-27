@@ -247,7 +247,7 @@ cat > data/client-config.json <<'JSON'
 JSON
 ```
 
-Use your own `TRAPEZ_MATRIX_DOMAIN`. This is what the homeserver field is
+Use your own `TRAPEZ_MATRIX_DOMAIN`. This is what the **Server** field is
 filled in with on the sign-in screen, so that nobody has to know the address.
 It is served uncached: edit the file, reload the page, done — no rebuild and no
 restart. The full list of settings is in

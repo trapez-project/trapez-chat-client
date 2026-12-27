@@ -48,7 +48,7 @@ export default function PreviewDomainsSettings({ adminDomains }: { adminDomains:
   return (
     <section aria-labelledby={`${ids}-title`} className="py-3">
       <h3 id={`${ids}-title`} className="text-sm font-medium text-white">
-        Link previews in encrypted rooms
+        Link previews in encrypted conversations
       </h3>
       <p className="mt-0.5 text-xs text-gray-300">
         Links to these domains, and to anything under them, show their preview without asking. Your

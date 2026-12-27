@@ -40,14 +40,14 @@ test.describe('Channel membership', () => {
         .toHaveCount(0)
 
       await alicePage.getByRole('button', { name: 'Invite user to channel' }).click()
-      await alicePage.getByPlaceholder('username or @user:server').fill(bob.username)
+      await alicePage.getByPlaceholder('alice  or  @alice:example.org').fill(bob.username)
       await alicePage.getByRole('button', { name: 'Send invite' }).click()
       await expect(alicePage.getByText('Invitation sent!')).toBeVisible({ timeout: 20_000 })
 
       // Both users are on the same homeserver, so the client joins for Bob
       // rather than asking him — the behaviour the invite dialog promises in
-      // words ("Same-server users join automatically"). The federated path,
-      // where an Accept/Decline banner appears instead, needs a second
+      // words ("People on this server are added straight away"). The federated
+      // path, where an Accept/Decline banner appears instead, needs a second
       // homeserver and is not covered here.
       await expect(bobPage.getByRole('button', { name: new RegExp(channel) }).first())
         .toBeVisible({ timeout: 30_000 })
@@ -85,7 +85,7 @@ test.describe('Channel membership', () => {
       await createChannel(alicePage, channel)
 
       await alicePage.getByRole('button', { name: 'Invite user to channel' }).click()
-      await alicePage.getByPlaceholder('username or @user:server').fill(bob.username)
+      await alicePage.getByPlaceholder('alice  or  @alice:example.org').fill(bob.username)
       await alicePage.getByRole('button', { name: 'Send invite' }).click()
       await expect(alicePage.getByText('Invitation sent!')).toBeVisible({ timeout: 20_000 })
 

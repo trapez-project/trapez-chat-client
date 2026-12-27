@@ -56,7 +56,7 @@ export const PARTIAL_PAST_NOTE =
   'Whatever was said while this channel was holding its past back stays unreadable either way: those keys were never kept to be passed on.'
 
 const NOT_ENCRYPTED =
-  'This channel is not encrypted, so anyone who joins reads everything in it. Matrix settles that when a message is sent rather than when somebody arrives, so it is not a decision left to make now.'
+  'This channel is not encrypted, so anyone who joins reads everything in it. Who may read a message is settled when it is sent, not when somebody arrives, so there is nothing to decide now.'
 
 const DEVICE_NOT_VERIFIED =
   'This device is not verified, so it cannot hand over the keys to earlier messages — whoever you invite will find them unreadable. Verify this device in Settings to be able to pass the past on.'

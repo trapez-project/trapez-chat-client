@@ -29,6 +29,7 @@ import DisplaySettings from './DisplaySettings'
 import ExportHistory from './ExportHistory'
 import { firstUnreadIndex, unreadCount } from '../matrix/timeline'
 import { anchoredScrollTop, isAtBottom, isNearTop } from '../utils/scroll'
+import { handleOf } from '../utils/names'
 import type { PresenceStatus, RoomMember } from '../types/matrix'
 
 /** How far from the bottom still counts as being at it — about a line. */
@@ -327,7 +328,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
    * client of its own.
    */
   const displayNames = new Map(members.map((m) => [m.userId, m.displayName]))
-  const typingNames = typingUserIds.map((userId) => displayNames.get(userId) ?? userId)
+  const typingNames = typingUserIds.map((userId) => displayNames.get(userId) || handleOf(userId, currentUserId))
   const isShortList = members.length <= 8
 
   // Close popover when clicking outside the button+panel wrapper

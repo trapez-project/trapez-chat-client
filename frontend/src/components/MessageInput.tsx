@@ -1,5 +1,6 @@
 import { FormEvent, KeyboardEvent, useLayoutEffect, useRef, useState } from 'react'
 import { completeMention, mentionCandidates, mentionQueryAt } from '@trapez-project/matrix-core'
+import { handleOf } from '../utils/names'
 import { useRovingFocus } from '../a11y/useRovingFocus'
 import { applyInline, type FormatAction } from '../utils/formatting'
 import type { RoomMember } from '../types/matrix'
@@ -219,7 +220,7 @@ export default function MessageInput({
               }`}
             >
               {member.displayName}
-              <span className="ml-2 text-xs text-gray-300">{member.userId}</span>
+              <span className="ml-2 text-xs text-gray-300">{handleOf(member.userId, myUserId)}</span>
             </li>
           ))}
         </ul>

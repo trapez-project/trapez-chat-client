@@ -29,7 +29,7 @@ test.describe('Keyboard operation', () => {
     await expect(page.getByRole('tab', { name: 'Register' })).toBeFocused()
 
     await page.keyboard.press('Tab')
-    await expect(page.getByLabel('Homeserver')).toBeFocused()
+    await expect(page.getByLabel('Server', { exact: true })).toBeFocused()
     await page.keyboard.press('Control+a')
     await page.keyboard.type(SYNAPSE)
 

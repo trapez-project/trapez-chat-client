@@ -10,7 +10,7 @@ import LeaveRoomModal from './modals/LeaveRoomModal'
 import JoinOrCreateModal from './modals/JoinOrCreateModal'
 import AddUserToGroupDmModal from './modals/AddUserToGroupDmModal'
 import ConvertGroupDmModal from './modals/ConvertGroupDmModal'
-import { displayNameFor } from '../utils/names'
+import { displayNameFor, handleOf } from '../utils/names'
 
 export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRoomSelect?: () => void; onOpenWorkspace?: () => void }) {
   const {
@@ -72,7 +72,7 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
               {federatedInvites.map((invite) => (
                 <div key={invite.roomId} className="mx-3 my-1 rounded-lg bg-gray-700 p-2 text-xs">
                   <p className="truncate font-medium text-white">{invite.roomName}</p>
-                  <p className="truncate text-gray-300">from {invite.inviterId}</p>
+                  <p className="truncate text-gray-300">from {handleOf(invite.inviterId, currentUserId)}</p>
                   <div className="mt-2 flex gap-1">
                     {/* Several invitations mean several "Accept" buttons.
                         Read out of the row they sit in, they are identical. */}

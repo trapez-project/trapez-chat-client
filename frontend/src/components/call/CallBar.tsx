@@ -1,6 +1,7 @@
 import { useMatrix } from '../../hooks/useMatrix'
 import CallStage from './CallStage'
 import type { CallParticipant } from '../../matrix/rtc'
+import { handleOf } from '../../utils/names'
 
 /**
  * The bar that stands above everything while a call is running.
@@ -29,6 +30,7 @@ export default function CallBar() {
     currentRoomId,
     selectRoom,
     getRoomMembers,
+    currentUserId,
     leaveCall,
     toggleMute,
     selectMicrophone,
@@ -45,7 +47,10 @@ export default function CallBar() {
   const roomName = room?.name ?? 'this channel'
   const members = getRoomMembers(callRoomId)
   const nameOf = (userId: string): string =>
-    members.find((member) => member.userId === userId)?.displayName ?? userId
+    // Without a display name, who they are is the name they sign in with and,
+    // for somebody from elsewhere, their server: a stranger on the call should
+    // be recognisable as one.
+    members.find((member) => member.userId === userId)?.displayName || handleOf(userId, currentUserId)
 
   return (
     <section

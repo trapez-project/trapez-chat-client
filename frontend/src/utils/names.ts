@@ -1,4 +1,4 @@
-import { localpartOf } from '@trapez-project/matrix-core'
+import { localpartOf, serverOf } from '@trapez-project/matrix-core'
 
 /**
  * How a person is called on screen, and the letters that stand for them.
@@ -53,4 +53,25 @@ export function displayNameFor(
   if (displayName) return displayName
   if (userId) return localpartOf(userId)
   return fallback
+}
+
+/**
+ * Which person this is, for when the display name is not enough: in the
+ * list of people an `@` could mean, and on an invitation from elsewhere.
+ *
+ * `@bob:example.org` is an address written for software. Somebody on your own
+ * server is `bob`, the name they sign in with and the one colleagues know.
+ * Somebody on another server is `bob on partner.example`: there the server is
+ * the part that says who they are. Two companies can each have a bob, and an
+ * invitation from a stranger should say whose server it comes from.
+ *
+ * Without your own id to compare with, the server is always named, because
+ * saying too much is the safer mistake.
+ */
+export function handleOf(userId: string, ownUserId?: string | null): string {
+  const name = localpartOf(userId)
+  const server = serverOf(userId)
+  if (!server) return name
+  if (ownUserId && serverOf(ownUserId) === server) return name
+  return `${name} on ${server}`
 }

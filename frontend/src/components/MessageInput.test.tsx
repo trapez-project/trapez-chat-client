@@ -170,10 +170,15 @@ describe('MessageInput', () => {
       { userId: '@bobby:example.org', displayName: 'Roberta' },
     ]
 
-    function withMembers(onSend = vi.fn().mockResolvedValue(undefined)) {
+    function withMembers(onSend = vi.fn().mockResolvedValue(undefined), list = members) {
       const user = userEvent.setup()
       render(
-        <MessageInput onSend={onSend} placeholder="Message #general" members={members} />,
+        <MessageInput
+          onSend={onSend}
+          placeholder="Message #general"
+          members={list}
+          myUserId="@alice:example.org"
+        />,
       )
       return { user, onSend, box: screen.getByPlaceholderText('Message #general') }
     }
@@ -184,10 +189,25 @@ describe('MessageInput', () => {
       await user.type(box, 'hello @bo')
 
       const options = screen.getAllByRole('option')
+      // The name they sign in with tells two people apart without the
+      // `@name:server` punctuation, which is an address for software.
       expect(options.map((o) => o.textContent)).toEqual([
-        'Bob@bob:example.org',
-        'Roberta@bobby:example.org',
+        'Bobbob',
+        'Robertabobby',
       ])
+    })
+
+    it('names the server of somebody elsewhere, where it says who they are', async () => {
+      const { user, box } = withMembers(undefined, [
+        { userId: '@bob:example.org', displayName: 'Bob' },
+        { userId: '@bob:partner.example', displayName: 'Bob' },
+      ])
+
+      await user.type(box, '@bo')
+
+      expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(
+        expect.arrayContaining(['Bobbob', 'Bobbob on partner.example']),
+      )
     })
 
     it('says nothing about an email address', async () => {

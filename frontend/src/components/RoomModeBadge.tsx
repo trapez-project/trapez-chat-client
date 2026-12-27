@@ -43,14 +43,16 @@ export default function RoomModeBadge({ room }: { room: MatrixRoom }): React.JSX
         {/* The visible text is two words; what a screen reader announces says
             what they are two words about. Written twice rather than as a
             prefix span, because the space between them is collapsed away and
-            the button ends up named "Room mode:Encrypted". */}
-        <span className="sr-only">Room mode: {words.label}</span>
+            the button ends up named "Encryption:Encrypted". "Room mode" was
+            Matrix's word and the plan's; what the badge answers is whether
+            what is said here is encrypted. */}
+        <span className="sr-only">Encryption: {words.label}</span>
         <span aria-hidden="true">{words.label}</span>
       </button>
 
       {open && (
         <div
-          aria-label="Room mode"
+          aria-label="Encryption"
           className="absolute left-0 top-full z-30 mt-1 w-80 rounded-xl bg-gray-800 p-3 text-xs text-gray-200 shadow-2xl ring-1 ring-gray-700"
         >
           <p className="font-medium text-white">{words.sentence}</p>

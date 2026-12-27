@@ -18,7 +18,7 @@ export async function signIn(page: Page, user: TestUser): Promise<void> {
   await page.goto('/')
   await expect(page.getByRole('tab', { name: 'Sign in' })).toBeVisible()
 
-  await page.getByLabel('Homeserver').fill(SYNAPSE)
+  await page.getByLabel('Server', { exact: true }).fill(SYNAPSE)
   await page.getByLabel('Username').fill(user.username)
   await page.getByLabel('Password', { exact: true }).fill(user.password)
   await page.getByRole('button', { name: 'Sign in' }).click()
@@ -35,7 +35,7 @@ export async function registerThroughTheForm(
   await page.goto('/')
   await page.getByRole('tab', { name: 'Register' }).click()
 
-  await page.getByLabel('Homeserver').fill(SYNAPSE)
+  await page.getByLabel('Server', { exact: true }).fill(SYNAPSE)
   await page.getByLabel('Username').fill(username)
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByLabel('Confirm password').fill(password)

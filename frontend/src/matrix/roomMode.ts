@@ -33,12 +33,12 @@ export function describeRoomMode(room: Pick<MatrixRoom, 'isPrivate' | 'encrypted
     return {
       mode,
       label: 'Encrypted',
-      sentence: 'Only the people in this room can read it. The server holds what it cannot open.',
+      sentence: 'Only the people in this conversation can read it. The server holds what it cannot open.',
       consequences: [
-        'Searching does not reach these messages — the server has nothing to look through. A search that skipped this room says so.',
+        'Searching does not reach these messages — the server has nothing to look through. A search that skipped this conversation says so.',
         "Link previews are not fetched here unless you ask, or the domain is on your list or your administrator's: fetching one hands the link to the server.",
-        'Somebody who joins later does not see what was said before they arrived.',
-        'Nobody can switch this off. A room is encrypted from the moment it is made, or not at all.',
+        'Somebody who joins later reads what was said before they arrived only if the person inviting them passes it on.',
+        'Nobody can switch this off. A conversation is encrypted from the moment it is made, or never.',
       ],
     }
   }

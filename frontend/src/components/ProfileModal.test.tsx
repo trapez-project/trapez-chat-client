@@ -55,6 +55,17 @@ describe('ProfileModal', () => {
     expect(screen.getByLabelText('Display name')).toHaveValue('Alice Allison')
   })
 
+  it('tells the name you sign in with from the address people elsewhere invite you by', async () => {
+    // It said "Login name" and showed `@alice:example.org`, which is not what
+    // anybody types to sign in, and gave no hint what else it is good for.
+    const { user } = renderWithMatrix(<Harness />, { currentUserId: '@alice:example.org' })
+    await user.click(screen.getByRole('button', { name: 'Profile Settings' }))
+
+    expect(screen.getByLabelText('Display name')).toHaveAccessibleDescription(
+      'You sign in as alice. Someone on another server invites you as @alice:example.org.',
+    )
+  })
+
   it('opens with the focus inside, not on the page behind', async () => {
     const { user } = renderWithMatrix(<Harness />)
     await user.click(screen.getByRole('button', { name: 'Profile Settings' }))

@@ -156,8 +156,8 @@ export default function PrivacySettings() {
 
           {switches && (
             <p className="mt-3 text-xs text-gray-300">
-              These switches control this client. Another Matrix app signed in to the
-              same account has its own.
+              These switches control this app. Another app signed in to the same
+              account, Element for instance, has its own.
             </p>
           )}
 

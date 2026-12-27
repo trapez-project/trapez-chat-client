@@ -82,3 +82,32 @@ describe('LoginView when the server says no', () => {
     await waitFor(() => expect(alert).toHaveTextContent('Trapez could not reach'))
   })
 })
+
+describe('LoginView in plain words', () => {
+  it('asks for the server, and takes its name without https:// in front', async () => {
+    // The field was "Homeserver" and `type="url"`: the browser turned away
+    // `chat.example.com` before Trapez saw it.
+    const login = vi.fn().mockResolvedValue(undefined)
+    const { user } = renderWithMatrix(<LoginView />, { login })
+
+    const server = screen.getByLabelText('Server')
+    await user.clear(server)
+    await user.type(server, ' chat.example.com/ ')
+    await user.type(screen.getByLabelText('Username'), 'alice')
+    await user.type(screen.getByLabelText('Password'), 'secret')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    await waitFor(() => expect(login).toHaveBeenCalledWith('https://chat.example.com', 'alice', 'secret'))
+  })
+
+  it('says there is no chat server at an address with none, not a Matrix one', async () => {
+    const login = vi.fn().mockRejectedValue(matrixError('M_NOT_FOUND', 'Not found'))
+    const { user } = renderWithMatrix(<LoginView />, { login })
+
+    await user.type(screen.getByLabelText('Username'), 'alice')
+    await user.type(screen.getByLabelText('Password'), 'secret')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('There is no chat server at this address.')
+  })
+})

@@ -83,14 +83,14 @@ export default function InviteModal({ onClose, onInvite, loadHistoryOptions }: {
         Invite someone to this channel
       </h2>
       <p className="mb-3 text-xs text-gray-400">
-        Same-server users join automatically. Users from other Matrix servers will be asked to accept.
+        People on this server are added straight away. Someone on another server is asked first; write their address as @name:their.server.
       </p>
       <form onSubmit={handleSubmit} className="space-y-3">
         <input
           autoFocus
           value={value}
           onChange={(e) => { setValue(e.target.value); setStatus('idle') }}
-          placeholder="username or @user:server"
+          placeholder="alice  or  @alice:example.org"
           aria-label="Who to invite"
           autoCapitalize="none"
           autoCorrect="off"

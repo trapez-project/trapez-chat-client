@@ -186,8 +186,9 @@ export default function SearchPanel({ onClose }: { onClose: () => void }) {
           {status === 'done' && blindRooms.length > 0 && (
             <p className="m-2 rounded-md bg-gray-700 p-3 text-xs text-gray-200">
               {blindRooms.length} encrypted{' '}
-              {blindRooms.length === 1 ? 'room was' : 'rooms were'} not searched: the
-              homeserver cannot read them. See the notes on search in the documentation.
+              {blindRooms.length === 1 ? 'conversation was' : 'conversations were'} not
+              searched: the server cannot read them. See the notes on search in the
+              documentation.
             </p>
           )}
 

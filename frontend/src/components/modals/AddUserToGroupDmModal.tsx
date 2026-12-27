@@ -59,7 +59,7 @@ export default function AddUserToGroupDmModal({ roomName, onClose, onAdd }: {
           autoFocus
           value={value}
           onChange={(e) => { setValue(e.target.value); setError('') }}
-          placeholder="username or @user:server"
+          placeholder="alice  or  @alice:example.org"
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}

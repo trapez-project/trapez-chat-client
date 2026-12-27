@@ -57,7 +57,7 @@ describe('PrivacySettings', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Privacy settings' }))
 
-    expect(screen.getByRole('heading', { name: 'Link previews in encrypted rooms' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Link previews in encrypted conversations' })).toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'Set by your administrator, for everybody here' })).toHaveTextContent(
       'intranet.example.com',
     )
@@ -118,7 +118,7 @@ describe('PrivacySettings', () => {
 
     await user.click(screen.getByRole('button', { name: 'Privacy settings' }))
 
-    expect(screen.getByText(/Another Matrix app signed in to the\s+same account has its own/))
+    expect(screen.getByText(/Another app signed in to the same\s+account, Element for instance, has its own/))
       .toBeTruthy()
   })
 

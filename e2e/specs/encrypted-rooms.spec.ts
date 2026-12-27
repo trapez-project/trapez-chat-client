@@ -48,7 +48,7 @@ test.describe('Encrypted rooms', () => {
 
         // The badge beside the name, which is the whole of what a person is
         // told about this.
-        await expect(alicePage.getByRole('button', { name: 'Room mode: Encrypted' }))
+        await expect(alicePage.getByRole('button', { name: 'Encryption: Encrypted' }))
           .toBeVisible({ timeout: 30_000 })
 
         const secret = 'the cellar key is under the third flowerpot'
@@ -82,19 +82,19 @@ test.describe('Encrypted rooms', () => {
     await signIn(page, user)
 
     await createChannel(page, 'cellar')
-    await expect(page.getByRole('button', { name: 'Room mode: Encrypted' }))
+    await expect(page.getByRole('button', { name: 'Encryption: Encrypted' }))
       .toBeVisible({ timeout: 30_000 })
 
-    await page.getByRole('button', { name: 'Room mode: Encrypted' }).click()
-    await expect(page.getByLabel('Room mode'))
-      .toContainText('Only the people in this room can read it')
+    await page.getByRole('button', { name: 'Encryption: Encrypted' }).click()
+    await expect(page.getByLabel('Encryption', { exact: true }))
+      .toContainText('Only the people in this conversation can read it')
 
     await createChannel(page, 'market-square', { isPublic: true })
-    const open = page.getByRole('button', { name: 'Room mode: Not encrypted' })
+    const open = page.getByRole('button', { name: 'Encryption: Not encrypted' })
     await expect(open).toBeVisible({ timeout: 30_000 })
 
     await open.click()
-    await expect(page.getByLabel('Room mode')).toContainText('Anybody on this server')
+    await expect(page.getByLabel('Encryption', { exact: true })).toContainText('Anybody on this server')
   })
 
   test('turning the switch off really does leave the channel readable', async ({ page }) => {
@@ -105,7 +105,7 @@ test.describe('Encrypted rooms', () => {
     await signIn(page, user)
 
     await createChannel(page, 'minutes', { encrypted: false })
-    await expect(page.getByRole('button', { name: 'Room mode: Not encrypted' }))
+    await expect(page.getByRole('button', { name: 'Encryption: Not encrypted' }))
       .toBeVisible({ timeout: 30_000 })
 
     await sendMessage(page, 'minutes', 'nothing confidential here')
