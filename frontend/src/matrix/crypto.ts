@@ -1,5 +1,5 @@
 import type { MatrixClient, MatrixEvent } from 'matrix-js-sdk'
-import { cryptoStorePrefix } from './stores'
+import { cryptoStorePrefix, forgetCryptoStore } from './stores'
 
 /**
  * Switching encryption on, and saying so honestly when it cannot be.
@@ -67,15 +67,59 @@ export async function startCrypto(
   if (!globalThis.indexedDB) return 'no-storage'
   if (!pageCanEncrypt()) return 'insecure-page'
 
+  // Named per account rather than left to the default. Otherwise every
+  // account on this machine writes its device keys into one database.
+  const start = () => client.initRustCrypto({ cryptoDatabasePrefix: cryptoStorePrefix(userId) })
+
   try {
-    // Named per account rather than left to the default. Otherwise every
-    // account on this machine writes its device keys into one database.
-    await client.initRustCrypto({ cryptoDatabasePrefix: cryptoStorePrefix(userId) })
+    await start()
     return null
   } catch (cause) {
-    console.warn('[crypto] encryption did not start on this device', cause)
-    return 'failed'
+    if (!isStoreFromAnotherDevice(cause)) {
+      console.warn('[crypto] encryption did not start on this device', cause)
+      return 'failed'
+    }
+
+    // The keys kept here are an earlier device's of this same account, and
+    // this browser no longer signs in as that device — so nothing can open
+    // them again. Left where they are, they keep encryption off in this
+    // browser for good, every sign-in, with nothing anybody can click to get
+    // out. Their history comes back through recovery, the way it does for any
+    // new device.
+    console.warn(
+      '[crypto] the keys stored here belong to an earlier device of this account; starting afresh',
+      cause,
+    )
+    // Still held open means still there: opening it now would wait behind
+    // the deletion. It goes once it is let go of, so the next reload starts
+    // clean instead of this one hanging.
+    if (!(await forgetCryptoStore(userId))) return 'failed'
+
+    try {
+      await start()
+      return null
+    } catch (again) {
+      console.warn('[crypto] encryption did not start on this device', again)
+      return 'failed'
+    }
   }
+}
+
+/**
+ * Whether starting failed because the stored keys are another device's.
+ *
+ * The engine opens its store, finds an account in it for a different device
+ * id than the one it was asked to be, and refuses. That happens when a browser
+ * signed in again as a new device while the old device's keys stayed behind —
+ * which earlier versions of Trapez let happen, and which leaves encryption
+ * dead in that browser until the old keys go. Recognised by the engine's own
+ * words, because it gives no code. `crypto.test.ts` looks for them in the
+ * installed engine itself, so that an update which rewords them fails a test
+ * rather than leaving browsers stuck again.
+ */
+export function isStoreFromAnotherDevice(cause: unknown): boolean {
+  const text = cause instanceof Error ? cause.message : String(cause)
+  return text.includes("the account in the store doesn't match the account in the constructor")
 }
 
 /** Why a timeline entry cannot be shown, or `null` when it can. */

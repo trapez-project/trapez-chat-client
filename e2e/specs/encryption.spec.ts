@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { registerUser } from '../fixtures/synapse'
-import { expectSignedOut, signIn } from '../fixtures/app'
+import { registerUser, uniqueName } from '../fixtures/synapse'
+import { createChannel, expectSignedOut, signIn } from '../fixtures/app'
 
 test.describe('Recovery', () => {
   // Far above the suite's usual limit, and it has to be. One run sets up
@@ -74,5 +74,43 @@ test.describe('Recovery', () => {
     // Refused in words, and the device stays locked rather than pretending.
     await expect(page.getByRole('alert')).toContainText(/not right/i)
     await expect(page.getByRole('button', { name: 'Unlock this device' })).toBeVisible()
+  })
+})
+
+test.describe('Keys an earlier device left behind', () => {
+  // The engine's first open migrates its database, and this test opens two.
+  test.describe.configure({ timeout: 180_000 })
+
+  test('do not keep encryption off in this browser for good', async ({ page }) => {
+    // Found on the test instance: creating an encrypted channel or starting a
+    // conversation said "Encryption did not start in this browser", on every
+    // sign-in, with nothing to click that would change it. The browser held
+    // the keys of an earlier device of the same account and signed in as a
+    // newer one, and the engine will not open another device's keys.
+    const user = await registerUser('stranded')
+    await signIn(page, user)
+
+    // Only offered once the engine is running, so this is the proof it
+    // started — and that it has written this device's keys to the browser.
+    await expect(page.getByRole('button', { name: 'Set up recovery' }))
+      .toBeVisible({ timeout: 60_000 })
+
+    // The way it happened: the browser forgets which device it was, and the
+    // keys stay. Signing in again is then a new device, over the old keys.
+    await page.evaluate(() => {
+      for (const key of ['sc_user_id', 'sc_device_id', 'sc_homeserver']) {
+        localStorage.removeItem(key)
+      }
+    })
+    await signIn(page, user)
+
+    await expect(page.getByRole('button', { name: 'Set up recovery' }))
+      .toBeVisible({ timeout: 60_000 })
+
+    // And what the person was trying to do in the first place. Named apart
+    // from every other run: a channel name is taken server-wide.
+    await createChannel(page, uniqueName('afterwards'))
+    await expect(page.getByRole('button', { name: 'Encryption: Encrypted' }))
+      .toBeVisible({ timeout: 20_000 })
   })
 })

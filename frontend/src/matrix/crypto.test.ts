@@ -1,12 +1,23 @@
 import { describe, expect, it, vi, afterEach } from 'vitest'
+// The engine's compiled module, as text. Its package exports nothing by this
+// path, so the import goes through node_modules directly — and fails loudly,
+// not silently, if npm ever puts the package somewhere else.
+import engine from '../../node_modules/@matrix-org/matrix-sdk-crypto-wasm/pkg/matrix_sdk_crypto_wasm_bg.wasm?raw'
 import {
   arrivedEncrypted,
   CRYPTO_PROBLEMS,
   explainCryptoProblem,
+  isStoreFromAnotherDevice,
   pageCanEncrypt,
   startCrypto,
   unreadableReason,
 } from './crypto'
+
+const { forgetCryptoStore } = vi.hoisted(() => ({ forgetCryptoStore: vi.fn() }))
+vi.mock('./stores', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./stores')>()),
+  forgetCryptoStore,
+}))
 
 const define = (name: string, value: unknown): void => {
   Object.defineProperty(globalThis, name, { value, configurable: true, writable: true })
@@ -99,6 +110,83 @@ describe('starting encryption', () => {
     const client = { initRustCrypto: vi.fn().mockRejectedValue(new Error('no wasm')) }
 
     await expect(startCrypto(client as never, '@alice:example.org')).resolves.toBe('failed')
+  })
+
+  /** What the engine says when the keys it finds are another device's. */
+  const otherDevice = (): Error =>
+    new Error(
+      "the account in the store doesn't match the account in the constructor: " +
+        'expected @alice:example.org:OLDDEVICE, got @alice:example.org:NEWDEVICE',
+    )
+
+  it('clears out keys an earlier device left here, and starts again', async () => {
+    // The state a test browser was found in: signed in as a new device, the
+    // old device's keys still stored, and encryption refused on every
+    // sign-in with nothing the person could do about it.
+    able()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const forget = forgetCryptoStore.mockReset().mockResolvedValue(true)
+    const client = {
+      initRustCrypto: vi.fn().mockRejectedValueOnce(otherDevice()).mockResolvedValue(undefined),
+    }
+
+    await expect(startCrypto(client as never, '@alice:example.org')).resolves.toBeNull()
+    expect(forget).toHaveBeenCalledWith('@alice:example.org')
+    expect(client.initRustCrypto).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not open the store again while the old one is still held', async () => {
+    // Opening would queue behind the deletion and wait for as long as it is
+    // held — a sign-in that never finishes. Saying "failed" lets this session
+    // carry on, and the deletion completes by the next reload.
+    able()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    forgetCryptoStore.mockReset().mockResolvedValue(false)
+    const client = { initRustCrypto: vi.fn().mockRejectedValue(otherDevice()) }
+
+    await expect(startCrypto(client as never, '@alice:example.org')).resolves.toBe('failed')
+    expect(client.initRustCrypto).toHaveBeenCalledTimes(1)
+  })
+
+  it('tries once more and no further', async () => {
+    able()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    forgetCryptoStore.mockReset().mockResolvedValue(true)
+    const client = { initRustCrypto: vi.fn().mockRejectedValue(otherDevice()) }
+
+    await expect(startCrypto(client as never, '@alice:example.org')).resolves.toBe('failed')
+    expect(client.initRustCrypto).toHaveBeenCalledTimes(2)
+  })
+
+  it('leaves the keys alone when starting failed for any other reason', async () => {
+    // Only the one case where the keys are provably unusable. A browser that
+    // failed to load the engine still has keys worth keeping.
+    able()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const forget = forgetCryptoStore.mockReset().mockResolvedValue(true)
+    const client = { initRustCrypto: vi.fn().mockRejectedValue(new Error('no wasm')) }
+
+    await expect(startCrypto(client as never, '@alice:example.org')).resolves.toBe('failed')
+    expect(forget).not.toHaveBeenCalled()
+  })
+})
+
+describe('recognising keys that belong to another device', () => {
+  it('knows the words the engine uses for it', () => {
+    expect(
+      isStoreFromAnotherDevice(
+        new Error("the account in the store doesn't match the account in the constructor: x"),
+      ),
+    ).toBe(true)
+    expect(isStoreFromAnotherDevice(new Error('no wasm'))).toBe(false)
+    expect(isStoreFromAnotherDevice(undefined)).toBe(false)
+  })
+
+  it('finds those words in the engine that is actually installed', () => {
+    // The engine gives the case no code, only a sentence, and the sentence
+    // lives in its compiled module. If an update rewords it, recognising the
+    // case silently stops working — so this reads the module itself.
+    expect(engine.includes("the account in the store doesn't match the account in the constructor")).toBe(true)
   })
 })
 

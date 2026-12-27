@@ -321,7 +321,13 @@ export function useSession(
         .catch(() => {
           // A session the server no longer accepts, most often. Trying again
           // on every reload would fail the same way every time.
+          //
+          // The data goes with the identity. Forgetting which device this was
+          // means the next sign-in is a new device, and a new device cannot
+          // open the old one's keys: left behind, they kept encryption off in
+          // this browser on every sign-in after. Found on the test instance.
           clearIdentity(browserStore)
+          void forgetStoredData(identity.userId)
           setLoginState('logged_out')
         })
     })()
