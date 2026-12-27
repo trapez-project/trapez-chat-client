@@ -138,6 +138,32 @@ describe('buildMessages', () => {
       expect(messages.map((m) => m.body)).toEqual(['the root', 'loud reply'])
     })
 
+    it('keeps a reply from Element in its thread, where its fallback says it belongs', () => {
+      // Element marks the `m.in_reply_to` on every thread reply as a fallback
+      // for clients without threads. It is not "also post to channel".
+      const messages = buildMessages(fakeRoom({
+        events: [
+          fakeMessage('the root', { id: '$root' }),
+          fakeEvent({
+            id: '$element',
+            type: 'm.room.message',
+            content: {
+              msgtype: 'm.text',
+              body: 'answered in Element',
+              'm.relates_to': {
+                rel_type: 'm.thread',
+                event_id: '$root',
+                is_falling_back: true,
+                'm.in_reply_to': { event_id: '$root' },
+              },
+            },
+          }),
+        ],
+      }))
+      expect(messages.map((m) => m.body)).toEqual(['the root'])
+      expect(messages[0].replyCount).toBe(1)
+    })
+
     it('says which message a reply in the channel answers', () => {
       // What `MessageBubble` draws the rule and the back-link from.
       const messages = buildMessages(fakeRoom({
