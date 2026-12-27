@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useMatrix } from '../hooks/useMatrix'
 import Toggle from './ui/Toggle'
 import type { PrivacySwitch } from '../hooks/useReadState'
+import { HEADER_PANEL } from './ui/headerPanel'
 
 /**
  * The two switches a works council asks about.
@@ -81,7 +82,9 @@ export default function PrivacySettings() {
   useEffect(() => {
     if (open) {
       hasOpened.current = true
-      dialogRef.current?.focus()
+      // Without `preventScroll` the browser scrolls the conversation to
+      // bring the panel into view, and the header goes off the top with it.
+      dialogRef.current?.focus({ preventScroll: true })
     } else if (hasOpened.current) {
       openerRef.current?.focus({ preventScroll: true })
     }
@@ -90,7 +93,8 @@ export default function PrivacySettings() {
   if (!readReceipts.shown && !presence.shown) return null
 
   return (
-    <div className="relative">
+    // Not positioned: the panel hangs from the header's group of settings.
+    <div>
       <button
         ref={openerRef}
         type="button"
@@ -106,7 +110,7 @@ export default function PrivacySettings() {
             d="M12 3l7 3v5c0 4.4-3 8.3-7 10-4-1.7-7-5.6-7-10V6l7-3z"
           />
         </svg>
-        <span>Privacy</span>
+        <span className="hidden sm:inline">Privacy</span>
       </button>
 
       {open && (
@@ -115,7 +119,7 @@ export default function PrivacySettings() {
           role="dialog"
           aria-label="Privacy settings"
           tabIndex={-1}
-          className="absolute right-0 top-full z-40 mt-1 w-80 rounded-xl bg-gray-800 p-4 shadow-2xl ring-1 ring-gray-700 focus:outline-hidden"
+          className={`${HEADER_PANEL} z-40 rounded-xl bg-gray-800 p-4 shadow-2xl ring-1 ring-gray-700 focus:outline-hidden`}
         >
           <h2 className="text-sm font-semibold text-white">Privacy</h2>
           <p className="mt-1 text-xs text-gray-300">

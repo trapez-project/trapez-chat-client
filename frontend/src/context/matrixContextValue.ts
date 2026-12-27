@@ -1,6 +1,7 @@
 import { createContext } from 'react'
 import type { NotificationPermissionState } from '../hooks/useNotifications'
 import type { PrivacySwitch } from '../hooks/useReadState'
+import type { DisplaySettings } from '../a11y/display'
 import type { ReactionGroup } from '../matrix/messages'
 import type { ReadMarker } from '../matrix/timeline'
 import type { CryptoProblem } from '../matrix/crypto'
@@ -142,6 +143,12 @@ export interface MatrixContextValue {
    * hear, and a single name for both is how they would come to be confused.
    */
   presenceSetting: PrivacySwitch
+  /**
+   * The low-vision mode and the text size, kept in the account so that every
+   * device signed in to it looks the same.
+   */
+  display: DisplaySettings
+  setDisplay: (change: Partial<DisplaySettings>) => void
   /** Finds messages, through the homeserver. */
   searchMessages: (query: SearchQuery) => Promise<SearchOutcome>
 

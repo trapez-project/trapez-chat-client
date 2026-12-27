@@ -68,6 +68,131 @@ html, body, #root {
   }
 }
 
+/*
+  Text size and large controls, from the Display settings (see
+  `a11y/display.ts`).
+
+  Every padding, gap and size in the client is a multiple of `--spacing`, and
+  Tailwind measures it in rem, so a larger root font would grow it at the same
+  rate as the text: 200% text would be 200% zoom. That is not what somebody
+  asking for larger text wants, and on a phone it leaves the message box a
+  few pixels wide. So the spacing grows half as fast as the text — 1.5 times
+  at double size — which leaves room for the text and still keeps it inside
+  buttons that have a fixed height.
+
+  `--text-scale` is set beside the font size on the root element. Large
+  controls start from a quarter more spacing, which is a quarter more room in
+  and around every button, field and row.
+*/
+:root {
+  --text-scale: 1;
+  --spacing-base: 0.25rem;
+  --spacing: calc(var(--spacing-base) * (1 + var(--text-scale)) / (2 * var(--text-scale)));
+}
+:root[data-controls='large'] {
+  --spacing-base: 0.3125rem;
+}
+
+/*
+  High contrast: `data-contrast="high"` on the root element. Off unless
+  somebody turns it on.
+
+  The client is two palettes at once — near-black sidebars and dialogs beside
+  a white conversation — and the same Tailwind grey is used on both: grey-400
+  is a quiet label on black and a quiet label on white. So high contrast
+  cannot simply darken or lighten the scale. It re-reads it by surroundings
+  instead:
+
+  - on a light surface the greys used for text go to near-black;
+  - on a dark surface they go to near-white;
+  - each surface says which it is by its own background class, and every
+    element inside inherits the answer from the nearest one.
+
+  This works because Tailwind 4 writes every colour utility as a reference to
+  a theme variable (`--color-gray-500`), so redefining the variable on a
+  surface recolours everything drawn on it, including components written
+  after this rule and without anyone remembering it exists.
+*/
+:root[data-contrast='high'],
+:root[data-contrast='high'] :is(.bg-white, .bg-gray-50, .bg-gray-100, .bg-gray-200) {
+  --color-gray-50: #ffffff;
+  --color-gray-100: #ededed;
+  --color-gray-200: #dadada;
+  --color-gray-300: #c4c4c4;
+  --color-gray-400: #3d3d3d;
+  --color-gray-500: #2e2e2e;
+  --color-gray-600: #1f1f1f;
+  --color-gray-700: #141414;
+  --color-gray-800: #0a0a0a;
+  --color-gray-900: #000000;
+  --hc-line: #000000;
+  --hc-focus: #5b21b6;
+}
+
+:root[data-contrast='high']
+  :is(.bg-gray-700, .bg-gray-800, .bg-gray-900, .bg-gray-950, .bg-black, .bg-purple-900, .bg-purple-950) {
+  --color-gray-100: #ffffff;
+  --color-gray-200: #ffffff;
+  --color-gray-300: #e6e6e6;
+  --color-gray-400: #dbdbdb;
+  --color-gray-500: #c7c7c7;
+  --color-gray-600: #3d3d3d;
+  --color-gray-700: #262626;
+  --color-gray-800: #121212;
+  --color-gray-900: #000000;
+  --color-gray-950: #000000;
+  --hc-line: #f5f5f5;
+  --hc-focus: #ddd6fe;
+}
+
+/* Clearer lines: borders, dividers and outlines in the surface's own line
+   colour instead of a grey one step from the background. The default sits in
+   the base layer, under any utility that asks for a colour of its own —
+   transparent, or the purple of a selected tab. The grey utilities are
+   overridden outside the layers, which is the only way to win against them. */
+@layer base {
+  :root[data-contrast='high'] *,
+  :root[data-contrast='high'] ::before,
+  :root[data-contrast='high'] ::after {
+    border-color: var(--hc-line);
+  }
+}
+:root[data-contrast='high'] :is([class*='border-gray-'], [class*='divide-gray-'] > *) {
+  border-color: var(--hc-line);
+}
+:root[data-contrast='high'] [class*='ring-gray-'] {
+  --tw-ring-color: var(--hc-line);
+}
+
+/* Less decoration: a shadow says "this floats" in a way that needs good
+   eyes to see. The outline above says it to everybody. */
+:root[data-contrast='high'] [class*='shadow'] {
+  --tw-shadow: 0 0 #0000;
+}
+
+/* A focus indicator that is a third wider and contrasts with its surface. */
+:root[data-contrast='high'] :focus-visible {
+  outline: 3px solid var(--hc-focus);
+  outline-offset: 2px;
+}
+
+/* Messages: the colours written out in full below, made firmer. */
+:root[data-contrast='high'] .prose-msg :is(del, blockquote, .hljs-lang-label) {
+  color: inherit;
+}
+:root[data-contrast='high'] .prose-msg :is(blockquote, hr, th, td, .hljs-wrapper, .hljs-lang-label) {
+  border-color: var(--hc-line);
+}
+:root[data-contrast='high'] .prose-msg :is(a, code:not(.hljs)) {
+  color: #4c1d95;
+}
+:root[data-contrast='high'] .prose-msg code:not(.hljs) {
+  background: #ede9fe;
+}
+:root[data-contrast='high'] .prose-msg a {
+  text-decoration-thickness: 2px;
+}
+
 /* Custom scrollbar for dark sidebars */
 .sidebar-scroll::-webkit-scrollbar {
   width: 4px;

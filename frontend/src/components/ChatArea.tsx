@@ -25,6 +25,7 @@ import { useArrivals } from '../a11y/useArrivals'
 import { useReadAloud } from '../a11y/readAloud'
 import { spokenMessage } from '../a11y/speech'
 import ReadAloudSettings from './ReadAloudSettings'
+import DisplaySettings from './DisplaySettings'
 import { firstUnreadIndex, unreadCount } from '../matrix/timeline'
 import { anchoredScrollTop, isAtBottom, isNearTop } from '../utils/scroll'
 import type { PresenceStatus, RoomMember } from '../types/matrix'
@@ -432,8 +433,11 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
 
   return (
     <div className="flex flex-1 flex-col overflow-hidden bg-white">
-      {/* Header */}
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-gray-200 px-3 sm:px-4">
+      {/* Header. It wraps rather than running off the side: on a phone, or
+          with large text, there is more in it than fits on one line, and a
+          button pushed past the edge of the screen is a button that is gone.
+          `min-h-12` keeps the single-line header the height it always was. */}
+      <div className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-gray-200 px-3 py-1.5 sm:px-4">
         {/* Back button — mobile only */}
         {onMobileBack && (
           <button
@@ -448,18 +452,27 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
         )}
         {room ? (
           <>
-            {room.isPrivate ? (
-              <svg role="img" aria-label="Private channel" className="h-4 w-4 shrink-0 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-              </svg>
-            ) : (
-              <span aria-hidden="true" className="font-medium text-gray-400">#</span>
-            )}
-            {/* The conversation's heading, at the level of the sidebars'
-                sections: a screen reader's list of headings is how many
-                people find their way around a page, and the channel on
-                screen was not in it. */}
-            <h2 className="font-semibold text-gray-900">{room.name}</h2>
+            {/* The icon and the name stay together and keep the first line.
+                On a phone the group takes what is left beside the back button
+                and the name is shortened, instead of the name dropping to a
+                line of its own and leaving the "#" behind. */}
+            <div className="flex min-w-0 grow basis-0 items-center gap-2 sm:grow-0 sm:basis-auto">
+              {room.isPrivate ? (
+                <svg role="img" aria-label="Private channel" className="h-4 w-4 shrink-0 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+              ) : (
+                <span aria-hidden="true" className="font-medium text-gray-400">#</span>
+              )}
+              {/* The conversation's heading, at the level of the sidebars'
+                  sections: a screen reader's list of headings is how many
+                  people find their way around a page, and the channel on
+                  screen was not in it. */}
+              <h2 className="min-w-0 truncate font-semibold text-gray-900">{room.name}</h2>
+            </div>
+            {/* On a phone, everything else starts on the next line: an item a
+                whole line wide is how a wrapping row is told to break. */}
+            <div aria-hidden="true" className="h-0 basis-full sm:hidden" />
             {/* Beside the name, before anything else about the room: whether
                 the server can read it outranks what it is called.
 
@@ -471,7 +484,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
             {room.topic && (
               <>
                 <span className="text-gray-300">|</span>
-                <span className="truncate text-sm text-gray-500">{room.topic}</span>
+                <span className="min-w-0 max-w-full truncate text-sm text-gray-500">{room.topic}</span>
               </>
             )}
 
@@ -539,7 +552,12 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
             than in the profile dialog because it is about the session you
             are in, and because it has to be reachable from the first screen
             somebody sees — a setting nobody can find is not a choice. */}
-        <div className="ml-auto flex items-center gap-1">
+        {/* `relative`: the panels these buttons open hang from the right edge
+            of this group, not from their own button. Once the header wraps, a
+            button can sit anywhere along the line, and a panel hung from it
+            would stick out past the side of the conversation and be cut off. */}
+        <div className="relative ml-auto flex flex-wrap items-center justify-end gap-1">
+          <DisplaySettings />
           <ReadAloudSettings />
           <RecoverySettings />
           <DeviceVerification />

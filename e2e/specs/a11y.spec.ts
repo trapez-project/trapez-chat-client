@@ -56,6 +56,8 @@ type A11yScreen =
   | 'profile'
   | 'leaveChannel'
   | 'thread'
+  | 'channelHighContrast'
+  | 'displaySettings'
 
 /** Asserts on one screen: no violation of any kind. */
 async function check(page: Page, screen: A11yScreen) {
@@ -164,5 +166,25 @@ test.describe('Accessibility', () => {
     await expect(page.getByPlaceholder('Reply in thread…')).toBeVisible()
 
     await check(page, 'thread')
+  })
+  // High contrast re-colours every screen from one stylesheet, so it gets a
+  // scan of its own: a grey that reads well in the normal palette and badly
+  // in this one would otherwise never be seen by the gate.
+  test('a channel in high contrast, with the Display settings open', async ({ page }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem('trapez.display', JSON.stringify({ contrast: 'high', controls: 'large', text_scale: 150 })),
+    )
+    const channel = uniqueName('a11yhc')
+    const user = await registerUser('a11yhc')
+
+    await signIn(page, user)
+    await createChannel(page, channel)
+    await sendMessage(page, channel, 'A message with **bold** text and `code`.')
+    await expect(page.locator('html')).toHaveAttribute('data-contrast', 'high')
+    await check(page, 'channelHighContrast')
+
+    await page.getByRole('button', { name: 'Display settings' }).click()
+    await expect(page.getByRole('dialog', { name: 'Display settings' })).toBeVisible()
+    await check(page, 'displaySettings')
   })
 })

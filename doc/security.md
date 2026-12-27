@@ -16,10 +16,24 @@ desk after somebody closes the lid.
 | IndexedDB | Everything synced: rooms, members, messages, sync position | yes | yes | **no** — deleted |
 | IndexedDB | This device's encryption keys | yes | yes | **no** — deleted |
 | A service worker's memory | The access token | yes | **no** | **no** |
+| `localStorage` | The display settings: contrast, controls, text size | yes | yes | yes — they are about the screen, not the person, and the sign-in screen is drawn with them |
+| The account, on the homeserver | The same display settings, as account data (`chat.trapez.display`) | yes | yes | yes |
 
 The access token is the odd one out, and deliberately so. It is the only thing
 in that list that is a credential, and it is the only thing that is not
 written down. See [The access token is not in the page](#the-access-token-is-not-in-the-page).
+
+## The display settings are plain values
+
+High contrast, large controls and the text size are kept in the account, so that
+a phone and a laptop look the same. Account data is not encrypted: whoever runs
+the homeserver can read it in the database. A stored *"low-vision mode: on"*
+would tell them something about a person's health, which the GDPR treats as a
+special category (Art. 9). So the account holds only what the screen looks
+like — `{"contrast": "high", "controls": "large", "text_scale": 150}` — and
+never the name of the preset that chose it. High contrast and large text are
+chosen for glare, a projector or a long day as often as for eyesight, and the
+values do not say which.
 
 ## Why there is a database at all
 
