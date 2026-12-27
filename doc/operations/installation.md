@@ -209,6 +209,28 @@ If you would rather not have previews at all, set `url_preview_enabled: false`
 and leave the blacklist out. That is the stronger privacy answer, and
 [doc/admin-configuration.md](../admin-configuration.md) explains what it costs.
 
+**What previews give away.** This guide leaves previews on, because a link
+with a title and a picture is what people expect from a chat. Before you keep
+them, know what they tell others:
+
+- **The site behind a link sees your server ask for it:** your server's address,
+  and roughly when the message was first shown to somebody. A link made for one
+  reader, such as a shared document with a token in it or a tracking link in a
+  newsletter, thereby tells whoever made it that the message arrived.
+- **A link that does something when it is opened can be used up by the
+  preview.** One-time sign-in links, unsubscribe links, and approval links that
+  do not ask again are fetched by Synapse before the person they were meant for
+  clicks them.
+- **Your server learns the links it previews.** It keeps each page's title and
+  picture in its media store. In encrypted conversations those are only the
+  links somebody asked to preview, or whose domain is on a list; see
+  [Encrypted rooms get previews only when somebody asks](../admin-configuration.md#encrypted-rooms-get-previews-only-when-somebody-asks).
+
+If any of that matters where you run Trapez, switch previews off in both
+places: here, and with `urlPreview.enabled: false` in the client's
+configuration (step 6). See
+[Disabling URL previews](../admin-configuration.md#disabling-url-previews).
+
 One more, or a public channel is public in name only:
 
 ```yaml
