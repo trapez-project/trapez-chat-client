@@ -153,6 +153,13 @@ export function fakeMatrix(overrides: Partial<MatrixContextValue> = {}): MatrixC
     // The look a new account has: no low-vision mode, the browser's own size.
     display: DEFAULT_DISPLAY,
     setDisplay: vi.fn(),
+    exportHistory: vi.fn().mockResolvedValue({
+      fileName: 'trapez-general-2026-12-27.html',
+      content: '<!DOCTYPE html>',
+      mimeType: 'text/html;charset=utf-8',
+      complete: true,
+      messages: 2,
+    }),
     searchMessages: vi.fn().mockResolvedValue({
       hits: [],
       count: 0,

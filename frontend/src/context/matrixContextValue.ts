@@ -2,6 +2,7 @@ import { createContext } from 'react'
 import type { NotificationPermissionState } from '../hooks/useNotifications'
 import type { PrivacySwitch } from '../hooks/useReadState'
 import type { DisplaySettings } from '../a11y/display'
+import type { ExportHistory } from '../hooks/useHistoryExport'
 import type { ReactionGroup } from '../matrix/messages'
 import type { ReadMarker } from '../matrix/timeline'
 import type { CryptoProblem } from '../matrix/crypto'
@@ -149,6 +150,8 @@ export interface MatrixContextValue {
    */
   display: DisplaySettings
   setDisplay: (change: Partial<DisplaySettings>) => void
+  /** Loads a conversation back to its start and writes it out as a file. */
+  exportHistory: ExportHistory
   /** Finds messages, through the homeserver. */
   searchMessages: (query: SearchQuery) => Promise<SearchOutcome>
 

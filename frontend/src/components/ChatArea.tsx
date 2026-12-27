@@ -26,6 +26,7 @@ import { useReadAloud } from '../a11y/readAloud'
 import { spokenMessage } from '../a11y/speech'
 import ReadAloudSettings from './ReadAloudSettings'
 import DisplaySettings from './DisplaySettings'
+import ExportHistory from './ExportHistory'
 import { firstUnreadIndex, unreadCount } from '../matrix/timeline'
 import { anchoredScrollTop, isAtBottom, isNearTop } from '../utils/scroll'
 import type { PresenceStatus, RoomMember } from '../types/matrix'
@@ -496,6 +497,9 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
 
             {/* Starting, joining or leaving the call in this channel. */}
             {currentRoomId && <CallButton roomId={currentRoomId} />}
+
+            {/* Saving the conversation as a file. */}
+            <ExportHistory room={room} />
 
             {/* Invite user button */}
             <button
