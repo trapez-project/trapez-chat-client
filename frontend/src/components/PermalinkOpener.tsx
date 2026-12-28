@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Trans } from '@lingui/react/macro'
 import { useMatrix } from '../hooks/useMatrix'
-import { parseMessageLink, type MessageLink } from '../utils/permalink'
+import { OPEN_MESSAGE_LINK, parseMessageLink, type MessageLink } from '../utils/permalink'
 import { jumpWhenShown } from '../utils/jumpToMessage'
 
 /** The page's address without the link after the `#`. */
@@ -10,8 +10,9 @@ function forgetFragment() {
 }
 
 /**
- * Opens a link to a message: the address this page was loaded with, or one
- * clicked while it is open.
+ * Opens a link to a message: the address this page was loaded with, one
+ * clicked while it is open, or one to another company's Trapez clicked in a
+ * message (see `messageLinkElsewhere`).
  *
  * It waits for the first sync, because until then the list of rooms is not
  * complete and "you are not in this conversation" could be wrong. Then it
@@ -37,8 +38,15 @@ export default function PermalinkOpener() {
       const next = parseMessageLink(window.location.hash)
       if (next) setLink(next)
     }
+    function followElsewhere(event: Event) {
+      setLink((event as CustomEvent<MessageLink>).detail)
+    }
     window.addEventListener('hashchange', follow)
-    return () => window.removeEventListener('hashchange', follow)
+    window.addEventListener(OPEN_MESSAGE_LINK, followElsewhere)
+    return () => {
+      window.removeEventListener('hashchange', follow)
+      window.removeEventListener(OPEN_MESSAGE_LINK, followElsewhere)
+    }
   }, [])
 
   const known = link !== null && [...rooms, ...dmRooms].some((room) => room.roomId === link.roomId)
@@ -64,13 +72,21 @@ export default function PermalinkOpener() {
   }, [link, currentRoomId, revealMessage])
 
   const notice = link !== dismissed && (notMine ? 'not-mine' : unreached?.link === link ? unreached.why : null)
+  // Where a link from another company's Trapez came from, for when it cannot
+  // be opened here: the reader may have an account there after all.
+  const elsewhere = notice && notice !== 'far' ? link?.elsewhere : undefined
+  const host = elsewhere ? new URL(elsewhere).host : undefined
 
   return (
     <div role="status" aria-live="polite">
       {notice && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-amber-800 bg-amber-950 px-4 py-2 text-sm text-amber-100">
           <p className="min-w-0 flex-1">
-            {notice === 'not-mine' ? (
+            {notice === 'not-mine' && host ? (
+              <Trans>
+                This link, from {host}, is to a conversation you are not in. Somebody in it can invite you.
+              </Trans>
+            ) : notice === 'not-mine' ? (
               <Trans>This link is to a conversation you are not in. Somebody in it can invite you.</Trans>
             ) : notice === 'far' ? (
               <Trans>
@@ -84,6 +100,16 @@ export default function PermalinkOpener() {
               </Trans>
             )}
           </p>
+          {elsewhere && (
+            <a
+              href={elsewhere}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-md px-3 py-1 text-sm text-amber-100 underline ring-1 ring-amber-700 hover:bg-amber-900"
+            >
+              <Trans>Open it on {host}</Trans>
+            </a>
+          )}
           <button
             type="button"
             onClick={() => {

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { matrixApi, publicRoom, registerUser, sayAs, uniqueName } from '../fixtures/synapse'
-import { signIn, timeline } from '../fixtures/app'
+import { openChannel, signIn, timeline } from '../fixtures/app'
 
 /**
  * Links to a message.
@@ -70,5 +70,53 @@ test.describe('Links to a message', () => {
     await expect(page.getByText('only for members')).toHaveCount(0)
     await page.getByRole('button', { name: 'Close' }).click()
     await expect(page.getByText(/conversation you are not in/)).toHaveCount(0)
+  })
+
+  /**
+   * A link copied on another company's Trapez, posted in a room shared with
+   * it. A room's ID and its messages' IDs are the same on every server in
+   * it, so the link opens here when the reader is in the conversation. The
+   * other company's page is never visited: it is a made-up address here.
+   */
+  test("a link from another company's Trapez opens here, or says where it is from", async ({ page, context }) => {
+    const [alice, carol] = await Promise.all([registerUser('partnerlink'), registerUser('partnerother')])
+    const shared = uniqueName('shared')
+    const sharedId = await publicRoom(alice, shared)
+    const { event_id: decisionId } = (await matrixApi(
+      alice,
+      'PUT',
+      `/rooms/${encodeURIComponent(sharedId)}/send/m.room.message/e2e-decision-${Date.now()}`,
+      { msgtype: 'm.text', body: 'the decision we share' },
+    )) as { event_id: string }
+    const notMineId = await publicRoom(carol, uniqueName('theirs'))
+    const lobby = uniqueName('lobby')
+    const lobbyId = await publicRoom(alice, lobby)
+    const partner = 'https://chat.partner.example/'
+    const toShared = `${partner}#/room/${encodeURIComponent(sharedId)}/${encodeURIComponent(decisionId)}`
+    const toNotMine = `${partner}#/room/${encodeURIComponent(notMineId)}`
+    await sayAs(alice, lobbyId, `see ${toShared}`)
+    await sayAs(alice, lobbyId, `and ${toNotMine}`)
+
+    const partnerRequests: string[] = []
+    page.on('request', (request) => {
+      if (request.url().startsWith(partner)) partnerRequests.push(request.url())
+    })
+    await signIn(page, alice)
+    await openChannel(page, lobby)
+
+    await timeline(page).getByRole('link', { name: toShared }).click()
+    await expect(page.getByPlaceholder(`Message #${shared}`)).toBeVisible({ timeout: 20_000 })
+    await expect(timeline(page).getByText('the decision we share')).toBeInViewport({ timeout: 20_000 })
+
+    await openChannel(page, lobby)
+    await timeline(page).getByRole('link', { name: toNotMine }).click()
+    await expect(page.getByText(
+      'This link, from chat.partner.example, is to a conversation you are not in. Somebody in it can invite you.',
+    )).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Open it on chat.partner.example' })).toHaveAttribute('href', toNotMine)
+
+    expect(context.pages()).toHaveLength(1)
+    expect(new URL(page.url()).host).not.toBe('chat.partner.example')
+    expect(partnerRequests).toEqual([])
   })
 })

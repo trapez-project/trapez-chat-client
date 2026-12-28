@@ -7,7 +7,7 @@ import { useMatrix } from '../hooks/useMatrix'
 import { useCurrentRoom } from '../hooks/useCurrentRoom'
 import { useAttachmentUrl } from '../hooks/useAttachmentUrl'
 import { firstLinkIn, linksIn, webAddress } from '../utils/links'
-import { messageLink, ownLinkFragment } from '../utils/permalink'
+import { messageLink, messageLinkElsewhere, openMessageLinkHere, ownLinkFragment } from '../utils/permalink'
 import { copyText } from '../utils/clipboard'
 import { useReadAloud } from '../a11y/readAloud'
 import { spokenMessage } from '../a11y/speech'
@@ -424,6 +424,15 @@ export default function MessageBubble({ message, isThread = false }: Props) {
       if (fragment) {
         e.preventDefault()
         window.location.hash = fragment
+        return
+      }
+      // A link to a message on another company's Trapez, in a room shared
+      // with it, opens here too, where the reader is signed in. With a
+      // modifier key the page itself opens, as with any other link.
+      const elsewhere = messageLinkElsewhere(anchor.href)
+      if (elsewhere && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) {
+        e.preventDefault()
+        openMessageLinkHere(elsewhere)
       }
       return
     }

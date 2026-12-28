@@ -34,7 +34,8 @@ run in containers, so nothing is installed on the developer's machine.
 - **Links to a message** — copied from the message, they open this Trapez at that
   message, fetching older history if they have to and opening a thread reply in its
   thread. The link is Trapez's own address, not matrix.to, and the room and message
-  after the `#` never reach a server
+  after the `#` never reach a server. A link copied on another company's Trapez and
+  posted in a room shared with it opens here too, if the reader is in the conversation
 - **Slash commands** — `/me`, `/shrug`, `/topic`, `/invite`, `/join`, `/dm`, `/call` and
   `/poll`, offered as soon as `/` is typed, with a refusal explained under the box
   ([list](doc/formatting-messages.md#commands))

@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, screen, waitFor } from '@testing-library/react'
 import PermalinkOpener from './PermalinkOpener'
+import { openMessageLinkHere } from '../utils/permalink'
 import { aRoom, fakeMatrix, renderWithMatrix } from '../test/matrix'
 import { Ctx } from '../context/matrixContextValue'
 
@@ -96,5 +97,48 @@ describe('PermalinkOpener', () => {
     })
     expect(matrix.selectRoom).toHaveBeenCalledWith(general.roomId)
     await waitFor(() => expect(matrix.revealMessage).toHaveBeenCalledWith(general.roomId, '$wanted'))
+  })
+})
+
+/**
+ * A link copied on another company's Trapez, clicked in a room shared with
+ * it. The IDs are the same on both servers, so it opens here if the reader
+ * is in the conversation; if not, they are told so and offered the page.
+ */
+describe("a link from another company's Trapez", () => {
+  const ELSEWHERE = `https://chat.partner.example/${LINK}`
+
+  function clickElsewhere(roomId = general.roomId) {
+    return act(async () => {
+      openMessageLinkHere({ roomId, eventId: '$wanted', elsewhere: ELSEWHERE })
+    })
+  }
+
+  it('opens the conversation here when the reader is in it', async () => {
+    const { matrix } = renderWithMatrix(<PermalinkOpener />, { rooms: [general] })
+    await clickElsewhere()
+    expect(matrix.selectRoom).toHaveBeenCalledWith(general.roomId)
+    await waitFor(() => expect(matrix.revealMessage).toHaveBeenCalledWith(general.roomId, '$wanted'))
+    expect(screen.queryByRole('link', { name: /Open it on/ })).toBeNull()
+  })
+
+  it('says where it is from when the reader is not in it, and offers the page itself', async () => {
+    const { matrix } = renderWithMatrix(<PermalinkOpener />, { rooms: [] })
+    await clickElsewhere()
+    expect(screen.getByText(
+      'This link, from chat.partner.example, is to a conversation you are not in. Somebody in it can invite you.',
+    )).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open it on chat.partner.example' })).toHaveAttribute('href', ELSEWHERE)
+    expect(matrix.selectRoom).not.toHaveBeenCalled()
+  })
+
+  it('offers the page too when the message is not there to see here', async () => {
+    renderWithMatrix(<PermalinkOpener />, {
+      rooms: [general],
+      revealMessage: vi.fn().mockResolvedValue('missing'),
+    })
+    await clickElsewhere()
+    expect(await screen.findByText(/is not there to see/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open it on chat.partner.example' })).toBeInTheDocument()
   })
 })
