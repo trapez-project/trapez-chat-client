@@ -7,9 +7,10 @@ read any other page to get through it.
 > **What you are installing.** Trapez is an early-stage Matrix client and the
 > server stack around it. It does chat: channels, direct messages, threads,
 > formatted messages, files. It does voice and video calls, screen sharing and
-> ringing, through a media server that runs in this same stack. It does **not**
-> yet do end-to-end encryption — that is planned for M3, and until it lands the
-> media passes through a server you own in a form that server could read.
+> ringing, through a media server that runs in this same stack. Conversations
+> and private channels are encrypted end to end. Calls are **not** yet: that is
+> planned for M3, and until it lands their media passes through a server you own
+> in a form that server could read.
 > [ROADMAP.md](../../ROADMAP.md) is the honest list. Install it for a pilot,
 > not for a department that depends on it.
 
@@ -806,11 +807,11 @@ docker compose -f docker-compose.prod.yml logs -f matrix-backend
 
 ## What this stack does not include yet
 
-- **End-to-end encryption.** M3. Calls are carried by a media server you own,
-  and it can see the media it forwards; chat messages are stored on your
-  homeserver unencrypted. Both are true of every Matrix deployment without
-  E2EE, and both are facts to put in front of anybody deciding what may be
-  discussed here.
+- **End-to-end encryption for calls.** M3. Calls are carried by a media server you
+  own, and it can see and hear the media it forwards. Conversations and private
+  channels are encrypted end to end; open channels are not, and their messages lie
+  readable on your homeserver ([doc/encryption.md](../encryption.md)). Both are
+  facts to put in front of anybody deciding what may be discussed where.
 - **A TURN server.** LiveKit has one built in and it is switched off: the two
   media ports above cover everything short of a network that allows nothing but
   443 outbound. [doc/calls.md](../calls.md#getting-through-a-firewall) says

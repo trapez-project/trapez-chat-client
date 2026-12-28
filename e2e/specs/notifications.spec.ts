@@ -125,6 +125,55 @@ test.describe('Desktop notifications', () => {
     }
   })
 
+  test('a message in an encrypted conversation is announced with its text', async ({ browser }) => {
+    // The notification is raised by this browser from the message it
+    // decrypted, so encryption costs it nothing. Two encryption engines start
+    // here, which is what the time is for.
+    test.setTimeout(180_000)
+
+    const [anna, bob] = await Promise.all([registerUser('encanna'), registerUser('encbob')])
+    const elsewhere = uniqueName('quiet')
+
+    const annaContext = await browser.newContext()
+    const bobContext = await browser.newContext()
+    const annaPage = await annaContext.newPage()
+    const bobPage = await bobContext.newPage()
+
+    try {
+      await stubTheNotificationApi(bobPage)
+      await signIn(bobPage, bob)
+      await createChannel(bobPage, elsewhere)
+      await bobPage.getByRole('button', { name: 'Notifications, off' }).click()
+      await bobPage.getByRole('button', { name: 'Notify me about every message' }).click()
+      await expect(bobPage.getByText('You are notified about every message.')).toBeVisible()
+      await bobPage.keyboard.press('Escape')
+
+      await signIn(annaPage, anna)
+      await annaPage.getByRole('button', { name: 'New direct message' }).click()
+      await annaPage.getByPlaceholder('alice  or  alice, karl').fill(bob.username)
+      await annaPage.getByRole('button', { name: 'Start conversation' }).click()
+      const box = annaPage.getByPlaceholder(/^Message #/)
+      await expect(box).toBeVisible({ timeout: 20_000 })
+      const roomName = (await box.getAttribute('placeholder'))!.replace('Message #', '')
+      await expect(annaPage.getByRole('button', { name: 'Encryption: Encrypted' }))
+        .toBeVisible({ timeout: 30_000 })
+
+      // Bob is in the conversation, and still reading his own channel.
+      await expect(bobPage.getByRole('button', { name: new RegExp(anna.username) }).first())
+        .toBeVisible({ timeout: 30_000 })
+
+      const secret = 'the cellar key is under the third flowerpot'
+      await sendMessage(annaPage, roomName, secret)
+
+      await expect
+        .poll(async () => (await shown(bobPage)).map((n) => n.body), { timeout: 60_000 })
+        .toContain(secret)
+    } finally {
+      await annaContext.close()
+      await bobContext.close()
+    }
+  })
+
   test('muting a channel holds after a reload', async ({ page }) => {
     const user = await registerUser('muter')
     const channel = uniqueName('mute')

@@ -208,6 +208,22 @@ msgstr "{sender}, {when}"
 msgid "{sender}, {when}, in a thread"
 msgstr "{sender}, {when}, in einem Thread"
 
+#: src/utils/notificationText.ts
+msgid "{senderName} sent a file: {fileName}"
+msgstr "{senderName} hat eine Datei gesendet: {fileName}"
+
+#: src/utils/notificationText.ts
+msgid "{senderName} sent a picture: {fileName}"
+msgstr "{senderName} hat ein Bild gesendet: {fileName}"
+
+#: src/utils/notificationText.ts
+msgid "{senderName} sent a video: {fileName}"
+msgstr "{senderName} hat ein Video gesendet: {fileName}"
+
+#: src/utils/notificationText.ts
+msgid "{senderName} sent an audio message: {fileName}"
+msgstr "{senderName} hat eine Sprachnachricht gesendet: {fileName}"
+
 #: src/components/ChatArea.tsx
 #: src/components/CommandPalette.tsx
 msgid "{unread, plural, one {# new message} other {# new messages}}"
@@ -1394,6 +1410,10 @@ msgstr "Neue Mitglieder dieses Kanals bekommen alles, was vor ihrem Beitritt ges
 #: src/matrix/inviteHistory.ts
 msgid "New members of this channel start from the moment they join. Changing that takes a moderator."
 msgstr "Neue Mitglieder dieses Kanals lesen ab ihrem Beitritt mit. Ändern kann das nur die Moderation."
+
+#: src/utils/notificationText.ts
+msgid "New message from {senderName}"
+msgstr "Neue Nachricht von {senderName}"
 
 #: src/matrix/rtc.ts
 msgid "No camera was available. Check that the browser is allowed to use one, and that nothing else has it. The call carries on in sound only."

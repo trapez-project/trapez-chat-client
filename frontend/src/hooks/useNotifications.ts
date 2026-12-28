@@ -3,13 +3,14 @@ import type { RefObject } from 'react'
 import { MatrixEventEvent, RoomEvent } from 'matrix-js-sdk'
 import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk'
 import {
-  describeNotification,
   mutedRoomIds as readMutedRoomIds,
   setRoomMuted as writeRoomMuted,
   shouldNotify,
 } from '@trapez-project/matrix-core'
 import type { NotificationMode, SessionStore } from '@trapez-project/matrix-core'
+import { arrivedEncrypted } from '../matrix/crypto'
 import { browserStore } from '../utils/browserStore'
+import { notificationText, readableContent } from '../utils/notificationText'
 
 /**
  * Desktop notifications, raised by this browser and nobody else.
@@ -28,10 +29,63 @@ import { browserStore } from '../utils/browserStore'
  * is "block", permanently. So `enable()` is called from a button and from
  * nowhere else.
  *
- * What a notification *says* is decided in `@trapez-project/matrix-core`,
- * which can do it without the message text — the shape an encrypted room
- * forces from M3, where nothing outside the client ever sees a body.
+ * Whether a message deserves one is decided in `@trapez-project/matrix-core`;
+ * what it says, in the reader's language, in `utils/notificationText`. Both
+ * read the message this browser decrypted, so an encrypted room notifies like
+ * any other, and one this device cannot open says only who sent it.
  */
+
+/**
+ * How long a message that could not be decrypted waits for its key.
+ *
+ * A room key travels separately from the message it opens, and now and then
+ * arrives a moment after it. The SDK then tries again, and the message becomes
+ * readable — but announced at the first failure, it would already have said
+ * "New message from Anna", and the readable one would be the second offer of
+ * a message already announced.
+ */
+export const KEY_GRACE_MS = 5_000
+
+/**
+ * Passes on each message once it can be read, or once it is clear it cannot.
+ *
+ * Something not yet through the encryption engine is not passed on at all:
+ * the SDK offers it again when it has been. One the engine failed on waits
+ * `graceMs` for a key, and is passed on as it is if none comes; a readable
+ * version of it arriving in the meantime is passed on instead.
+ */
+export function whenReadable<R>(
+  announce: (event: MatrixEvent, room: R) => void,
+  graceMs: number = KEY_GRACE_MS,
+): { offer: (event: MatrixEvent, room: R) => void; dispose: () => void } {
+  const waiting = new Map<string, ReturnType<typeof setTimeout>>()
+
+  const offer = (event: MatrixEvent, room: R) => {
+    if (event.getType() === 'm.room.encrypted') return
+    const eventId = event.getId()
+    if (eventId && arrivedEncrypted(event)) {
+      if (!waiting.has(eventId)) {
+        waiting.set(eventId, setTimeout(() => {
+          waiting.delete(eventId)
+          announce(event, room)
+        }, graceMs))
+      }
+      return
+    }
+    if (eventId && waiting.has(eventId)) {
+      clearTimeout(waiting.get(eventId))
+      waiting.delete(eventId)
+    }
+    announce(event, room)
+  }
+
+  const dispose = () => {
+    for (const timer of waiting.values()) clearTimeout(timer)
+    waiting.clear()
+  }
+
+  return { offer, dispose }
+}
 
 /** Whether notifications were switched on, remembered between visits. */
 const PREFERENCE_KEY = 'trapez.notifications.mode'
@@ -181,7 +235,7 @@ export function useNotifications(
           type: event.getType(),
           roomId: room.roomId,
           sender: event.getSender() ?? '',
-          content: event.getContent() as Record<string, unknown>,
+          content: readableContent(event),
         },
         {
           me: { userId: myUserId, displayName: now.myDisplayName ?? undefined },
@@ -195,16 +249,11 @@ export function useNotifications(
       if (eventId) announced.add(eventId)
 
       const sender = event.getSender() ?? ''
-      const content = event.getContent() as Record<string, unknown>
-      const isDirect = now.dmRoomIds.includes(room.roomId)
-      const { title, body } = describeNotification({
+      const { title, body } = notificationText({
+        event,
         roomName: room.name,
         senderName: room.getMember(sender)?.name || sender,
-        // Absent in an encrypted room — which is the case the library was
-        // written for, and the reason nothing here insists on a body.
-        body: typeof content.body === 'string' ? content.body : undefined,
-        msgtype: typeof content.msgtype === 'string' ? content.msgtype : undefined,
-        isDirect,
+        isDirect: now.dmRoomIds.includes(room.roomId),
       })
 
       try {
@@ -225,6 +274,8 @@ export function useNotifications(
       }
     }
 
+    const readable = whenReadable<Room>(announce)
+
     const onTimeline = (event: MatrixEvent, room: Room | undefined, toStart?: boolean) => {
       // `toStart` marks an event arriving from pagination — history being
       // read backwards, not something that has just been said.
@@ -236,13 +287,12 @@ export function useNotifications(
       // what the reader is owed. `Decrypted` fires whether the decryption
       // worked or not, so the message that cannot be opened still arrives
       // there, and still gets its bodyless notification.
-      if (event.getType() === 'm.room.encrypted') return
-      announce(event, room)
+      readable.offer(event, room)
     }
 
     const onDecrypted = (event: MatrixEvent) => {
       const room = client.getRoom(event.getRoomId() ?? '')
-      if (room) announce(event, room)
+      if (room) readable.offer(event, room)
     }
 
     client.on(RoomEvent.Timeline, onTimeline)
@@ -251,6 +301,7 @@ export function useNotifications(
     return () => {
       client.off(RoomEvent.Timeline, onTimeline)
       client.off(MatrixEventEvent.Decrypted, onDecrypted)
+      readable.dispose()
     }
     // Everything else the handler needs is read through `latest`, so that a
     // changing room or display name does not tear the listener down and

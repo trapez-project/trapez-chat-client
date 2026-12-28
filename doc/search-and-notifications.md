@@ -2,7 +2,7 @@
 
 Four parts of [M1](../ROADMAP.md#m1--core-chat) that belong together: all four are
 about finding out that something was said. This page says what each of them does
-today, what it deliberately does not do, and what changes when encryption arrives.
+today, what it deliberately does not do, and what is different in an encrypted room.
 
 Everything stateless here lives in
 [`@trapez-project/matrix-core`](https://github.com/trapez-project/trapez-matrix-core)
@@ -41,30 +41,27 @@ Two consequences worth knowing:
 - **The homeserver sees the search term.** It is your homeserver — the same one that
   stores every message — so this is not a new disclosure. It is worth stating anyway.
 
-### What search will not find once rooms are encrypted
+### What search does not find: encrypted rooms
 
-End-to-end encryption is **planned for [M3](../ROADMAP.md#m3--security-and-compliance)**;
-there is no cryptography in this client today. When it lands, this is what changes:
+Conversations and private channels are encrypted end to end
+([doc/encryption.md](encryption.md)), and a homeserver cannot index what it cannot read.
+In an encrypted room it holds ciphertext, so its search through that room returns
+**nothing**: no error, no warning, simply no results. A search panel that showed an
+empty list there would be telling the user something false.
 
-A homeserver cannot index what it cannot read. In an encrypted room it holds
-ciphertext, so a server-side search through that room will return **nothing** — not an
-error, not a warning, simply no results. A search panel that showed an empty list
-there would be telling the user something false.
+So the panel says it: under the results, a line counts the encrypted conversations
+that were not searched, because the server cannot read them. Every search result
+carries `unsearchableRoomIds`, the rooms the search could not look inside, and that
+line is drawn from it.
 
-So the shape is already in place:
-
-- Every search result carries `unsearchableRoomIds`, the rooms the search could not
-  look inside. The panel shows a line saying how many there were. Today that list is
-  always empty, because nothing is encrypted.
-- Which search runs is an argument, not a hard-coded call. `serverSearch` is what runs
-  now; `localSearch` — the same search over the messages the client already holds — is
-  written, tested and exported, and is what an encrypted room will use. Slotting it in
-  is a change in one place.
-
-When that happens, searching an encrypted room will find only what your client has
-already downloaded. That is a real limitation and not one any Matrix client has
-solved without giving something away: the alternative is a searchable index the server
-can read, which is the thing encryption exists to prevent.
+Searching an encrypted room is **planned**
+([M3](../ROADMAP.md#m3--security-and-compliance)), through an index this device builds
+as it decrypts. The seam is there: which search runs is an argument, not a hard-coded
+call. `serverSearch` is what runs today; `localSearch`, the same search over the
+messages the client already holds, is written, tested and exported. What it lacks is
+the supply: this client holds only the last thirty or so events of a room until
+somebody scrolls further back. A searchable index the server could read is not the
+answer, because it is the thing encryption exists to prevent.
 
 ---
 
@@ -111,16 +108,23 @@ A message raises a notification unless one of these is true:
   about something already read;
 - you chose *mentions only* and it does not name you.
 
-### A notification with no message text
+### A notification in an encrypted room
 
-In an encrypted room — **planned, [M3](../ROADMAP.md#m3--security-and-compliance)** —
-nothing on the notification path ever sees the body of a message. A notification that
-needed the text would simply stop working.
+The notification is raised by this browser, from a message this browser has
+decrypted, so in an encrypted room it reads as it does anywhere else:
+`Anna: the lift is stuck again`. Nothing outside the browser sees the text on the way,
+because there is no push gateway in the path (see above).
 
-So "no text" is an ordinary case rather than a special one: with a body, a notification
-reads `Anna: the lift is stuck again`; without one, it reads `New message from Anna`.
-Both shapes are written and tested now, so M3 changes a configuration rather than a
-design.
+An encrypted message is announced once it has been decrypted, not as it arrives: the
+first moment it is known only as `m.room.encrypted`, and announcing it then would say
+less than the reader is owed a moment later. The key that opens it travels separately
+and now and then arrives a moment after the message, so one that fails to decrypt
+waits five seconds for it. When no key comes, the notification has no text to show and
+reads `New message from Anna`, never the error that stands in for the message. With
+*mentions only* chosen, such a message is not announced: nothing in it can be read to
+say whom it names.
+
+Notifications are written in the language the interface is in.
 
 ### Muting a channel
 
@@ -154,8 +158,11 @@ is what makes a mention work today. Adding the first is a change to the sending 
 in `frontend/src/matrix/messages.ts` and is not part of this change; the reading side
 is already written and tested, so the day it is added, nothing here has to change.
 
-`m.mentions` is not encrypted, so mentions keep working in an encrypted room when that
-arrives.
+In an encrypted room `m.mentions` is encrypted with the rest of the message, so the
+homeserver cannot see whom a message names, and its own push rules cannot match the
+text either. This client recognises a mention in the message it has decrypted, so a
+mention notifies in an encrypted room as it does in an open one, as long as this
+browser is open: a notification never comes from the server.
 
 ---
 

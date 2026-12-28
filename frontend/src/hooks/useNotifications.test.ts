@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest'
-import { ASKED_ON_CALL_KEY, askOnFirstCall } from './useNotifications'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fakeEvent, fakeMessage } from '@trapez-project/matrix-core/test'
+import { ASKED_ON_CALL_KEY, askOnFirstCall, whenReadable } from './useNotifications'
 
 /**
  * The first call asks whether Trapez may raise notifications.
@@ -67,5 +68,82 @@ describe('askOnFirstCall', () => {
   it('has nothing to ask where the browser offers no notifications', () => {
     // An iPhone outside a home-screen app, for one.
     expect(askOnFirstCall(store(), undefined)).toBeNull()
+  })
+})
+
+/**
+ * A message is announced once it can be read, or once it is clear it cannot.
+ *
+ * A room key travels apart from the message it opens and sometimes arrives a
+ * moment after it. Announced at the first failed attempt, the message would
+ * say "New message from Anna" — and the readable version a moment later would
+ * be a second offer of something already announced.
+ */
+describe('whenReadable', () => {
+  const room = 'the room'
+
+  function undecryptable(id: string) {
+    return fakeEvent({
+      id,
+      type: 'm.room.message',
+      content: { msgtype: 'm.bad.encrypted', body: '** Unable to decrypt: no key **' },
+    })
+  }
+
+  function setup() {
+    vi.useFakeTimers()
+    const announced: { id: string | undefined; body: unknown; room: string }[] = []
+    const readable = whenReadable<string>((event, inRoom) => {
+      announced.push({ id: event.getId(), body: event.getContent().body, room: inRoom })
+    }, 5_000)
+    return { announced, readable }
+  }
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('passes a readable message on at once', () => {
+    const { announced, readable } = setup()
+    readable.offer(fakeMessage('hello', { id: '$1' }), room)
+    expect(announced).toEqual([{ id: '$1', body: 'hello', room }])
+  })
+
+  it('waits for the engine, rather than announcing ciphertext', () => {
+    const { announced, readable } = setup()
+    readable.offer(fakeEvent({ id: '$1', type: 'm.room.encrypted', content: { ciphertext: 'AwgA' } }), room)
+    vi.advanceTimersByTime(60_000)
+    expect(announced).toEqual([])
+  })
+
+  it('announces the readable message when its key arrives in time', () => {
+    const { announced, readable } = setup()
+    readable.offer(undecryptable('$1'), room)
+    vi.advanceTimersByTime(2_000)
+    expect(announced).toEqual([])
+
+    readable.offer(fakeMessage('the cellar key', { id: '$1' }), room)
+    vi.advanceTimersByTime(60_000)
+    expect(announced).toEqual([{ id: '$1', body: 'the cellar key', room }])
+  })
+
+  it('announces a message that stays unreadable, once, when the wait is over', () => {
+    const { announced, readable } = setup()
+    readable.offer(undecryptable('$1'), room)
+    // The SDK may report the same failure more than once.
+    readable.offer(undecryptable('$1'), room)
+    vi.advanceTimersByTime(4_999)
+    expect(announced).toEqual([])
+
+    vi.advanceTimersByTime(1)
+    expect(announced.map((a) => a.id)).toEqual(['$1'])
+  })
+
+  it('announces nothing after signing out', () => {
+    const { announced, readable } = setup()
+    readable.offer(undecryptable('$1'), room)
+    readable.dispose()
+    vi.advanceTimersByTime(60_000)
+    expect(announced).toEqual([])
   })
 })
