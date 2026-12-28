@@ -1,3 +1,4 @@
+import { Trans, useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../../hooks/useMatrix'
 import { useIncomingCallAlert } from '../../hooks/useIncomingCallAlert'
 
@@ -22,18 +23,24 @@ export default function CallInvite() {
     answerCall,
     declineCall,
   } = useMatrix()
+  const { t } = useLingui()
 
   const room = [...rooms, ...dmRooms].find(
     (candidate) => candidate.roomId === incomingCall?.roomId,
   )
-  const roomName = room?.name ?? 'a channel'
+  const roomName = room?.name
+  // A conversation between two people is named after the other one, so
+  // "Alice is starting a call in Alice" would be the sentence. Said as what
+  // it is instead.
+  const direct =
+    room !== undefined && dmRooms.some((dm) => dm.roomId === room.roomId) && room.isGroupDm !== true
   const caller =
     incomingCall === undefined
       ? ''
       : (getRoomMembers(incomingCall.roomId).find(
           (member) => member.userId === incomingCall.callerId,
         )?.displayName ?? incomingCall.callerId)
-  const kind = incomingCall?.intent === 'm.video' ? 'video call' : 'call'
+  const video = incomingCall?.intent === 'm.video'
 
   /*
     A muted channel rings quietly: no sound, no notification, but the bar
@@ -49,8 +56,9 @@ export default function CallInvite() {
       : {
           key: incomingCall.notificationId,
           callerName: caller,
-          roomName,
-          video: incomingCall.intent === 'm.video',
+          roomName: roomName ?? '',
+          video,
+          direct: direct || roomName === undefined,
         },
   )
 
@@ -58,7 +66,7 @@ export default function CallInvite() {
 
   return (
     <section
-      aria-label="Incoming call"
+      aria-label={t`Incoming call`}
       className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-emerald-700 bg-emerald-800 px-3 py-2 text-sm text-emerald-50"
     >
       {/*
@@ -69,7 +77,17 @@ export default function CallInvite() {
         <span aria-hidden="true" className="mr-2 text-base">
           📲
         </span>
-        {caller} is starting a {kind} in {roomName}
+        {/*
+          Whole sentences, one for each case: another language puts the
+          kind of call and the place in other spots, and agrees them.
+        */}
+        {direct || roomName === undefined
+          ? video
+            ? t`${caller} is starting a video call with you`
+            : t`${caller} is starting a call with you`
+          : video
+            ? t`${caller} is starting a video call in ${roomName}`
+            : t`${caller} is starting a call in ${roomName}`}
       </p>
       {/*
         The browser is holding the ring's sound back until the page is
@@ -82,7 +100,7 @@ export default function CallInvite() {
       {soundNeedsTap && (
         <p className="text-xs text-emerald-100">
           <span aria-hidden="true" className="mr-1">🔇</span>
-          Ringing silently: tap anywhere to hear it
+          <Trans>Ringing silently: tap anywhere to hear it</Trans>
         </p>
       )}
 
@@ -92,14 +110,14 @@ export default function CallInvite() {
           onClick={() => void answerCall()}
           className="min-h-6 rounded-md bg-emerald-50 px-3 py-1 font-semibold text-emerald-900 hover:bg-white"
         >
-          Answer
+          <Trans>Answer</Trans>
         </button>
         <button
           type="button"
           onClick={() => void declineCall()}
           className="min-h-6 rounded-md border border-emerald-500 px-3 py-1 hover:bg-emerald-700"
         >
-          Decline
+          <Trans>Decline</Trans>
         </button>
       </div>
     </section>

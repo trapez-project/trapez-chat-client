@@ -1,6 +1,8 @@
+import { t as tNow } from '@lingui/core/macro'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../../hooks/useMatrix'
 import CallStage from './CallStage'
-import type { CallParticipant } from '../../matrix/rtc'
+import { explainCallProblem, type CallParticipant } from '../../matrix/rtc'
 import { handleOf } from '../../utils/names'
 
 /**
@@ -41,6 +43,7 @@ export default function CallBar() {
     startCallAudio,
     setCallAudioContainer,
   } = useMatrix()
+  const { t } = useLingui()
 
   if (callRoomId === null) {
     // A call that failed to start leaves nothing to show its reason in: this
@@ -50,27 +53,28 @@ export default function CallBar() {
     // being thrown out of the call for nothing. Found on the test instance.
     // It stays until it is put away, or until the next attempt replaces it.
     if (callProblem === null) return null
+    const reason = explainCallProblem(callProblem)
     return (
       <section
-        aria-label="Call"
+        aria-label={t`Call`}
         className="flex shrink-0 items-start gap-2 border-b border-purple-800 bg-purple-900 px-3 py-2 text-sm text-purple-50"
       >
         <p role="alert" className="flex-1 rounded-md bg-red-900 px-2 py-1 text-xs text-red-50">
-          The call could not start. {callProblem}
+          <Trans>The call could not start. {reason}</Trans>
         </p>
         <button
           type="button"
           onClick={dismissCallProblem}
           className="min-h-6 shrink-0 rounded-md px-2 py-1 font-semibold hover:bg-purple-800"
         >
-          Dismiss
+          <Trans>Dismiss</Trans>
         </button>
       </section>
     )
   }
 
   const room = [...rooms, ...dmRooms].find((candidate) => candidate.roomId === callRoomId)
-  const roomName = room?.name ?? 'this channel'
+  const roomName = room?.name ?? t`this channel`
   const members = getRoomMembers(callRoomId)
   const nameOf = (userId: string): string =>
     // Without a display name, who they are is the name they sign in with and,
@@ -80,7 +84,7 @@ export default function CallBar() {
 
   return (
     <section
-      aria-label="Call"
+      aria-label={t`Call`}
       className="flex min-h-0 shrink-0 flex-col border-b border-purple-800 bg-purple-900 text-sm text-purple-50"
     >
       <CallStage participants={callParticipants} nameOf={nameOf} />
@@ -118,7 +122,7 @@ export default function CallBar() {
         the people. A screen reader announcing "list" twice tells nobody
         which one they have landed in.
       */}
-      <ul aria-label="In this call" className="flex flex-wrap items-center gap-2">
+      <ul aria-label={t`In this call`} className="flex flex-wrap items-center gap-2">
         {callParticipants.map((participant) => (
           <li key={participant.memberId}>
             <ParticipantChip participant={participant} name={nameOf(participant.userId)} />
@@ -130,7 +134,7 @@ export default function CallBar() {
         {callMicrophones.length > 1 && (
           <>
             <label className="sr-only" htmlFor="call-microphone">
-              Microphone
+              <Trans>Microphone</Trans>
             </label>
             <select
               id="call-microphone"
@@ -138,7 +142,7 @@ export default function CallBar() {
               onChange={(event) => void selectMicrophone(event.target.value)}
               className="max-w-40 min-h-6 truncate rounded-md border border-purple-700 bg-purple-800 px-2 py-1 text-xs text-purple-50"
             >
-              <option value="">Default microphone</option>
+              <option value="">{t`Default microphone`}</option>
               {callMicrophones.map((microphone) => (
                 <option key={microphone.deviceId} value={microphone.deviceId}>
                   {microphone.label}
@@ -151,7 +155,7 @@ export default function CallBar() {
         {callCameras.length > 1 && (
           <>
             <label className="sr-only" htmlFor="call-camera">
-              Camera
+              <Trans>Camera</Trans>
             </label>
             <select
               id="call-camera"
@@ -159,7 +163,7 @@ export default function CallBar() {
               onChange={(event) => void selectCamera(event.target.value)}
               className="max-w-40 min-h-6 truncate rounded-md border border-purple-700 bg-purple-800 px-2 py-1 text-xs text-purple-50"
             >
-              <option value="">Default camera</option>
+              <option value="">{t`Default camera`}</option>
               {callCameras.map((camera) => (
                 <option key={camera.deviceId} value={camera.deviceId}>
                   {camera.label}
@@ -176,7 +180,7 @@ export default function CallBar() {
           className="flex min-h-6 items-center gap-1 rounded-md bg-purple-800 px-2 py-1 text-xs font-medium transition-colors hover:bg-purple-700"
         >
           <span aria-hidden="true">{callCameraOn ? '📹' : '📷'}</span>
-          {callCameraOn ? 'Turn camera off' : 'Turn camera on'}
+          {callCameraOn ? t`Turn camera off` : t`Turn camera on`}
         </button>
 
         <button
@@ -186,7 +190,7 @@ export default function CallBar() {
           className="flex min-h-6 items-center gap-1 rounded-md bg-purple-800 px-2 py-1 text-xs font-medium transition-colors hover:bg-purple-700"
         >
           <span aria-hidden="true">🖥️</span>
-          {callSharingScreen ? 'Stop sharing' : 'Share screen'}
+          {callSharingScreen ? t`Stop sharing` : t`Share screen`}
         </button>
 
         <button
@@ -196,7 +200,7 @@ export default function CallBar() {
           className="flex min-h-6 items-center gap-1 rounded-md bg-purple-800 px-2 py-1 text-xs font-medium transition-colors hover:bg-purple-700"
         >
           <span aria-hidden="true">{callMuted ? '🔇' : '🎙️'}</span>
-          {callMuted ? 'Unmute' : 'Mute'}
+          {callMuted ? t`Unmute` : t`Mute`}
         </button>
 
         <button
@@ -204,7 +208,7 @@ export default function CallBar() {
           onClick={() => void leaveCall()}
           className="min-h-6 rounded-md bg-red-600 px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-red-500"
         >
-          Leave
+          <Trans>Leave</Trans>
         </button>
       </div>
 
@@ -212,20 +216,20 @@ export default function CallBar() {
 
       {callAudioBlocked && (
         <div className="mx-3 mb-2 flex items-center gap-2 rounded-md bg-purple-800 px-2 py-1 text-xs">
-          <span>Your browser is holding the sound back until you ask for it.</span>
+          <span><Trans>Your browser is holding the sound back until you ask for it.</Trans></span>
           <button
             type="button"
             onClick={() => void startCallAudio()}
             className="min-h-6 rounded-md bg-purple-600 px-2 py-1 font-semibold text-white hover:bg-purple-500"
           >
-            Let the sound through
+            <Trans>Let the sound through</Trans>
           </button>
         </div>
       )}
 
       {callProblem !== null && (
         <p role="alert" className="mx-3 mb-2 rounded-md bg-red-900 px-2 py-1 text-xs text-red-50">
-          {callProblem}
+          {explainCallProblem(callProblem)}
         </p>
       )}
 
@@ -243,28 +247,44 @@ export default function CallBar() {
 function statusText(status: string): string {
   switch (status) {
     case 'connecting':
-      return 'Connecting…'
+      return tNow`Connecting…`
     case 'reconnecting':
-      return 'Reconnecting…'
+      return tNow`Reconnecting…`
     case 'connected':
-      return 'Connected'
+      return tNow`Connected`
     case 'failed':
-      return 'Not connected'
+      return tNow`Not connected`
     default:
       return ''
   }
 }
 
 function ParticipantChip({ participant, name }: { participant: CallParticipant; name: string }) {
+  const { t } = useLingui()
   const speaking = participant.media?.speaking === true
   const muted = participant.media?.muted === true
   // Nothing from the media server yet: they are in the call, we simply
   // cannot say anything about them. Saying "muted" would be a guess.
-  const state = participant.media === undefined ? 'joining' : muted ? 'muted' : speaking ? 'speaking' : 'listening'
+  // Read after the name, as in "Anna, muted, camera on": short phrases a
+  // translator sees one at a time, so each says what it is for.
+  const state =
+    participant.media === undefined
+      ? t({ message: 'joining', comment: 'Read after a name in a call: they are still joining' })
+      : muted
+        ? t({ message: 'muted', comment: 'Read after a name in a call: their microphone is off' })
+        : speaking
+          ? t({ message: 'speaking', comment: 'Read after a name in a call: they are talking now' })
+          : t({ message: 'listening', comment: 'Read after a name in a call: in it, microphone on, quiet' })
   // The tiles above say who is on camera by showing them, which is no help
   // to somebody using a screen reader. The chip says it in words.
-  const camera = participant.media?.camera === true ? ', camera on' : ''
-  const sharing = participant.media?.sharing === true ? ', showing their screen' : ''
+  const camera =
+    participant.media?.camera === true
+      ? `, ${t({ message: 'camera on', comment: 'Read after a name in a call' })}`
+      : ''
+  const sharing =
+    participant.media?.sharing === true
+      ? `, ${t({ message: 'showing their screen', comment: 'Read after a name in a call' })}`
+      : ''
 
   return (
     <span
@@ -274,7 +294,11 @@ function ParticipantChip({ participant, name }: { participant: CallParticipant; 
     >
       <span aria-hidden="true">{participant.media === undefined ? '⏳' : muted ? '🔇' : '🎙️'}</span>
       {name}
-      {participant.isSelf && <span className="text-purple-300">(you)</span>}
+      {participant.isSelf && (
+        <span className="text-purple-300">
+          <Trans comment="After your own name in the list of people in a call">(you)</Trans>
+        </span>
+      )}
       <span className="sr-only">
         , {state}
         {camera}

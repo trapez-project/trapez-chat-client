@@ -195,7 +195,7 @@ describe('useCall', () => {
     await act(async () => {
       await hook.result.current.joinCall('!room:localhost')
     })
-    expect(hook.result.current.callProblem).toMatch(/no media server/i)
+    expect(hook.result.current.callProblem).toBe('no-transport')
     expect(hook.result.current.callRoomId).toBeNull()
     expect(session.join).not.toHaveBeenCalled()
     expect(media.connects).toEqual([])
@@ -216,7 +216,7 @@ describe('useCall', () => {
     expect(session.leave).toHaveBeenCalled()
     expect(media.connects).toEqual([])
     expect(hook.result.current.callRoomId).toBeNull()
-    expect(hook.result.current.callProblem).toMatch(/would not let you/i)
+    expect(hook.result.current.callProblem).toBe('no-token')
   })
 
   it('stays in the call when there is no microphone, because listening still counts', async () => {
@@ -229,7 +229,7 @@ describe('useCall', () => {
     })
     expect(hook.result.current.callRoomId).toBe('!room:localhost')
     expect(session.leave).not.toHaveBeenCalled()
-    expect(hook.result.current.callProblem).toMatch(/microphone/i)
+    expect(hook.result.current.callProblem).toBe('no-microphone')
   })
 
   it('gives up the call when the media server cannot be reached at all', async () => {
@@ -242,7 +242,7 @@ describe('useCall', () => {
     })
     expect(hook.result.current.callRoomId).toBeNull()
     expect(session.leave).toHaveBeenCalled()
-    expect(hook.result.current.callProblem).toMatch(/could not be reached/i)
+    expect(hook.result.current.callProblem).toBe('connection')
 
     // And it stays until it is put away: the call bar now shows it on its
     // own, so nothing else will clear it.
@@ -365,7 +365,7 @@ describe('useCall', () => {
       await hook.result.current.joinCall('!room:localhost')
     })
     expect(session.join).not.toHaveBeenCalled()
-    expect(hook.result.current.callProblem).toMatch(/manage the channel/i)
+    expect(hook.result.current.callProblem).toBe('not-allowed')
   })
 
   it('refuses to start on a page the browser does not consider secure', async () => {
@@ -381,7 +381,7 @@ describe('useCall', () => {
       })
       expect(session.join).not.toHaveBeenCalled()
       expect(media.connects).toEqual([])
-      expect(hook.result.current.callProblem).toMatch(/secure connection/i)
+      expect(hook.result.current.callProblem).toBe('insecure-page')
     } finally {
       Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true })
     }
