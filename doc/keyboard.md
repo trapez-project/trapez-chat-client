@@ -13,6 +13,11 @@ that do something beyond that.
 **Ctrl+K** opens quick access, from anywhere. Type a few letters and choose with the
 arrow keys and Enter:
 
+- **What has just arrived:** after new messages were announced (*"3 new messages from
+  Bob"*), the first entry is *Go to the first of the 3 new messages*, so **Ctrl+K** and
+  **Enter** put the focus on the first of them. From there, reading on reads them in
+  order. In an open thread, the same goes for its new replies. The entry stays until the
+  next messages arrive or another conversation is opened.
 - **A conversation:** a channel, a direct message or a group conversation. With
   nothing typed, the ones with new messages come first. `#` in front of a channel's
   name is optional, and accents don't matter, so `mul` finds *Müller*.

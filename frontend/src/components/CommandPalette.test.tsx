@@ -45,6 +45,19 @@ function RemovablePanel() {
   )
 }
 
+/** Something that has just happened, offered first. */
+function JustArrived() {
+  usePaletteAction({
+    id: 'arrivals',
+    label: 'Go to the first of the 3 new messages',
+    keywords: 'unread',
+    scope: 'conversation',
+    prominent: true,
+    run: () => {},
+  })
+  return null
+}
+
 function SearchOffer({ onRun }: { onRun: (query: string) => void }) {
   usePaletteAction({
     id: 'search',
@@ -176,6 +189,19 @@ describe('CommandPalette', () => {
     await user.keyboard('display')
     expect(screen.queryByRole('option')).toBeNull()
     expect(screen.getByRole('status')).toHaveTextContent('Nothing fits “display”.')
+  })
+
+  it('puts what has just happened above everything while nothing is typed', async () => {
+    const { user } = setup({}, <><FakePanel /><JustArrived /></>)
+    await user.keyboard('{Control>}k{/Control}')
+    // So that Ctrl+K and Enter is enough.
+    expect(options()[0]).toBe('Go to the first of the 3 new messages')
+    expect(screen.getByRole('group', { name: 'Just arrived' })).toBeInTheDocument()
+
+    // Typed for, it is ranked like any other action in its conversation.
+    await user.keyboard('unread')
+    expect(screen.queryByRole('group', { name: 'Just arrived' })).toBeNull()
+    expect(options()).toEqual(['Go to the first of the 3 new messages'])
   })
 
   it('speaks German', async () => {

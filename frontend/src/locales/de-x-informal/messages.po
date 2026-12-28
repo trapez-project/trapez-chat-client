@@ -159,6 +159,14 @@ msgstr ""
 msgid "{name} started a video call."
 msgstr ""
 
+#: src/components/ChatArea.tsx
+msgid "{newCount, plural, one {Go to the new message} other {Go to the first of the # new messages}}"
+msgstr ""
+
+#: src/components/ThreadSidebar.tsx
+msgid "{newCount, plural, one {Go to the new reply in the thread} other {Go to the first of the # new replies in the thread}}"
+msgstr ""
+
 #: src/components/ReadAloudSettings.tsx
 msgid "{rate} times normal speed"
 msgstr ""
@@ -1037,6 +1045,10 @@ msgstr ""
 
 #: src/components/ChatArea.tsx
 msgid "Jump to the first unread message"
+msgstr ""
+
+#: src/components/CommandPalette.tsx
+msgid "Just arrived"
 msgstr ""
 
 #: src/components/PreviewDomainsSettings.tsx
@@ -2326,6 +2338,11 @@ msgstr ""
 #: src/components/MessageBubble.tsx
 #: src/components/PinnedMessages.tsx
 msgid "Unpin this message"
+msgstr ""
+
+#: src/components/ChatArea.tsx
+#: src/components/ThreadSidebar.tsx
+msgid "unread latest arrived"
 msgstr ""
 
 #: src/components/MessageInput.tsx

@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { act, render, screen } from '@testing-library/react'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { act, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import ChatArea from './ChatArea'
+import CommandPalette from './CommandPalette'
+import PaletteProvider from '../palette/PaletteProvider'
 import { WithI18n, aMessage, aRoom, fakeMatrix, renderWithMatrix } from '../test/matrix'
 import { Ctx } from '../context/matrixContextValue'
 import { WithReadAloud, fakeReadAloud } from '../test/readAloud'
@@ -318,5 +321,37 @@ describe('ChatArea — /invite', () => {
     await user.keyboard('{Escape}')
     await user.click(screen.getByRole('button', { name: 'Invite user to channel' }))
     expect(await screen.findByLabelText('Who to invite')).toHaveValue('')
+  })
+})
+
+describe('ChatArea — going to what was just announced', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('offers the first of the new messages first in quick access, and puts the focus on it', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const fromBob = (eventId: string, body: string) =>
+      aMessage({ eventId, body, sender: '@bob:example.org', senderDisplayName: 'Bob' })
+    const before = [fromBob('$old', 'earlier')]
+    const tree = (messages: ReturnType<typeof aMessage>[]) => (
+      <Ctx.Provider value={fakeMatrix({ rooms: [room], currentRoomId: room.roomId, messages })}>
+        <PaletteProvider>
+          <ChatArea />
+          <CommandPalette />
+        </PaletteProvider>
+      </Ctx.Provider>
+    )
+
+    const { rerender } = render(tree(before), { wrapper: WithI18n })
+    rerender(tree([...before, fromBob('$new1', 'first new'), fromBob('$new2', 'second new')]))
+    act(() => vi.advanceTimersByTime(1100))
+    expect(screen.getByText('2 new messages from Bob')).toBeInTheDocument()
+
+    // Ctrl+K and Enter: the summary says they came, this goes to where they start.
+    await user.keyboard('{Control>}k{/Control}')
+    const [first] = within(screen.getByRole('listbox')).getAllByRole('option')
+    expect(first).toHaveTextContent('Go to the first of the 2 new messages')
+    await user.keyboard('{Enter}')
+    expect(document.getElementById('message-$new1')).toHaveFocus()
   })
 })
