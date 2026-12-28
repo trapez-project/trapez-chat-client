@@ -167,7 +167,7 @@ this table is still the last row for a reason.
 |---|---|
 | 🚧 | Published container images with SBOM. The image exists, carries OCI labels, and the release workflow attaches a bill of materials and a build attestation to it — but nothing has been tagged, so nothing is published |
 | ✅ | Production compose stack — `docker-compose.prod.yml`, built in M0 so that there is a production path from the start rather than a retrofit |
-| 🚧 | Administrator handbook. [Installation](doc/operations/installation.md) is written and tested; configuration, backup and restore, monitoring, scaling, performance, storage, hardening, troubleshooting and upgrades are not |
+| 🚧 | Administrator handbook. [Installation](doc/operations/installation.md) is written and tested, and [a map of the configuration](doc/operations/configuration.md) says which of the five places holds which setting. Backup and restore, monitoring, scaling, performance, storage, hardening, troubleshooting and upgrades are not written as pages of their own yet: backup, upgrading and the common faults are sections of the installation guide. A backup page waits for a restore that has actually been carried out |
 
 ---
 

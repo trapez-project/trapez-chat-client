@@ -342,12 +342,17 @@ coturn: LiveKit has a TURN server built in, and
 [doc/calls.md](doc/calls.md#getting-through-a-firewall) argues the case rather
 than leaving it to be noticed.
 
-What the production stack still does not include: end-to-end encryption (M3),
-and anything that would let a certificate come from somewhere other than Caddy
-asking for it. For the second case — a wildcard, or a machine Let's Encrypt
+What the production stack still does not include: end-to-end encryption for
+calls (M3; messages and files in conversations and private channels are
+encrypted), and anything that would let a certificate come from somewhere other
+than Caddy asking for it. For the second case — a wildcard, or a machine Let's Encrypt
 cannot reach — there is
 [doc/operations/dns-01-certificates.md](doc/operations/dns-01-certificates.md),
 which is a way of working rather than a feature of the stack.
+
+Once it runs, [doc/operations/configuration.md](doc/operations/configuration.md)
+says which of the five configuration files holds which setting, and how a
+change to each takes effect.
 
 ---
 
