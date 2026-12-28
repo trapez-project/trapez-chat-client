@@ -7,8 +7,14 @@ still missing — in that order, because the last section is the one that matter
 somebody asks.
 
 **Trapez is not conformant to WCAG 2.2 AA today, and nothing here should be read as a
-conformance claim.** A conformance statement is an [M4](../ROADMAP.md#m4--usability-and-accessibility)
-deliverable and will be written when there is something to state.
+conformance claim.** A conformance report — criterion by criterion — is an
+[M4](../ROADMAP.md#m4--usability-and-accessibility) deliverable and will be written when
+there is something to report.
+
+An *accessibility statement* in the sense of BITV 2.0 or the BFSG is something else: it
+is published by whoever offers the service, for their own installation, with their own
+contact for complaints. A public body running Trapez writes one for its installation and
+can build it on the conformance report. The project itself does not publish one.
 
 [en]: https://www.etsi.org/deliver/etsi_en/301500_301599/301549/
 [bitv]: https://www.gesetze-im-internet.de/bitv_2_0/
@@ -130,8 +136,7 @@ Nothing below is implemented. All of it belongs to
 | | |
 |---|---|
 | **A screen-reader session** | NVDA and VoiceOver, by a person, on the real client. Nothing here substitutes for it, and until it has happened the client should not be described as usable with a screen reader |
-| **First-run onboarding** | |
-| **The conformance statement** | Written against what the screen-reader session finds, not against this page |
+| **The conformance report** | Every WCAG 2.2 A and AA criterion: supported, partly supported, not supported, or not yet checked by a person, each with a reason. Written against what the screen-reader session finds, not against this page |
 
 ---
 
