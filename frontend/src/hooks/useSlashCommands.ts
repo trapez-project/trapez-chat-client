@@ -58,6 +58,7 @@ export function useSlashCommands({ threadRootId, alsoInChannel, openInvite, open
     createDm,
     joinCall,
     inRoomCall,
+    callRoomId,
     callJoining,
   } = useMatrix()
 
@@ -101,9 +102,15 @@ export function useSlashCommands({ threadRootId, alsoInChannel, openInvite, open
               return { ok: false, say: t`/call takes nothing after it. To send this as a message, begin it with //.` }
             }
             if (!currentRoomId) return { ok: false, say: null }
-            // Joining again would hang up and rejoin the call you are in.
-            if (inRoomCall) return { ok: true, say: t`You are already in the call here.` }
             if (callJoining) return { ok: true, say: null }
+            // Joining again would hang up and rejoin the call you are in.
+            // Connected is not enough to be counted among the call's members:
+            // that waits for the server to hand back your membership, and a
+            // second /call in between joined again. The call this device is
+            // in says so sooner.
+            if (inRoomCall || callRoomId === currentRoomId) {
+              return { ok: true, say: t`You are already in the call here.` }
+            }
             await joinCall(currentRoomId)
             return { ok: true, say: null }
           case 'poll':
@@ -132,6 +139,7 @@ export function useSlashCommands({ threadRootId, alsoInChannel, openInvite, open
       createDm,
       joinCall,
       inRoomCall,
+      callRoomId,
       callJoining,
     ],
   )

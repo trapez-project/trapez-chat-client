@@ -155,10 +155,12 @@ test.describe('Keyboard operation', () => {
     const box = page.getByPlaceholder(`Message #${channel}`)
     await box.focus()
 
-    // Backwards out of the message box: the attachment button, then the
-    // formatting row. Until the row became an ARIA toolbar every one of its
+    // Backwards out of the message box: the poll and attachment buttons, then
+    // the formatting row. Until the row became an ARIA toolbar every one of its
     // eight buttons carried `tabIndex={-1}`, so this walk went straight past
     // them and they could not be reached from a keyboard at all.
+    await page.keyboard.press('Shift+Tab')
+    await expect(page.getByRole('button', { name: 'Start a poll' })).toBeFocused()
     await page.keyboard.press('Shift+Tab')
     await expect(page.getByRole('button', { name: 'Attach file' })).toBeFocused()
 
