@@ -187,6 +187,11 @@ msgstr ""
 msgid "#{name} is ready, but it is not listed yet"
 msgstr ""
 
+#. After /join in the list of commands: a channel address
+#: src/utils/slashCommands.ts
+msgid "#channel"
+msgstr ""
+
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "↻ Refresh"
 msgstr ""
@@ -261,6 +266,11 @@ msgstr ""
 
 #: src/components/ChannelSidebar.tsx
 msgid "Accept the invitation to {roomName}"
+msgstr ""
+
+#. After /me in the list of commands: what you do
+#: src/utils/slashCommands.ts
+msgid "action"
 msgstr ""
 
 #: src/components/PreviewDomainsSettings.tsx
@@ -452,6 +462,10 @@ msgstr ""
 msgid "Change picture"
 msgstr ""
 
+#: src/utils/slashCommands.ts
+msgid "Change the topic of this channel"
+msgstr ""
+
 #: src/components/modals/ConvertGroupDmModal.tsx
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "Channel name"
@@ -503,6 +517,10 @@ msgstr ""
 
 #: src/components/MessageInput.tsx
 msgid "Code block"
+msgstr ""
+
+#: src/components/MessageInput.tsx
+msgid "Commands"
 msgstr ""
 
 #: src/components/sidebar/BuildLine.tsx
@@ -917,6 +935,7 @@ msgid "Invitations"
 msgstr ""
 
 #: src/components/modals/InviteModal.tsx
+#: src/utils/slashCommands.ts
 msgid "Invite someone to this channel"
 msgstr ""
 
@@ -942,6 +961,10 @@ msgstr ""
 
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "Join {roomName}"
+msgstr ""
+
+#: src/utils/slashCommands.ts
+msgid "Join a channel by its address"
 msgstr ""
 
 #: src/components/call/CallButton.tsx
@@ -1093,6 +1116,11 @@ msgstr ""
 msgid "Members — {memberCount}"
 msgstr ""
 
+#. After /shrug in the list of commands, optional
+#: src/utils/slashCommands.ts
+msgid "message"
+msgstr ""
+
 #: src/components/ChatArea.tsx
 msgid "Message #{roomName}"
 msgstr ""
@@ -1145,6 +1173,11 @@ msgstr ""
 #: src/components/NotificationMenu.tsx
 msgid "Muting is kept in your account, so it holds on every device you sign in from."
 msgstr "Die Stummschaltung wird in deinem Konto gespeichert und gilt auf jedem Gerät, auf dem du dich anmeldest."
+
+#. After /invite in the list of commands: who to invite
+#: src/utils/slashCommands.ts
+msgid "name"
+msgstr ""
 
 #: src/components/ChannelSidebar.tsx
 msgid "New channel"
@@ -1505,6 +1538,10 @@ msgstr "In deinem Konto gespeichert, damit jedes Gerät, auf dem du dich anmelde
 msgid "Saving…"
 msgstr ""
 
+#: src/utils/slashCommands.ts
+msgid "Say it as something you do: “Anna waves”"
+msgstr ""
+
 #: src/components/SearchPanel.tsx
 msgid "Search"
 msgstr ""
@@ -1545,6 +1582,10 @@ msgstr "Wähle einen Kanal, um zu schreiben."
 
 #: src/components/MessageInput.tsx
 msgid "Send"
+msgstr ""
+
+#: src/utils/slashCommands.ts
+msgid "Send a message with a shrug at the end"
 msgstr ""
 
 #: src/components/ChatArea.tsx
@@ -1761,6 +1802,7 @@ msgid "The image could not be loaded."
 msgstr ""
 
 #: src/components/modals/InviteModal.tsx
+#: src/hooks/useSlashCommands.ts
 msgid "The invitation could not be sent."
 msgstr ""
 
@@ -1787,6 +1829,10 @@ msgstr ""
 #: src/matrix/rtc.ts
 msgid "The media server could not be reached from this device, so the call could not start. If it keeps failing here while others can join, tell whoever runs the server which device and which network this was."
 msgstr "Der Medienserver war von diesem Gerät aus nicht erreichbar, deshalb konnte der Anruf nicht beginnen. Wenn es hier immer wieder scheitert, während andere beitreten können, nenn deiner Administration das Gerät und das Netz, in dem es war."
+
+#: src/hooks/useSlashCommands.ts
+msgid "The message could not be sent. Try again."
+msgstr "Die Nachricht konnte nicht gesendet werden. Versuch es noch einmal."
 
 #: src/components/ComposerPreview.tsx
 msgid "The message goes without a preview."
@@ -1856,6 +1902,14 @@ msgstr "Auf dem Server ist ein Fehler aufgetreten. Versuch es gleich noch einmal
 msgid "The server would not let you into this call. You may no longer be a member of this channel."
 msgstr "Der Server hat dich nicht in diesen Anruf gelassen. Vielleicht bist du kein Mitglied dieses Kanals mehr."
 
+#: src/hooks/useSlashCommands.ts
+msgid "The topic could not be changed."
+msgstr ""
+
+#: src/hooks/useSlashCommands.ts
+msgid "The topic is now “{topic}”."
+msgstr ""
+
 #: src/views/LoginView.tsx
 msgid "The username or password is wrong."
 msgstr ""
@@ -1864,9 +1918,17 @@ msgstr ""
 msgid "The video could not be loaded."
 msgstr ""
 
+#: src/hooks/useSlashCommands.ts
+msgid "There is no channel at {address}."
+msgstr ""
+
 #: src/views/LoginView.tsx
 msgid "There is no chat server at this address."
 msgstr ""
+
+#: src/components/MessageInput.tsx
+msgid "There is no command /{name}. To send this as a message, start it with //."
+msgstr "Den Befehl /{name} gibt es nicht. Wenn du das als Nachricht senden möchtest, schreib // an den Anfang."
 
 #: src/components/ComposerPreview.tsx
 #: src/components/UrlPreview.tsx
@@ -1920,6 +1982,7 @@ msgid "This channel is still loading. Try again in a moment."
 msgstr "Dieser Kanal lädt noch. Versuch es gleich noch einmal."
 
 #: src/components/modals/JoinOrCreateModal.tsx
+#: src/hooks/useSlashCommands.ts
 msgid "This channel takes members by invitation only."
 msgstr ""
 
@@ -2052,6 +2115,10 @@ msgstr ""
 msgid "To do:"
 msgstr ""
 
+#: src/hooks/useSlashCommands.ts
+msgid "To invite somebody, use /invite in the channel, where you can choose how much of the past they see."
+msgstr "Um jemanden einzuladen, verwende /invite im Kanal. Dort kannst du wählen, wie viel vom Verlauf die Person sieht."
+
 #: src/components/ChatArea.tsx
 msgid "Today"
 msgstr ""
@@ -2063,6 +2130,11 @@ msgstr "Zu viele Versuche. Versuch es in {wait, plural, one {einer Sekunde} othe
 #: src/utils/plainError.ts
 msgid "Too many attempts. Wait a moment, then try again."
 msgstr "Zu viele Versuche. Warte einen Moment und versuch es dann noch einmal."
+
+#. After /topic in the list of commands: the new topic
+#: src/utils/slashCommands.ts
+msgid "topic"
+msgstr ""
 
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "Topic <0>(optional)</0>"
@@ -2250,9 +2322,25 @@ msgstr ""
 msgid "Write the address of your server, like chat.example.com."
 msgstr "Gib die Adresse deines Servers ein, etwa chat.example.com."
 
+#: src/utils/slashCommands.ts
+msgid "Write the channel’s address after /join, as in “/join #general”."
+msgstr "Schreib die Adresse des Kanals hinter /join, etwa „/join #allgemein“."
+
+#: src/utils/slashCommands.ts
+msgid "Write the new topic after /topic."
+msgstr "Schreib das neue Thema hinter /topic."
+
 #: src/components/RecoverySettings.tsx
 msgid "Write this down now."
 msgstr "Notier ihn jetzt."
+
+#: src/utils/slashCommands.ts
+msgid "Write what you do after /me, as in “/me waves”."
+msgstr "Schreib hinter /me, was du tust, etwa „/me winkt“."
+
+#: src/utils/slashCommands.ts
+msgid "Write who to invite after /invite, as in “/invite @anna:example.org”."
+msgstr "Schreib hinter /invite, wen du einladen möchtest, etwa „/invite @anna:example.org“."
 
 #: src/components/ChatArea.tsx
 msgid "Yesterday"
@@ -2267,6 +2355,10 @@ msgstr "du"
 #: src/components/modals/AddUserToGroupDmModal.tsx
 msgid "You are not allowed to add people to this conversation."
 msgstr "Du darfst dieser Unterhaltung keine Personen hinzufügen."
+
+#: src/hooks/useSlashCommands.ts
+msgid "You are not allowed to change the topic of this channel."
+msgstr "Du darfst das Thema dieses Kanals nicht ändern."
 
 #: src/components/modals/ConvertGroupDmModal.tsx
 msgid "You are not allowed to change this conversation."
@@ -2297,6 +2389,7 @@ msgid "You can rejoin anytime from Browse Channels."
 msgstr "Du kannst jederzeit über „Kanäle durchsuchen“ wieder beitreten."
 
 #: src/components/modals/JoinOrCreateModal.tsx
+#: src/hooks/useSlashCommands.ts
 msgid "You could not join this channel. Try again."
 msgstr "Du konntest diesem Kanal nicht beitreten. Versuch es noch einmal."
 

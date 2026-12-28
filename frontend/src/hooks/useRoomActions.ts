@@ -142,11 +142,18 @@ export function useRoomActions(
     return listPublicRooms(clientRef.current)
   }, [clientRef])
 
-  const joinChannel = useCallback(async (roomId: string) => {
+  /** Joins by room ID or by address (`#general:example.org`), and opens it. */
+  const joinChannel = useCallback(async (roomIdOrAddress: string) => {
     if (!clientRef.current) return
-    await clientRef.current.joinRoom(roomId)
-    openRoom(roomId)
+    const room = await clientRef.current.joinRoom(roomIdOrAddress)
+    openRoom(room.roomId)
   }, [clientRef, openRoom])
+
+  /** `/topic …`: the line under the channel's name. Refused without the right to change it. */
+  const setTopic = useCallback(async (roomId: string, topic: string) => {
+    if (!clientRef.current) return
+    await clientRef.current.setRoomTopic(roomId, topic)
+  }, [clientRef])
 
   const leaveRoom = useCallback(async (roomId: string) => {
     if (!clientRef.current) return
@@ -168,6 +175,7 @@ export function useRoomActions(
     listOrClose,
     fetchPublicRooms,
     joinChannel,
+    setTopic,
     leaveRoom,
   }
 }

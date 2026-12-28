@@ -35,6 +35,9 @@ run in containers, so nothing is installed on the developer's machine.
   message, fetching older history if they have to and opening a thread reply in its
   thread. The link is Trapez's own address, not matrix.to, and the room and message
   after the `#` never reach a server
+- **Slash commands** — `/me`, `/shrug`, `/topic`, `/invite` and `/join`, offered as soon as
+  `/` is typed, with a refusal explained under the box
+  ([list](doc/formatting-messages.md#commands))
 - **Threads** (`m.thread`), with the option to also post a reply to the channel
 - **Reactions** (`m.reaction`) — an emoji picker that fetches nothing from anywhere,
   counts of the people behind each emoji, and your own reaction taken back by pressing

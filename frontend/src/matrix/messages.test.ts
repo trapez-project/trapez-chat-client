@@ -121,6 +121,14 @@ describe('sendText', () => {
     expect(fake.sent[0].content.formatted_body).toContain('<strong>bold</strong>')
   })
 
+  it('sends an action as an emote, formatted like any message', async () => {
+    const fake = fakeClient()
+    await sendText(fake.client, ROOM, 'waves *slowly*', { emote: true })
+    expect(fake.sent[0].content.msgtype).toBe('m.emote')
+    expect(fake.sent[0].content.body).toBe('waves *slowly*')
+    expect(fake.sent[0].content.formatted_body).toContain('<em>slowly</em>')
+  })
+
   it('sends an ordinary message with no relation at all', async () => {
     const fake = fakeClient()
     await sendText(fake.client, ROOM, 'plain')
