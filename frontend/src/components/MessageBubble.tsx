@@ -14,6 +14,8 @@ import { spokenMessage } from '../a11y/speech'
 import { attachmentData, typeToOpen } from '../matrix/attachmentData'
 import UnreadableMessage from './UnreadableMessage'
 import { isRemoved } from '../matrix/messages'
+import { POLL_ENTRY } from '../matrix/polls'
+import PollCard from './PollCard'
 import type { ReactionGroup } from '../matrix/messages'
 import { toggleCheckbox } from '../utils/markdown'
 import AuthImg from './AuthImg'
@@ -614,6 +616,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
             {message.msgtype === 'm.video' && <VideoAttachment message={message} />}
             {message.msgtype === 'm.audio' && <AudioAttachment message={message} />}
             {message.msgtype === 'm.file' && <FileAttachment message={message} />}
+            {message.msgtype === POLL_ENTRY && message.poll && <PollCard pollId={message.eventId} poll={message.poll} />}
             <StoredReadable message={message} />
 
             {/* URL preview — first URL in text messages */}

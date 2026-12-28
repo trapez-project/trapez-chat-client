@@ -1,4 +1,5 @@
 import { plural, t } from '@lingui/core/macro'
+import { POLL_ENTRY } from '../matrix/polls'
 /**
  * What the read-aloud function says for a message.
  *
@@ -113,5 +114,10 @@ export function spokenMessage(message: Readable): string {
   if (attachment) return `${attachment}.`
   const body = speakableBody(message.body)
   if (message.msgtype === 'm.emote') return `${name} ${body}`
+  if (message.msgtype === POLL_ENTRY) {
+    // The question, then the answers, each as a sentence of its own.
+    const question = body
+    return t`${name} started a poll: ${question}`
+  }
   return `${name}: ${body}`
 }

@@ -134,6 +134,19 @@ describe('useSlashCommands', () => {
     expect(matrix.joinCall).not.toHaveBeenCalled()
   })
 
+  it('opens the poll dialog with the question filled in, and starts nothing by itself', async () => {
+    const openPoll = vi.fn()
+    const { run, matrix } = setup({}, { openPoll })
+    expect(await run('poll', 'Lunch where?')).toEqual({ ok: true, say: null })
+    expect(openPoll).toHaveBeenCalledWith('Lunch where?')
+    expect(matrix.startPoll).not.toHaveBeenCalled()
+  })
+
+  it('points to the channel when /poll is typed in a thread', async () => {
+    const { run } = setup({}, { threadRootId: '$root' })
+    expect((await run('poll', '')).ok).toBe(false)
+  })
+
   it('answers in German', async () => {
     await activateLanguage('de')
     const { run } = setup({ setTopic: vi.fn().mockRejectedValue(refusal('M_FORBIDDEN')) })

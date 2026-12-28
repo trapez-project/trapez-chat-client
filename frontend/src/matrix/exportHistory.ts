@@ -47,6 +47,18 @@ export interface ExportedMessage {
    * record of the channel, not of one reader's afternoon.
    */
   call?: { video: boolean }
+  /**
+   * A poll: its answers, and how the voting stood when the export was made.
+   * The counts are left out of a poll that shows its results only once it
+   * has ended, and has not: an export is no way round what the poll's
+   * author chose to keep back.
+   */
+  poll?: {
+    question: string
+    answers: { text: string; votes?: number }[]
+    voters: number
+    ended: boolean
+  }
   /** Answers in the message's thread, oldest first. */
   replies?: ExportedMessage[]
 }
@@ -90,6 +102,16 @@ function exported(message: MatrixMessage, replies?: MatrixMessage[]): ExportedMe
   }
   if (message.unreadable) out.unreadable = true
   if (message.call) out.call = { video: message.call.video }
+  if (message.poll) {
+    const { poll } = message
+    const counted = poll.disclosed || poll.ended
+    out.poll = {
+      question: poll.question,
+      answers: poll.answers.map((answer) => (counted ? { text: answer.text, votes: answer.votes } : { text: answer.text })),
+      voters: poll.voters,
+      ended: poll.ended,
+    }
+  }
   if (replies && replies.length > 0) out.replies = replies.map((reply) => exported(reply))
   return out
 }
@@ -147,6 +169,17 @@ function bodyHtml(message: ExportedMessage): string {
   }
   if (message.call) {
     return `<p class="file">${message.call.video ? 'Started a video call' : 'Started a call'}</p>`
+  }
+  if (message.poll) {
+    const { poll } = message
+    const votes = (n: number) => `${n} ${n === 1 ? 'vote' : 'votes'}`
+    const answers = poll.answers
+      .map((answer) => `<li>${escape(answer.text)}${answer.votes !== undefined ? `: ${votes(answer.votes)}` : ''}</li>`)
+      .join('')
+    const state = poll.ended
+      ? `Ended. ${votes(poll.voters)}.`
+      : `Still open when this export was made. ${votes(poll.voters)} so far.`
+    return `<p class="file">Poll: ${escape(poll.question)}</p><ul>${answers}</ul><p class="file">${state}</p>`
   }
   if (message.file && FILE_KINDS[message.type]) {
     const size = message.file.size !== undefined ? `, ${sizeOf(message.file.size)}` : ''

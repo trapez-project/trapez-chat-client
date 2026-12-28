@@ -22,6 +22,9 @@ import {
   roomCreators,
   sendEdit as sendEditEvent,
   sendFile as sendFileEvent,
+  sendPollEnd,
+  sendPollStart,
+  sendPollVote,
   sendReaction,
   sendReply as sendReplyEvent,
   sendText,
@@ -30,6 +33,7 @@ import {
 } from '../matrix/messages'
 import type { OutgoingPreview, PowerLevels, ReactionGroup } from '../matrix/messages'
 import type { MatrixMessage } from '../types/matrix'
+import { pollStartContent } from '../matrix/polls'
 
 /**
  * The room that is open, what is in it, and the thread beside it.
@@ -282,6 +286,36 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
     [clientRef, reactions],
   )
 
+  /** Starts a poll in the open room, with one answer to choose. */
+  const startPoll = useCallback(
+    async (question: string, answers: string[], disclosed: boolean) => {
+      const roomId = currentRoomIdRef.current
+      if (!clientRef.current || !roomId) return
+      await sendPollStart(clientRef.current, roomId, pollStartContent(question, answers, disclosed))
+    },
+    [clientRef],
+  )
+
+  /** Votes in a poll in the open room; an empty list takes the vote back. */
+  const votePoll = useCallback(
+    async (pollId: string, answers: string[]) => {
+      const roomId = currentRoomIdRef.current
+      if (!clientRef.current || !roomId) return
+      await sendPollVote(clientRef.current, roomId, pollId, answers)
+    },
+    [clientRef],
+  )
+
+  /** Ends a poll in the open room; `text` is the result in words. */
+  const endPoll = useCallback(
+    async (pollId: string, text: string) => {
+      const roomId = currentRoomIdRef.current
+      if (!clientRef.current || !roomId) return
+      await sendPollEnd(clientRef.current, roomId, pollId, text)
+    },
+    [clientRef],
+  )
+
   const deleteMessage = useCallback(
     async (roomId: string, eventId: string) => {
       if (!clientRef.current) return
@@ -423,6 +457,9 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
     sendEdit,
     sendReply,
     toggleReaction,
+    startPoll,
+    votePoll,
+    endPoll,
     deleteMessage,
     togglePinned,
     eventSource,

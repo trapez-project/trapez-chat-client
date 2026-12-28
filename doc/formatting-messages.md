@@ -191,6 +191,7 @@ like `/shrug` or `/call`, is sent with a single **Enter**.
 | `/invite anna` | Opens the invitation with the name already filled in. It does not invite by itself: in an encrypted channel the invitation is what hands over the keys to earlier messages, and the invitation dialog is where you choose whether it does ([what a newcomer may read](encryption.md#what-a-newcomer-may-read)) |
 | `/join general` | Joins a channel by its address and opens it. A name on its own means a channel on your own server (`#general:your-server`); a full address like `#ops:partner.example` works across servers |
 | `/dm anna` | Opens your direct conversation with Anna, or starts one, as *New direct message* in the sidebar does. A name on its own means somebody on your own server; `@anna:partner.example` works across servers |
+| `/poll` or `/poll Lunch where?` | Opens the dialog for a poll, with the question filled in if one was typed. The answers go in there, one to a field ([polls](message-actions.md#polls)) |
 | `/call` | Starts the call in the conversation you are in, or joins the one that is running there. Nothing goes after it: `/call me later` is not sent and starts nothing, and the line under the box says to begin it with `//` to send it as a message. In a call already, it says so instead of joining again |
 
 When a command cannot do what it was asked, a line under the box says why, and what you

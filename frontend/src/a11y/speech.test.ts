@@ -72,6 +72,12 @@ describe('spokenMessage', () => {
     expect(spokenMessage(msg({ msgtype: 'trapez.call', body: '', call: { video: true } }))).toBe('Bob started a video call.')
   })
 
+  it('says that somebody started a poll, then the question and the answers', () => {
+    expect(spokenMessage(msg({ msgtype: 'trapez.poll', body: 'Lunch where?\n1. Pizza\n2. Sushi' }))).toBe(
+      'Bob started a poll: Lunch where? 1. Pizza. 2. Sushi',
+    )
+  })
+
   it('reads an emote the way it is shown', () => {
     expect(spokenMessage(msg({ msgtype: 'm.emote', body: 'waves' }))).toBe('Bob waves')
   })

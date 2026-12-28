@@ -45,11 +45,34 @@ export interface CallRecord {
 }
 
 /**
- * A message as the interface draws it: the library's, and for a call's ring,
- * what became of it. The client's own addition, because the library's
- * messages are what people wrote, and a ring is not.
+ * A poll as the interface draws it: the question, each answer with its
+ * votes, and where this account stands. Counted by `tallyPoll`.
  */
-export type MatrixMessage = LibraryMessage & { call?: CallRecord }
+export interface PollRecord {
+  question: string
+  answers: { id: string; text: string; votes: number }[]
+  /** The results are shown while it runs, not only once it has ended. */
+  disclosed: boolean
+  /** How many answers one person may choose. */
+  maxSelections: number
+  /** How many people have a vote that counts. */
+  voters: number
+  /** Votes this device could not decrypt, and so could not count. */
+  unreadableVotes: number
+  /** What this account chose, as answer ids; empty when it has not voted. */
+  mine: string[]
+  ended: boolean
+  /** This account may end it: it started it, or may remove others' messages. */
+  canEnd: boolean
+}
+
+/**
+ * A message as the interface draws it: the library's, and for a call's ring,
+ * what became of it, and for a poll, how the voting stands. The client's own
+ * addition, because the library's messages are what people wrote, and a
+ * ring is not.
+ */
+export type MatrixMessage = LibraryMessage & { call?: CallRecord; poll?: PollRecord }
 
 /** Where the interface is: still looking, signed out, or signed in. */
 export type LoginState = 'loading' | 'logged_out' | 'logged_in'

@@ -1,5 +1,6 @@
-import { plural } from '@lingui/core/macro'
+import { plural, t } from '@lingui/core/macro'
 import { CALL_ENTRY } from '../matrix/timeline'
+import { POLL_ENTRY } from '../matrix/polls'
 import { attachmentSentence, unreadableSentence } from './speech'
 /**
  * What a screen reader is told when messages arrive in the open conversation.
@@ -106,6 +107,11 @@ function announceOne(message: Arrival): string {
   const attachment = attachmentSentence(name, message.msgtype, message.fileName)
   if (attachment) return attachment
   if (message.msgtype === 'm.emote') return `${name} ${shortened(message.body)}`
+  if (message.msgtype === POLL_ENTRY) {
+    // The body is the question and then the answers; the question is enough.
+    const question = shortened(message.body.split('\n')[0])
+    return t`${name} started a poll: ${question}`
+  }
   return `${name}: ${shortened(message.body)}`
 }
 

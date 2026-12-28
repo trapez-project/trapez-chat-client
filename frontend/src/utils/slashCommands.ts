@@ -14,7 +14,7 @@ import type { MessageDescriptor } from '@lingui/core'
  * by typing two slashes.
  */
 
-export type CommandName = 'me' | 'shrug' | 'topic' | 'invite' | 'join' | 'dm' | 'call'
+export type CommandName = 'me' | 'shrug' | 'topic' | 'invite' | 'join' | 'dm' | 'call' | 'poll'
 
 export interface CommandSpec {
   name: CommandName
@@ -74,6 +74,11 @@ export const COMMANDS: readonly CommandSpec[] = [
   {
     name: 'call',
     description: msg`Start the call here, or join it`,
+  },
+  {
+    name: 'poll',
+    argument: msg({ message: 'question', comment: 'After /poll in the list of commands, optional: the question to ask' }),
+    description: msg`Start a poll`,
   },
 ]
 

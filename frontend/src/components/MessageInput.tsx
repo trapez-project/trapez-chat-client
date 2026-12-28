@@ -35,6 +35,8 @@ interface Props {
    * character and the text is sent as typed.
    */
   onCommand?: (name: CommandName, args: string) => Promise<CommandOutcome>
+  /** Opens the dialog that starts a poll. No button without it. */
+  onPoll?: () => void
 }
 
 /** A line under the box about the last command: what happened, or why not. */
@@ -72,6 +74,7 @@ export default function MessageInput({
   typingNames = [],
   previews = false,
   onCommand,
+  onPoll,
 }: Props) {
   const { t, i18n } = useLingui()
   const placeholder = givenPlaceholder ?? t`Send a message…`
@@ -415,6 +418,20 @@ export default function MessageInput({
             </button>
             <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileChange} />
           </>
+        )}
+        {onPoll && (
+          <button
+            type="button"
+            onClick={onPoll}
+            disabled={busy}
+            aria-label={t`Start a poll`}
+            title={t`Start a poll`}
+            className="shrink-0 rounded-xl p-2 text-gray-500 transition-colors hover:bg-gray-200 hover:text-gray-700 active:bg-gray-300 disabled:opacity-40"
+          >
+            <svg aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 20h16M7 16V10m5 6V5m5 11v-4" />
+            </svg>
+          </button>
         )}
 
         <textarea
