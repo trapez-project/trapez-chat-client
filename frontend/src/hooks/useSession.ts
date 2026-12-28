@@ -104,6 +104,10 @@ export function useSession(
 ) {
 
   const [loginState, setLoginState] = useState<LoginState>('loading')
+  // Signed in is not the same as knowing your rooms: a session restored from
+  // the browser is signed in before the first sync has said where it is a
+  // member. A link to a room waits for this before saying it is not yours.
+  const [synced, setSynced] = useState(false)
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
   // Which device this is. Needed wherever a person can be signed in twice
   // at once and the two have to be told apart — a call is the first such
@@ -179,6 +183,7 @@ export function useSession(
           synced: () => {
             if (!current()) return
             callbacksRef.current.onSynced()
+            setSynced(true)
             setLoginState('logged_in')
           },
           presence: (who, state) => {
@@ -268,6 +273,7 @@ export function useSession(
     client?.stopClient()
 
     setLoginState('logged_out')
+    setSynced(false)
     setCurrentUserId(null)
     setCurrentDeviceId(null)
     setPresence({})
@@ -514,6 +520,7 @@ export function useSession(
 
   return {
     loginState,
+    synced,
     currentUserId,
     currentDeviceId,
     presence,

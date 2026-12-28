@@ -295,6 +295,38 @@ export async function loadHistoryToStart(
   return { messages: buildMessages(room), reachedStart: !hasOlderMessages(room) }
 }
 
+/** Whether an event is in the part of the room's timeline that is loaded. */
+export function isLoaded(room: Room, eventId: string): boolean {
+  return room.getLiveTimeline().getEvents().some((event) => event.getId() === eventId)
+}
+
+/**
+ * Fetch pages until one event is among them — the message a link points at.
+ *
+ * The same two guards as `loadHistoryToStart`, for the same reasons: it stops
+ * at the start of the room, on a page that brought nothing, and after
+ * `maxPages` in any case. `found` is false in all three, and the caller says
+ * so rather than leaving the person at the top of a long scroll wondering.
+ */
+export async function loadHistoryUntil(
+  client: MatrixClient,
+  room: Room,
+  eventId: string,
+  { limit = 100, maxPages = 50 }: { limit?: number; maxPages?: number } = {},
+): Promise<OlderMessages & { found: boolean }> {
+  for (let page = 0; page < maxPages && !isLoaded(room, eventId); page++) {
+    if (!hasOlderMessages(room)) break
+    const before = room.getLiveTimeline().getEvents().length
+    await client.scrollback(room, limit)
+    if (room.getLiveTimeline().getEvents().length === before) break
+  }
+  return {
+    messages: buildMessages(room),
+    reachedStart: !hasOlderMessages(room),
+    found: isLoaded(room, eventId),
+  }
+}
+
 // ---------------------------------------------------------------------------
 // What has not been read
 // ---------------------------------------------------------------------------

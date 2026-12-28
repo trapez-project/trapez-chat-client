@@ -33,6 +33,7 @@ import ExportHistory from './ExportHistory'
 import { firstUnreadIndex, unreadCount } from '../matrix/timeline'
 import { anchoredScrollTop, isAtBottom, isNearTop } from '../utils/scroll'
 import { handleOf } from '../utils/names'
+import { jumpToMessage } from '../utils/jumpToMessage'
 import type { PresenceStatus, RoomMember } from '../types/matrix'
 
 /** How far from the bottom still counts as being at it — about a line. */
@@ -278,6 +279,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
     markRoomRead,
     setTyping,
     typingUserIds,
+    jumpRequest,
   } = useMatrix()
   const { t } = useLingui()
 
@@ -400,6 +402,25 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
 
     if (stickToBottom.current) el.scrollTop = el.scrollHeight
   }, [messages])
+
+  /**
+   * A message a link pointed at, once it is drawn.
+   *
+   * Here, after the effect above, rather than wherever the link was opened:
+   * the conversation follows its newest message until somebody scrolls, and
+   * a jump from outside was undone by the next change to the list — the
+   * history the link itself had fetched among them. Letting go of the bottom
+   * first is what the button for the first unread message does too.
+   */
+  const jumped = useRef<{ eventId: string } | null>(null)
+  useLayoutEffect(() => {
+    if (!jumpRequest || jumped.current === jumpRequest) return
+    if (!document.getElementById(`message-${jumpRequest.eventId}`)) return
+    jumped.current = jumpRequest
+    stickToBottom.current = false
+    anchor.current = null
+    jumpToMessage(jumpRequest.eventId, 'instant')
+  }, [jumpRequest, messages])
 
   const fetchOlder = useCallback(
     async (toTheStart: boolean) => {

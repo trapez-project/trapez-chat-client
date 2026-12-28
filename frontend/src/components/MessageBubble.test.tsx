@@ -613,3 +613,37 @@ describe('the message source', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 })
+
+describe('a link to a message', () => {
+  it('is copied from the message, and the button says it worked', async () => {
+    const { user } = renderWithMatrix(<MessageBubble message={theirs()} />)
+    await user.click(screen.getByRole('button', { name: 'Copy a link to this message' }))
+    expect(await navigator.clipboard.readText())
+      .toBe(`${location.origin}${location.pathname}#/room/!general%3Aexample.org/%24theirs`)
+    expect(screen.getByRole('button', { name: 'Link copied' })).toBeInTheDocument()
+  })
+
+  it('to a message here opens in this tab, and a link anywhere else is left alone', async () => {
+    const here = `${location.origin}${location.pathname}#/room/!general%3Aexample.org/%24other`
+    const html = `<p><a href="${here}" target="_blank">that one</a> and <a href="https://example.org/" target="_blank">elsewhere</a></p>`
+    const { user } = renderWithMatrix(<MessageBubble message={theirs({ formattedBody: html })} />)
+
+    await user.click(screen.getByRole('link', { name: 'that one' }))
+    expect(location.hash).toBe('#/room/!general%3Aexample.org/%24other')
+
+    window.history.replaceState(null, '', location.pathname)
+    const outside = screen.getByRole('link', { name: 'elsewhere' })
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+    outside.dispatchEvent(click)
+    expect(click.defaultPrevented).toBe(false)
+    expect(location.hash).toBe('')
+  })
+
+  it('to a message here opens in this tab also when another app sent it as plain text', async () => {
+    const here = `${location.origin}${location.pathname}#/room/!general%3Aexample.org/%24other`
+    const { user } = renderWithMatrix(<MessageBubble message={theirs({ body: `see ${here}` })} />)
+    await user.click(screen.getByRole('link', { name: here }))
+    expect(location.hash).toBe('#/room/!general%3Aexample.org/%24other')
+    window.history.replaceState(null, '', location.pathname)
+  })
+})

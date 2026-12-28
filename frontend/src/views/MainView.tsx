@@ -7,6 +7,7 @@ import ChatArea from '../components/ChatArea'
 import ThreadSidebar from '../components/ThreadSidebar'
 import CallBar from '../components/call/CallBar'
 import NewVersionNotice from '../components/NewVersionNotice'
+import PermalinkOpener from '../components/PermalinkOpener'
 import CallInvite from '../components/call/CallInvite'
 import ReadAloudProvider from '../a11y/ReadAloudProvider'
 
@@ -63,6 +64,7 @@ export default function MainView() {
         */}
         <CallInvite />
         <NewVersionNotice />
+        <PermalinkOpener />
         <CallBar />
         <div className="flex min-h-0 w-full flex-1 overflow-hidden">
           {/* WorkspaceSidebar

@@ -29,7 +29,12 @@ run in containers, so nothing is installed on the developer's machine.
   Matrix edit, so it stays ticked for everybody. Each message can show its source, the
   raw event; in an encrypted room both as this device decrypted it and as the server
   holds it, with the keys to its files left out
-  ([why](doc/encryption.md#seeing-what-the-server-holds))
+  ([why](doc/encryption.md#seeing-what-the-server-holds)). Web addresses in a message
+  are links, also in messages other Matrix apps send without formatting
+- **Links to a message** — copied from the message, they open this Trapez at that
+  message, fetching older history if they have to and opening a thread reply in its
+  thread. The link is Trapez's own address, not matrix.to, and the room and message
+  after the `#` never reach a server
 - **Threads** (`m.thread`), with the option to also post a reply to the channel
 - **Reactions** (`m.reaction`) — an emoji picker that fetches nothing from anywhere,
   counts of the people behind each emoji, and your own reaction taken back by pressing

@@ -132,6 +132,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
     <Ctx.Provider
       value={{
         loginState: session.loginState,
+        synced: session.synced,
         currentUserId: session.currentUserId,
         presence: session.presence,
         displayName: session.displayName,
@@ -182,6 +183,8 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         deleteMessage: timeline.deleteMessage,
         togglePinned: timeline.togglePinned,
         eventSource: timeline.eventSource,
+        revealMessage: timeline.revealMessage,
+        jumpRequest: timeline.jumpRequest,
         canLoadOlder: timeline.canLoadOlder,
         loadingOlder: timeline.loadingOlder,
         loadOlder: timeline.loadOlder,

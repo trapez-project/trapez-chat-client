@@ -175,6 +175,7 @@ msgstr "Channels and conversations"
 #: src/components/ChatArea.tsx
 #: src/components/DisplaySettings.tsx
 #: src/components/EventSourceDialog.tsx
+#: src/components/PermalinkOpener.tsx
 #: src/components/PrivacySettings.tsx
 msgid "Close"
 msgstr "Close"
@@ -217,6 +218,10 @@ msgstr "Copied"
 msgid "Copy"
 msgstr "Copy"
 
+#: src/components/MessageBubble.tsx
+msgid "Copy a link to this message"
+msgstr "Copy a link to this message"
+
 #: src/hooks/useCodeCopyButtons.ts
 msgid "Copy code"
 msgstr "Copy code"
@@ -225,6 +230,10 @@ msgstr "Copy code"
 #: src/hooks/useCodeCopyButtons.ts
 msgid "Could not copy"
 msgstr "Could not copy"
+
+#: src/components/MessageBubble.tsx
+msgid "Could not copy the link"
+msgstr "Could not copy the link"
 
 #: src/views/LoginView.tsx
 msgid "Create account"
@@ -441,6 +450,10 @@ msgstr "Leave channel"
 #: src/components/sidebar/ChannelItem.tsx
 msgid "Leave channel {name}"
 msgstr "Leave channel {name}"
+
+#: src/components/MessageBubble.tsx
+msgid "Link copied"
+msgstr "Link copied"
 
 #: src/components/PreviewDomainsSettings.tsx
 #: src/components/PrivacySettings.tsx
@@ -879,6 +892,14 @@ msgstr "The list could not be saved. Try again."
 msgid "The message goes without a preview."
 msgstr "The message goes without a preview."
 
+#: src/components/PermalinkOpener.tsx
+msgid "The message this link points to is further back than this app loads in one go. Scroll up to load older messages."
+msgstr "The message this link points to is further back than this app loads in one go. Scroll up to load older messages."
+
+#: src/components/PermalinkOpener.tsx
+msgid "The message this link points to is not there to see: it was deleted, or it is from before you could read this conversation."
+msgstr "The message this link points to is not there to see: it was deleted, or it is from before you could read this conversation."
+
 #: src/components/MessageBubble.tsx
 msgid "The recording could not be loaded."
 msgstr "The recording could not be loaded."
@@ -955,6 +976,10 @@ msgstr "This file was stored unencrypted: the server can read it."
 #: src/components/ChatArea.tsx
 msgid "This is the beginning of the conversation."
 msgstr "This is the beginning of the conversation."
+
+#: src/components/PermalinkOpener.tsx
+msgid "This link is to a conversation you are not in. Somebody in it can invite you."
+msgstr "This link is to a conversation you are not in. Somebody in it can invite you."
 
 #: src/components/UnreadableMessage.tsx
 msgid "This message cannot be read on this device — it was sent to a set of devices this one is not in."
