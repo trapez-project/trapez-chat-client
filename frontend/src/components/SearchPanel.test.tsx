@@ -7,9 +7,11 @@ import { aRoom, renderWithMatrix } from '../test/matrix'
 import type { SearchHit } from '../types/matrix'
 import { matrixError } from '../test/matrixError'
 import { activateLanguage } from '../i18n/activate'
+import { parseMessageLink } from '../utils/permalink'
 
 afterEach(async () => {
   await activateLanguage('en', document.documentElement)
+  window.history.replaceState(null, '', window.location.pathname)
 })
 
 /**
@@ -82,16 +84,22 @@ describe('SearchPanel', () => {
     })
   })
 
-  it('opens the room a result came from', async () => {
+  it('opens a result at the message, the way a link to it does', async () => {
+    // Not just the room: a hit is usually further back than the room has
+    // loaded. The link to the message has the whole way there, and the
+    // permalink opener follows it (opening the room is its first step).
     const searchMessages = vi.fn().mockResolvedValue(outcome({ hits: [aHit()], count: 1 }))
-    const { user, matrix, onClose } = open({ searchMessages })
+    const { user, onClose } = open({ searchMessages })
 
     await user.type(screen.getByLabelText('Search messages'), 'quarterly')
     await user.click(screen.getByRole('button', { name: 'Search' }))
     await user.click(await screen.findByText('the quarterly report is late'))
 
-    expect(matrix.selectRoom).toHaveBeenCalledWith('!general:example.org')
     expect(onClose).toHaveBeenCalled()
+    expect(parseMessageLink(window.location.hash)).toEqual({
+      roomId: '!general:example.org',
+      eventId: '$found:example.org',
+    })
   })
 
   it('says when the answer is incomplete rather than showing an empty list', async () => {

@@ -63,7 +63,8 @@ run in containers, so nothing is installed on the developer's machine.
   ([why the name](doc/admin-configuration.md#previews-that-come-with-the-message))
 - **Federated invitations** — an invitation from another Matrix server asks before it
   joins you to anything, rather than silently adding you
-- **Search** — through the homeserver's own index, narrowed to a channel or a person
+- **Search** — through the homeserver's own index, narrowed to a channel or a person; a
+  result opens at the message, however far back it is
   ([what it will and will not find](doc/search-and-notifications.md))
 - **Desktop notifications**, raised by the open tab and no push gateway anywhere, with
   per-room muting that holds on every device. The browser is asked for permission when
