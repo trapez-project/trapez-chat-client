@@ -116,7 +116,7 @@ Target: WCAG 2.2 level AA, the benchmark used by EN 301 549.
 The groundwork was brought forward out of M4, because retrofitting it onto components
 three people were extending at the same time would have cost several times as much.
 [doc/accessibility.md](doc/accessibility.md) says exactly what holds today and what does
-not. **The client is not conformant**, and the conformance statement at the bottom of
+not. **The client is not conformant**, and the conformance report at the bottom of
 this table is still the last row for a reason.
 
 | | Item |
@@ -136,7 +136,7 @@ this table is still the last row for a reason.
 | ✅ | The interface in more than one language: English and German — formal ("Sie") by default, and *Deutsch (Du)* for whoever chooses it — with [Lingui](https://lingui.dev) (the English text stays in the code, ICU plurals, PO catalogs), a CI check that fails when a catalog is out of step or a translation is missing, and a language menu in the Display panel and on the sign-in screen. The language follows the browser unless the person chooses, an administrator can set the default (`language.default`), and the choice is kept in the account as a plain language code. Translated so far: the sign-in screen, the error messages, the Display panel, and the screen people see first once they are signed in: the channel list, the workspace bar, search and notifications, the conversation's header with its encryption badge, the empty screens and the controls for older history, the messages with the message box and the link previews under them, the Privacy panel, the dialogs for finding, creating, leaving and inviting, the call: the ring with its notification, the call bar, the camera pictures and what is said when a call will not start, what is used while reading: the message search, the thread pane, the pinned messages and the emoji picker, and the panels: profile, recovery key, device verification, read aloud, export, and the notice of a new version. Every screen is translated, and so is what is read aloud and what the screen reader announces, with a voice in the page's language. Still English: the exported file, a record of the conversation rather than a screen ([doc/i18n.md](doc/i18n.md#what-is-translated-so-far)) |
 | ✅ | **First-run onboarding.** The first screen after signing in asks where to start and offers the few ways to: browse or create a channel, write to somebody. And recovery, with the reason on the button, as long as it is not set up or this device is locked — the step nobody goes looking for and nobody else can take for them. Not a tour: a tour is clicked away, and an empty screen whose buttons do the thing is not. Every button is the quick-access list's own action, so this screen holds no logic of its own |
 | 📋 | A screen-reader session — NVDA and VoiceOver, by a person. Until it has happened, nothing here should be read as "works with a screen reader" |
-| 📋 | Accessibility statement |
+| 📋 | A conformance report: every WCAG 2.2 A and AA criterion with what holds, what does not, and what nobody has checked yet, kept in this repository and written after the screen-reader session. It is what a tender asks for and what an operator builds on. Not an accessibility statement: that is owed by whoever offers the service — a public body for its own installation under BITV 2.0, a business serving consumers under the BFSG — and names their contact and their installation. Trapez, as software one business runs for its own staff, has neither |
 
 ---
 
