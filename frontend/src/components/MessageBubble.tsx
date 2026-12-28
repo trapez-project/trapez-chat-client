@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import { plural, t } from '@lingui/core/macro'
 import { jumpToMessage } from '../utils/jumpToMessage'
@@ -130,34 +130,101 @@ function ImageAttachment({ message }: { message: MatrixMessage }) {
   )
 }
 
-function VideoAttachment({ message }: { message: MatrixMessage }) {
-  const video = useAttachmentUrl(message)
+/**
+ * A recording or a video is fetched when somebody presses play, not when its
+ * message is shown.
+ *
+ * Fetched on sight, every video scrolled past was downloaded whole, on a
+ * phone over mobile data as well, whether or not anybody watched it. The
+ * homeserver cannot send part of a file (Synapse answers no range requests),
+ * and an encrypted file can only be checked once all of it is there, so the
+ * whole file is fetched either way; the button decides only whether it is
+ * fetched at all. It says how big the file is, which is what somebody on a
+ * metered connection wants to know before pressing it.
+ *
+ * Once it has arrived it plays, since pressing was asking for that. A
+ * browser that refuses to start sound after a wait leaves the controls on
+ * screen, and a second press plays it.
+ */
+function PlayOnPress({ message, kind }: { message: MatrixMessage; kind: 'audio' | 'video' }) {
+  const { t } = useLingui()
+  const [wanted, setWanted] = useState(false)
+  const media = useAttachmentUrl(wanted ? message : { fileUrl: undefined })
+  const element = useRef<HTMLMediaElement | null>(null)
+  const nameId = useId()
+
+  useEffect(() => {
+    if (!media.url) return
+    try {
+      void element.current?.play()?.catch(() => {})
+    } catch {
+      // No playback here (a test's DOM): the controls are there to press.
+    }
+  }, [media.url])
+
+  const size = message.fileSize != null ? formatSize(message.fileSize) : null
+  const video = kind === 'video'
+
+  let body: React.ReactNode
+  if (media.url) {
+    body = video
+      ? <video ref={(el) => { element.current = el }} controls src={media.url} className="max-h-64 w-full" aria-describedby={nameId} />
+      : <audio ref={(el) => { element.current = el }} controls src={media.url} className="w-full" aria-describedby={nameId} />
+  } else if (media.failed) {
+    body = (
+      <p role="alert" className={`p-2 text-xs ${video ? 'text-gray-200' : 'text-red-700'}`}>
+        {video ? <Trans>The video could not be loaded.</Trans> : <Trans>The recording could not be loaded.</Trans>}
+      </p>
+    )
+  } else if (wanted) {
+    body = (
+      <p role="status" className={`p-2 text-xs ${video ? 'text-gray-200' : 'text-gray-600'}`}>
+        {video ? <Trans>Loading video…</Trans> : <Trans>Loading audio…</Trans>}
+      </p>
+    )
+  } else {
+    body = (
+      <button
+        type="button"
+        onClick={() => setWanted(true)}
+        aria-describedby={nameId}
+        className={
+          video
+            ? 'flex h-24 w-full items-center justify-center gap-2 text-sm font-medium text-white transition-colors hover:bg-white/10'
+            : 'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm font-medium text-gray-800 transition-colors hover:bg-gray-200'
+        }
+      >
+        <svg aria-hidden="true" className={video ? 'h-8 w-8' : 'h-5 w-5 text-purple-600'} viewBox="0 0 24 24" fill="currentColor">
+          <path d="M8 5.14v13.72a1 1 0 001.5.86l11-6.86a1 1 0 000-1.72l-11-6.86A1 1 0 008 5.14z" />
+        </svg>
+        <span>
+          {video ? t`Play video` : t`Play recording`}
+          {size !== null && <>{' '}<span className={`ml-1 text-xs font-normal ${video ? 'text-gray-300' : 'text-gray-600'}`}>{size}</span></>}
+        </span>
+      </button>
+    )
+  }
+
   return (
-    <div className="mt-1.5 max-w-sm overflow-hidden rounded-lg border border-gray-200 bg-black">
-      {video.url
-        ? <video controls src={video.url} className="max-h-64 w-full" preload="metadata" />
-        : <div className="flex h-24 items-center justify-center text-xs text-gray-400">
-            {video.failed ? <Trans>The video could not be loaded.</Trans> : <Trans>Loading video…</Trans>}
-          </div>
-      }
-      <div className="px-2 py-1 text-xs text-gray-500">{message.fileName}</div>
+    <div className={
+      video
+        ? 'mt-1.5 max-w-sm overflow-hidden rounded-lg border border-gray-200 bg-black'
+        : 'mt-1.5 max-w-sm rounded-lg border border-gray-200 bg-gray-50 p-1'
+    }>
+      {body}
+      <p id={nameId} className={`truncate px-2 py-1 text-xs ${video ? 'bg-white text-gray-600' : 'text-gray-600'}`}>
+        {message.fileName}
+      </p>
     </div>
   )
 }
 
+function VideoAttachment({ message }: { message: MatrixMessage }) {
+  return <PlayOnPress message={message} kind="video" />
+}
+
 function AudioAttachment({ message }: { message: MatrixMessage }) {
-  const audio = useAttachmentUrl(message)
-  return (
-    <div className="mt-1.5 max-w-sm rounded-lg border border-gray-200 bg-gray-50 p-2">
-      {audio.url
-        ? <audio controls src={audio.url} className="w-full" />
-        : <p className="text-xs text-gray-600">
-            {audio.failed ? <Trans>The recording could not be loaded.</Trans> : <Trans>Loading audio…</Trans>}
-          </p>
-      }
-      <p className="mt-1 truncate text-xs text-gray-500">{message.fileName}</p>
-    </div>
-  )
+  return <PlayOnPress message={message} kind="audio" />
 }
 
 function FileAttachment({ message }: { message: MatrixMessage }) {
