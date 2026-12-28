@@ -54,5 +54,6 @@ experimental_features:
 
 # Delayed events (MSC4140). A participant's call membership is accompanied by a
 # withdrawal scheduled for later, so a browser that vanishes without saying
-# goodbye does not sit in the member list of a call that ended hours ago.
-max_event_delay_duration: 24h
+# goodbye does not sit in the member list of a call that ended hours ago. And
+# "Send later" schedules a message with them, up to this far ahead.
+max_event_delay_duration: 7d

@@ -77,6 +77,10 @@ msgstr "{count, plural, one {# pinned message} other {# pinned messages}}"
 msgid "{count, plural, one {# unread message} other {# unread messages}}"
 msgstr "{count, plural, one {# unread message} other {# unread messages}}"
 
+#: src/components/SchedulePicker.tsx
+msgid "{days, plural, one {This server holds a message for at most # day. Choose an earlier time.} other {This server holds a message for at most # days. Choose an earlier time.}}"
+msgstr "{days, plural, one {This server holds a message for at most # day. Choose an earlier time.} other {This server holds a message for at most # days. Choose an earlier time.}}"
+
 #: src/components/UrlPreview.tsx
 msgid "{domain} could not be added to your list. Try again."
 msgstr "{domain} could not be added to your list. Try again."
@@ -104,6 +108,10 @@ msgstr "{firstTyping} and {secondTyping} are typing…"
 #: src/components/MessageInput.tsx
 msgid "{firstTyping} is typing…"
 msgstr "{firstTyping} is typing…"
+
+#: src/components/SchedulePicker.tsx
+msgid "{hours, plural, one {This server holds a message for at most # hour. Choose an earlier time.} other {This server holds a message for at most # hours. Choose an earlier time.}}"
+msgstr "{hours, plural, one {This server holds a message for at most # hour. Choose an earlier time.} other {This server holds a message for at most # hours. Choose an earlier time.}}"
 
 #: src/a11y/speech.ts
 msgid "{lines, plural, one {Code block, one line} other {Code block, # lines}}"
@@ -452,6 +460,10 @@ msgstr "An attachment"
 msgid "Another of your devices wants to be verified."
 msgstr "Another of your devices wants to be verified."
 
+#: src/components/SchedulePicker.tsx
+msgid "Another time"
+msgstr "Another time"
+
 #: src/components/call/CallInvite.tsx
 msgid "Answer"
 msgstr "Answer"
@@ -633,6 +645,10 @@ msgstr "Check that both devices show the same seven pictures, in the same order.
 msgid "Checking…"
 msgstr "Checking…"
 
+#: src/components/SchedulePicker.tsx
+msgid "Choose a time at least a minute from now."
+msgstr "Choose a time at least a minute from now."
+
 #: src/components/ChatArea.tsx
 #: src/components/EventSourceDialog.tsx
 #: src/components/ExportHistory.tsx
@@ -771,6 +787,10 @@ msgstr "Currently private — invite-only"
 msgid "Data for other programs"
 msgstr "Data for other programs"
 
+#: src/components/SchedulePicker.tsx
+msgid "Date and time ({zone})"
+msgstr "Date and time ({zone})"
+
 #: src/components/call/CallInvite.tsx
 #: src/components/ChannelSidebar.tsx
 msgid "Decline"
@@ -789,8 +809,13 @@ msgid "Default microphone"
 msgstr "Default microphone"
 
 #: src/components/MessageBubble.tsx
+#: src/components/ScheduledMessages.tsx
 msgid "Delete"
 msgstr "Delete"
+
+#: src/components/ScheduledMessages.tsx
+msgid "Delete it? It will not be sent."
+msgstr "Delete it? It will not be sent."
 
 #: src/components/MessageBubble.tsx
 msgid "Delete this message"
@@ -799,6 +824,10 @@ msgstr "Delete this message"
 #: src/components/MessageBubble.tsx
 msgid "Delete this message for everyone?"
 msgstr "Delete this message for everyone?"
+
+#: src/components/ScheduledMessages.tsx
+msgid "Delete: {body}"
+msgstr "Delete: {body}"
 
 #: src/components/NotificationMenu.tsx
 msgid "Desktop notifications"
@@ -862,6 +891,10 @@ msgstr "download save file"
 msgid "Earlier messages stay unreadable to them."
 msgstr "Earlier messages stay unreadable to them."
 
+#: src/components/ScheduledMessages.tsx
+msgid "Edit"
+msgstr "Edit"
+
 #: src/components/MessageBubble.tsx
 msgid "Edit message"
 msgstr "Edit message"
@@ -869,6 +902,10 @@ msgstr "Edit message"
 #: src/components/MessageBubble.tsx
 msgid "Edit this message"
 msgstr "Edit this message"
+
+#: src/components/ScheduledMessages.tsx
+msgid "Edit: {body}"
+msgstr "Edit: {body}"
 
 #: src/matrix/roomMode.ts
 msgid "Encrypted"
@@ -1158,6 +1195,10 @@ msgstr "Invite someone to this channel"
 msgid "Invite user to channel"
 msgstr "Invite user to channel"
 
+#: src/components/ScheduledMessages.tsx
+msgid "It could not be deleted. Try again."
+msgstr "It could not be deleted. Try again."
+
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "It could not be listed in Browse Channels just now, so others cannot find it there yet."
 msgstr "It could not be listed in Browse Channels just now, so others cannot find it there yet."
@@ -1165,6 +1206,18 @@ msgstr "It could not be listed in Browse Channels just now, so others cannot fin
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "It could not be listed just now. Try again in a moment."
 msgstr "It could not be listed just now. Try again in a moment."
+
+#: src/components/ScheduledMessages.tsx
+msgid "It could not be sent. Try again."
+msgstr "It could not be sent. Try again."
+
+#: src/components/ScheduledMessages.tsx
+msgid "It could not be taken back to change. Try again."
+msgstr "It could not be taken back to change. Try again."
+
+#: src/components/SchedulePicker.tsx
+msgid "It is encrypted now, for the people in this conversation now. Somebody who joins before it is sent cannot read it. Until then the text is kept in this browser, so you can see and change it; signing out deletes that copy."
+msgstr "It is encrypted now, for the people in this conversation now. Somebody who joins before it is sent cannot read it. Until then the text is kept in this browser, so you can see and change it; signing out deletes that copy."
 
 #: src/components/MessageInput.tsx
 msgid "Italic (Ctrl+I)"
@@ -1210,6 +1263,10 @@ msgstr "Jump to the first unread message"
 #: src/components/CommandPalette.tsx
 msgid "Just arrived"
 msgstr "Just arrived"
+
+#: src/components/ScheduledMessages.tsx
+msgid "Keep"
+msgstr "Keep"
 
 #: src/components/PollCard.tsx
 msgid "Keep it open"
@@ -1391,6 +1448,10 @@ msgstr "Missed call from {name}"
 #: src/components/CallEntry.tsx
 msgid "Missed video call from {name}"
 msgstr "Missed video call from {name}"
+
+#: src/components/SchedulePicker.tsx
+msgid "Monday morning"
+msgstr "Monday morning"
 
 #: src/components/DisplaySettings.tsx
 msgid "More room in and around every button and field."
@@ -1907,6 +1968,22 @@ msgstr "Saving…"
 msgid "Say it as something you do: “Anna waves”"
 msgstr "Say it as something you do: “Anna waves”"
 
+#: src/components/SchedulePicker.tsx
+msgid "Schedule"
+msgstr "Schedule"
+
+#: src/components/MessageInput.tsx
+msgid "Scheduled for {when}. It is listed above the box until it is sent."
+msgstr "Scheduled for {when}. It is listed above the box until it is sent."
+
+#: src/components/ScheduledMessages.tsx
+msgid "Scheduled messages"
+msgstr "Scheduled messages"
+
+#: src/components/SchedulePicker.tsx
+msgid "Scheduling…"
+msgstr "Scheduling…"
+
 #: src/components/SearchPanel.tsx
 msgid "Search"
 msgstr "Search"
@@ -1957,6 +2034,19 @@ msgstr "Send a message…"
 #: src/components/modals/InviteModal.tsx
 msgid "Send invite"
 msgstr "Send invite"
+
+#: src/components/MessageInput.tsx
+#: src/components/SchedulePicker.tsx
+msgid "Send later"
+msgstr "Send later"
+
+#: src/components/ScheduledMessages.tsx
+msgid "Send now"
+msgstr "Send now"
+
+#: src/components/ScheduledMessages.tsx
+msgid "Send now: {body}"
+msgstr "Send now: {body}"
 
 #: src/components/PrivacySettings.tsx
 msgid "Send read receipts"
@@ -2272,6 +2362,10 @@ msgstr "The list of channels could not be loaded."
 msgid "The media server could not be reached from this device, so the call could not start. If it keeps failing here while others can join, tell whoever runs the server which device and which network this was."
 msgstr "The media server could not be reached from this device, so the call could not start. If it keeps failing here while others can join, tell whoever runs the server which device and which network this was."
 
+#: src/components/SchedulePicker.tsx
+msgid "The message could not be scheduled. Try again."
+msgstr "The message could not be scheduled. Try again."
+
 #: src/hooks/useSlashCommands.ts
 msgid "The message could not be sent. Try again."
 msgstr "The message could not be sent. Try again."
@@ -2356,6 +2450,10 @@ msgstr "The server has reached a limit its administrator set. Ask them to look a
 #: src/utils/plainError.ts
 msgid "The server ran into a problem. Try again in a moment."
 msgstr "The server ran into a problem. Try again in a moment."
+
+#: src/components/SchedulePicker.tsx
+msgid "The server sends it at the time you choose, even if none of your devices is online then."
+msgstr "The server sends it at the time you choose, even if none of your devices is online then."
 
 #: src/matrix/rtc.ts
 msgid "The server would not let you into this call. You may no longer be a member of this channel."
@@ -2498,6 +2596,10 @@ msgstr "This did not work. Try again, and if it keeps failing, tell whoever runs
 msgid "This file was stored unencrypted: the server can read it."
 msgstr "This file was stored unencrypted: the server can read it."
 
+#: src/components/SchedulePicker.tsx
+msgid "This is further ahead than this server holds a message. Choose an earlier time."
+msgstr "This is further ahead than this server holds a message. Choose an earlier time."
+
 #: src/components/ReadAloudSettings.tsx
 msgid "This is how Trapez reads a message to you."
 msgstr "This is how Trapez reads a message to you."
@@ -2602,6 +2704,10 @@ msgstr "To start a poll, use /poll in the channel rather than in a thread."
 #: src/components/ChatArea.tsx
 msgid "Today"
 msgstr "Today"
+
+#: src/components/SchedulePicker.tsx
+msgid "Tomorrow morning"
+msgstr "Tomorrow morning"
 
 #: src/utils/plainError.ts
 msgid "Too many attempts. Try again in {wait, plural, one {a second} other {# seconds}}."
@@ -2783,6 +2889,10 @@ msgstr "What's this channel about?"
 msgid "Whatever was said while this channel was holding its past back stays unreadable either way: those keys were never kept to be passed on."
 msgstr "Whatever was said while this channel was holding its past back stays unreadable either way: those keys were never kept to be passed on."
 
+#: src/components/SchedulePicker.tsx
+msgid "When"
+msgstr "When"
+
 #: src/components/Welcome.tsx
 msgid "Where would you like to start?"
 msgstr "Where would you like to start?"
@@ -2883,6 +2993,7 @@ msgid "You are not allowed to invite people to this channel."
 msgstr "You are not allowed to invite people to this channel."
 
 #: src/components/modals/PollModal.tsx
+#: src/components/SchedulePicker.tsx
 msgid "You are not allowed to send messages here."
 msgstr "You are not allowed to send messages here."
 

@@ -40,6 +40,8 @@ import CallEntry from './CallEntry'
 import { anchoredScrollTop, isAtBottom, isNearTop } from '../utils/scroll'
 import { handleOf } from '../utils/names'
 import { jumpToMessage } from '../utils/jumpToMessage'
+import ScheduledMessages from './ScheduledMessages'
+import { describeRoomMode } from '../matrix/roomMode'
 import type { PresenceStatus, RoomMember } from '../types/matrix'
 
 /** How far from the bottom still counts as being at it — about a line. */
@@ -278,6 +280,8 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
     setTyping,
     typingUserIds,
     jumpRequest,
+    canSchedule,
+    scheduleMessage,
   } = useMatrix()
   const { t } = useLingui()
 
@@ -318,6 +322,8 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
   }
   const [showInvite, setShowInvite] = useState(false)
   const [showPoll, setShowPoll] = useState(false)
+  // A scheduled message taken back to be changed, on its way into the box.
+  const [draft, setDraft] = useState<{ text: string; id: number } | undefined>(undefined)
 
   /**
    * Whether the newest message is on screen.
@@ -729,6 +735,11 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
       </div>
       )}
 
+      {/* Waiting to be sent, above the box they were written in. */}
+      {currentRoomId && (
+        <ScheduledMessages onEdit={(text) => setDraft((before) => ({ text, id: (before?.id ?? 0) + 1 }))} />
+      )}
+
       {/* Input */}
       {currentRoomId && (
         <div className="shrink-0 border-t border-gray-200">
@@ -743,6 +754,9 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
             typingNames={typingNames}
             onCommand={runCommand}
             onPoll={() => { setPollQuestion(''); setShowPoll(true) }}
+            onSchedule={canSchedule ? (body, sendAt, preview) => scheduleMessage(currentRoomId, body, sendAt, preview) : undefined}
+            encrypted={room ? describeRoomMode(room).mode === 'confidential' : false}
+            draft={draft}
           />
         </div>
       )}

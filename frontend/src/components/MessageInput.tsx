@@ -9,6 +9,7 @@ import { applyInline, type FormatAction } from '../utils/formatting'
 import type { RoomMember } from '../types/matrix'
 import type { OutgoingPreview } from '../matrix/messages'
 import ComposerPreview, { type ComposerPreviewHandle } from './ComposerPreview'
+import SchedulePicker from './SchedulePicker'
 import { commandsMatching, parseCommand, type CommandName, type CommandSpec } from '../utils/slashCommands'
 import type { CommandOutcome } from '../hooks/useSlashCommands'
 
@@ -37,6 +38,18 @@ interface Props {
   onCommand?: (name: CommandName, args: string) => Promise<CommandOutcome>
   /** Opens the dialog that starts a poll. No button without it. */
   onPoll?: () => void
+  /**
+   * Hands the message to the server to send at `sendAt`. No "Send later"
+   * button without it: the server cannot, or the box stands alone.
+   */
+  onSchedule?: (body: string, sendAt: number, preview?: OutgoingPreview) => Promise<void>
+  /** Whether the conversation is encrypted, for what "Send later" says. */
+  encrypted?: boolean
+  /**
+   * Text to put in the box, such as a scheduled message taken back to be
+   * changed. A new `id` puts it in again, even when the text is the same.
+   */
+  draft?: { text: string; id: number }
 }
 
 /** A line under the box about the last command: what happened, or why not. */
@@ -75,6 +88,9 @@ export default function MessageInput({
   previews = false,
   onCommand,
   onPoll,
+  onSchedule,
+  encrypted = false,
+  draft,
 }: Props) {
   const { t, i18n } = useLingui()
   const placeholder = givenPlaceholder ?? t`Send a message…`
@@ -86,6 +102,14 @@ export default function MessageInput({
   const [notice, setNotice] = useState<Notice | null>(null)
   // Escape closes the list of commands until the text changes again.
   const [commandsClosed, setCommandsClosed] = useState(false)
+  const [scheduling, setScheduling] = useState(false)
+  // The draft last put in the box, so that each is put in once.
+  const [draftShown, setDraftShown] = useState<number | null>(null)
+  if (draft && draft.id !== draftShown) {
+    setDraftShown(draft.id)
+    setText(draft.text)
+    setNotice(null)
+  }
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const pendingCaret = useRef<number | null>(null)
@@ -192,6 +216,37 @@ export default function MessageInput({
     } finally {
       setSending(false)
     }
+  }
+
+  /**
+   * What "Send later" would send: the text as written, when it is a message.
+   * A command (`/topic`, `/invite`) does its work now or not at all.
+   */
+  function schedulable(): string | null {
+    const trimmed = text.trim()
+    if (!trimmed) return null
+    const parsed = onCommand ? parseCommand(trimmed) : { kind: 'text' as const, body: trimmed }
+    return parsed.kind === 'text' ? parsed.body : null
+  }
+
+  async function schedule(sendAt: number) {
+    const sent = text
+    const body = schedulable()
+    if (!onSchedule || body === null) return
+    const preview = previewHandle.current?.outgoing
+    await (preview ? onSchedule(body, sendAt, preview) : onSchedule(body, sendAt))
+    previewHandle.current?.reset()
+    onTyping(false)
+    setText((current) => (current === sent ? '' : current))
+    const when = i18n.date(new Date(sendAt), {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZoneName: 'short',
+    })
+    setNotice({ ok: true, text: t`Scheduled for ${when}. It is listed above the box until it is sent.` })
   }
 
   function handleKey(e: KeyboardEvent<HTMLTextAreaElement>) {
@@ -486,6 +541,20 @@ export default function MessageInput({
           className="min-w-0 flex-1 resize-none rounded-xl border border-gray-300 bg-white px-3 py-2.5 sm:px-4 text-sm text-gray-900 placeholder-gray-500 outline-hidden focus:border-purple-400 focus:ring-1 focus:ring-purple-400 disabled:opacity-60 max-h-40 overflow-y-auto"
           style={{ minHeight: '42px' }}
         />
+        {onSchedule && (
+          <button
+            type="button"
+            onClick={() => setScheduling(true)}
+            disabled={schedulable() === null || busy}
+            aria-label={t`Send later`}
+            title={t`Send later`}
+            className="shrink-0 rounded-xl p-2.5 text-gray-500 transition-colors hover:bg-gray-200 hover:text-gray-700 active:bg-gray-300 disabled:opacity-40"
+          >
+            <svg aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </button>
+        )}
         <button
           type="submit"
           disabled={!text.trim() || busy}
@@ -518,6 +587,16 @@ export default function MessageInput({
         </p>
       )}
       {previews && <ComposerPreview text={text} handle={previewHandle} />}
+      {scheduling && (
+        <SchedulePicker
+          encrypted={encrypted}
+          onSchedule={schedule}
+          onClose={() => {
+            setScheduling(false)
+            textareaRef.current?.focus()
+          }}
+        />
+      )}
     </div>
   )
 }
