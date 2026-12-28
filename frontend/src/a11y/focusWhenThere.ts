@@ -19,6 +19,9 @@ const STEP_MS = 50
 export function focusWhenThere(ids: readonly string[], pressed: Element | null): void {
   const until = Date.now() + WAIT_MS
   const attempt = (): void => {
+    // A page that has gone away while this waited: a test that has finished,
+    // or a window being closed.
+    if (typeof document === 'undefined') return
     const active = document.activeElement
     const lost = active === null || active === document.body || active === pressed
     if (!lost) return
