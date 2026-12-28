@@ -180,6 +180,10 @@ msgstr "{replyCount, plural, one {# Antwort} other {# Antworten}}"
 msgid "{unread, plural, one {# new message} other {# new messages}}"
 msgstr "{unread, plural, one {# neue Nachricht} other {# neue Nachrichten}}"
 
+#: src/hooks/useSlashCommands.ts
+msgid "/call takes nothing after it. To send this as a message, begin it with //."
+msgstr "/call braucht nichts dahinter. Um dies als Nachricht zu senden, beginnen Sie sie mit //."
+
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "#{name} is invite-only"
 msgstr "#{name} ist nur auf Einladung zugänglich"
@@ -1241,6 +1245,7 @@ msgstr "stummgeschaltet"
 msgid "Muting is kept in your account, so it holds on every device you sign in from."
 msgstr "Die Stummschaltung wird in Ihrem Konto gespeichert und gilt auf jedem Gerät, auf dem Sie sich anmelden."
 
+#. After /dm in the list of commands: who to write to
 #. After /invite in the list of commands: who to invite
 #: src/utils/slashCommands.ts
 msgid "name"
@@ -1827,6 +1832,10 @@ msgstr "Gruppenunterhaltung beginnen"
 msgid "Start new conversation"
 msgstr "Neue Unterhaltung beginnen"
 
+#: src/utils/slashCommands.ts
+msgid "Start the call here, or join it"
+msgstr "Den Anruf hier starten oder ihm beitreten"
+
 #: src/components/ThreadSidebar.tsx
 msgid "Start the discussion below"
 msgstr "Antworten Sie unten, um die Diskussion zu beginnen."
@@ -1896,11 +1905,16 @@ msgstr "Der Browser blockiert Benachrichtigungen für diese Seite. Bitte erlaube
 msgid "The call could not start. {reason}"
 msgstr "Der Anruf konnte nicht beginnen. {reason}"
 
+#: src/hooks/useSlashCommands.ts
+msgid "The call could not start. Try again."
+msgstr "Der Anruf konnte nicht beginnen. Versuchen Sie es noch einmal."
+
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "The channel could not be created."
 msgstr "Der Kanal konnte nicht erstellt werden."
 
 #: src/components/sidebar/NewDmForm.tsx
+#: src/hooks/useSlashCommands.ts
 msgid "The conversation could not be started."
 msgstr "Die Unterhaltung konnte nicht begonnen werden."
 
@@ -2065,6 +2079,7 @@ msgstr "Für diesen Link gibt es keine Vorschau."
 #: src/components/modals/AddUserToGroupDmModal.tsx
 #: src/components/modals/InviteModal.tsx
 #: src/components/sidebar/NewDmForm.tsx
+#: src/hooks/useSlashCommands.ts
 msgid "There is no such person on that server."
 msgstr "Auf diesem Server gibt es diese Person nicht."
 
@@ -2467,12 +2482,20 @@ msgid "Write this down now."
 msgstr "Notieren Sie ihn jetzt."
 
 #: src/utils/slashCommands.ts
+msgid "Write to someone directly"
+msgstr "Jemandem direkt schreiben"
+
+#: src/utils/slashCommands.ts
 msgid "Write what you do after /me, as in “/me waves”."
 msgstr "Schreiben Sie hinter /me, was Sie tun, etwa „/me winkt“."
 
 #: src/utils/slashCommands.ts
 msgid "Write who to invite after /invite, as in “/invite @anna:example.org”."
 msgstr "Schreiben Sie hinter /invite, wen Sie einladen möchten, etwa „/invite @anna:example.org“."
+
+#: src/utils/slashCommands.ts
+msgid "Write who you want to write to after /dm, as in “/dm @anna:example.org”."
+msgstr "Schreiben Sie hinter /dm, wem Sie schreiben möchten, etwa „/dm @anna:example.org“."
 
 #: src/components/ChatArea.tsx
 msgid "Yesterday"
@@ -2483,6 +2506,10 @@ msgstr "Gestern"
 #: src/components/MessageBubble.tsx
 msgid "you"
 msgstr "Sie"
+
+#: src/hooks/useSlashCommands.ts
+msgid "You are already in the call here."
+msgstr "Sie sind hier bereits im Anruf."
 
 #: src/components/modals/AddUserToGroupDmModal.tsx
 msgid "You are not allowed to add people to this conversation."

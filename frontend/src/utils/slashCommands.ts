@@ -14,12 +14,15 @@ import type { MessageDescriptor } from '@lingui/core'
  * by typing two slashes.
  */
 
-export type CommandName = 'me' | 'shrug' | 'topic' | 'invite' | 'join'
+export type CommandName = 'me' | 'shrug' | 'topic' | 'invite' | 'join' | 'dm' | 'call'
 
 export interface CommandSpec {
   name: CommandName
-  /** What goes after it, as the list shows it. Translated where shown. */
-  argument: MessageDescriptor
+  /**
+   * What goes after it, as the list shows it. Translated where shown.
+   * Absent for a command that takes nothing, like `/call`.
+   */
+  argument?: MessageDescriptor
   /**
    * What to say when it is sent with nothing after it. Absent for a
    * command that does something without, like `/shrug` on its own.
@@ -61,6 +64,16 @@ export const COMMANDS: readonly CommandSpec[] = [
     argument: msg({ message: '#channel', comment: 'After /join in the list of commands: a channel address' }),
     whenMissing: msg`Write the channel’s address after /join, as in “/join #general”.`,
     description: msg`Join a channel by its address`,
+  },
+  {
+    name: 'dm',
+    argument: msg({ message: 'name', comment: 'After /dm in the list of commands: who to write to' }),
+    whenMissing: msg`Write who you want to write to after /dm, as in “/dm @anna:example.org”.`,
+    description: msg`Write to someone directly`,
+  },
+  {
+    name: 'call',
+    description: msg`Start the call here, or join it`,
   },
 ]
 

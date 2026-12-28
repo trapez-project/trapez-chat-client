@@ -103,6 +103,37 @@ describe('useSlashCommands', () => {
     expect(outcome).toEqual({ ok: false, say: 'There is no channel at #nowhere:example.org.' })
   })
 
+  it('opens a direct conversation with the person named', async () => {
+    const { run, matrix } = setup()
+    expect(await run('dm', '@anna:example.org')).toEqual({ ok: true, say: null })
+    expect(matrix.createDm).toHaveBeenCalledWith('@anna:example.org')
+  })
+
+  it('says so when there is nobody by that name', async () => {
+    const { run } = setup({ createDm: vi.fn().mockRejectedValue(refusal('M_NOT_FOUND')) })
+    expect(await run('dm', 'nobody')).toEqual({ ok: false, say: 'There is no such person on that server.' })
+  })
+
+  it('starts or joins the call in the open conversation', async () => {
+    const { run, matrix } = setup()
+    expect(await run('call', '')).toEqual({ ok: true, say: null })
+    expect(matrix.joinCall).toHaveBeenCalledWith(ROOM)
+  })
+
+  it('does not hang up and rejoin the call you are already in', async () => {
+    const { run, matrix } = setup({ inRoomCall: true })
+    expect(await run('call', '')).toEqual({ ok: true, say: 'You are already in the call here.' })
+    expect(matrix.joinCall).not.toHaveBeenCalled()
+  })
+
+  it('starts nothing for a message that only begins like /call', async () => {
+    const { run, matrix } = setup()
+    const outcome = await run('call', 'me when you are back')
+    expect(outcome.ok).toBe(false)
+    expect(outcome.say).toMatch(/begin it with \/\//)
+    expect(matrix.joinCall).not.toHaveBeenCalled()
+  })
+
   it('answers in German', async () => {
     await activateLanguage('de')
     const { run } = setup({ setTopic: vi.fn().mockRejectedValue(refusal('M_FORBIDDEN')) })
