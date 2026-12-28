@@ -7,6 +7,19 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: de\n"
 
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "· not listed, so others cannot find it here"
+msgstr "· nicht eingetragen, daher finden andere ihn hier nicht"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "· private"
+msgstr "· privat"
+
+#. placeholder {0}: room.memberCount
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "{0, plural, one {# member} other {# members}}"
+msgstr "{0, plural, one {# Mitglied} other {# Mitglieder}}"
+
 #: src/components/UrlPreview.tsx
 msgid "{domain} could not be added to your list. Try again."
 msgstr "{domain} konnte nicht zu Ihrer Liste hinzugefügt werden. Bitte versuchen Sie es erneut."
@@ -43,6 +56,26 @@ msgstr "{replyCount, plural, one {# Antwort} other {# Antworten}}"
 msgid "{unread, plural, one {# new message} other {# new messages}}"
 msgstr "{unread, plural, one {# neue Nachricht} other {# neue Nachrichten}}"
 
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "#{name} is invite-only"
+msgstr "#{name} ist nur auf Einladung zugänglich"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "#{name} is listed in Browse Channels"
+msgstr "#{name} ist unter „Kanäle durchsuchen“ eingetragen"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "#{name} is ready, but it is not listed"
+msgstr "#{name} ist eingerichtet, aber nicht eingetragen"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "#{name} is ready, but it is not listed yet"
+msgstr "#{name} ist eingerichtet, aber noch nicht eingetragen"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "↻ Refresh"
+msgstr "↻ Aktualisieren"
+
 #: src/components/MessageBubble.tsx
 msgid "<0>{sender}</0> — message deleted"
 msgstr "<0>{sender}</0> – Nachricht gelöscht"
@@ -54,6 +87,18 @@ msgstr "100 % (Standard)"
 #: src/views/LoginView.tsx
 msgid "100% open source · Built for GDPR · Matrix protocol"
 msgstr "100 % Open Source · Für die DSGVO gebaut · Matrix-Protokoll"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "A channel “#{duplicateName}” already exists — use Browse Channels to join it."
+msgstr "Einen Kanal „#{duplicateName}“ gibt es schon – treten Sie ihm über „Kanäle durchsuchen“ bei."
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "A channel “#{duplicateName}” already exists and you are a member — switch to it in the sidebar."
+msgstr "Einen Kanal „#{duplicateName}“ gibt es schon, und Sie sind Mitglied – wechseln Sie in der Seitenleiste dorthin."
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "A channel called #{nameTrimmed} already exists on this server, but it is not listed, so it does not show up in Browse Channels. Ask somebody in it to invite you."
+msgstr "Auf diesem Server gibt es schon einen Kanal namens #{nameTrimmed}, aber er ist nicht eingetragen und erscheint deshalb nicht unter „Kanäle durchsuchen“. Bitten Sie jemanden darin, Sie einzuladen."
 
 #: src/components/PreviewDomainsSettings.tsx
 msgid "A link shows a button first, and its preview is fetched only when somebody presses it."
@@ -91,6 +136,10 @@ msgstr "Reaktion hinzufügen"
 msgid "Add it again"
 msgstr "Wieder anfügen"
 
+#: src/components/modals/AddUserToGroupDmModal.tsx
+msgid "Add someone to this conversation"
+msgstr "Jemanden zu dieser Unterhaltung hinzufügen"
+
 #: src/components/sidebar/DmItem.tsx
 msgid "Add user (creates a new conversation to preserve history)"
 msgstr "Person hinzufügen (legt eine neue Unterhaltung an, damit der bisherige Verlauf bleibt)"
@@ -102,6 +151,15 @@ msgstr "Person zu {name} hinzufügen (legt eine neue Unterhaltung an, damit der 
 #: src/components/WorkspaceSidebar.tsx
 msgid "Add workspace (coming soon)"
 msgstr "Arbeitsbereich hinzufügen (folgt später)"
+
+#: src/components/modals/AddUserToGroupDmModal.tsx
+msgid "Adding somebody creates a <0>new conversation</0> with everyone. The original conversation with <1>{roomName}</1> stays as it is, so nobody loses access to past messages."
+msgstr "Durch das Hinzufügen entsteht eine <0>neue Unterhaltung</0> mit allen. Die bisherige Unterhaltung mit <1>{roomName}</1> bleibt, wie sie ist, sodass niemand den Zugang zu früheren Nachrichten verliert."
+
+#: src/components/modals/AddUserToGroupDmModal.tsx
+#: src/components/modals/InviteModal.tsx
+msgid "alice  or  @alice:example.org"
+msgstr "alice  oder  @alice:example.org"
 
 #: src/components/sidebar/NewDmForm.tsx
 msgid "alice  or  alice, karl"
@@ -118,6 +176,10 @@ msgstr "Vorschauen von {domain} immer anzeigen"
 #: src/matrix/roomMode.ts
 msgid "Anybody on this server can join this channel and read what is said here."
 msgstr "Alle auf diesem Server können diesem Kanal beitreten und lesen, was hier gesagt wird."
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Anyone on this server can join"
+msgstr "Alle auf diesem Server können beitreten"
 
 #: src/components/EventSourceDialog.tsx
 msgid "As the server holds it"
@@ -152,6 +214,14 @@ msgstr "Schreiben Sie die erste Nachricht."
 msgid "Bold (Ctrl+B)"
 msgstr "Fett (Strg+B)"
 
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Browse Channels"
+msgstr "Kanäle durchsuchen"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Browse or create a channel"
+msgstr "Kanal suchen oder erstellen"
+
 #: src/components/sidebar/BuildLine.tsx
 msgid "Built {fullTime}"
 msgstr "Gebaut am {fullTime}"
@@ -161,10 +231,24 @@ msgid "Built {when}"
 msgstr "Gebaut am {when}"
 
 #: src/components/MessageBubble.tsx
+#: src/components/modals/AddUserToGroupDmModal.tsx
+#: src/components/modals/ConvertGroupDmModal.tsx
+#: src/components/modals/JoinOrCreateModal.tsx
+#: src/components/modals/LeaveRoomModal.tsx
 msgid "Cancel"
 msgstr "Abbrechen"
 
+#: src/components/modals/ConvertGroupDmModal.tsx
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Channel name"
+msgstr "Kanalname"
+
+#: src/components/modals/ConvertGroupDmModal.tsx
+msgid "channel-name"
+msgstr "kanal-name"
+
 #: src/components/ChannelSidebar.tsx
+#: src/components/modals/JoinOrCreateModal.tsx
 msgid "Channels"
 msgstr "Kanäle"
 
@@ -175,6 +259,8 @@ msgstr "Kanäle und Unterhaltungen"
 #: src/components/ChatArea.tsx
 #: src/components/DisplaySettings.tsx
 #: src/components/EventSourceDialog.tsx
+#: src/components/modals/InviteModal.tsx
+#: src/components/modals/JoinOrCreateModal.tsx
 #: src/components/PermalinkOpener.tsx
 #: src/components/PrivacySettings.tsx
 msgid "Close"
@@ -200,6 +286,10 @@ msgstr "Verbindung wird hergestellt…"
 msgid "Contrast"
 msgstr "Kontrast"
 
+#: src/components/modals/ConvertGroupDmModal.tsx
+msgid "Convert to a named channel"
+msgstr "In einen Kanal mit Namen umwandeln"
+
 #: src/components/sidebar/DmItem.tsx
 msgid "Convert to named channel"
 msgstr "In einen Kanal mit Namen umwandeln"
@@ -207,6 +297,10 @@ msgstr "In einen Kanal mit Namen umwandeln"
 #: src/components/sidebar/DmItem.tsx
 msgid "Convert to named channel — {name}"
 msgstr "{name} in einen Kanal mit Namen umwandeln"
+
+#: src/components/modals/ConvertGroupDmModal.tsx
+msgid "Converting…"
+msgstr "Wird umgewandelt…"
 
 #: src/components/EventSourceDialog.tsx
 #: src/hooks/useCodeCopyButtons.ts
@@ -238,6 +332,23 @@ msgstr "Link konnte nicht kopiert werden"
 #: src/views/LoginView.tsx
 msgid "Create account"
 msgstr "Konto erstellen"
+
+#: src/components/modals/ConvertGroupDmModal.tsx
+msgid "Create channel"
+msgstr "Kanal erstellen"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Create Channel"
+msgstr "Kanal erstellen"
+
+#: src/components/modals/AddUserToGroupDmModal.tsx
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Creating…"
+msgstr "Wird erstellt…"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Currently private — invite-only"
+msgstr "Derzeit privat – nur auf Einladung"
 
 #: src/components/ChannelSidebar.tsx
 msgid "Decline"
@@ -279,9 +390,17 @@ msgstr "Anzeigeeinstellungen"
 msgid "Domain to add"
 msgstr "Hinzuzufügende Domain"
 
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Done"
+msgstr "Fertig"
+
 #: src/components/MessageBubble.tsx
 msgid "Download"
 msgstr "Herunterladen"
+
+#: src/matrix/inviteHistory.ts
+msgid "Earlier messages stay unreadable to them."
+msgstr "Frühere Nachrichten bleiben für die Person unlesbar."
 
 #: src/components/MessageBubble.tsx
 msgid "Edit message"
@@ -311,9 +430,21 @@ msgstr "Die Verschlüsselung ist in diesem Browser nicht gestartet. Schalten Sie
 msgid "Encryption: {label}"
 msgstr "Verschlüsselung: {label}"
 
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "End-to-end encrypted"
+msgstr "Ende-zu-Ende-verschlüsselt"
+
 #: src/components/MessageBubble.tsx
 msgid "Enter sends, Escape cancels"
 msgstr "Enter sendet, Esc bricht ab"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Everybody on this server can now find it and join it."
+msgstr "Alle auf diesem Server können ihn jetzt finden und ihm beitreten."
+
+#: src/matrix/inviteHistory.ts
+msgid "Everything that was said before them"
+msgstr "Alles, was vor dem Beitritt gesagt wurde"
 
 #: src/views/LoginView.tsx
 msgid "Federated enterprise chat — self-hosted"
@@ -335,6 +466,14 @@ msgstr "Formatierung"
 msgid "from {inviter}"
 msgstr "von {inviter}"
 
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "general"
+msgstr "allgemein"
+
+#: src/components/modals/ConvertGroupDmModal.tsx
+msgid "Give this group conversation (<0>{roomName}</0>) a permanent name. It will move to your channels list."
+msgstr "Geben Sie dieser Gruppenunterhaltung (<0>{roomName}</0>) einen dauerhaften Namen. Sie steht dann in Ihrer Liste der Kanäle."
+
 #: src/components/ChatArea.tsx
 msgid "Go to the beginning"
 msgstr "Zum Anfang"
@@ -355,6 +494,10 @@ msgstr "Wird mit der Nachricht mitgeschickt."
 msgid "Group conversation with {count} people"
 msgstr "Gruppenunterhaltung mit {count} Personen"
 
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "Hide"
+msgstr "Ausblenden"
+
 #: src/components/sidebar/DmItem.tsx
 msgid "Hide conversation"
 msgstr "Unterhaltung ausblenden"
@@ -362,6 +505,18 @@ msgstr "Unterhaltung ausblenden"
 #: src/components/sidebar/DmItem.tsx
 msgid "Hide conversation {name}"
 msgstr "Unterhaltung {name} ausblenden"
+
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "Hide conversation?"
+msgstr "Unterhaltung ausblenden?"
+
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "Hide direct message?"
+msgstr "Direktnachricht ausblenden?"
+
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "Hiding…"
+msgstr "Wird ausgeblendet…"
 
 #: src/components/DisplaySettings.tsx
 msgid "High"
@@ -399,21 +554,49 @@ msgstr "Code im Text"
 msgid "Invitation only — but the server can read what is said here."
 msgstr "Nur auf Einladung – aber der Server kann lesen, was hier gesagt wird."
 
+#: src/components/modals/InviteModal.tsx
+msgid "Invitation sent!"
+msgstr "Einladung gesendet."
+
 #: src/components/ChannelSidebar.tsx
 msgid "Invitations"
 msgstr "Einladungen"
+
+#: src/components/modals/InviteModal.tsx
+msgid "Invite someone to this channel"
+msgstr "Jemanden in diesen Kanal einladen"
 
 #: src/components/ChatArea.tsx
 msgid "Invite user to channel"
 msgstr "Person in den Kanal einladen"
 
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "It could not be listed in Browse Channels just now, so others cannot find it there yet."
+msgstr "Er konnte gerade nicht unter „Kanäle durchsuchen“ eingetragen werden, deshalb finden andere ihn dort noch nicht."
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "It could not be listed just now. Try again in a moment."
+msgstr "Er konnte gerade nicht eingetragen werden. Bitte versuchen Sie es gleich noch einmal."
+
 #: src/components/MessageInput.tsx
 msgid "Italic (Ctrl+I)"
 msgstr "Kursiv (Strg+I)"
 
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Join"
+msgstr "Beitreten"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Join {roomName}"
+msgstr "{roomName} beitreten"
+
 #: src/components/call/CallButton.tsx
 msgid "Join call · {people}"
 msgstr "Anruf beitreten · {people}"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Joined"
+msgstr "Beigetreten"
 
 #: src/components/call/CallButton.tsx
 msgid "Joining…"
@@ -439,6 +622,10 @@ msgstr "Große Bedienelemente"
 msgid "Large text"
 msgstr "Große Schrift"
 
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "Leave"
+msgstr "Verlassen"
+
 #: src/components/call/CallButton.tsx
 msgid "Leave call"
 msgstr "Anruf verlassen"
@@ -450,6 +637,18 @@ msgstr "Kanal verlassen"
 #: src/components/sidebar/ChannelItem.tsx
 msgid "Leave channel {name}"
 msgstr "Kanal {name} verlassen"
+
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "Leave channel?"
+msgstr "Kanal verlassen?"
+
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "Leave private channel?"
+msgstr "Privaten Kanal verlassen?"
+
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "Leaving…"
+msgstr "Wird verlassen…"
 
 #: src/components/MessageBubble.tsx
 msgid "Link copied"
@@ -468,6 +667,14 @@ msgstr "Linkvorschauen werden hier nur geladen, wenn Sie darum bitten oder die D
 msgid "Links to the domains below, and to anything under them, show their preview in every conversation without asking. Your server fetches each one, so the site learns that its link was shared here. In an encrypted conversation your server also sees the link."
 msgstr "Links auf die folgenden Domains und alles darunter zeigen ihre Vorschau in jeder Unterhaltung ohne Rückfrage. Ihr Server ruft jede davon ab, und die Website erfährt so, dass ihr Link hier geteilt wurde. In einer verschlüsselten Unterhaltung sieht Ihr Server dabei auch den Link."
 
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "List"
+msgstr "Eintragen"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "List {roomName} in Browse Channels"
+msgstr "{roomName} unter „Kanäle durchsuchen“ eintragen"
+
 #: src/components/ChatArea.tsx
 msgid "Load earlier messages"
 msgstr "Ältere Nachrichten laden"
@@ -483,6 +690,10 @@ msgstr "Am {dateTime} geladen. Die Website wurde nicht erneut gefragt."
 #: src/components/MessageBubble.tsx
 msgid "Loading audio…"
 msgstr "Audio wird geladen…"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Loading channels…"
+msgstr "Kanäle werden geladen…"
 
 #: src/components/ChatArea.tsx
 msgid "Loading earlier messages…"
@@ -537,6 +748,14 @@ msgstr "Neuer Kanal"
 msgid "New direct message"
 msgstr "Neue Direktnachricht"
 
+#: src/matrix/inviteHistory.ts
+msgid "New members of this channel are given everything that was said before them. Changing that takes a moderator."
+msgstr "Neue Mitglieder dieses Kanals bekommen alles, was vor ihrem Beitritt gesagt wurde. Ändern kann das nur die Moderation."
+
+#: src/matrix/inviteHistory.ts
+msgid "New members of this channel start from the moment they join. Changing that takes a moderator."
+msgstr "Neue Mitglieder dieses Kanals lesen ab ihrem Beitritt mit. Ändern kann das nur die Moderation."
+
 #: src/components/ChannelSidebar.tsx
 msgid "No channels yet"
 msgstr "Noch keine Kanäle"
@@ -544,6 +763,10 @@ msgstr "Noch keine Kanäle"
 #: src/components/ChatArea.tsx
 msgid "No messages yet"
 msgstr "Noch keine Nachrichten"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "No public channels found."
+msgstr "Keine öffentlichen Kanäle gefunden."
 
 #: src/matrix/roomMode.ts
 msgid "Nobody can switch this off. A conversation is encrypted from the moment it is made, or never."
@@ -592,9 +815,17 @@ msgstr "Online"
 msgid "Online (you)"
 msgstr "Online (Sie)"
 
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Only people on this server, and that cannot be changed later"
+msgstr "Nur Personen auf diesem Server, und das lässt sich später nicht ändern"
+
 #: src/matrix/roomMode.ts
 msgid "Only the people in this conversation can read it. The server holds what it cannot open."
 msgstr "Nur die Personen in dieser Unterhaltung können sie lesen. Der Server verwahrt, was er nicht öffnen kann."
+
+#: src/matrix/inviteHistory.ts
+msgid "Only what is said once they are in"
+msgstr "Nur, was nach dem Beitritt gesagt wird"
 
 #: src/components/NotificationMenu.tsx
 msgid "Only when I am mentioned"
@@ -603,6 +834,10 @@ msgstr "Nur wenn ich erwähnt werde"
 #: src/components/MessageBubble.tsx
 msgid "Open"
 msgstr "Öffnen"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Open to other servers"
+msgstr "Offen für andere Server"
 
 #: src/components/MessageInput.tsx
 msgid "Ordered list"
@@ -623,6 +858,14 @@ msgstr "Passwort"
 #: src/views/LoginView.tsx
 msgid "Passwords do not match."
 msgstr "Die Passwörter stimmen nicht überein."
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "People on other servers can be invited"
+msgstr "Personen auf anderen Servern können eingeladen werden"
+
+#: src/components/modals/InviteModal.tsx
+msgid "People on this server are added straight away. Someone on another server is asked first; write their address as @name:their.server."
+msgstr "Personen auf diesem Server werden sofort hinzugefügt. Wer auf einem anderen Server ist, wird zuerst gefragt; schreiben Sie die Adresse dann als @name:anderer.server."
 
 #: src/components/MessageInput.tsx
 msgid "People you can mention"
@@ -670,6 +913,10 @@ msgstr "Privater Kanal"
 msgid "Profile Settings"
 msgstr "Profileinstellungen"
 
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Public channel"
+msgstr "Öffentlicher Kanal"
+
 #: src/components/MessageInput.tsx
 msgid "Quote"
 msgstr "Zitat"
@@ -681,6 +928,10 @@ msgstr "Reaktionen"
 #: src/components/MessageBubble.tsx
 msgid "Read this message aloud"
 msgstr "Diese Nachricht vorlesen"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Refreshing…"
+msgstr "Wird aktualisiert…"
 
 #: src/views/LoginView.tsx
 msgid "Register"
@@ -759,9 +1010,17 @@ msgstr "Senden"
 msgid "Send a message…"
 msgstr "Nachricht schreiben…"
 
+#: src/components/modals/InviteModal.tsx
+msgid "Send invite"
+msgstr "Einladung senden"
+
 #: src/components/PrivacySettings.tsx
 msgid "Send read receipts"
 msgstr "Lesebestätigungen senden"
+
+#: src/components/modals/InviteModal.tsx
+msgid "Sending…"
+msgstr "Wird gesendet…"
 
 #: src/views/LoginView.tsx
 msgid "Server"
@@ -832,6 +1091,10 @@ msgstr "Unterhaltung beginnen"
 msgid "Start group conversation"
 msgstr "Gruppenunterhaltung beginnen"
 
+#: src/components/modals/AddUserToGroupDmModal.tsx
+msgid "Start new conversation"
+msgstr "Neue Unterhaltung beginnen"
+
 #: src/components/MessageBubble.tsx
 msgid "Stop reading aloud"
 msgstr "Vorlesen beenden"
@@ -868,9 +1131,17 @@ msgstr "Das Konto konnte nicht erstellt werden. Bitte versuchen Sie es erneut."
 msgid "The browser is blocking notifications for this site. Allow them in the address bar, then try again."
 msgstr "Der Browser blockiert Benachrichtigungen für diese Seite. Bitte erlauben Sie sie in der Adressleiste und versuchen Sie es dann erneut."
 
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "The channel could not be created."
+msgstr "Der Kanal konnte nicht erstellt werden."
+
 #: src/components/sidebar/NewDmForm.tsx
 msgid "The conversation could not be started."
 msgstr "Die Unterhaltung konnte nicht begonnen werden."
+
+#: src/components/modals/ConvertGroupDmModal.tsx
+msgid "The conversation could not be turned into a channel."
+msgstr "Die Unterhaltung konnte nicht in einen Kanal umgewandelt werden."
 
 #: src/components/MessageBubble.tsx
 msgid "The file stays on the server until an administrator removes it."
@@ -880,6 +1151,10 @@ msgstr "Die Datei bleibt auf dem Server, bis die Administration sie entfernt."
 msgid "The image could not be loaded."
 msgstr "Das Bild konnte nicht geladen werden."
 
+#: src/components/modals/InviteModal.tsx
+msgid "The invitation could not be sent."
+msgstr "Die Einladung konnte nicht gesendet werden."
+
 #: src/components/EventSourceDialog.tsx
 msgid "The keys to its files are left out: whoever has a key and the file can open it, and source like this gets copied into tickets."
 msgstr "Die Schlüssel zu ihren Dateien sind ausgelassen: Wer einen Schlüssel und die Datei hat, kann sie öffnen, und ein Quelltext wie dieser landet oft in Tickets."
@@ -887,6 +1162,10 @@ msgstr "Die Schlüssel zu ihren Dateien sind ausgelassen: Wer einen Schlüssel u
 #: src/components/PreviewDomainsSettings.tsx
 msgid "The list could not be saved. Try again."
 msgstr "Die Liste konnte nicht gespeichert werden. Bitte versuchen Sie es erneut."
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "The list of channels could not be loaded."
+msgstr "Die Liste der Kanäle konnte nicht geladen werden."
 
 #: src/components/ComposerPreview.tsx
 msgid "The message goes without a preview."
@@ -900,6 +1179,10 @@ msgstr "Die Nachricht, auf die dieser Link zeigt, liegt weiter zurück, als dies
 msgid "The message this link points to is not there to see: it was deleted, or it is from before you could read this conversation."
 msgstr "Die Nachricht, auf die dieser Link zeigt, ist nicht zu sehen: Sie wurde gelöscht, oder sie stammt aus der Zeit, bevor Sie diese Unterhaltung lesen konnten."
 
+#: src/components/modals/AddUserToGroupDmModal.tsx
+msgid "The person could not be added."
+msgstr "Die Person konnte nicht hinzugefügt werden."
+
 #: src/components/MessageBubble.tsx
 msgid "The recording could not be loaded."
 msgstr "Die Aufnahme konnte nicht geladen werden."
@@ -907,6 +1190,14 @@ msgstr "Die Aufnahme konnte nicht geladen werden."
 #: src/components/PreviewDomainsSettings.tsx
 msgid "The same goes for a link you write: under the message box you can add its preview, and it is then sent inside your message. Your server fetches it once, and nobody else's server visits the page. A preview that came inside somebody's message says who sent it."
 msgstr "Dasselbe gilt für einen Link, den Sie schreiben: Unter dem Eingabefeld können Sie seine Vorschau anfügen, und sie wird dann in Ihrer Nachricht mitgeschickt. Ihr Server ruft sie einmal ab, und kein anderer Server besucht die Seite. Eine Vorschau, die in einer Nachricht mitkam, nennt, wer sie mitgeschickt hat."
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "The server can read this channel, so searching it works"
+msgstr "Der Server kann diesen Kanal lesen, deshalb funktioniert die Suche darin"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "The server cannot read this channel — and cannot search it either"
+msgstr "Der Server kann diesen Kanal nicht lesen – und auch nicht durchsuchen"
 
 #: src/utils/plainError.ts
 msgid "The server could not find that."
@@ -941,6 +1232,8 @@ msgstr "Unter dieser Adresse gibt es keinen Chat-Server."
 msgid "There is no preview for this link."
 msgstr "Für diesen Link gibt es keine Vorschau."
 
+#: src/components/modals/AddUserToGroupDmModal.tsx
+#: src/components/modals/InviteModal.tsx
 #: src/components/sidebar/NewDmForm.tsx
 msgid "There is no such person on that server."
 msgstr "Auf diesem Server gibt es diese Person nicht."
@@ -961,6 +1254,22 @@ msgstr "Dieser Browser kann keine Desktop-Benachrichtigungen anzeigen."
 msgid "This browser would not start the part of Trapez that holds your sign-in. Reload the page; if this message comes back, signing in is not possible in this browser."
 msgstr "Dieser Browser hat den Teil von Trapez nicht gestartet, der Ihre Anmeldung verwahrt. Bitte laden Sie die Seite neu. Erscheint diese Meldung wieder, ist eine Anmeldung in diesem Browser nicht möglich."
 
+#: src/matrix/inviteHistory.ts
+msgid "This channel is not encrypted, so anyone who joins reads everything in it. Who may read a message is settled when it is sent, not when somebody arrives, so there is nothing to decide now."
+msgstr "Dieser Kanal ist nicht verschlüsselt: Wer beitritt, kann alles darin lesen. Wer eine Nachricht lesen darf, wird beim Senden festgelegt, nicht beim Beitritt – hier gibt es also nichts zu entscheiden."
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "This channel takes members by invitation only."
+msgstr "Dieser Kanal nimmt Mitglieder nur auf Einladung auf."
+
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "This conversation is hidden from your sidebar — history is preserved. Starting a new direct message with this person will bring it straight back."
+msgstr "Die Unterhaltung verschwindet aus Ihrer Seitenleiste, der Verlauf bleibt erhalten. Eine neue Direktnachricht an diese Person holt sie sofort zurück."
+
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "This conversation is hidden from your sidebar — history is preserved. Starting a new group chat with the same people will bring it straight back."
+msgstr "Die Unterhaltung verschwindet aus Ihrer Seitenleiste, der Verlauf bleibt erhalten. Eine neue Gruppenunterhaltung mit denselben Personen holt sie sofort zurück."
+
 #: src/components/DisplaySettings.tsx
 msgid "This device asks for more contrast, so it is on."
 msgstr "Dieses Gerät verlangt mehr Kontrast, deshalb ist er an."
@@ -968,6 +1277,10 @@ msgstr "Dieses Gerät verlangt mehr Kontrast, deshalb ist er an."
 #: src/components/DisplaySettings.tsx
 msgid "This device does not ask for more contrast, so it is off."
 msgstr "Dieses Gerät verlangt keinen höheren Kontrast, deshalb ist er aus."
+
+#: src/matrix/inviteHistory.ts
+msgid "This device is not verified, so it cannot hand over the keys to earlier messages — whoever you invite will find them unreadable. Verify this device in Settings to be able to pass the past on."
+msgstr "Dieses Gerät ist nicht verifiziert und kann deshalb die Schlüssel zu früheren Nachrichten nicht weitergeben – wer eingeladen wird, kann sie nicht lesen. Verifizieren Sie dieses Gerät in den Einstellungen, um den Verlauf weitergeben zu können."
 
 #: src/components/MessageBubble.tsx
 msgid "This file was stored unencrypted: the server can read it."
@@ -993,6 +1306,18 @@ msgstr "Diese Nachricht ist auf diesem Gerät nicht mehr geladen. Scrollen Sie z
 msgid "This needs an account on the server."
 msgstr "Dafür ist ein Konto auf dem Server nötig."
 
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "This server does not let channels be listed in Browse Channels, and it would not make #{name} invite-only either. Anybody who knows its address can join it, but nobody can find it. Your administrator can allow listing."
+msgstr "Dieser Server lässt keine Kanäle unter „Kanäle durchsuchen“ eintragen, und er hat #{name} auch nicht auf Einladung beschränkt. Wer die Adresse kennt, kann beitreten, aber niemand kann den Kanal finden. Ihre Administration kann das Eintragen erlauben."
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "This server does not let channels be listed in Browse Channels. A public channel that nobody can find would only be a hidden one, so #{name} now lets in only the people you invite: use the invite button in the channel header. It is not encrypted, like every channel created public, and a channel cannot be encrypted later. If it should be, create a private channel instead."
+msgstr "Dieser Server lässt keine Kanäle unter „Kanäle durchsuchen“ eintragen. Ein öffentlicher Kanal, den niemand finden kann, wäre nur ein versteckter. Deshalb lässt #{name} jetzt nur die Personen herein, die Sie einladen: über die Schaltfläche zum Einladen im Kanalkopf. Wie jeder öffentlich erstellte Kanal ist er nicht verschlüsselt, und ein Kanal lässt sich später nicht verschlüsseln. Soll er verschlüsselt sein, erstellen Sie stattdessen einen privaten Kanal."
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "This server does not let channels be listed. Your administrator can allow it."
+msgstr "Dieser Server lässt keine Kanäle eintragen. Ihre Administration kann das erlauben."
+
 #: src/views/LoginView.tsx
 msgid "This server does not take new accounts. Ask its administrator for one."
 msgstr "Dieser Server nimmt keine neuen Konten an. Bitte fragen Sie die Administration nach einem Konto."
@@ -1017,6 +1342,10 @@ msgstr "Zu viele Versuche. Bitte versuchen Sie es in {wait, plural, one {einer S
 msgid "Too many attempts. Wait a moment, then try again."
 msgstr "Zu viele Versuche. Bitte warten Sie einen Moment und versuchen Sie es dann erneut."
 
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Topic <0>(optional)</0>"
+msgstr "Thema <0>(optional)</0>"
+
 #: src/utils/plainError.ts
 msgid "Trapez could not reach {server}. Check the address and your connection, then try again."
 msgstr "Trapez konnte {server} nicht erreichen. Bitte prüfen Sie die Adresse und Ihre Verbindung und versuchen Sie es dann erneut."
@@ -1025,6 +1354,10 @@ msgstr "Trapez konnte {server} nicht erreichen. Bitte prüfen Sie die Adresse un
 msgid "Trapez could not reach the server. Check the address and your connection, then try again."
 msgstr "Trapez konnte den Server nicht erreichen. Bitte prüfen Sie die Adresse und Ihre Verbindung und versuchen Sie es dann erneut."
 
+#: src/matrix/inviteHistory.ts
+msgid "Trapez hands over the keys to this channel's past. Those only reach somebody whose own device has recovery set up."
+msgstr "Trapez gibt die Schlüssel zum bisherigen Verlauf dieses Kanals weiter. Sie kommen nur an, wenn auf dem Gerät der eingeladenen Person die Wiederherstellung eingerichtet ist."
+
 #: src/matrix/sessionWorker.ts
 msgid "Trapez keeps your sign-in out of the page, and browsers only allow that over https. Open Trapez over https, or over localhost while developing."
 msgstr "Trapez hält Ihre Anmeldung aus der Seite heraus, und Browser erlauben das nur über https. Bitte öffnen Sie Trapez über https, bei der Entwicklung über localhost."
@@ -1032,6 +1365,14 @@ msgstr "Trapez hält Ihre Anmeldung aus der Seite heraus, und Browser erlauben d
 #: src/components/NotificationMenu.tsx
 msgid "Trapez will ask the browser for permission when you choose one of these. Nothing is sent anywhere: the notification comes from this tab."
 msgstr "Trapez fragt den Browser um Erlaubnis, sobald Sie eine der beiden Möglichkeiten wählen. Es wird nichts verschickt: Die Benachrichtigung kommt aus diesem Tab."
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Try again"
+msgstr "Erneut versuchen"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Trying…"
+msgstr "Wird versucht…"
 
 #: src/components/NotificationMenu.tsx
 msgid "Turn notifications off"
@@ -1065,13 +1406,37 @@ msgstr "Version {revision} · {when}"
 msgid "View the message source"
 msgstr "Quelltext der Nachricht anzeigen"
 
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "Warning: this action cannot be undone without server admin access."
+msgstr "Achtung: Das lässt sich ohne Administrationszugang zum Server nicht rückgängig machen."
+
+#: src/components/modals/InviteModal.tsx
+msgid "What may they read of this channel?"
+msgstr "Was darf die Person von diesem Kanal lesen?"
+
 #: src/components/PrivacySettings.tsx
 msgid "What this client tells the server about you."
 msgstr "Was diese App dem Server über Sie mitteilt."
 
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "What's this channel about?"
+msgstr "Worum geht es in diesem Kanal?"
+
+#: src/matrix/inviteHistory.ts
+msgid "Whatever was said while this channel was holding its past back stays unreadable either way: those keys were never kept to be passed on."
+msgstr "Was gesagt wurde, während dieser Kanal seinen Verlauf zurückhielt, bleibt in jedem Fall unlesbar: Diese Schlüssel wurden nie zur Weitergabe aufbewahrt."
+
 #: src/matrix/roomMode.ts
 msgid "Who gets in is controlled; what is said is not hidden from whoever runs the server. That is a promise about how it is run, not something the arithmetic prevents."
 msgstr "Wer hereinkommt, ist geregelt; was gesagt wird, ist vor denen, die den Server betreiben, nicht verborgen. Das ist ein Versprechen über den Betrieb, nicht etwas, das die Mathematik verhindert."
+
+#: src/components/modals/AddUserToGroupDmModal.tsx
+msgid "Who to add"
+msgstr "Wen hinzufügen?"
+
+#: src/components/modals/InviteModal.tsx
+msgid "Who to invite"
+msgstr "Wen einladen?"
 
 #: src/components/sidebar/NewDmForm.tsx
 msgid "Who to message — several names, separated by commas, start a group"
@@ -1100,6 +1465,18 @@ msgstr "Gestern"
 msgid "you"
 msgstr "Sie"
 
+#: src/components/modals/AddUserToGroupDmModal.tsx
+msgid "You are not allowed to add people to this conversation."
+msgstr "Sie dürfen dieser Unterhaltung keine Personen hinzufügen."
+
+#: src/components/modals/ConvertGroupDmModal.tsx
+msgid "You are not allowed to change this conversation."
+msgstr "Sie dürfen diese Unterhaltung nicht ändern."
+
+#: src/components/modals/InviteModal.tsx
+msgid "You are not allowed to invite people to this channel."
+msgstr "Sie dürfen keine Personen in diesen Kanal einladen."
+
 #: src/components/NotificationMenu.tsx
 msgid "You are notified about every message."
 msgstr "Sie werden bei jeder Nachricht benachrichtigt."
@@ -1107,6 +1484,22 @@ msgstr "Sie werden bei jeder Nachricht benachrichtigt."
 #: src/components/NotificationMenu.tsx
 msgid "You are notified only when somebody mentions you."
 msgstr "Sie werden nur benachrichtigt, wenn jemand Sie erwähnt."
+
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "You are the last member. The channel will become inaccessible — nobody will be able to invite others back without server admin access."
+msgstr "Sie sind das letzte Mitglied. Danach ist der Kanal unzugänglich – ohne Administrationszugang zum Server kann niemand mehr jemanden einladen."
+
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "You can rejoin anytime from Browse Channels."
+msgstr "Sie können jederzeit über „Kanäle durchsuchen“ wieder beitreten."
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "You could not join this channel. Try again."
+msgstr "Sie konnten diesem Kanal nicht beitreten. Bitte versuchen Sie es erneut."
+
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "You will need to be invited again by a channel member to return."
+msgstr "Um zurückzukehren, müssen Sie von einem Mitglied des Kanals erneut eingeladen werden."
 
 #: src/components/WorkspaceSidebar.tsx
 msgid "Your account"

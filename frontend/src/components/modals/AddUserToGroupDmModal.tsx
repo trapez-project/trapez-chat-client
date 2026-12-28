@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react'
+import { Trans, useLingui } from '@lingui/react/macro'
 import Dialog from '../../a11y/Dialog'
 import { plainError } from '../../utils/plainError'
 
@@ -14,6 +15,7 @@ export default function AddUserToGroupDmModal({ roomName, onClose, onAdd }: {
   onClose: () => void
   onAdd: (userInput: string) => Promise<void>
 }) {
+  const { t } = useLingui()
   const [value, setValue] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -29,10 +31,10 @@ export default function AddUserToGroupDmModal({ roomName, onClose, onAdd }: {
       onClose()
     } catch (err: unknown) {
       setError(
-        plainError(err, 'The person could not be added.', {
+        plainError(err, t`The person could not be added.`, {
           words: {
-            M_FORBIDDEN: 'You are not allowed to add people to this conversation.',
-            M_NOT_FOUND: 'There is no such person on that server.',
+            M_FORBIDDEN: t`You are not allowed to add people to this conversation.`,
+            M_NOT_FOUND: t`There is no such person on that server.`,
           },
         }),
       )
@@ -46,20 +48,24 @@ export default function AddUserToGroupDmModal({ roomName, onClose, onAdd }: {
       labelledBy="add-user-title"
       panelClassName="w-80 rounded-xl bg-gray-800 p-5 shadow-2xl ring-1 ring-gray-700"
     >
-      <h2 id="add-user-title" className="mb-1 text-sm font-semibold text-white">Add someone to this conversation</h2>
+      <h2 id="add-user-title" className="mb-1 text-sm font-semibold text-white"><Trans>Add someone to this conversation</Trans></h2>
       <p className="mb-3 text-xs text-gray-400">
-        Adding a user creates a <strong className="text-gray-300">new conversation</strong> with everyone. The original conversation with <span className="text-gray-300">{roomName}</span> stays intact so no one loses access to past messages.
+        <Trans>
+          Adding somebody creates a <strong className="text-gray-300">new conversation</strong> with everyone. The
+          original conversation with <span className="text-gray-300">{roomName}</span> stays as it is, so nobody
+          loses access to past messages.
+        </Trans>
       </p>
       <form onSubmit={handleSubmit} className="space-y-3">
         <label htmlFor="add-user-name" className="block text-xs font-medium text-gray-300">
-          Who to add
+          <Trans>Who to add</Trans>
         </label>
         <input
           id="add-user-name"
           autoFocus
           value={value}
           onChange={(e) => { setValue(e.target.value); setError('') }}
-          placeholder="alice  or  @alice:example.org"
+          placeholder={t`alice  or  @alice:example.org`}
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
@@ -69,14 +75,14 @@ export default function AddUserToGroupDmModal({ roomName, onClose, onAdd }: {
         {error && <p className="text-xs text-red-400">{error}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-md px-3 py-1.5 text-sm text-gray-400 hover:bg-gray-700 hover:text-gray-200 transition-colors">
-            Cancel
+            <Trans>Cancel</Trans>
           </button>
           <button
             type="submit"
             disabled={!value.trim() || loading}
             className="rounded-md bg-purple-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-purple-500 disabled:opacity-40 transition-colors"
           >
-            {loading ? 'Creating…' : 'Start new conversation'}
+            {loading ? <Trans>Creating…</Trans> : <Trans>Start new conversation</Trans>}
           </button>
         </div>
       </form>

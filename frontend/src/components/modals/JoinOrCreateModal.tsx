@@ -1,4 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react'
+import { t as tNow } from '@lingui/core/macro'
+import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import type { CreatedChannel, DirectoryListing, ListedOrClosed, PublicRoom } from '../../types/matrix'
 import Toggle from '../ui/Toggle'
 import Dialog from '../../a11y/Dialog'
@@ -53,25 +55,25 @@ interface Outcome {
 function outcomeWords({ name, listing, isPublic }: Outcome): { title: string; body: string } {
   if (listing === 'listed') {
     return {
-      title: `#${name} is listed in Browse Channels`,
-      body: 'Everybody on this server can now find it and join it.',
+      title: tNow`#${name} is listed in Browse Channels`,
+      body: tNow`Everybody on this server can now find it and join it.`,
     }
   }
   if (listing === 'failed') {
     return {
-      title: `#${name} is ready, but it is not listed yet`,
-      body: 'It could not be listed in Browse Channels just now, so others cannot find it there yet.',
+      title: tNow`#${name} is ready, but it is not listed yet`,
+      body: tNow`It could not be listed in Browse Channels just now, so others cannot find it there yet.`,
     }
   }
   if (!isPublic) {
     return {
-      title: `#${name} is invite-only`,
-      body: `This server does not let channels be listed in Browse Channels. A public channel that nobody can find would only be a hidden one, so #${name} now lets in only the people you invite: use the invite button in the channel header. It is not encrypted, like every channel created public, and a channel cannot be encrypted later. If it should be, create a private channel instead.`,
+      title: tNow`#${name} is invite-only`,
+      body: tNow`This server does not let channels be listed in Browse Channels. A public channel that nobody can find would only be a hidden one, so #${name} now lets in only the people you invite: use the invite button in the channel header. It is not encrypted, like every channel created public, and a channel cannot be encrypted later. If it should be, create a private channel instead.`,
     }
   }
   return {
-    title: `#${name} is ready, but it is not listed`,
-    body: `This server does not let channels be listed in Browse Channels, and it would not make #${name} invite-only either. Anybody who knows its address can join it, but nobody can find it. Your administrator can allow listing.`,
+    title: tNow`#${name} is ready, but it is not listed`,
+    body: tNow`This server does not let channels be listed in Browse Channels, and it would not make #${name} invite-only either. Anybody who knows its address can join it, but nobody can find it. Your administrator can allow listing.`,
   }
 }
 export default function JoinOrCreateModal({
@@ -92,6 +94,7 @@ export default function JoinOrCreateModal({
   onJoin: (roomId: string) => Promise<void>
   fetchPublicRooms: () => Promise<PublicRoom[]>
 }) {
+  const { t } = useLingui()
   const [tab, setTab] = useState<'browse' | 'create'>('browse')
 
   // Browse state
@@ -124,7 +127,7 @@ export default function JoinOrCreateModal({
     fetchPublicRooms()
       .then(setPublicRooms)
       .catch((err: unknown) =>
-        setRoomsError(plainError(err, 'The list of channels could not be loaded.')),
+        setRoomsError(plainError(err, t`The list of channels could not be loaded.`)),
       )
       .finally(() => setLoadingRooms(false))
   }
@@ -148,6 +151,8 @@ export default function JoinOrCreateModal({
         return !!storedAlias && storedAlias === computedAlias
       })
     : undefined
+  // Named for the translator, who sees `{duplicateName}` rather than `{0}`.
+  const duplicateName = duplicate?.name ?? ''
 
   async function handleJoin(roomId: string) {
     setJoiningId(roomId)
@@ -161,8 +166,8 @@ export default function JoinOrCreateModal({
       // "Join" as if nothing had been tried.
       setJoinFailure({
         roomId,
-        text: plainError(err, 'You could not join this channel. Try again.', {
-          words: { M_FORBIDDEN: 'This channel takes members by invitation only.' },
+        text: plainError(err, t`You could not join this channel. Try again.`, {
+          words: { M_FORBIDDEN: t`This channel takes members by invitation only.` },
         }),
       })
     }
@@ -188,8 +193,8 @@ export default function JoinOrCreateModal({
     setListNotice({
       roomId,
       text: listing === 'not-allowed'
-        ? 'This server does not let channels be listed. Your administrator can allow it.'
-        : 'It could not be listed just now. Try again in a moment.',
+        ? t`This server does not let channels be listed. Your administrator can allow it.`
+        : t`It could not be listed just now. Try again in a moment.`,
     })
   }
 
@@ -216,8 +221,8 @@ export default function JoinOrCreateModal({
       // phone the day this was found was trying to make it a second time.
       setCreateError(
         errcode === 'M_ROOM_IN_USE'
-          ? `A channel called #${nameTrimmed} already exists on this server, but it is not listed, so it does not show up in Browse Channels. Ask somebody in it to invite you.`
-          : plainError(err, 'The channel could not be created.'),
+          ? t`A channel called #${nameTrimmed} already exists on this server, but it is not listed, so it does not show up in Browse Channels. Ask somebody in it to invite you.`
+          : plainError(err, t`The channel could not be created.`),
       )
       setCreating(false)
     }
@@ -226,7 +231,7 @@ export default function JoinOrCreateModal({
   return (
     <Dialog
       onClose={onClose}
-      label="Channels"
+      label={t`Channels`}
       panelClassName="flex w-md max-w-full flex-col rounded-xl bg-gray-800 shadow-2xl ring-1 ring-gray-700"
     >
       <>
@@ -241,24 +246,24 @@ export default function JoinOrCreateModal({
           names no panel leaves a screen-reader user to guess that the thing
           below it is what the tab switched.
         */}
-        <div role="tablist" aria-label="Browse or create a channel"
+        <div role="tablist" aria-label={t`Browse or create a channel`}
              className="flex border-b border-gray-700">
-          {(['browse', 'create'] as const).map((t) => (
+          {(['browse', 'create'] as const).map((which) => (
             <button
-              key={t}
+              key={which}
               type="button"
               role="tab"
-              id={`channel-tab-${t}`}
-              aria-selected={tab === t}
+              id={`channel-tab-${which}`}
+              aria-selected={tab === which}
               aria-controls="channel-panel"
-              onClick={() => setTab(t)}
+              onClick={() => setTab(which)}
               className={`flex-1 py-3 text-sm font-medium transition-colors ${
-                tab === t
+                tab === which
                   ? 'border-b-2 border-purple-500 text-white'
                   : 'text-gray-300 hover:text-white'
               }`}
             >
-              {t === 'browse' ? 'Browse Channels' : 'Create Channel'}
+              {which === 'browse' ? <Trans>Browse Channels</Trans> : <Trans>Create Channel</Trans>}
             </button>
           ))}
         </div>
@@ -269,75 +274,79 @@ export default function JoinOrCreateModal({
                id="channel-panel" role="tabpanel" aria-labelledby="channel-tab-browse">
             {loadingRooms ? (
               <div className="flex items-center justify-center py-12 text-sm text-gray-400 animate-pulse">
-                Loading channels…
+                <Trans>Loading channels…</Trans>
               </div>
             ) : roomsError ? (
               <p className="px-6 py-4 text-sm text-red-400">{roomsError}</p>
             ) : publicRooms.length === 0 ? (
-              <p className="px-6 py-6 text-sm text-gray-400">No public channels found.</p>
+              <p className="px-6 py-6 text-sm text-gray-400"><Trans>No public channels found.</Trans></p>
             ) : (
               <ul className="max-h-80 divide-y divide-gray-700/50 overflow-y-auto">
-                {publicRooms.map((room) => (
-                  <li key={room.roomId} className="flex items-center gap-3 px-4 py-3">
-                    <div className="min-w-0 flex-1">
-                      <p className="flex items-center gap-1.5 truncate text-sm font-medium text-white">
-                        {room.isPrivate ? (
-                          <svg aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                          </svg>
-                        ) : (
-                          <span aria-hidden="true" className="text-gray-400">#</span>
+                {publicRooms.map((room) => {
+                  // Named for the translator, who sees `{roomName}` rather than `{0}`.
+                  const roomName = room.name
+                  return (
+                    <li key={room.roomId} className="flex items-center gap-3 px-4 py-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="flex items-center gap-1.5 truncate text-sm font-medium text-white">
+                          {room.isPrivate ? (
+                            <svg aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                            </svg>
+                          ) : (
+                            <span aria-hidden="true" className="text-gray-400">#</span>
+                          )}
+                          <span className="truncate">{room.name}</span>
+                        </p>
+                        {room.topic && (
+                          <p className="truncate text-xs text-gray-400">{room.topic}</p>
                         )}
-                        <span className="truncate">{room.name}</span>
-                      </p>
-                      {room.topic && (
-                        <p className="truncate text-xs text-gray-400">{room.topic}</p>
-                      )}
-                      <p className="text-xs text-gray-400">
-                        {room.memberCount} member{room.memberCount !== 1 ? 's' : ''}
-                        {room.isPrivate && <span className="ml-1">· private</span>}
-                        {room.unlisted && (
-                          <span className="ml-1">· not listed, so others cannot find it here</span>
+                        <p className="text-xs text-gray-400">
+                          <Plural value={room.memberCount} one="# member" other="# members" />
+                          {room.isPrivate && <span className="ml-1"><Trans>· private</Trans></span>}
+                          {room.unlisted && (
+                            <span className="ml-1"><Trans>· not listed, so others cannot find it here</Trans></span>
+                          )}
+                        </p>
+                        {joinFailure?.roomId === room.roomId && (
+                          <p role="alert" className="mt-1 text-xs text-red-300">{joinFailure.text}</p>
                         )}
-                      </p>
-                      {joinFailure?.roomId === room.roomId && (
-                        <p role="alert" className="mt-1 text-xs text-red-300">{joinFailure.text}</p>
+                        {listNotice?.roomId === room.roomId && (
+                          <p role="status" className="mt-1 text-xs text-amber-300">{listNotice.text}</p>
+                        )}
+                      </div>
+                      {room.unlisted && room.canList && (
+                        <button
+                          type="button"
+                          onClick={() => handleList(room.roomId)}
+                          disabled={listingId !== null}
+                          aria-label={t`List ${roomName} in Browse Channels`}
+                          className="shrink-0 rounded-md px-2.5 py-1 text-xs font-medium text-purple-300 ring-1 ring-purple-500/60 hover:bg-purple-500/10 disabled:opacity-50 transition-colors"
+                        >
+                          {listingId === room.roomId ? '…' : <Trans>List</Trans>}
+                        </button>
                       )}
-                      {listNotice?.roomId === room.roomId && (
-                        <p role="status" className="mt-1 text-xs text-amber-300">{listNotice.text}</p>
+                      {room.alreadyJoined ? (
+                        <span className="shrink-0 rounded-full bg-gray-700 px-2.5 py-1 text-xs text-gray-300">
+                          <Trans>Joined</Trans>
+                        </span>
+                      ) : (
+                        <button
+                          onClick={() => handleJoin(room.roomId)}
+                          disabled={joiningId !== null}
+                          // Every row's button says "Join". On their own they
+                          // are a list of identical controls; the name has to
+                          // say which channel, because a screen reader reads the
+                          // button without the row around it.
+                          aria-label={t`Join ${roomName}`}
+                          className="shrink-0 rounded-md bg-purple-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-purple-500 disabled:opacity-50 transition-colors"
+                        >
+                          {joiningId === room.roomId ? '…' : <Trans>Join</Trans>}
+                        </button>
                       )}
-                    </div>
-                    {room.unlisted && room.canList && (
-                      <button
-                        type="button"
-                        onClick={() => handleList(room.roomId)}
-                        disabled={listingId !== null}
-                        aria-label={`List ${room.name} in Browse Channels`}
-                        className="shrink-0 rounded-md px-2.5 py-1 text-xs font-medium text-purple-300 ring-1 ring-purple-500/60 hover:bg-purple-500/10 disabled:opacity-50 transition-colors"
-                      >
-                        {listingId === room.roomId ? '…' : 'List'}
-                      </button>
-                    )}
-                    {room.alreadyJoined ? (
-                      <span className="shrink-0 rounded-full bg-gray-700 px-2.5 py-1 text-xs text-gray-300">
-                        Joined
-                      </span>
-                    ) : (
-                      <button
-                        onClick={() => handleJoin(room.roomId)}
-                        disabled={joiningId !== null}
-                        // Every row's button says "Join". On their own they
-                        // are a list of identical controls; the name has to
-                        // say which channel, because a screen reader reads the
-                        // button without the row around it.
-                        aria-label={`Join ${room.name}`}
-                        className="shrink-0 rounded-md bg-purple-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-purple-500 disabled:opacity-50 transition-colors"
-                      >
-                        {joiningId === room.roomId ? '…' : 'Join'}
-                      </button>
-                    )}
-                  </li>
-                ))}
+                    </li>
+                  )
+                })}
               </ul>
             )}
             <div className="flex items-center justify-between border-t border-gray-700/50 px-4 py-3">
@@ -346,13 +355,13 @@ export default function JoinOrCreateModal({
                 disabled={loadingRooms}
                 className="rounded-md px-3 py-1.5 text-xs text-gray-400 hover:bg-gray-700 hover:text-gray-200 transition-colors disabled:opacity-40"
               >
-                {loadingRooms ? 'Refreshing…' : '↻ Refresh'}
+                {loadingRooms ? <Trans>Refreshing…</Trans> : <Trans>↻ Refresh</Trans>}
               </button>
               <button
                 onClick={onClose}
                 className="rounded-md px-4 py-2 text-sm text-gray-400 hover:bg-gray-700 hover:text-gray-200 transition-colors"
               >
-                Close
+                <Trans>Close</Trans>
               </button>
             </div>
           </div>
@@ -376,7 +385,7 @@ export default function JoinOrCreateModal({
                   disabled={retrying}
                   className="rounded-md px-4 py-2 text-sm font-medium text-gray-300 hover:bg-gray-700 transition-colors disabled:opacity-50"
                 >
-                  {retrying ? 'Trying…' : 'Try again'}
+                  {retrying ? <Trans>Trying…</Trans> : <Trans>Try again</Trans>}
                 </button>
               )}
               <button
@@ -385,7 +394,7 @@ export default function JoinOrCreateModal({
                 onClick={onClose}
                 className="rounded-md bg-purple-600 px-4 py-2 text-sm font-medium text-white hover:bg-purple-500 transition-colors"
               >
-                Done
+                <Trans>Done</Trans>
               </button>
             </div>
           </div>
@@ -403,7 +412,7 @@ export default function JoinOrCreateModal({
                 there.
               */}
               <label htmlFor="create-channel-name" className="mb-1.5 block text-xs font-medium text-gray-300">
-                Channel name
+                <Trans>Channel name</Trans>
               </label>
               <div
                 className={`flex items-center rounded-md bg-gray-700 px-3 ring-1 transition-colors ${
@@ -418,7 +427,7 @@ export default function JoinOrCreateModal({
                   autoFocus
                   value={channelName}
                   onChange={(e) => { setChannelName(e.target.value); setCreateError('') }}
-                  placeholder="general"
+                  placeholder={t`general`}
                   disabled={creating}
                   aria-describedby={duplicate ? 'create-channel-duplicate' : undefined}
                   aria-invalid={duplicate ? true : undefined}
@@ -428,21 +437,21 @@ export default function JoinOrCreateModal({
               {duplicate && (
                 <p id="create-channel-duplicate" className="mt-1 text-xs text-red-400">
                   {duplicate.alreadyJoined
-                    ? <>A channel &ldquo;#{duplicate.name}&rdquo; already exists and you&rsquo;re a member — switch to it in the sidebar.</>
-                    : <>A channel &ldquo;#{duplicate.name}&rdquo; already exists — use Browse Channels to join it.</>}
+                    ? <Trans>A channel “#{duplicateName}” already exists and you are a member — switch to it in the sidebar.</Trans>
+                    : <Trans>A channel “#{duplicateName}” already exists — use Browse Channels to join it.</Trans>}
                 </p>
               )}
             </div>
 
             <div>
               <label htmlFor="create-channel-topic" className="mb-1.5 block text-xs font-medium text-gray-300">
-                Topic <span className="text-gray-400">(optional)</span>
+                <Trans>Topic <span className="text-gray-400">(optional)</span></Trans>
               </label>
               <input
                 id="create-channel-topic"
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
-                placeholder="What's this channel about?"
+                placeholder={t`What's this channel about?`}
                 disabled={creating}
                 className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-300 outline-hidden ring-1 ring-gray-600 focus:ring-purple-500 transition-colors disabled:opacity-50"
               />
@@ -450,12 +459,12 @@ export default function JoinOrCreateModal({
 
             <div className="flex items-center justify-between rounded-md bg-gray-700/50 px-3 py-2.5">
               <div>
-                <p className="text-sm font-medium text-white">Public channel</p>
+                <p className="text-sm font-medium text-white"><Trans>Public channel</Trans></p>
                 <p id="create-channel-public-hint" className="text-xs text-gray-300">
-                  {isPublic ? 'Anyone on this server can join' : 'Currently private — invite-only'}
+                  {isPublic ? <Trans>Anyone on this server can join</Trans> : <Trans>Currently private — invite-only</Trans>}
                 </p>
               </div>
-              <Toggle on={isPublic} label="Public channel"
+              <Toggle on={isPublic} label={t`Public channel`}
                       describedBy="create-channel-public-hint"
                       onChange={() => setIsPublic((v) => !v)} />
             </div>
@@ -463,14 +472,14 @@ export default function JoinOrCreateModal({
             {!isPublic && (
               <div className="flex items-center justify-between rounded-md bg-gray-700/50 px-3 py-2.5">
                 <div>
-                  <p className="text-sm font-medium text-white">End-to-end encrypted</p>
+                  <p className="text-sm font-medium text-white"><Trans>End-to-end encrypted</Trans></p>
                   <p id="create-channel-encrypted-hint" className="text-xs text-gray-300">
                     {encrypted
-                      ? 'The server cannot read this channel — and cannot search it either'
-                      : 'The server can read this channel, so searching it works'}
+                      ? <Trans>The server cannot read this channel — and cannot search it either</Trans>
+                      : <Trans>The server can read this channel, so searching it works</Trans>}
                   </p>
                 </div>
-                <Toggle on={encrypted} label="End-to-end encrypted"
+                <Toggle on={encrypted} label={t`End-to-end encrypted`}
                         describedBy="create-channel-encrypted-hint"
                         onChange={() => setEncrypted((v) => !v)} />
               </div>
@@ -478,14 +487,14 @@ export default function JoinOrCreateModal({
 
             <div className="flex items-center justify-between rounded-md bg-gray-700/50 px-3 py-2.5">
               <div>
-                <p className="text-sm font-medium text-white">Open to other servers</p>
+                <p className="text-sm font-medium text-white"><Trans>Open to other servers</Trans></p>
                 <p id="create-channel-federate-hint" className="text-xs text-gray-300">
                   {federate
-                    ? 'People on other servers can be invited'
-                    : 'Only people on this server, and that cannot be changed later'}
+                    ? <Trans>People on other servers can be invited</Trans>
+                    : <Trans>Only people on this server, and that cannot be changed later</Trans>}
                 </p>
               </div>
-              <Toggle on={federate} label="Open to other servers"
+              <Toggle on={federate} label={t`Open to other servers`}
                       describedBy="create-channel-federate-hint"
                       onChange={() => setFederate((v) => !v)} />
             </div>
@@ -499,14 +508,14 @@ export default function JoinOrCreateModal({
                 disabled={creating}
                 className="rounded-md px-4 py-2 text-sm text-gray-400 hover:bg-gray-700 hover:text-gray-200 transition-colors disabled:opacity-50"
               >
-                Cancel
+                <Trans>Cancel</Trans>
               </button>
               <button
                 type="submit"
                 disabled={!nameTrimmed || !!duplicate || creating}
                 className="rounded-md bg-purple-600 px-4 py-2 text-sm font-medium text-white hover:bg-purple-500 disabled:opacity-40 transition-colors"
               >
-                {creating ? 'Creating…' : 'Create Channel'}
+                {creating ? <Trans>Creating…</Trans> : <Trans>Create Channel</Trans>}
               </button>
             </div>
           </form>
