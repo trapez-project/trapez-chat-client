@@ -344,6 +344,25 @@ Two consequences, both small and both known:
 When the SDK is fixed, neither rule has to be taken out — both become
 belt and braces rather than the only thing holding it up.
 
+### What a call leaves in the room
+
+Sticky events are timeline events, not state, so a call writes into the
+room's history and stays there. Each device that joins sends one membership
+event, each leave sends one more (the delayed leave firing, or an explicit
+goodbye), and the first person in sends the ring. A two-person call comes to
+about five events. A morning of failed attempts on the test instance came to
+twelve. That is the protocol rather than a leak, and it is not worth
+shrinking: the older membership format would have used state events, but
+ringing needs the sticky one.
+
+In an encrypted room those events are encrypted like everything else. A device
+that can read the room never shows them, because they are not messages. A
+device that cannot read them — a new one without recovery, or one that lost
+its keys — used to draw each of them as a message it could not open. It now
+leaves them out by what stays in the clear: the sticky marker, and the
+relation the ring carries
+([doc/encryption.md](encryption.md#a-message-this-device-cannot-read)).
+
 ## Who is allowed to hear a call
 
 This is the part worth reading twice, because it is the answer to "can somebody
