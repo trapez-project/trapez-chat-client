@@ -15,11 +15,14 @@ type Choice = { url: string; state: 'asked' | 'removed' }
  *
  * Fetched by the sender's server, once, and sent inside the message: the
  * people reading it then need nobody's server to visit the page, and in an
- * encrypted room the preview is encrypted with the rest. Whether it is
- * fetched by itself or only when the sender presses for it follows the same
- * rule as the link under a message (see `usePreviewPolicy`), and for the same
- * reasons: the site learns its link was shared, a one-time link is used up,
- * and an encrypted room's server is told the link.
+ * encrypted room the preview is encrypted with the rest.
+ *
+ * Only when the sender presses for it, in every room and for every domain —
+ * also where links under a message preview by themselves. A link being
+ * written is not yet a link that was shared: it may still change, or not be
+ * sent at all, and a visit to the page while somebody types tells the site
+ * about it first. Whether a preview is offered at all follows the
+ * administrator's switch (see `usePreviewPolicy`).
  *
  * `outgoing` is what goes with the message: this preview, or — if the sender
  * removed it — the word that there should be none. Nothing chosen sends
@@ -28,30 +31,25 @@ type Choice = { url: string; state: 'asked' | 'removed' }
 function useComposerPreview(text: string) {
   const { fetchUrlPreview } = useMatrix()
   const url = firstLinkIn(text)
-  const { enabled, automatic, encryptedRoom } = usePreviewPolicy(url)
+  const { enabled, encryptedRoom } = usePreviewPolicy(url)
   const [choice, setChoice] = useState<Choice | null>(null)
   const [fetched, setFetched] = useState<{ url: string; result: UrlPreviewResult | null } | null>(null)
 
   const reset = useCallback(() => setChoice(null), [])
   const chosen = choice && choice.url === url ? choice.state : null
-  const wanted = url !== undefined && enabled === true && chosen !== 'removed' && (automatic || chosen === 'asked')
+  const wanted = url !== undefined && enabled === true && chosen === 'asked'
   const fetchedUrl = fetched?.url
 
   useEffect(() => {
     if (!wanted || !url || fetchedUrl === url) return
     let cancelled = false
-    // Fetched by itself only once the link has stopped changing: a link
-    // being typed is a new link with every letter, and each would be a visit.
-    const timer = setTimeout(() => {
-      fetchUrlPreview(url).then((result) => {
-        if (!cancelled) setFetched({ url, result })
-      })
-    }, chosen === 'asked' ? 0 : 800)
+    fetchUrlPreview(url).then((result) => {
+      if (!cancelled) setFetched({ url, result })
+    })
     return () => {
       cancelled = true
-      clearTimeout(timer)
     }
-  }, [wanted, url, fetchedUrl, chosen, fetchUrlPreview])
+  }, [wanted, url, fetchedUrl, fetchUrlPreview])
 
   const result = fetched && fetched.url === url ? fetched.result : undefined
   const state: 'none' | 'offer' | 'loading' | 'ready' | 'nothing' | 'removed' =

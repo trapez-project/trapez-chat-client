@@ -476,7 +476,7 @@ attachment. A picture over 1 MB is left out; the words still go.
 
 What this changes is who fetches. Without it, every reader's server fetches the
 page for itself, as each reader presses the button. With it, one server fetches
-it, the sender's, while they write. The readers' servers fetch nothing and
+it, the sender's, when they press. The readers' servers fetch nothing and
 learn nothing. In an encrypted room the sender's server is told the link, as
 the hint under the box says: *Your server fetches it once, and sees the link to
 do so. It is encrypted with the message.*
@@ -486,10 +486,12 @@ do so. It is encrypted with the message.*
 - **Removed** with the ×: the message says that its sender removed the preview
   (an empty list), so no reader's client fetches one in its place. *Add it
   again* undoes that before sending.
-- **By itself**: for a domain on a list, and in a room that is not encrypted
-  with `openRooms: "automatic"`, the box fetches the preview a moment after the
-  person stops typing, without the question. In an encrypted room it asks,
-  whatever `openRooms` says.
+- **Never by itself.** The box fetches only when the person presses, in every
+  room: also for a domain on a list, and also with `openRooms: "automatic"`,
+  which make links under a message preview without the question. A link being
+  written is not yet a link that was shared. It may still change, or not be
+  sent at all, and a visit to the page while somebody types would tell the
+  site about the link before anybody else saw it.
 
 What it costs in storage. A preview Synapse fetches for a reader lives in its
 URL cache: the preview for one hour, flat, whatever the page's own cache
@@ -520,7 +522,7 @@ message goes without one.
 
 - The user's **browser IP is never exposed** to the third-party website.
 - The **Synapse server's IP** contacts the external site. Under GDPR this counts as processing personal data (the URL may contain identifiers) on behalf of your users, even though it is server-side.
-- A preview is fetched when somebody **asks for it**, under a link or in the message box, or when its domain is listed, or, with `openRooms: "automatic"`, when anyone **renders** or writes a message with the link in a room Synapse can read. Synapse caches results to limit repeated requests, but a first fetch per URL (per cache TTL) does occur.
+- A preview is fetched when somebody **asks for it**, under a link or in the message box, or when its domain is listed, or, with `openRooms: "automatic"`, when anyone **renders** a message with the link in a room Synapse can read. Synapse caches results to limit repeated requests, but a first fetch per URL (per cache TTL) does occur.
 
 ### Disabling URL previews
 
