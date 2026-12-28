@@ -48,6 +48,10 @@ msgstr ""
 msgid "{firstTyping} is typing…"
 msgstr ""
 
+#: src/components/CallEntry.tsx
+msgid "{name} is calling"
+msgstr ""
+
 #: src/components/MessageBubble.tsx
 msgid "{replyCount, plural, one {# reply} other {# replies}}"
 msgstr ""
@@ -228,6 +232,14 @@ msgstr ""
 
 #: src/components/sidebar/BuildLine.tsx
 msgid "Built {when}"
+msgstr ""
+
+#: src/components/CallEntry.tsx
+msgid "Call from {name}"
+msgstr ""
+
+#: src/components/CallEntry.tsx
+msgid "Call from {name}, declined"
 msgstr ""
 
 #: src/components/MessageBubble.tsx
@@ -726,6 +738,14 @@ msgstr ""
 
 #: src/components/ChatArea.tsx
 msgid "Messages"
+msgstr ""
+
+#: src/components/CallEntry.tsx
+msgid "Missed call from {name}"
+msgstr ""
+
+#: src/components/CallEntry.tsx
+msgid "Missed video call from {name}"
 msgstr ""
 
 #: src/components/DisplaySettings.tsx
@@ -1402,6 +1422,14 @@ msgstr ""
 msgid "Version {revision} · {when}"
 msgstr ""
 
+#: src/components/CallEntry.tsx
+msgid "Video call from {name}"
+msgstr ""
+
+#: src/components/CallEntry.tsx
+msgid "Video call from {name}, declined"
+msgstr ""
+
 #: src/components/MessageBubble.tsx
 msgid "View the message source"
 msgstr ""
@@ -1496,6 +1524,14 @@ msgstr "Du kannst jederzeit über „Kanäle durchsuchen“ wieder beitreten."
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "You could not join this channel. Try again."
 msgstr "Du konntest diesem Kanal nicht beitreten. Versuch es noch einmal."
+
+#: src/components/CallEntry.tsx
+msgid "You started a call"
+msgstr "Du hast einen Anruf begonnen"
+
+#: src/components/CallEntry.tsx
+msgid "You started a video call"
+msgstr "Du hast einen Videoanruf begonnen"
 
 #: src/components/modals/LeaveRoomModal.tsx
 msgid "You will need to be invited again by a channel member to return."

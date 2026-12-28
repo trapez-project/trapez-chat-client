@@ -30,7 +30,8 @@ import { spokenMessage } from '../a11y/speech'
 import ReadAloudSettings from './ReadAloudSettings'
 import DisplaySettings from './DisplaySettings'
 import ExportHistory from './ExportHistory'
-import { firstUnreadIndex, unreadCount } from '../matrix/timeline'
+import { CALL_ENTRY, firstUnreadIndex, unreadCount } from '../matrix/timeline'
+import CallEntry from './CallEntry'
 import { anchoredScrollTop, isAtBottom, isNearTop } from '../utils/scroll'
 import { handleOf } from '../utils/names'
 import { jumpToMessage } from '../utils/jumpToMessage'
@@ -468,7 +469,11 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
         </div>,
       )
     }
-    renderedMessages.push(<MessageBubble key={msg.eventId} message={msg} />)
+    renderedMessages.push(
+      msg.msgtype === CALL_ENTRY
+        ? <CallEntry key={msg.eventId} message={msg} />
+        : <MessageBubble key={msg.eventId} message={msg} />,
+    )
   })
 
   const sortedMembers = sortMembers(members, presence)

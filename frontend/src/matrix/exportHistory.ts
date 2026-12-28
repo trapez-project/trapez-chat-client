@@ -41,6 +41,12 @@ export interface ExportedMessage {
   file?: { name: string; mimeType?: string; size?: number; url?: string; encrypted?: true }
   /** The message reached this device encrypted and could not be read. */
   unreadable?: true
+  /**
+   * Not a message but a call's ring: the sender started a call here. Only
+   * the fact, not what the person exporting did with it — an export is a
+   * record of the channel, not of one reader's afternoon.
+   */
+  call?: { video: boolean }
   /** Answers in the message's thread, oldest first. */
   replies?: ExportedMessage[]
 }
@@ -83,6 +89,7 @@ function exported(message: MatrixMessage, replies?: MatrixMessage[]): ExportedMe
     }
   }
   if (message.unreadable) out.unreadable = true
+  if (message.call) out.call = { video: message.call.video }
   if (replies && replies.length > 0) out.replies = replies.map((reply) => exported(reply))
   return out
 }
@@ -137,6 +144,9 @@ const FILE_KINDS: Record<string, string> = {
 function bodyHtml(message: ExportedMessage): string {
   if (message.unreadable) {
     return '<p class="unreadable">This message could not be read on the device that made this export.</p>'
+  }
+  if (message.call) {
+    return `<p class="file">${message.call.video ? 'Started a video call' : 'Started a call'}</p>`
   }
   if (message.file && FILE_KINDS[message.type]) {
     const size = message.file.size !== undefined ? `, ${sizeOf(message.file.size)}` : ''
