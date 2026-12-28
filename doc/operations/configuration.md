@@ -34,6 +34,7 @@ changed. Restart the service after editing either; see
 | let people on this server find each other's channels | `room_list_publication_rules` | `homeserver.yaml` | [Public channels and the room directory](../admin-configuration.md#public-channels-and-the-room-directory) |
 | decide which other servers this one talks to | `federation_domain_whitelist`, `allow_public_rooms_over_federation` | `homeserver.yaml` | the same section |
 | switch link previews off | `urlPreview.enabled` **and** `url_preview_enabled`, both `false` | `client-config.json` and `homeserver.yaml` | [Disabling URL previews](../admin-configuration.md#disabling-url-previews) |
+| let links in rooms that are not encrypted preview by themselves, instead of each waiting for somebody to ask | `urlPreview.openRooms: "automatic"`; the default is `"ask"`. Encrypted rooms ask whatever it says | `client-config.json` | [Making open rooms preview by themselves](../admin-configuration.md#making-open-rooms-preview-by-themselves) |
 | preview the company's own sites without asking | `urlPreview.domains` | `client-config.json` | [Every link asks first](../admin-configuration.md#every-link-asks-first) |
 | choose the language for people who have not chosen one | `language.default` | `client-config.json` | [Language](../admin-configuration.md#language) |
 | switch reading aloud off | `readAloud.enabled` | `client-config.json` | [Reading messages aloud](../admin-configuration.md#reading-messages-aloud) |
