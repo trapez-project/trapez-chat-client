@@ -43,6 +43,7 @@ changed. Restart the service after editing either; see
 | move the call media ports | `TRAPEZ_RTC_UDP_PORT`, `TRAPEZ_RTC_TCP_PORT` **and** the same numbers in `deploy/rtc/livekit.yaml` | `.env` and `livekit.yaml` | [Ports](../calls.md#ports); `python3 scripts/check-rtc.py --static` refuses the two disagreeing |
 | see real addresses of visitors who come over IPv6 | `TRAPEZ_IPV6`, plus a change to Docker itself | `.env` | [Visitors who come over IPv6](installation.md#before-the-first-start-visitors-who-come-over-ipv6) |
 | get the certificate through DNS rather than port 80 | a way of working, not a setting | — | [dns-01-certificates.md](dns-01-certificates.md) |
+| let people schedule a message further ahead than a week, or less far | `max_event_delay_duration`, `7d` as delivered. Calls use the same setting for seconds, so keep it at least a few minutes | `data/synapse/matrix-rtc.yaml` | [Sending later](../message-actions.md#sending-later) |
 | keep the media store from growing without end | `media_retention` | `homeserver.yaml`. This stack does not set it, and nothing is deleted until somebody does | [Synapse's documentation](https://element-hq.github.io/synapse/latest/usage/configuration/config_documentation.html) |
 
 Where two files carry one decision, as previews and presence do, the client's

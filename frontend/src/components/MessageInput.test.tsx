@@ -512,3 +512,59 @@ describe('MessageInput with commands', () => {
     expect(onSend).toHaveBeenCalledWith('/shrug')
   })
 })
+
+describe('MessageInput, sending later', () => {
+  function withSchedule(onSchedule = vi.fn().mockResolvedValue(undefined)) {
+    const user = userEvent.setup()
+    const onCommand = vi.fn().mockResolvedValue({ ok: true, say: null })
+    const view = render(
+      <MessageInput onSend={vi.fn()} onCommand={onCommand} onSchedule={onSchedule} placeholder="Message #general" />,
+    )
+    return { user, onSchedule, view, box: screen.getByPlaceholderText('Message #general') }
+  }
+
+  it('has no "Send later" where the server cannot', () => {
+    render(<MessageInput onSend={vi.fn()} placeholder="Message #general" />)
+    expect(screen.queryByRole('button', { name: 'Send later' })).toBeNull()
+  })
+
+  it('offers it for a message, not for an empty box or a command', async () => {
+    const { user, box } = withSchedule()
+    const later = screen.getByRole('button', { name: 'Send later' })
+    expect(later).toBeDisabled()
+    await user.type(box, '/topic Plans')
+    expect(later).toBeDisabled()
+    await user.clear(box)
+    await user.type(box, 'See you Monday')
+    expect(later).toBeEnabled()
+  })
+
+  it('hands the message over with the chosen time, empties the box and says when', async () => {
+    const { user, box, onSchedule } = withSchedule()
+    await user.type(box, 'See you **Monday**')
+    await user.click(screen.getByRole('button', { name: 'Send later' }))
+    await user.click(screen.getByRole('button', { name: 'Schedule' }))
+
+    expect(onSchedule).toHaveBeenCalledWith('See you **Monday**', expect.any(Number))
+    expect(box).toHaveValue('')
+    expect(screen.getByRole('status')).toHaveTextContent(/^Scheduled for .*\. It is listed above the box until it is sent\.$/)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(box).toHaveFocus()
+  })
+
+  it('keeps the text when the server refuses', async () => {
+    const { user, box } = withSchedule(vi.fn().mockRejectedValue({ httpStatus: 400 }))
+    await user.type(box, 'See you Monday')
+    await user.click(screen.getByRole('button', { name: 'Send later' }))
+    await user.click(screen.getByRole('button', { name: 'Schedule' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('could not be scheduled')
+    await user.keyboard('{Escape}')
+    expect(box).toHaveValue('See you Monday')
+  })
+
+  it('puts a message taken back into the box, once for each time it is given', async () => {
+    const { view, box } = withSchedule()
+    view.rerender(<MessageInput onSend={vi.fn()} onSchedule={vi.fn()} placeholder="Message #general" draft={{ text: 'Monday plans', id: 1 }} />)
+    expect(box).toHaveValue('Monday plans')
+  })
+})

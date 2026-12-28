@@ -168,8 +168,23 @@ export async function sendText(
   client: MatrixClient,
   roomId: string,
   body: string,
-  { threadRootId, alsoInChannel = true, preview, emote = false }: TextOptions = {},
+  options: TextOptions = {},
 ): Promise<void> {
+  const content = await textContent(client, roomId, body, options)
+  await client.sendEvent(roomId, 'm.room.message' as never, content as never)
+}
+
+/**
+ * What a text message carries: the Markdown, the HTML it renders to, the
+ * preview if one was chosen, the thread if it goes into one. Shared by the
+ * message sent now and the one sent later (see `scheduled.ts`).
+ */
+export async function textContent(
+  client: MatrixClient,
+  roomId: string,
+  body: string,
+  { threadRootId, alsoInChannel = true, preview, emote = false }: TextOptions = {},
+): Promise<Record<string, unknown>> {
   const content: Record<string, unknown> = {
     msgtype: emote ? 'm.emote' : 'm.text',
     body,
@@ -182,7 +197,7 @@ export async function sendText(
       : bundledPreviewsContent([await previewToSend(client, roomId, preview)])
   }
   if (threadRootId) content['m.relates_to'] = threadRelation(threadRootId, alsoInChannel)
-  await client.sendEvent(roomId, 'm.room.message' as never, content as never)
+  return content
 }
 
 /**

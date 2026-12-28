@@ -20,6 +20,7 @@ desk after somebody closes the lid.
 | The account, on the homeserver | The same display settings, as account data (`chat.trapez.display`) | yes | yes | yes |
 | The account, on the homeserver | The domains whose link previews load without asking, as account data (`chat.trapez.preview_domains`) | yes | yes | yes |
 | `localStorage` | The language chosen, if one was: `en`, `de`, `de-x-informal` or `device` | yes | yes | yes — the sign-in screen speaks it |
+| `localStorage` | The text of messages scheduled from this browser and not yet sent, with their conversation and time. In plain text: in an encrypted conversation the server holds only ciphertext and could not show them back ([Sending later](message-actions.md#sending-later)) | yes | yes | **no** — deleted. The server still sends them |
 | The account, on the homeserver | The same choice, as account data (`chat.trapez.language`) | yes | yes | yes |
 | `localStorage` | Whether this device blurs the camera's background in calls (`trapez.call.blur`) | yes | yes | yes — it is about this device's camera, and the next person to use it starts blurred, which errs the safe way. Never in the account: see [Blurring the background](calls.md#blurring-the-background) |
 

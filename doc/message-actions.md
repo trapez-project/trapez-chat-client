@@ -215,6 +215,21 @@ and the copy is shown until it has arrived. Nothing is fetched twice: a picture
 that was shown whole, any picture from an encrypted room among them, is opened
 from what the page already has.
 
+## Recordings and videos
+
+A recording or a video is shown as a button that says how large the file is:
+*Play recording* or *Play video*, with its name underneath. The file is fetched
+when the button is pressed, and plays when it has arrived. Before, every one was
+fetched as soon as its message was on screen — on a phone, over mobile data, for
+every video scrolled past, watched or not.
+
+The whole file is fetched either way. Synapse sends no part of a file on request
+(it answers no range requests), and an encrypted file can only be checked, and
+opened, once all of it is there. So a long video starts once it has arrived,
+not while it is arriving. Whether a video in a room that is not encrypted can
+start sooner, played straight from the server's address, is still to be tried
+on the phones it matters for.
+
 ## The files of a conversation
 
 The folder button in the channel header (or *Files in this conversation* in
@@ -291,6 +306,52 @@ and your own vote beside your answer, and votes sent later do not count.
   its replies, not in the channel.
 
 ---
+
+## Sending later
+
+The clock beside **Send** hands the message to the homeserver, to send at a time
+you choose: *Tomorrow morning* and *Monday morning* (8:00 where you are), or any
+other time. Every time is shown with its time zone. The server sends it whether or
+not any of your devices is online then, which is the point: written on a Sunday,
+read on Monday when the working day starts. Matrix calls this a *delayed event*
+(MSC4140).
+
+Until it goes, the message is listed above the message box of its conversation,
+with three choices:
+
+- **Send now** sends it at once.
+- **Edit** takes it back from the server and puts its text in the box. The server
+  holds a message as it was handed over and cannot change it, so editing it means
+  taking it back and scheduling it again.
+- **Delete** takes it back for good, after asking.
+
+A command such as `/topic` cannot be sent later; it does its work now or not at all.
+
+### How far ahead
+
+As far as the homeserver allows. It is set by `max_event_delay_duration` in
+`data/synapse/matrix-rtc.yaml` (see [configuration](operations/configuration.md#what-you-might-want-to-change)), and
+Trapez delivers it set to a **week**: enough for Friday to Monday, and for a
+holiday in between. A time further ahead is refused, and Trapez names the limit the
+server gave. Trapez sets no limit of its own.
+
+### In an encrypted conversation
+
+The message is encrypted when you schedule it, for the people in the conversation
+at that moment, and the server holds only ciphertext. Two things follow:
+
+- **Somebody who joins before it is sent cannot read it.** The keys went to the
+  people who were there when it was written. "Send later" says so before you
+  schedule.
+- **The server cannot show it back.** So the browser you scheduled it in keeps
+  the text, in `localStorage` under your account, to list it and to hand it back
+  for editing. Signing out deletes that copy; the server still sends the message.
+  On another device, or after signing out, an encrypted message waiting to be sent
+  is not listed, because there is nothing to read. It is still sent at its time
+  (see [security.md](security.md#where-things-are-kept)).
+
+In a conversation that is not encrypted, the server holds the text, and every
+device of yours lists it.
 
 ## Keyboard and screen readers
 

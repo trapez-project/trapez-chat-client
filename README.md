@@ -45,6 +45,9 @@ run in containers, so nothing is installed on the developer's machine.
 - **Polls** (MSC3381, as Element sends them): one answer per person, results shown while
   the poll runs or only at its end, ended by whoever started it. Every poll says that
   a vote is not anonymous ([how](doc/message-actions.md#polls))
+- **Send later**: the homeserver sends the message at the time chosen, tomorrow or Monday
+  morning or any time up to a week ahead, with no browser open; waiting messages can be
+  sent now, edited or deleted ([how](doc/message-actions.md#sending-later))
 - **Quick access** on Ctrl+K — go to a conversation or open a panel by a few letters of its
   name, or search for what was typed ([keys](doc/keyboard.md))
 - **Threads** (`m.thread`), with the option to also post a reply to the channel
@@ -62,7 +65,8 @@ run in containers, so nothing is installed on the developer's machine.
   media endpoints. In an encrypted room the file is encrypted before it is uploaded, so
   the server stores only ciphertext ([how](doc/encryption.md#files)). A picture is shown
   whole, in a frame its own size, and opens larger to be zoomed
-  ([how](doc/message-actions.md#pictures))
+  ([how](doc/message-actions.md#pictures)); a recording or a video is fetched only when
+  play is pressed ([why](doc/message-actions.md#recordings-and-videos))
 - **Link previews**, fetched by the Synapse server rather than by the browser, so a user's
   IP address is never exposed to the linked site
   ([how and why](doc/admin-configuration.md#every-link-asks-first)). Only when somebody

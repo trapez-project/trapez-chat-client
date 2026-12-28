@@ -4,6 +4,7 @@ import type { PrivacySwitch } from '../hooks/useReadState'
 import type { DisplaySettings } from '../a11y/display'
 import type { Language, LanguageChoice } from '../i18n/language'
 import type { ExportHistory } from '../hooks/useHistoryExport'
+import type { ScheduledMessage } from '../matrix/scheduled'
 import type { ChannelFiles } from '../matrix/channelFiles'
 import type { OutgoingPreview, ReactionGroup } from '../matrix/messages'
 import type { ReadMarker } from '../matrix/timeline'
@@ -216,6 +217,16 @@ export interface MatrixContextValue {
   previewDomains: string[]
   addPreviewDomain: (domain: string) => Promise<void>
   removePreviewDomain: (domain: string) => Promise<void>
+
+  /**
+   * Messages held by the server and sent later. See `matrix/scheduled.ts`
+   * and `hooks/useScheduledMessages.ts`.
+   */
+  canSchedule: boolean
+  scheduled: ScheduledMessage[]
+  scheduleMessage: (roomId: string, body: string, sendAt: number, preview?: OutgoingPreview) => Promise<void>
+  cancelScheduled: (delayId: string) => Promise<void>
+  sendScheduledNow: (delayId: string) => Promise<void>
   /** Finds messages, through the homeserver. */
   searchMessages: (query: SearchQuery) => Promise<SearchOutcome>
 
