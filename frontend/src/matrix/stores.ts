@@ -111,10 +111,12 @@ export async function openSyncStore(
  *
  * Resolves whatever happens, and tries every database even if one refuses: a
  * sign-out that hangs because a database would not delete is worse than one
- * that leaves something behind and says nothing.
+ * that leaves something behind and says nothing. Answers whether all of them
+ * went; `false` means one is still held open by another tab, and opening it
+ * again now would wait behind the deletion.
  */
-export async function forgetStoredData(userId: string): Promise<void> {
-  await deleteDatabases(databasesFor(userId))
+export async function forgetStoredData(userId: string): Promise<boolean> {
+  return deleteDatabases(databasesFor(userId))
 }
 
 /**

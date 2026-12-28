@@ -261,6 +261,16 @@ back through recovery, as it does on any new device. Only that one refusal
 leads to deleting anything. When the engine fails for any other reason, the
 keys stay.
 
+The opposite case comes from the server's side. After a wipe, or a restore of
+a backup older than the device, the server has forgotten a device that the
+browser still remembers. The browser signs in as it, the server makes a new
+device under the same name without keys, and the engine, which believes its
+keys were handed over long ago, never sends them again. So before it opens
+anything, the browser asks the server for this device's keys. When the server
+has none, it deletes what it kept for the account, rooms and keys alike, and
+starts the device afresh; the history comes back through recovery. A server
+that cannot be asked is no answer, and nothing is deleted then.
+
 ## A message this device cannot read
 
 The SDK decrypts in place, so a message it could read looks like any other by

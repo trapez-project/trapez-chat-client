@@ -722,14 +722,32 @@ the server back. The browsers stay where they were. Each one still remembers
 which device it is and still holds that device's keys, and nothing on the
 server can reach in and change that.
 
-What happens next looks like a bug in Trapez, and it is not one. The browser
-signs in again as the device it remembers. The server, which has never heard
-of that device or has an older copy of it, accepts it without its keys. The
-browser believes it handed them over long ago and does not send them again.
-Encrypted messages to that device then go unreadable, and verification no
-longer matches what the server holds.
+The browser signs in again as the device it remembers. The server, which
+has never heard of that device, makes a new one under the same name, without
+keys. The browser believes it handed its keys over long ago and does not send
+them again. Encrypted messages to that device then go unreadable, and the
+rooms the browser kept from the old server stay on screen.
 
-So, in this order:
+**Trapez notices this by itself.** Each time it starts, a browser asks the
+server whether it still has this device's keys. When the server says no, the
+browser deletes what it kept for that account, both the rooms and the keys,
+before opening any of it, and starts the device afresh. The person then
+unlocks the encrypted history with the recovery key, as on any new device. A
+server that cannot be reached does not count as an answer: nothing is deleted
+on a guess.
+
+Two cases it does not cover:
+
+- **Another Trapez tab still holds the data open.** The data cannot be
+  deleted while that tab has it, so this session starts without encryption
+  and says *Encryption did not start*. Once the other tab is closed, the next
+  start is clean.
+- **The backup already had this device.** The server then has its keys, so
+  the browser keeps its own. Verifications made after the backup are gone
+  from the server and have to be made again.
+
+Signing out before a planned wipe is still the tidy way, because it also
+covers those two cases:
 
 1. **Before a planned wipe, everybody signs out**, in every browser and on
    every phone. Signing out deletes what the browser stored for that account,
@@ -738,12 +756,12 @@ So, in this order:
 3. Everybody signs in again. Each browser is a new device now, and unlocks the
    encrypted history with the recovery key, as any new device does.
 
-After a restore that nobody saw coming, there was no chance to sign out first.
-Ask everybody to sign out once and sign in again. Signing out also works when
-the server no longer knows the session: Trapez deletes the browser's data
-whether or not the server answers. Anyone who cannot sign out, because the
-sign-in page is all they get, can delete the site's data in the browser's
-settings instead.
+After a restore that nobody saw coming, signing in again is enough. If
+something still looks wrong, signing out and in again starts over by hand.
+That works even when the server no longer knows the session, because Trapez
+deletes the browser's data whether or not the server answers. Anyone who
+cannot sign out, because the sign-in page is all they get, can delete the
+site's data in the browser's settings instead.
 
 A wipe also takes everything that lives in the account, because the account
 goes with it: language, display settings, notification choices, and each
@@ -774,7 +792,7 @@ were written, not as defaults.
 | Starting a call says something went wrong | the three spellings of the SFU's address disagree, or the registration file still has a placeholder in it. `python3 scripts/check-rtc.py --static` reads the first; `docker compose -f docker-compose.prod.yml logs lk-jwt-service` says the second |
 | Synapse will not start, and the log names `matrix-rtc.yaml` | step 7 was skipped. The stack passes that file to Synapse whether or not you want calls |
 | A fix should be live, and a tab does not have it | compare the line at the foot of the channel list with the commit you rolled out. A different commit means the tab is older: it offers a reload within five minutes, or at once when you switch back to it. The same commit with a build time older than your rollout means the image was not rebuilt |
-| After a wipe or a restore, messages to some people stay unreadable, or verifying a device no longer works | their browser still remembers a device from before. The server does not have its keys any more, and the browser does not send them again. They sign out and in again, and unlock with the recovery key. See [Starting over, or going back to a backup](#starting-over-or-going-back-to-a-backup) |
+| After a wipe or a restore, messages to some people stay unreadable, or verifying a device no longer works | their browser still remembers a device from before. Trapez repairs that by itself on the next start, unless another Trapez tab held the data open at the time (the start then says *Encryption did not start*) or the backup already had that device. In either case they sign out and in again, and unlock with the recovery key. See [Starting over, or going back to a backup](#starting-over-or-going-back-to-a-backup) |
 | Creating an encrypted channel or starting a conversation says *Encryption did not start in this browser* | the page is not served over HTTPS, or a private window refuses to store anything. Older versions had a third cause: an earlier device of the same account left its keys in the browser. Trapez now clears those by itself on the next sign-in |
 | Everything starts, and the client offers no call at all | the homeserver is too old for MatrixRTC. It does not complain: a Synapse that does not know these experimental features ignores them, and `/_matrix/client/versions` then does not advertise `org.matrix.msc4143`. Needs v1.167.1 or newer |
 
