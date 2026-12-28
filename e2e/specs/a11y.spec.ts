@@ -50,6 +50,7 @@ function describe(found: Violation[]): string {
 type A11yScreen =
   | 'login'
   | 'register'
+  | 'welcome'
   | 'channel'
   | 'channelDialog'
   | 'channelCreate'
@@ -82,6 +83,12 @@ test.describe('Accessibility', () => {
     await page.getByRole('tab', { name: 'Register' }).click()
     await expect(page.getByLabel('Confirm password')).toBeVisible()
     await check(page, 'register')
+  })
+
+  test('the first screen after a first sign-in', async ({ page }) => {
+    await signIn(page, await registerUser('a11ywelcome'))
+    await expect(page.getByRole('heading', { name: 'Where would you like to start?' })).toBeVisible()
+    await check(page, 'welcome')
   })
 
   test('a channel with a conversation in it', async ({ page }) => {

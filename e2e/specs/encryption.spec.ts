@@ -16,7 +16,7 @@ test.describe('Recovery', () => {
       await signIn(page, user)
 
       // --- Set it up -------------------------------------------------------
-      await page.getByRole('button', { name: 'Set up recovery' }).click()
+      await page.getByRole('button', { name: 'Set up recovery', exact: true }).click()
       await page.getByLabel('Your password').fill(user.password)
       await page.getByRole('button', { name: 'Create a recovery key' }).click()
 
@@ -39,7 +39,7 @@ test.describe('Recovery', () => {
 
       // --- Back in ---------------------------------------------------------
       // The account knows it has recovery; this device does not have the keys.
-      const unlock = page.getByRole('button', { name: 'Unlock this device' })
+      const unlock = page.getByRole('button', { name: 'Unlock this device', exact: true })
       await expect(unlock).toBeVisible({ timeout: 60_000 })
 
       await unlock.click()
@@ -54,7 +54,7 @@ test.describe('Recovery', () => {
     const user = await registerUser('mistyper')
     await signIn(page, user)
 
-    await page.getByRole('button', { name: 'Set up recovery' }).click()
+    await page.getByRole('button', { name: 'Set up recovery', exact: true }).click()
     await page.getByLabel('Your password').fill(user.password)
     await page.getByRole('button', { name: 'Create a recovery key' }).click()
     await expect(page.getByRole('region', { name: 'Recovery' }).locator('code'))
@@ -66,14 +66,14 @@ test.describe('Recovery', () => {
     await expectSignedOut(page)
     await signIn(page, user)
 
-    await page.getByRole('button', { name: 'Unlock this device' })
+    await page.getByRole('button', { name: 'Unlock this device', exact: true })
       .click({ timeout: 60_000 })
     await page.getByLabel('Recovery key').fill('EsTx not a real recovery key at all')
     await page.getByRole('button', { name: 'Unlock', exact: true }).click()
 
     // Refused in words, and the device stays locked rather than pretending.
     await expect(page.getByRole('alert')).toContainText(/not right/i)
-    await expect(page.getByRole('button', { name: 'Unlock this device' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Unlock this device', exact: true })).toBeVisible()
   })
 })
 
@@ -92,7 +92,7 @@ test.describe('Keys an earlier device left behind', () => {
 
     // Only offered once the engine is running, so this is the proof it
     // started — and that it has written this device's keys to the browser.
-    await expect(page.getByRole('button', { name: 'Set up recovery' }))
+    await expect(page.getByRole('button', { name: 'Set up recovery', exact: true }))
       .toBeVisible({ timeout: 60_000 })
 
     // The way it happened: the browser forgets which device it was, and the
@@ -104,7 +104,7 @@ test.describe('Keys an earlier device left behind', () => {
     })
     await signIn(page, user)
 
-    await expect(page.getByRole('button', { name: 'Set up recovery' }))
+    await expect(page.getByRole('button', { name: 'Set up recovery', exact: true }))
       .toBeVisible({ timeout: 60_000 })
 
     // And what the person was trying to do in the first place. Named apart

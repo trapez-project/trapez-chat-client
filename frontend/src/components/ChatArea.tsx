@@ -18,6 +18,7 @@ import ChannelFiles from './ChannelFiles'
 import CallButton from './call/CallButton'
 import PrivacySettings from './PrivacySettings'
 import RecoverySettings from './RecoverySettings'
+import Welcome from './Welcome'
 import DeviceVerification from './DeviceVerification'
 import RoomModeBadge from './RoomModeBadge'
 import { useCurrentRoom } from '../hooks/useCurrentRoom'
@@ -53,21 +54,12 @@ const BOTTOM_SLACK = 80
  */
 const LOAD_OLDER_AT = 200
 
-function EmptyState({ roomSelected }: { roomSelected: boolean }) {
+function EmptyState() {
   return (
     <div className="flex flex-1 flex-col items-center justify-center text-center text-gray-500">
-      {roomSelected ? (
-        <>
-          <span className="mb-2 text-4xl">💬</span>
-          <p className="text-sm font-medium"><Trans>No messages yet</Trans></p>
-          <p className="mt-1 text-xs"><Trans>Be the first to say something!</Trans></p>
-        </>
-      ) : (
-        <>
-          <span className="mb-2 text-4xl">☁️</span>
-          <p className="text-sm font-medium text-gray-500"><Trans>Select a channel to start chatting</Trans></p>
-        </>
-      )}
+      <span className="mb-2 text-4xl">💬</span>
+      <p className="text-sm font-medium"><Trans>No messages yet</Trans></p>
+      <p className="mt-1 text-xs"><Trans>Be the first to say something!</Trans></p>
     </div>
   )
 }
@@ -700,6 +692,13 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
 
       {/* Messages */}
       <LiveAnnouncement text={readingNew ? '' : arrivals.text} />
+      {/* With no conversation open there is no log to show, and a list of
+          messages labelled as one would be read out around a welcome. */}
+      {!currentRoomId ? (
+        <div className="flex flex-1 overflow-y-auto">
+          <Welcome />
+        </div>
+      ) : (
       <div
         ref={scrollRef}
         onScroll={handleScroll}
@@ -715,7 +714,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
         aria-label={t`Messages`}
       >
         {messages.length === 0 ? (
-          <EmptyState roomSelected={!!currentRoomId} />
+          <EmptyState />
         ) : (
           <>
             <HistoryControls
@@ -728,6 +727,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
           </>
         )}
       </div>
+      )}
 
       {/* Input */}
       {currentRoomId && (

@@ -149,7 +149,7 @@ test.describe('Desktop notifications', () => {
       await bobPage.keyboard.press('Escape')
 
       await signIn(annaPage, anna)
-      await annaPage.getByRole('button', { name: 'New direct message' }).click()
+      await annaPage.getByRole('button', { name: 'New direct message', exact: true }).click()
       await annaPage.getByPlaceholder('alice  or  alice, karl').fill(bob.username)
       await annaPage.getByRole('button', { name: 'Start conversation' }).click()
       const box = annaPage.getByPlaceholder(/^Message #/)

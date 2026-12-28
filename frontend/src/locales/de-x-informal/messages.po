@@ -310,6 +310,10 @@ msgstr "Einen Kanal „#{duplicateName}“ gibt es schon, und du bist Mitglied �
 msgid "A channel called #{nameTrimmed} already exists on this server, but it is not listed, so it does not show up in Browse Channels. Ask somebody in it to invite you."
 msgstr "Auf diesem Server gibt es schon einen Kanal namens #{nameTrimmed}, aber er ist nicht eingetragen und erscheint deshalb nicht unter „Kanäle durchsuchen“. Bitte jemanden darin, dich einzuladen."
 
+#: src/components/Welcome.tsx
+msgid "A conversation with one person or a few. It is encrypted: only the people in it can read it."
+msgstr ""
+
 #: src/a11y/speech.ts
 msgid "a link"
 msgstr ""
@@ -523,6 +527,7 @@ msgstr ""
 
 #: src/components/ChannelSidebar.tsx
 #: src/components/modals/JoinOrCreateModal.tsx
+#: src/components/Welcome.tsx
 msgid "Browse or create a channel"
 msgstr ""
 
@@ -607,6 +612,10 @@ msgstr ""
 #: src/components/ChannelSidebar.tsx
 msgid "Channels and conversations"
 msgstr ""
+
+#: src/components/Welcome.tsx
+msgid "Channels are where a team talks. Join one that is listed, or open a new one."
+msgstr "In Kanälen spricht ein Team miteinander. Tritt einem gelisteten bei, oder eröffne einen neuen."
 
 #: src/matrix/verification.ts
 msgid "Check that both devices show the same seven pictures, in the same order."
@@ -910,6 +919,10 @@ msgstr "Jede Nachricht, die du hier lesen kannst, von der ersten an, als Datei a
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "Everybody on this server can now find it and join it."
 msgstr ""
+
+#: src/components/Welcome.tsx
+msgid "Everything else, from any screen: press Ctrl+K and type what you are looking for."
+msgstr "Alles andere, aus jeder Ansicht: Drück Strg+K und tipp, was du suchst."
 
 #: src/matrix/inviteHistory.ts
 msgid "Everything that was said before them"
@@ -1396,6 +1409,7 @@ msgid "New channel"
 msgstr ""
 
 #: src/components/ChannelSidebar.tsx
+#: src/components/Welcome.tsx
 msgid "New direct message"
 msgstr ""
 
@@ -1527,6 +1541,10 @@ msgstr ""
 #: src/components/PrivacySettings.tsx
 msgid "On"
 msgstr ""
+
+#: src/components/Welcome.tsx
+msgid "One key, shown once, that brings your encrypted messages to your next device. Until then they live only in this browser, and signing out takes them along."
+msgstr "Ein Schlüssel, nur einmal angezeigt, der deine verschlüsselten Nachrichten auf dein nächstes Gerät bringt. Bis dahin liegen sie nur in diesem Browser, und mit dem Abmelden sind sie fort."
 
 #: src/components/ChannelSidebar.tsx
 #: src/components/ChatArea.tsx
@@ -1890,10 +1908,6 @@ msgstr ""
 msgid "See the notes on search in the documentation."
 msgstr ""
 
-#: src/components/ChatArea.tsx
-msgid "Select a channel to start chatting"
-msgstr "Wähle einen Kanal, um zu schreiben."
-
 #: src/components/MessageInput.tsx
 msgid "Send"
 msgstr ""
@@ -1932,6 +1946,7 @@ msgid "Set by your administrator. You cannot change this here."
 msgstr "Von deiner Administration festgelegt. Du kannst das hier nicht ändern."
 
 #: src/components/RecoverySettings.tsx
+#: src/components/Welcome.tsx
 msgid "Set up recovery"
 msgstr ""
 
@@ -2369,6 +2384,10 @@ msgstr ""
 msgid "This account has been deactivated."
 msgstr ""
 
+#: src/components/Welcome.tsx
+msgid "This browser cannot read your encrypted messages yet. Your recovery key opens them."
+msgstr "Dieser Browser kann deine verschlüsselten Nachrichten noch nicht lesen. Dein Wiederherstellungsschlüssel öffnet sie."
+
 #: src/components/NotificationMenu.tsx
 msgid "This browser cannot show desktop notifications."
 msgstr ""
@@ -2605,6 +2624,7 @@ msgid "Unlock"
 msgstr ""
 
 #: src/components/RecoverySettings.tsx
+#: src/components/Welcome.tsx
 msgid "Unlock this device"
 msgstr ""
 
@@ -2717,6 +2737,10 @@ msgstr ""
 #: src/matrix/inviteHistory.ts
 msgid "Whatever was said while this channel was holding its past back stays unreadable either way: those keys were never kept to be passed on."
 msgstr ""
+
+#: src/components/Welcome.tsx
+msgid "Where would you like to start?"
+msgstr "Wo möchtest du anfangen?"
 
 #: src/matrix/roomMode.ts
 msgid "Who gets in is controlled; what is said is not hidden from whoever runs the server. That is a promise about how it is run, not something the arithmetic prevents."
