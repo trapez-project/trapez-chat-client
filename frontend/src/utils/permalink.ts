@@ -20,9 +20,14 @@ export interface MessageLink {
 
 const PREFIX = '#/room/'
 
+/** The part after the `#`, `#` included: what to put in `location.hash` to open a message here. */
+export function messageFragment(roomId: string, eventId: string): string {
+  return `${PREFIX}${encodeURIComponent(roomId)}/${encodeURIComponent(eventId)}`
+}
+
 /** The link to a message, on the page this client is running on. */
 export function messageLink(roomId: string, eventId: string, page: Pick<Location, 'origin' | 'pathname'> = location): string {
-  return `${page.origin}${page.pathname}${PREFIX}${encodeURIComponent(roomId)}/${encodeURIComponent(eventId)}`
+  return `${page.origin}${page.pathname}${messageFragment(roomId, eventId)}`
 }
 
 /**

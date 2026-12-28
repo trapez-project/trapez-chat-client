@@ -5,6 +5,7 @@ import { normalizeUserId, serverOf } from '@trapez-project/matrix-core'
 import { useMatrix } from '../hooks/useMatrix'
 import type { SearchHit } from '../types/matrix'
 import { plainError } from '../utils/plainError'
+import { messageFragment } from '../utils/permalink'
 
 /**
  * Finding something that was said.
@@ -17,6 +18,8 @@ import { plainError } from '../utils/plainError'
  * The library already reports which rooms a search could not look inside, and
  * this panel says so rather than showing an empty list as if it were an
  * answer.
+ *
+ * A hit opens at the message itself, the way a link to it does.
  */
 
 /** In the page's language, like the day dividers: "27 Dec" or "27. Dez.". */
@@ -32,7 +35,7 @@ function formatWhen(timestamp: number): string {
 type Status = 'idle' | 'searching' | 'done' | 'error'
 
 export default function SearchPanel({ onClose }: { onClose: () => void }) {
-  const { rooms, dmRooms, currentUserId, searchMessages, selectRoom } = useMatrix()
+  const { rooms, dmRooms, currentUserId, searchMessages } = useMatrix()
   const { t } = useLingui()
 
   const [term, setTerm] = useState('')
@@ -210,8 +213,13 @@ export default function SearchPanel({ onClose }: { onClose: () => void }) {
                   <button
                     type="button"
                     onClick={() => {
-                      selectRoom(hit.roomId)
                       onClose()
+                      // Opened as a link to the message, not just its room: a hit is
+                      // usually further back than the room has loaded, and the link
+                      // has the whole way there already (PermalinkOpener). It opens
+                      // the room, fetches the message, scrolls to it or opens its
+                      // thread, and says so when it cannot.
+                      window.location.hash = messageFragment(hit.roomId, hit.eventId)
                     }}
                     className="w-full rounded-md px-3 py-2 text-left transition-colors hover:bg-gray-700"
                   >

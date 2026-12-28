@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { registerUser, uniqueName } from '../fixtures/synapse'
-import { createChannel, openChannel, sendMessage, signIn } from '../fixtures/app'
+import { matrixApi, publicRoom, registerUser, sayAs, uniqueName } from '../fixtures/synapse'
+import { createChannel, openChannel, sendMessage, signIn, timeline } from '../fixtures/app'
 
 /**
  * Finding something that was said.
@@ -45,6 +45,33 @@ test.describe('Search', () => {
     await hit.click()
     await expect(dialog).toHaveCount(0)
     await expect(page.getByPlaceholder(`Message #${channel}`)).toBeVisible()
+  })
+
+  test('opens a result at the message, even one further back than the channel has loaded', async ({ page }) => {
+    // What a search is mostly for: something said a while ago. A channel
+    // opens on its last events, so taking somebody to the channel alone left
+    // them at the bottom, scrolling up to find what they had just found.
+    const user = await registerUser('digger')
+    const roomId = await publicRoom(user, uniqueName('archive'))
+    const needle = uniqueName('marimba').replace(/_/g, '')
+    await matrixApi(user, 'PUT', `/rooms/${encodeURIComponent(roomId)}/send/m.room.message/e2e-old-${Date.now()}`, {
+      msgtype: 'm.text',
+      body: `the ${needle} budget was agreed in March`,
+    })
+    // More than a first sync brings, so the message has to be fetched.
+    for (let i = 0; i < 60; i++) await sayAs(user, roomId, `later message ${i}`)
+
+    await signIn(page, user)
+    await page.getByRole('button', { name: 'Search messages' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Message search' })
+    await dialog.getByLabel('Search messages').fill(needle)
+    await dialog.getByRole('button', { name: 'Search' }).click()
+    await dialog.getByText(`the ${needle} budget was agreed in March`).click({ timeout: 20_000 })
+
+    await expect(dialog).toHaveCount(0)
+    await expect(timeline(page).getByText(`the ${needle} budget was agreed in March`)).toBeInViewport({
+      timeout: 30_000,
+    })
   })
 
   test('says nothing matched rather than showing an empty box', async ({ page }) => {

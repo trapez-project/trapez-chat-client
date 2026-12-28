@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { messageLink, ownLinkFragment, parseMessageLink } from './permalink'
+import { messageFragment, messageLink, ownLinkFragment, parseMessageLink } from './permalink'
 
 const page = { origin: 'https://chat.example.org', pathname: '/' }
 
@@ -8,6 +8,12 @@ describe('messageLink', () => {
     const link = messageLink('!abc:example.org', '$def/ghi', page)
     expect(link).toBe('https://chat.example.org/#/room/!abc%3Aexample.org/%24def%2Fghi')
     expect(parseMessageLink(new URL(link).hash)).toEqual({ roomId: '!abc:example.org', eventId: '$def/ghi' })
+  })
+
+  it('ends in the fragment that opens the message on this page', () => {
+    const fragment = messageFragment('!abc:example.org', '$def')
+    expect(messageLink('!abc:example.org', '$def', page)).toBe(`https://chat.example.org/${fragment}`)
+    expect(parseMessageLink(fragment)).toEqual({ roomId: '!abc:example.org', eventId: '$def' })
   })
 })
 
