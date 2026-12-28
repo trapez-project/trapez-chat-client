@@ -90,14 +90,22 @@ test.describe('Search', () => {
     await expect(dialog.getByText('Nothing matched.')).toBeVisible({ timeout: 20_000 })
   })
 
-  test('opens with Ctrl+K and closes with Escape', async ({ page }) => {
+  test('Ctrl+K, a word and Enter still search for the word', async ({ page }) => {
+    // Ctrl+K opens quick access now. What is typed there is offered as a
+    // search whenever no conversation or action fits, so the old habit works.
     const user = await registerUser('searcher')
+    const word = uniqueName('nobodysaidthis')
 
     await signIn(page, user)
 
     await page.keyboard.press('Control+k')
+    await expect(page.getByRole('dialog', { name: 'Quick access' })).toBeVisible()
+    await page.keyboard.type(word)
+    await page.keyboard.press('Enter')
+
     const dialog = page.getByRole('dialog', { name: 'Message search' })
-    await expect(dialog).toBeVisible()
+    await expect(dialog.getByLabel('Search messages')).toHaveValue(word)
+    await expect(dialog.getByText('Nothing matched.')).toBeVisible({ timeout: 20_000 })
 
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)

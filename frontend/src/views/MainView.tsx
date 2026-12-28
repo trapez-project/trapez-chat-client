@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Trans } from '@lingui/react/macro'
 import { useMatrix } from '../hooks/useMatrix'
 import WorkspaceSidebar from '../components/WorkspaceSidebar'
 import ChannelSidebar from '../components/ChannelSidebar'
@@ -10,6 +11,8 @@ import NewVersionNotice from '../components/NewVersionNotice'
 import PermalinkOpener from '../components/PermalinkOpener'
 import CallInvite from '../components/call/CallInvite'
 import ReadAloudProvider from '../a11y/ReadAloudProvider'
+import PaletteProvider from '../palette/PaletteProvider'
+import CommandPalette from '../components/CommandPalette'
 
 export default function MainView() {
   const { threadEventId, currentRoomId } = useMatrix()
@@ -32,6 +35,9 @@ export default function MainView() {
     // One speech engine for the whole signed-in screen, so that a message read
     // on request and the messages read as they arrive share one queue.
     <ReadAloudProvider>
+      {/* Around everything, because anything on screen may offer an action
+          to quick access (Ctrl+K). */}
+      <PaletteProvider>
       {/*
         A column, so that the call bar can stand above the three panels
         rather than inside one of them. A call outlives the channel it
@@ -54,7 +60,7 @@ export default function MainView() {
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-9999 focus:rounded-md focus:bg-purple-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
         >
-          Skip to the conversation
+          <Trans>Skip to the conversation</Trans>
         </a>
 
         {/*
@@ -125,6 +131,8 @@ export default function MainView() {
           </div>
         </div>
       </div>
+        <CommandPalette />
+      </PaletteProvider>
     </ReadAloudProvider>
   )
 }

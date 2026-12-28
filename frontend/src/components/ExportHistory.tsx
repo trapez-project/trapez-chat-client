@@ -6,6 +6,7 @@ import type { ExportFormat } from '../matrix/exportHistory'
 import type { MatrixRoom } from '../types/matrix'
 import { saveFile } from '../utils/saveFile'
 import { plainError } from '../utils/plainError'
+import { usePaletteAction } from '../palette/paletteContext'
 
 type Status =
   | { state: 'idle' }
@@ -27,6 +28,13 @@ export default function ExportHistory({ room }: { room: MatrixRoom }) {
   const { exportHistory, displayName, currentUserId } = useMatrix()
   const { t } = useLingui()
   const [open, setOpen] = useState(false)
+  usePaletteAction({
+    id: 'export',
+    label: t`Export history`,
+    keywords: t`download save file`,
+    scope: 'conversation',
+    run: () => setOpen(true),
+  })
   const [format, setFormat] = useState<ExportFormat>('html')
   const [status, setStatus] = useState<Status>({ state: 'idle' })
   const ids = useId()

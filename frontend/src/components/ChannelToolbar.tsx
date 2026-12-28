@@ -3,6 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../hooks/useMatrix'
 import NotificationMenu from './NotificationMenu'
 import SearchPanel from './SearchPanel'
+import { usePaletteAction } from '../palette/paletteContext'
 
 /**
  * The row above the channel list: search, and notification settings.
@@ -21,21 +22,33 @@ export default function ChannelToolbar() {
   const { notificationMode, mutedRoomIds } = useMatrix()
   const { t } = useLingui()
   const [showSearch, setShowSearch] = useState(false)
+  // What quick access was given, when it was the one that opened search.
+  const [searchFor, setSearchFor] = useState('')
   const [showNotifications, setShowNotifications] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
+  const notificationsButtonRef = useRef<HTMLButtonElement>(null)
 
-  // Ctrl+K, the shortcut every chat application has had for a decade. Cmd+K
-  // on a Mac, where Ctrl+K is "delete to end of line" in every text field.
-  useEffect(() => {
-    function onKey(e: globalThis.KeyboardEvent) {
-      if (e.key === 'k' && (e.ctrlKey || e.metaKey)) {
-        e.preventDefault()
-        setShowSearch(true)
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  // Ctrl+K used to open search directly. It opens quick access now, which
+  // offers what was typed as a search whenever nothing else fits, so
+  // Ctrl+K, a word and Enter still searches for the word.
+  usePaletteAction({
+    id: 'search',
+    label: t`Search messages`,
+    labelFor: (query) => t`Search messages for “${query}”`,
+    scope: 'workspace',
+    run: (query) => { setSearchFor(query); setShowSearch(true) },
+  })
+  usePaletteAction({
+    id: 'notifications',
+    label: t`Notification settings`,
+    keywords: t`mute sound desktop`,
+    scope: 'workspace',
+    run: () => {
+      // The menu does not take the focus itself; its button is next to it.
+      notificationsButtonRef.current?.focus()
+      setShowNotifications(true)
+    },
+  })
 
   useEffect(() => {
     if (!showNotifications) return
@@ -55,7 +68,7 @@ export default function ChannelToolbar() {
     >
       <button
         type="button"
-        onClick={() => setShowSearch(true)}
+        onClick={() => { setSearchFor(''); setShowSearch(true) }}
         className="flex flex-1 items-center gap-2 rounded-md bg-gray-700 px-3 py-1.5 text-sm text-gray-200 transition-colors hover:bg-gray-600 hover:text-white"
       >
         <svg aria-hidden="true" className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -67,6 +80,7 @@ export default function ChannelToolbar() {
       <div ref={menuRef} className="relative">
         <button
           type="button"
+          ref={notificationsButtonRef}
           onClick={() => setShowNotifications((open) => !open)}
           aria-expanded={showNotifications}
           aria-label={
@@ -81,11 +95,13 @@ export default function ChannelToolbar() {
         </button>
 
         {showNotifications && (
-          <NotificationMenu onClose={() => setShowNotifications(false)} />
+          // Only Escape closes it this way, and the focus may be inside it:
+          // without this it would fall to the page as the menu goes.
+          <NotificationMenu onClose={() => { setShowNotifications(false); notificationsButtonRef.current?.focus() }} />
         )}
       </div>
 
-      {showSearch && <SearchPanel onClose={() => setShowSearch(false)} />}
+      {showSearch && <SearchPanel initialTerm={searchFor} onClose={() => setShowSearch(false)} />}
     </section>
   )
 }

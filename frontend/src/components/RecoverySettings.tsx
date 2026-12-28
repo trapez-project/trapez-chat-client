@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../hooks/useMatrix'
 import { explainRecoveryProblem, formatRecoveryKey } from '../matrix/recovery'
 import type { RecoveryProblem } from '../matrix/recovery'
 import { HEADER_PANEL } from './ui/headerPanel'
+import { usePaletteAction } from '../palette/paletteContext'
 
 /**
  * Setting up a recovery key, and letting a new device in with one.
@@ -28,6 +29,32 @@ export default function RecoverySettings(): React.JSX.Element | null {
   const [problem, setProblem] = useState<RecoveryProblem | null>(null)
   const [newKey, setNewKey] = useState<string | null>(null)
   const [historyBackedUp, setHistoryBackedUp] = useState(true)
+  const openerRef = useRef<HTMLButtonElement>(null)
+
+  usePaletteAction(cryptoProblem ? null : {
+    id: 'recovery',
+    label: t`Recovery settings`,
+    keywords: t`recovery key encryption backup`,
+    scope: 'workspace',
+    run: () => {
+      // The panel does not take the focus itself; its button is next to it.
+      openerRef.current?.focus()
+      setOpen(true)
+    },
+  })
+
+  // Escape closes it like the panels beside it, and the focus goes back to
+  // its button rather than to the page.
+  useEffect(() => {
+    if (!open) return
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== 'Escape') return
+      setOpen(false)
+      openerRef.current?.focus()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
 
   // Encryption never started here, so there is nothing to set up and saying
   // otherwise would be a button that cannot work.
@@ -71,6 +98,7 @@ export default function RecoverySettings(): React.JSX.Element | null {
     // group of settings, which is positioned, rather than from this button.
     <div>
       <button
+        ref={openerRef}
         type="button"
         onClick={() => setOpen((was) => !was)}
         aria-expanded={open}

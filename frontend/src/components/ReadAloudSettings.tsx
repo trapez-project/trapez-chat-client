@@ -3,6 +3,7 @@ import { useLingui, Trans } from '@lingui/react/macro'
 import { useReadAloud } from '../a11y/readAloud'
 import Toggle from './ui/Toggle'
 import { HEADER_PANEL } from './ui/headerPanel'
+import { usePaletteAction } from '../palette/paletteContext'
 
 /**
  * Reading aloud: the switch for new messages, the voice, its speed and pitch,
@@ -21,6 +22,14 @@ export default function ReadAloudSettings() {
   const openerRef = useRef<HTMLButtonElement>(null)
   const ids = useId()
   const { t, i18n } = useLingui()
+  // Opening moves the focus into the panel, as a click does.
+  usePaletteAction({
+    id: 'read-aloud',
+    label: t`Read-aloud settings`,
+    keywords: t`speech voice speak`,
+    scope: 'workspace',
+    run: () => setOpen(true),
+  })
   // "1.5" in English, "1,5" in German: a number written the way the page's
   // language writes it, here and in what a screen reader says for the slider.
   const oneDecimal = (value: number): string =>

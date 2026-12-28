@@ -6,6 +6,7 @@ import type { PrivacySwitch } from '../hooks/useReadState'
 import { HEADER_PANEL } from './ui/headerPanel'
 import PreviewDomainsSettings from './PreviewDomainsSettings'
 import { getAppConfig, type AppConfig } from '../appConfig'
+import { usePaletteAction } from '../palette/paletteContext'
 
 /**
  * The two switches a works council asks about.
@@ -75,6 +76,14 @@ export default function PrivacySettings() {
   }, [])
   const dialogRef = useRef<HTMLDivElement>(null)
   const openerRef = useRef<HTMLButtonElement>(null)
+  // Opening moves the focus into the panel, as a click does.
+  usePaletteAction({
+    id: 'privacy',
+    label: t`Privacy settings`,
+    keywords: t`read receipts presence online link previews`,
+    scope: 'workspace',
+    run: () => setOpen(true),
+  })
 
   useEffect(() => {
     if (!open) return

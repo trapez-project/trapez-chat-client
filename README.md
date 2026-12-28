@@ -38,6 +38,8 @@ run in containers, so nothing is installed on the developer's machine.
 - **Slash commands** — `/me`, `/shrug`, `/topic`, `/invite` and `/join`, offered as soon as
   `/` is typed, with a refusal explained under the box
   ([list](doc/formatting-messages.md#commands))
+- **Quick access** on Ctrl+K — go to a conversation or open a panel by a few letters of its
+  name, or search for what was typed ([keys](doc/keyboard.md))
 - **Threads** (`m.thread`), with the option to also post a reply to the channel
 - **Reactions** (`m.reaction`) — an emoji picker that fetches nothing from anywhere,
   counts of the people behind each emoji, and your own reaction taken back by pressing
