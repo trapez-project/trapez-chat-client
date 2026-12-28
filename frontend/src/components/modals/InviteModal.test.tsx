@@ -1,11 +1,16 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ReactElement } from 'react'
+import { render as renderBare, screen, waitFor } from '@testing-library/react'
+import { WithI18n } from '../../test/matrix'
+import { activateLanguage } from '../../i18n/activate'
 import userEvent from '@testing-library/user-event'
 import type { HistoryOptions } from '../../types/matrix'
 import InviteModal from './InviteModal'
 import { matrixError } from '../../test/matrixError'
+
+const render = (ui: ReactElement) => renderBare(ui, { wrapper: WithI18n })
 
 /**
  * The invitation, and what it hands over.
@@ -128,5 +133,21 @@ describe('what the invitation carries', () => {
     )
     expect(screen.queryByText(/MatrixError|M_FORBIDDEN/)).not.toBeInTheDocument()
     expect(screen.queryByText('Invitation sent!')).not.toBeInTheDocument()
+  })
+})
+
+describe('in German', () => {
+  afterEach(async () => {
+    await activateLanguage('en', document.documentElement)
+  })
+
+  it('asks the question, and gives both answers, in German', async () => {
+    await activateLanguage('de', document.documentElement)
+    open({ choice: 'from-join' })
+    expect(await screen.findByRole('radio', { name: /Nur, was nach dem Beitritt gesagt wird/ })).toBeChecked()
+    expect(screen.getByRole('radio', { name: /Alles, was vor dem Beitritt gesagt wurde/ })).toBeInTheDocument()
+    expect(screen.getByText('Was darf die Person von diesem Kanal lesen?')).toBeInTheDocument()
+    expect(screen.getByText(/bleibt in jedem Fall unlesbar/)).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Wen einladen?' })).toBeInTheDocument()
   })
 })
