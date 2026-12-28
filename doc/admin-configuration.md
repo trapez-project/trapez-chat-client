@@ -491,8 +491,10 @@ do so. It is encrypted with the message.*
   whatever `openRooms` says.
 
 What it costs in storage. A preview Synapse fetches for a reader lives in its
-URL cache, which Synapse clears out by itself. A preview inside a message is
-part of the message and stays as long as the message does, and its picture is
+URL cache: the preview for one hour, flat, whatever the page's own cache
+headers say, and the picture it downloaded for it for two days (Synapse
+1.167, `synapse/media/url_previewer.py`). A preview inside a message is part
+of the message and stays as long as the message does, and its picture is
 a file of the room: a scaled copy, at most 800×600 pixels and 1 MB, for every
 link somebody previews. In an encrypted room that copy is ciphertext under no
 name, with what that means for the media store
