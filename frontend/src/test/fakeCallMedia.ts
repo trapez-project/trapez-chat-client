@@ -4,7 +4,7 @@ import {
   type CallMediaState,
   type VideoSource,
 } from '../matrix/callMedia'
-import type { MediaPresence } from '../matrix/rtc'
+import { CallError, type MediaPresence } from '../matrix/rtc'
 
 /** A person doing nothing in particular, with whatever the test cares about. */
 export function mediaPresence(overrides: Partial<MediaPresence> = {}): MediaPresence {
@@ -36,6 +36,10 @@ export class FakeCallMedia implements CallMedia {
   declineScreenShare = false
   /** Set to make sharing the screen fail outright. */
   failScreenShare: Error | null = null
+  /** Set to make the blur fail to start, as a browser without WebGL would. */
+  failBlur: Error | null = null
+  /** Every `setBlur` call, in order. */
+  readonly blurCalls: boolean[] = []
   /** What each `<video>` was told to draw, as `source:identity`. */
   readonly videoAttached = new Map<HTMLVideoElement, string>()
 
@@ -104,6 +108,30 @@ export class FakeCallMedia implements CallMedia {
 
   async selectCamera(deviceId: string): Promise<void> {
     this.emit({ cameraId: deviceId })
+  }
+
+  forbidBlur(): void {
+    this.forbidden = true
+    this.emit({ blurAvailable: false, blurred: false, blurTooSlow: true })
+  }
+
+  /** Whether `forbidBlur` was called, and not taken back since. */
+  forbidden = false
+
+  allowBlur(): void {
+    this.forbidden = false
+    this.emit({ blurAvailable: true, blurTooSlow: false })
+  }
+
+  async setBlur(on: boolean): Promise<void> {
+    this.blurCalls.push(on)
+    if (on && this.forbidden) throw new CallError('blur-too-slow')
+    if (on && this.failBlur !== null) {
+      const failure = this.failBlur
+      this.emit({ blurred: false })
+      throw failure
+    }
+    this.emit({ blurred: on })
   }
 
   async setScreenShareEnabled(on: boolean): Promise<boolean> {

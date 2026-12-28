@@ -58,6 +58,42 @@ const LEAVE_TIMEOUT_MS = 5_000
 export interface UseCallOptions {
   /** The media connection. Defaults to a real one; tests pass a fake. */
   media?: CallMedia
+  /** Where the blur choice is kept. Defaults to this browser's `localStorage`. */
+  storage?: Storage
+}
+
+/**
+ * Where this device remembers that its camera is to be blurred.
+ *
+ * Per device and not in the account: whether a blur is wanted depends on the
+ * room the camera is in, and whether it runs well on the machine. And a
+ * server-readable "blurs their background" would say something about a
+ * person's home that is nobody's business.
+ */
+const BLUR_KEY = 'trapez.call.blur'
+
+/**
+ * `on`: blur, when the camera comes on. `slow`: this machine was found too
+ * slow to blur, so do not offer it. Nothing: the camera as it is.
+ */
+type BlurChoice = 'on' | 'slow' | null
+
+function readBlur(storage: Storage | undefined): BlurChoice {
+  try {
+    const value = storage?.getItem(BLUR_KEY)
+    return value === 'on' || value === 'slow' ? value : null
+  } catch {
+    return null
+  }
+}
+
+function writeBlur(storage: Storage | undefined, choice: BlurChoice): void {
+  try {
+    if (choice === null) storage?.removeItem(BLUR_KEY)
+    else storage?.setItem(BLUR_KEY, choice)
+  } catch {
+    // A browser that keeps nothing asks again next time; the call is unharmed.
+  }
 }
 
 export function useCall(
@@ -71,6 +107,14 @@ export function useCall(
   // `useState`'s lazy initialiser rather than a ref, so that it is never
   // constructed twice and never read during a render that did not make it.
   const [media] = useState<CallMedia>(() => options.media ?? new LivekitCallMedia())
+  const storage = options.storage ?? (typeof localStorage === 'undefined' ? undefined : localStorage)
+
+  // The choice made on this device last time. Only a wish until a camera is on.
+  useEffect(() => {
+    const choice = readBlur(storage)
+    if (choice === 'slow') media.forbidBlur()
+    else if (choice === 'on') void media.setBlur(true).catch(() => {})
+  }, [media, storage])
 
   const mediaState: CallMediaState = useSyncExternalStore(
     useCallback((listener) => media.subscribe(listener), [media]),
@@ -89,6 +133,21 @@ export function useCall(
   const [callProblem, setCallProblem] = useState<CallProblem | null>(null)
   const [joining, setJoining] = useState(false)
   const [rings, setRings] = useState<IncomingCall[]>([])
+
+  // Found too slow just now, while blurring: remembered here, and said once.
+  // Read from the media side's own listener rather than from rendered state,
+  // so it is said when it happens and not again on the next render.
+  useEffect(() => {
+    let known = media.getState().blurTooSlow
+    return media.subscribe(() => {
+      const tooSlow = media.getState().blurTooSlow
+      if (tooSlow && !known && readBlur(storage) !== 'slow') {
+        writeBlur(storage, 'slow')
+        setCallProblem('blur-too-slow')
+      }
+      known = tooSlow
+    })
+  }, [media, storage])
 
   // Who this device is, as the call sees it. Both halves come from the
   // session rather than from the client, because a value read off the client
@@ -325,11 +384,12 @@ export function useCall(
     try {
       await media.setCameraEnabled(!media.getState().cameraOn)
     } catch (error) {
-      setCallProblem(
-        error instanceof CallError ? error.problem : 'no-camera',
-      )
+      const problem = error instanceof CallError ? error.problem : 'no-camera'
+      // The media side has dropped the wish; this device forgets it too.
+      if (problem === 'no-blur') writeBlur(storage, null)
+      setCallProblem(problem)
     }
-  }, [media])
+  }, [media, storage])
 
   const selectCamera = useCallback(
     async (deviceId: string): Promise<void> => {
@@ -341,6 +401,28 @@ export function useCall(
     },
     [media],
   )
+
+  /** The verdict "too slow" taken back on this device, to try again. */
+  const retryBlur = useCallback((): void => {
+    writeBlur(storage, null)
+    media.allowBlur()
+    setCallProblem((problem) => (problem === 'blur-too-slow' ? null : problem))
+  }, [media, storage])
+
+  const toggleBlur = useCallback(async (): Promise<void> => {
+    const on = !media.getState().blurred
+    // A machine found too slow keeps that verdict whatever is pressed.
+    const remember = (choice: BlurChoice): void => {
+      if (readBlur(storage) !== 'slow') writeBlur(storage, choice)
+    }
+    try {
+      await media.setBlur(on)
+      remember(on ? 'on' : null)
+    } catch (error) {
+      remember(null)
+      setCallProblem(error instanceof CallError ? error.problem : 'no-blur')
+    }
+  }, [media, storage])
 
   /**
    * Hearing a call ring.
@@ -580,6 +662,13 @@ export function useCall(
     /** The cameras to choose between, once the browser will name them. */
     callCameras: mediaState.cameras,
     callCameraId: mediaState.cameraId,
+    /** This browser can blur our camera's background. */
+    callBlurAvailable: mediaState.blurAvailable,
+    /** Our camera is blurred, or will start blurred. */
+    callBlurred: mediaState.blurred,
+    /** The blur is being set up. */
+    callBlurStarting: mediaState.blurStarting,
+    callBlurTooSlow: mediaState.blurTooSlow,
     /** We are showing our screen. */
     callSharingScreen: mediaState.sharingScreen,
     /** What went wrong, in words, or `null`. */
@@ -599,6 +688,8 @@ export function useCall(
     selectMicrophone,
     toggleCamera,
     selectCamera,
+    toggleBlur,
+    retryBlur,
     toggleScreenShare,
     attachCallVideo,
     startCallAudio,

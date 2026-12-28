@@ -34,6 +34,8 @@ export type CallProblem =
   | 'no-token'
   | 'no-microphone'
   | 'no-camera'
+  | 'no-blur'
+  | 'blur-too-slow'
   | 'no-screen'
   | 'connection'
   | 'room-not-ready'
@@ -80,6 +82,10 @@ export function explainCallProblem(problem: CallProblem): string {
       return t`No microphone was available. Check that the browser is allowed to use one, and that nothing else has it.`
     case 'no-camera':
       return t`No camera was available. Check that the browser is allowed to use one, and that nothing else has it. The call carries on in sound only.`
+    case 'no-blur':
+      return t`The background could not be blurred on this device, so the blur is off now. A camera that was off stayed off, and nothing went out unblurred; one that was on carries on as it was.`
+    case 'blur-too-slow':
+      return t`This device is too slow to blur the background: with the blur on, the call stopped responding. The camera is off now, and the blur is no longer offered on this device. Turn the camera on to be seen without it.`
     case 'no-screen':
       return t`The screen could not be shared. Check that the browser is allowed to record the screen. The call carries on without it.`
     case 'connection':

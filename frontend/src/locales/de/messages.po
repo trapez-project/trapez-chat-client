@@ -537,6 +537,14 @@ msgstr "Zurück zu den Kanälen"
 msgid "Be the first to say something!"
 msgstr "Schreiben Sie die erste Nachricht."
 
+#: src/components/call/CallBar.tsx
+msgid "Blur background"
+msgstr "Hintergrund weichzeichnen"
+
+#: src/components/call/CallBar.tsx
+msgid "Blur too slow here: try again"
+msgstr "Weichzeichner hier zu langsam: erneut versuchen"
+
 #: src/components/MessageInput.tsx
 msgid "Bold (Ctrl+B)"
 msgstr "Fett (Strg+B)"
@@ -1786,6 +1794,10 @@ msgstr "Bitte wählen Sie eine Bilddatei aus."
 msgid "Please wait…"
 msgstr "Bitte warten…"
 
+#: src/components/call/CallBar.tsx
+msgid "Preparing the blur…"
+msgstr "Weichzeichner wird vorbereitet…"
+
 #: src/components/DisplaySettings.tsx
 msgid "Presets"
 msgstr "Voreinstellungen"
@@ -2292,6 +2304,10 @@ msgstr "Dieser Benutzername ist vergeben. Bitte wählen Sie einen anderen."
 msgid "The account could not be created. Try again."
 msgstr "Das Konto konnte nicht erstellt werden. Bitte versuchen Sie es erneut."
 
+#: src/matrix/rtc.ts
+msgid "The background could not be blurred on this device, so the blur is off now. A camera that was off stayed off, and nothing went out unblurred; one that was on carries on as it was."
+msgstr "Der Hintergrund ließ sich auf diesem Gerät nicht weichzeichnen, daher ist der Weichzeichner jetzt aus. Eine ausgeschaltete Kamera ist aus geblieben, und es wurde nichts ohne Weichzeichner übertragen; eine eingeschaltete läuft unverändert weiter."
+
 #: src/components/NotificationMenu.tsx
 msgid "The browser is blocking notifications for this site. Allow them in the address bar, then try again."
 msgstr "Der Browser blockiert Benachrichtigungen für diese Seite. Bitte erlauben Sie sie in der Adressleiste und versuchen Sie es dann erneut."
@@ -2595,6 +2611,10 @@ msgstr "Dieses Gerät hat die gespeicherten Schlüssel noch nicht. Geben Sie Ihr
 #: src/matrix/inviteHistory.ts
 msgid "This device is not verified, so it cannot hand over the keys to earlier messages — whoever you invite will find them unreadable. Verify this device in Settings to be able to pass the past on."
 msgstr "Dieses Gerät ist nicht verifiziert und kann deshalb die Schlüssel zu früheren Nachrichten nicht weitergeben – wer eingeladen wird, kann sie nicht lesen. Verifizieren Sie dieses Gerät in den Einstellungen, um den Verlauf weitergeben zu können."
+
+#: src/matrix/rtc.ts
+msgid "This device is too slow to blur the background: with the blur on, the call stopped responding. The camera is off now, and the blur is no longer offered on this device. Turn the camera on to be seen without it."
+msgstr "Dieses Gerät ist zu langsam, um den Hintergrund weichzuzeichnen: Mit Weichzeichner reagierte der Anruf nicht mehr. Die Kamera ist jetzt aus, und der Weichzeichner wird auf diesem Gerät nicht mehr angeboten. Schalten Sie die Kamera ein, um ohne ihn gesehen zu werden."
 
 #: src/matrix/recovery.ts
 msgid "This did not work. Try again, and if it keeps failing, tell whoever runs the server."

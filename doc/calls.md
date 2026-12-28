@@ -60,6 +60,70 @@ before.
 Who is on camera is also said in words, in the row of names, because the tiles
 are no use to somebody who cannot see them.
 
+### Blurring the background
+
+**Blur background** in the call bar blurs everything behind the person on
+camera. It is a switch, and it can be set before the camera is on. Then the
+camera is published only once the blur is on its picture, so nobody receives
+a single unblurred frame. If the blur cannot start on this device, the camera
+stays off and the bar says why. Turning the blur on while the camera is
+already running changes the picture where it is; what the others saw before
+that, they saw. The choice is kept in this browser, not in the account: it
+depends on the room behind the camera and on what the machine can do, and
+*"blurs their background"* in account data would tell whoever runs the server
+something about a person's home.
+
+How it works, and what it costs:
+
+- **On the device, nowhere else.** LiveKit's background processor
+  (`@livekit/track-processors`) runs Google's MediaPipe image segmenter on
+  each frame to find the person, and blurs the rest on the graphics card. No
+  picture leaves the device for this.
+- **Everything from this server.** Left alone, the library loads MediaPipe's
+  WebAssembly from jsDelivr and the model from Google's storage. Trapez never
+  leaves it alone. The build copies the WebAssembly out of the installed
+  `@mediapipe/tasks-vision` package, so it is what the lockfile pinned, into
+  `/mediapipe/tasks-vision-<version>/`. The model is
+  `frontend/src/assets/selfie_segmenter.tflite`.
+- **The model is a file of weights, not source.** It is Google's selfie
+  segmenter (Apache 2.0), 250 KB, from the `float16/1` release. Nobody can
+  rebuild it or read it, only trust it, so its SHA-256 is pinned in
+  `src/utils/backgroundBlur.ts` and a unit test fails when the file changes.
+  See [NOTICE](../NOTICE).
+- **About 9 MB, once.** The first blur on a device fetches the WebAssembly
+  (about 3 MB compressed) and the model. A browser keeps both after that.
+  Nothing is fetched until somebody blurs, and the library's own code is
+  loaded only then too. Only MediaPipe's build with WebAssembly SIMD is
+  shipped: every browser that can blur at all has SIMD. Neither build uses
+  threads, so the page needs no cross-origin isolation for it.
+- **It needs a graphics card.** Segmenting a frame takes a graphics card a
+  few milliseconds. Without one — a virtual desktop, a VM, a machine whose
+  driver the browser does not trust — WebGL is drawn by the processor
+  (SwiftShader, llvmpipe, Windows' basic display driver). Measured there, the
+  page stopped answering for half a second to three seconds at a time, and
+  leaving the call took half a minute. So on such a renderer the switch is
+  not offered at all.
+- **And it watches itself.** The names of software renderers are a list, and
+  the next virtual graphics adapter will not be on it; some browsers do not
+  give the name at all. So while the blur runs, the client times each frame.
+  When three frames in a row hold the page for more than a quarter of a
+  second, the first two not counted, the camera goes off and the bar says the
+  device is too slow. It goes off rather than on unblurred: whoever chose the
+  blur chose not to be seen without it. The browser remembers the verdict
+  (`trapez.call.blur` set to `slow`), and where the switch was, the bar
+  shows **Blur too slow here: try again**. The camera can be turned on again
+  plainly. After a driver update, say, that button takes the verdict back
+  and the blur is offered again.
+- **Which browsers.** It needs WebGL 2, `OffscreenCanvas` and `VideoFrame`:
+  current Chrome, Edge and Firefox, and Safari from 16.4. Where these are
+  missing, the switch is not shown. It is tested automatically in Chromium
+  only, on a software renderer: first as itself, where the switch must be
+  missing, then disguised, where the watch must turn the camera off. The
+  speed of a real machine is not measured; see
+  [the table below](#browsers-we-have-actually-tried).
+
+Virtual backgrounds, a picture instead of the blur, are not built.
+
 ### Sharing a screen
 
 **Share screen** hands the job to the browser, which asks the person what to
@@ -651,15 +715,15 @@ Calls touch the parts of a browser where the differences are real:
 `getUserMedia`, autoplay policy, device enumeration, WebRTC. So this is a
 checklist somebody walks through, not a claim.
 
-| Browser | Voice call | Camera | Screen | Device pickers | Notes |
-|---|---|---|---|---|---|
-| Chrome / Chromium | — | — | — | — | |
-| Firefox | — | — | — | — | |
-| Safari (macOS) | — | — | — | — | Expected to need *Let the sound through* |
-| Safari (iOS) | — | — | — | — | iOS Safari cannot share a screen at all. Needs a real certificate: a tunnel is not enough, and nor is a hosts file. See [Testing between two machines](#testing-between-two-machines) |
+| Browser | Voice call | Camera | Blur | Screen | Device pickers | Notes |
+|---|---|---|---|---|---|---|
+| Chrome / Chromium | — | — | — | — | — | |
+| Firefox | — | — | — | — | — | |
+| Safari (macOS) | — | — | — | — | — | Expected to need *Let the sound through* |
+| Safari (iOS) | — | — | — | — | — | iOS Safari cannot share a screen at all. Needs a real certificate: a tunnel is not enough, and nor is a hosts file. See [Testing between two machines](#testing-between-two-machines) |
 
-While walking a row, these are the three things worth doing on purpose,
-because none of them can go wrong in the automated suite:
+While walking a row, these are the things worth doing on purpose, because
+none of them can go wrong in the automated suite:
 
 1. **Make the window small**, and then large again, with two people on camera.
    A tile that goes black and stays black is adaptive streaming pausing a
@@ -671,6 +735,9 @@ because none of them can go wrong in the automated suite:
    their own.
 4. **Open the screen picker and close it again** without choosing. Nothing
    should happen, and nothing should be said.
+5. **Turn the blur on with the camera off, then the camera on**, and watch the
+   other side: the first picture to arrive should already be blurred. Then
+   look at how smooth the picture is with the blur on and off.
 
 Four rows, and they are the four that matter. Anything more exotic —
 another engine, an older release, a phone nobody here owns — is a report we

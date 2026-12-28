@@ -537,6 +537,14 @@ msgstr "Back to channels"
 msgid "Be the first to say something!"
 msgstr "Be the first to say something!"
 
+#: src/components/call/CallBar.tsx
+msgid "Blur background"
+msgstr "Blur background"
+
+#: src/components/call/CallBar.tsx
+msgid "Blur too slow here: try again"
+msgstr "Blur too slow here: try again"
+
 #: src/components/MessageInput.tsx
 msgid "Bold (Ctrl+B)"
 msgstr "Bold (Ctrl+B)"
@@ -1786,6 +1794,10 @@ msgstr "Please select an image file."
 msgid "Please wait…"
 msgstr "Please wait…"
 
+#: src/components/call/CallBar.tsx
+msgid "Preparing the blur…"
+msgstr "Preparing the blur…"
+
 #: src/components/DisplaySettings.tsx
 msgid "Presets"
 msgstr "Presets"
@@ -2292,6 +2304,10 @@ msgstr "That username is taken. Try another one."
 msgid "The account could not be created. Try again."
 msgstr "The account could not be created. Try again."
 
+#: src/matrix/rtc.ts
+msgid "The background could not be blurred on this device, so the blur is off now. A camera that was off stayed off, and nothing went out unblurred; one that was on carries on as it was."
+msgstr "The background could not be blurred on this device, so the blur is off now. A camera that was off stayed off, and nothing went out unblurred; one that was on carries on as it was."
+
 #: src/components/NotificationMenu.tsx
 msgid "The browser is blocking notifications for this site. Allow them in the address bar, then try again."
 msgstr "The browser is blocking notifications for this site. Allow them in the address bar, then try again."
@@ -2595,6 +2611,10 @@ msgstr "This device does not have the stored keys yet. Type your recovery key to
 #: src/matrix/inviteHistory.ts
 msgid "This device is not verified, so it cannot hand over the keys to earlier messages — whoever you invite will find them unreadable. Verify this device in Settings to be able to pass the past on."
 msgstr "This device is not verified, so it cannot hand over the keys to earlier messages — whoever you invite will find them unreadable. Verify this device in Settings to be able to pass the past on."
+
+#: src/matrix/rtc.ts
+msgid "This device is too slow to blur the background: with the blur on, the call stopped responding. The camera is off now, and the blur is no longer offered on this device. Turn the camera on to be seen without it."
+msgstr "This device is too slow to blur the background: with the blur on, the call stopped responding. The camera is off now, and the blur is no longer offered on this device. Turn the camera on to be seen without it."
 
 #: src/matrix/recovery.ts
 msgid "This did not work. Try again, and if it keeps failing, tell whoever runs the server."

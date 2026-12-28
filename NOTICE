@@ -1,0 +1,21 @@
+Trapez
+Copyright the Trapez contributors. Licensed under the Apache License 2.0;
+see LICENSE.
+
+This product includes software and data developed by others, under the
+licences named below. Dependencies installed from npm are listed, with their
+licences, in the software bill of materials attached to each release image.
+What follows is shipped as files of its own and needs naming here.
+
+MediaPipe Tasks Vision (WebAssembly)
+  Copyright Google LLC. Apache License 2.0.
+  https://github.com/google-ai-edge/mediapipe
+  Copied by the build from the npm package @mediapipe/tasks-vision into
+  /mediapipe/tasks-vision-<version>/ of the client image, for the background
+  blur in calls.
+
+Selfie segmentation model (frontend/src/assets/selfie_segmenter.tflite)
+  Copyright Google LLC. Apache License 2.0, per its model card:
+  https://storage.googleapis.com/mediapipe-assets/Model%20Card%20MediaPipe%20Selfie%20Segmentation.pdf
+  From https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite
+  SHA-256 191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b

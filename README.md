@@ -110,8 +110,10 @@ run in containers, so nothing is installed on the developer's machine.
   channel afterwards as a line: a missed call, one you declined, one you took. Mute, a microphone and camera picker, and who is speaking,
   muted or listening. The camera is off until you turn it on, and only cameras that
   are on get a picture, so a call in sound alone looks exactly as it did before video
-  existed. A shared screen takes the stage; everybody is the same size until there
-  are more than six cameras on. The call bar stays
+  existed. The background can be blurred, on the device and with nothing loaded from
+  anybody else's server ([how](doc/calls.md#blurring-the-background)). A shared screen
+  takes the stage; everybody is the same size until there are more than six cameras on.
+  The call bar stays
   across the top when you walk into another channel, and the channel's name takes you
   back. The page has to be `https` or `localhost`, because a browser gives the
   microphone to nothing else — [doc/calls.md](doc/calls.md) says what that means for

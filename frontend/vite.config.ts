@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { createReadStream, readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { lingui } from '@lingui/vite-plugin'
@@ -22,6 +24,54 @@ function sessionWorkerVersion(): Plugin {
       const worker = readFileSync(new URL('./public/session-worker.js', import.meta.url))
       const version = createHash('sha256').update(worker).digest('hex').slice(0, 16)
       return [{ tag: 'meta', attrs: { name: 'trapez-session-worker', content: version }, injectTo: 'head-prepend' }]
+    },
+  }
+}
+
+/**
+ * MediaPipe's WebAssembly, served by Trapez itself, for blurring the
+ * background in a call (`src/utils/backgroundBlur.ts`).
+ *
+ * The background processor would otherwise load it from jsDelivr, a CDN: a
+ * request to a third party from every device that blurs, and code from
+ * outside the lockfile. The files are copied out of the installed
+ * `@mediapipe/tasks-vision` package instead, into a directory named for its
+ * version, so the build ships exactly what `package-lock.json` pinned and a
+ * new version is a new directory that no browser has cached.
+ *
+ * MediaPipe asks for the files by fixed names (`vision_wasm_internal.js` and
+ * so on), which is why they cannot go through the bundler like other assets.
+ *
+ * Only the build with WebAssembly SIMD is shipped. MediaPipe asks for the
+ * other (`vision_wasm_nosimd_internal`, another 9 MB) only in a browser
+ * without SIMD, and every browser that has the rest of what the blur needs
+ * (`VideoFrame`, `OffscreenCanvas`, WebGL 2) has SIMD too: Chrome since 91,
+ * Firefox since 89, Safari since 16.4. Should one ever ask, it gets a 404,
+ * and the blur says it cannot start — the camera stays off rather than going
+ * out unblurred. Neither build uses threads, so the page needs no
+ * cross-origin isolation (COOP/COEP) for this.
+ */
+function mediapipeWasm(): Plugin {
+  const packageDir = new URL('./node_modules/@mediapipe/tasks-vision/', import.meta.url)
+  const source = fileURLToPath(new URL('wasm/', packageDir))
+  const { version } = JSON.parse(readFileSync(new URL('package.json', packageDir), 'utf8')) as { version: string }
+  const directory = `mediapipe/tasks-vision-${version}`
+  const files = readdirSync(source).filter((name) => !name.includes('nosimd'))
+  return {
+    name: 'trapez-mediapipe-wasm',
+    config: () => ({ define: { __TRAPEZ_MEDIAPIPE__: JSON.stringify(directory) } }),
+    configureServer(server) {
+      server.middlewares.use(`/${directory}`, (request, response, next) => {
+        const name = (request.url ?? '').split('?')[0].replace(/^\//, '')
+        if (!files.includes(name)) return next()
+        response.setHeader('Content-Type', name.endsWith('.wasm') ? 'application/wasm' : 'text/javascript')
+        createReadStream(join(source, name)).pipe(response)
+      })
+    },
+    generateBundle() {
+      for (const name of files) {
+        this.emitFile({ type: 'asset', fileName: `${directory}/${name}`, source: readFileSync(join(source, name)) })
+      }
     },
   }
 }
@@ -61,7 +111,7 @@ export default defineConfig({
   },
   // `macroTransform`: Lingui's own compiler turns `<Trans>` and `t` into
   // catalog lookups. plugin-react 6 runs no Babel, and this needs none.
-  plugins: [react(), lingui({ macroTransform: true }), sessionWorkerVersion()],
+  plugins: [react(), lingui({ macroTransform: true }), sessionWorkerVersion(), mediapipeWasm()],
   server: {
     host: true,
     port: 5173,
@@ -80,4 +130,7 @@ export default defineConfig({
   optimizeDeps: {
     include: ['matrix-js-sdk'],
   },
+  // The background blur's model (src/assets/selfie_segmenter.tflite) is a
+  // file to serve, not code to parse.
+  assetsInclude: ['**/*.tflite'],
 })
