@@ -16,6 +16,7 @@ import { useDisplaySettings } from '../hooks/useDisplaySettings'
 import { useLanguage } from '../hooks/useLanguage'
 import { usePreviewDomains } from '../hooks/usePreviewDomains'
 import { useHistoryExport } from '../hooks/useHistoryExport'
+import { useScheduledMessages } from '../hooks/useScheduledMessages'
 
 /**
  * Holds the five hooks the client is made of and hands their values down.
@@ -57,6 +58,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
   const language = useLanguage(clientRef, session.loginState === 'logged_in')
   const previewDomains = usePreviewDomains(clientRef, session.loginState === 'logged_in')
   const exportHistory = useHistoryExport(clientRef)
+  const scheduledMessages = useScheduledMessages(clientRef, session.currentUserId, session.loginState === 'logged_in')
 
   /** Shows a room, whichever way the user got to it. */
   const openRoom = useCallback((roomId: string) => {
@@ -204,6 +206,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
 
         searchMessages: search.searchMessages,
         ...previewDomains,
+        ...scheduledMessages,
 
         ...display,
         ...language,

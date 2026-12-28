@@ -30,6 +30,7 @@ import {
 } from '../matrix/recovery'
 import { forgetStoredData, openSyncStore } from '../matrix/stores'
 import { mediaUrl, type ThumbnailMethod } from '../matrix/media'
+import { forgetCopies } from '../matrix/scheduledCopies'
 import {
   PLACEHOLDER_TOKEN,
   sessionWorkerMessage,
@@ -367,6 +368,7 @@ export function useSession(
           // this browser on every sign-in after. Found on the test instance.
           clearIdentity(browserStore)
           void forgetStoredData(identity.userId)
+          forgetCopies(identity.userId, localStorage)
           setLoginState('logged_out')
         })
     })()
@@ -471,6 +473,9 @@ export function useSession(
     // Not awaited: the screen should go back to the sign-in form now, and
     // `forgetSyncStore` resolves whatever happens.
     if (who) void forgetStoredData(who)
+    // The text of messages still waiting to be sent, kept for encrypted rooms.
+    // The server sends them all the same; this browser forgets what they said.
+    if (who) forgetCopies(who, localStorage)
 
     endLocally()
   }, [clientRef, currentUserId, endLocally])
