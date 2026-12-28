@@ -98,7 +98,10 @@ export default function ThreadSidebar() {
       <div className="shrink-0 border-t border-gray-200">
         <MessageInput
           placeholder="Reply in thread…"
-          onSend={(body) => sendMessage(body, threadEventId ?? undefined, alsoInChannel)}
+          onSend={(body, preview) => preview
+            ? sendMessage(body, threadEventId ?? undefined, alsoInChannel, preview)
+            : sendMessage(body, threadEventId ?? undefined, alsoInChannel)}
+          previews
           onFile={(file) => sendFile(file, threadEventId ?? undefined, alsoInChannel)}
         />
         <label className="flex min-h-6 cursor-pointer items-center gap-2 px-3 pb-2.5 pt-0">

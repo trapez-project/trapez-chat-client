@@ -6,6 +6,7 @@ import type { MatrixMessage } from '../types/matrix'
 import { useMatrix } from '../hooks/useMatrix'
 import { useCurrentRoom } from '../hooks/useCurrentRoom'
 import { useAttachmentUrl } from '../hooks/useAttachmentUrl'
+import { firstLinkIn } from '../utils/links'
 import { useReadAloud } from '../a11y/readAloud'
 import { spokenMessage } from '../a11y/speech'
 import { attachmentData, typeToOpen } from '../matrix/attachmentData'
@@ -18,7 +19,6 @@ import EmojiPicker from './EmojiPicker'
 import UrlPreview from './UrlPreview'
 import { initialsOf } from '../utils/names'
 
-const URL_RE = /https?:\/\/[^\s<>"']+/g
 
 function formatTime(ts: number) {
   return new Date(ts).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
@@ -374,9 +374,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
   const isChannelThreadReply = !isThread && !!message.threadRootEventId
 
   // Extract first URL from plain-text body for link preview (text messages only)
-  const firstUrl = message.msgtype === 'm.text'
-    ? (message.body.match(URL_RE) ?? [])[0]
-    : undefined
+  const firstUrl = message.msgtype === 'm.text' ? firstLinkIn(message.body) : undefined
 
   const groups = reactions[message.eventId] ?? []
   const isPinned = pinnedEventIds.includes(message.eventId)

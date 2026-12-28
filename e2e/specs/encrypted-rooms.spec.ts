@@ -145,6 +145,100 @@ test.describe('Encrypted rooms', () => {
       }
     })
 
+  test('a preview added in the message box travels inside the encrypted message, picture and all',
+    async ({ browser }) => {
+      // Alice's server fetches the preview once, as she asks it to; it then
+      // goes inside her message, encrypted with it. Bob sees the card without
+      // his own server visiting the site or learning the link.
+      const [alice, bob] = await Promise.all([
+        registerUser('pvfrom'),
+        registerUser('pvto'),
+      ])
+
+      // The picture the site's preview points at, as the homeserver would
+      // have stored it when fetching the page.
+      const png = Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        'base64',
+      )
+      const stored = await fetch(`${SYNAPSE}/_matrix/media/v3/upload`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${alice.accessToken}`, 'Content-Type': 'image/png' },
+        body: png,
+      })
+      const { content_uri: sitePicture } = (await stored.json()) as { content_uri: string }
+
+      const aliceContext = await browser.newContext()
+      const bobContext = await browser.newContext()
+      // The test homeserver fetches no previews; what it would have answered
+      // is staged here. The request still has to leave Alice's page for it.
+      await aliceContext.route('**/preview_url**', (route) => route.fulfill({
+        json: {
+          'og:title': 'Quarterly agenda',
+          'og:description': 'Room 4, ten o’clock.',
+          'og:image': sitePicture,
+          'og:image:type': 'image/png',
+        },
+      }))
+      const alicePage = await aliceContext.newPage()
+      const bobPage = await bobContext.newPage()
+      const bobAsked: string[] = []
+      bobPage.on('request', (request) => {
+        if (request.url().includes('preview_url')) bobAsked.push(request.url())
+      })
+
+      try {
+        await signIn(alicePage, alice)
+        await signIn(bobPage, bob)
+
+        await startConversation(alicePage, bob.username)
+        await expect(alicePage.getByRole('button', { name: 'Encryption: Encrypted' }))
+          .toBeVisible({ timeout: 30_000 })
+
+        const box = alicePage.getByPlaceholder(/^Message #/)
+        await box.fill('The agenda: https://agenda.example.org/q1')
+        await expect(alicePage.getByText('It is encrypted with the message.')).toBeVisible()
+        await alicePage.getByRole('button', { name: 'Add a preview of agenda.example.org' }).click()
+        await expect(alicePage.getByText('Goes along with the message.')).toBeVisible()
+
+        const pictureUploaded = alicePage.waitForResponse(
+          (response) => response.url().includes('/upload') && response.request().method() === 'POST',
+        )
+        await box.press('Enter')
+        const upload = await pictureUploaded
+
+        // --- The picture went up as ciphertext -------------------------------
+        const { content_uri: copy } = (await upload.json()) as { content_uri: string }
+        const held = await fetch(
+          `${SYNAPSE}/_matrix/client/v1/media/download/${copy.slice('mxc://'.length)}`,
+          { headers: { Authorization: `Bearer ${alice.accessToken}` } },
+        )
+        const bytes = Buffer.from(await held.arrayBuffer())
+        expect(bytes.subarray(1, 4).toString('latin1')).not.toBe('PNG')
+
+        // --- Bob sees the card, and asked nobody for it ----------------------
+        const row = bobPage.getByRole('button', { name: new RegExp(alice.username) }).first()
+        await expect(row).toBeVisible({ timeout: 30_000 })
+        await row.click()
+        const bobTimeline = timeline(bobPage)
+        await expect(bobTimeline.getByRole('link', { name: 'Quarterly agenda' })).toBeVisible({ timeout: 60_000 })
+        await expect(bobTimeline).toContainText('Room 4, ten o’clock.')
+        await expect(bobTimeline).toContainText(/Preview sent by/)
+        await expect(bobTimeline.locator('img[src^="blob:"]')).toBeVisible({ timeout: 30_000 })
+        expect(bobAsked).toEqual([])
+
+        // --- The server holds none of it in the clear -------------------------
+        const roomId = await directRoomWith(alice, bob.userId)
+        const events = await rawEvents(alice, roomId)
+        expect(events.filter((e) => e.type === 'm.room.message')).toEqual([])
+        expect(JSON.stringify(events)).not.toContain('Quarterly agenda')
+        expect(JSON.stringify(events)).not.toContain('agenda.example.org')
+      } finally {
+        await aliceContext.close()
+        await bobContext.close()
+      }
+    })
+
   test('a private channel is encrypted, an open one says it is not', async ({ page }) => {
     const user = await registerUser('modeteller')
     await signIn(page, user)

@@ -4,7 +4,7 @@ import type { PrivacySwitch } from '../hooks/useReadState'
 import type { DisplaySettings } from '../a11y/display'
 import type { Language, LanguageChoice } from '../i18n/language'
 import type { ExportHistory } from '../hooks/useHistoryExport'
-import type { ReactionGroup } from '../matrix/messages'
+import type { OutgoingPreview, ReactionGroup } from '../matrix/messages'
 import type { ReadMarker } from '../matrix/timeline'
 import type { CryptoProblem } from '../matrix/crypto'
 import type { SessionWorkerProblem } from '../matrix/sessionWorker'
@@ -63,7 +63,12 @@ export interface MatrixContextValue {
   logout: () => void
   selectRoom: (roomId: string | null) => void
   selectSpace: (spaceId: string | null) => void
-  sendMessage: (body: string, threadRootId?: string, alsoInChannel?: boolean) => Promise<void>
+  sendMessage: (
+    body: string,
+    threadRootId?: string,
+    alsoInChannel?: boolean,
+    preview?: OutgoingPreview,
+  ) => Promise<void>
   sendFile: (file: File, threadRootId?: string, alsoInChannel?: boolean) => Promise<void>
   openThread: (eventId: string) => void
   closeThread: () => void

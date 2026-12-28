@@ -76,6 +76,11 @@ export default function PreviewDomainsSettings({
         </p>
       )}
       <p className="mt-1 text-xs text-gray-300">
+        The same goes for a link you write: under the message box you can add its preview, and it is
+        then sent inside your message. Your server fetches it once, and nobody else&apos;s server visits
+        the page. A preview that came inside somebody&apos;s message says who sent it.
+      </p>
+      <p className="mt-1 text-xs text-gray-300">
         Links to the domains below, and to anything under them, show their preview in every conversation
         without asking. Your server fetches each one, so the site learns that its link was shared here.
         In an encrypted conversation your server also sees the link.

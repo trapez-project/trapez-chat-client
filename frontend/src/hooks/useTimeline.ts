@@ -25,7 +25,7 @@ import {
   setPinnedEvents,
   togglePinned as togglePinnedList,
 } from '../matrix/messages'
-import type { PowerLevels, ReactionGroup } from '../matrix/messages'
+import type { OutgoingPreview, PowerLevels, ReactionGroup } from '../matrix/messages'
 import type { MatrixMessage } from '../types/matrix'
 
 /**
@@ -214,11 +214,12 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
   }, [clientRef])
 
   const sendMessage = useCallback(
-    async (body: string, threadRootId?: string, alsoInChannel = true) => {
+    async (body: string, threadRootId?: string, alsoInChannel = true, preview?: OutgoingPreview) => {
       if (!clientRef.current || !currentRoomIdRef.current) return
       await sendText(clientRef.current, currentRoomIdRef.current, body, {
         threadRootId,
         alsoInChannel,
+        preview,
       })
     },
     [clientRef],

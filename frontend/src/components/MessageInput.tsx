@@ -7,10 +7,18 @@ import { handleOf } from '../utils/names'
 import { useRovingFocus } from '../a11y/useRovingFocus'
 import { applyInline, type FormatAction } from '../utils/formatting'
 import type { RoomMember } from '../types/matrix'
+import type { OutgoingPreview } from '../matrix/messages'
+import ComposerPreview, { type ComposerPreviewHandle } from './ComposerPreview'
 
 interface Props {
   placeholder?: string
-  onSend: (body: string) => Promise<void>
+  /** Sends the message, with the link preview chosen under the box, if one was. */
+  onSend: (body: string, preview?: OutgoingPreview) => Promise<void>
+  /**
+   * Offer a preview of the first link before it is sent. Needs the
+   * application behind the box, so it is off when the box stands alone.
+   */
+  previews?: boolean
   onFile?: (file: File) => Promise<void>
   /** Who can be mentioned. Nobody, when the box is rendered on its own. */
   members?: RoomMember[]
@@ -49,6 +57,7 @@ export default function MessageInput({
   myUserId = null,
   onTyping = () => {},
   typingNames = [],
+  previews = false,
 }: Props) {
   const { t, i18n } = useLingui()
   const placeholder = givenPlaceholder ?? t`Send a message…`
@@ -60,6 +69,7 @@ export default function MessageInput({
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const pendingCaret = useRef<number | null>(null)
+  const previewHandle = useRef<ComposerPreviewHandle>(null)
   // One tab stop for the eight formatting buttons, with the arrow keys
   // moving between them. They used to carry `tabIndex={-1}`, which suits a
   // mouse and strands a keyboard: the row could not be reached at all.
@@ -117,7 +127,9 @@ export default function MessageInput({
     setMention(null)
     onTyping(false)
     try {
-      await onSend(body)
+      const preview = previewHandle.current?.outgoing
+      await (preview ? onSend(body, preview) : onSend(body))
+      previewHandle.current?.reset()
       // Only if nothing new has been typed in the meantime. The box stays
       // usable during the send, so somebody quick can be two words into the
       // next message by the time this runs, and clearing it would throw those
@@ -356,6 +368,7 @@ export default function MessageInput({
           )}
         </button>
       </form>
+      {previews && <ComposerPreview text={text} handle={previewHandle} />}
     </div>
   )
 }

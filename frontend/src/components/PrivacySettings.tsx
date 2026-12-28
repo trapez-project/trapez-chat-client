@@ -22,9 +22,10 @@ import { getAppConfig, type AppConfig } from '../appConfig'
  * - a switch the operator forced off is not here at all.
  *
  * Below them, while link previews are switched on, the list of domains whose
- * previews load without asking — see
- * `PreviewDomainsSettings`. When none of the three is there, there is
- * nothing to open, so the button does not appear either.
+ * previews load without asking — see `PreviewDomainsSettings`. While they
+ * are off, a sentence saying so, and that previews which come inside a
+ * message still appear. The button appears whenever there is one of these
+ * to show.
  */
 
 function SettingRow({
@@ -101,7 +102,11 @@ export default function PrivacySettings() {
 
   const switches = readReceipts.shown || presence.shown
   const previewList = previews?.enabled === true
-  if (!switches && !previewList) return null
+  // Said rather than left out: a preview that came inside somebody's message
+  // still appears where this server fetches none, and without a word here
+  // that looks like the setting not working.
+  const previewsOff = previews?.enabled === false
+  if (!switches && !previewList && !previewsOff) return null
 
   return (
     // Not positioned: the panel hangs from the header's group of settings.
@@ -159,6 +164,17 @@ export default function PrivacySettings() {
               These switches control this app. Another app signed in to the same
               account, Element for instance, has its own.
             </p>
+          )}
+
+          {previewsOff && (
+            <section aria-labelledby="privacy-previews-off" className={switches ? 'mt-3 border-t border-gray-700 py-3' : 'py-3'}>
+              <h3 id="privacy-previews-off" className="text-sm font-medium text-white">Link previews</h3>
+              <p className="mt-0.5 text-xs text-gray-300">
+                Your server fetches no link previews, so a link shows none, and you cannot add one to a
+                message you write. A preview that comes inside somebody&apos;s message was fetched by
+                their server, and is shown with their name under it.
+              </p>
+            </section>
           )}
 
           {previewList && (

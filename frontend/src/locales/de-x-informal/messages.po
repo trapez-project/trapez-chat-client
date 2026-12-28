@@ -67,8 +67,16 @@ msgstr ""
 msgid "Accept the invitation to {roomName}"
 msgstr ""
 
+#: src/components/ComposerPreview.tsx
+msgid "Add a preview of {host}"
+msgstr ""
+
 #: src/components/MessageBubble.tsx
 msgid "Add a reaction"
+msgstr ""
+
+#: src/components/ComposerPreview.tsx
+msgid "Add it again"
 msgstr ""
 
 #: src/components/sidebar/DmItem.tsx
@@ -281,6 +289,10 @@ msgstr ""
 msgid "Go to the message this replies to"
 msgstr ""
 
+#: src/components/ComposerPreview.tsx
+msgid "Goes along with the message."
+msgstr ""
+
 #: src/components/sidebar/NewDmForm.tsx
 msgid "Group conversation with {count} people"
 msgstr ""
@@ -397,6 +409,7 @@ msgstr ""
 msgid "Loading earlier messages…"
 msgstr ""
 
+#: src/components/ComposerPreview.tsx
 #: src/components/UrlPreview.tsx
 msgid "Loading the preview…"
 msgstr ""
@@ -566,6 +579,10 @@ msgstr ""
 msgid "Register"
 msgstr ""
 
+#: src/components/ComposerPreview.tsx
+msgid "Remove the preview"
+msgstr ""
+
 #: src/components/MessageBubble.tsx
 msgid "Reply"
 msgstr ""
@@ -728,6 +745,10 @@ msgstr ""
 msgid "The image could not be loaded."
 msgstr ""
 
+#: src/components/ComposerPreview.tsx
+msgid "The message goes without a preview."
+msgstr ""
+
 #: src/components/MessageBubble.tsx
 msgid "The recording could not be loaded."
 msgstr ""
@@ -760,6 +781,7 @@ msgstr ""
 msgid "There is no chat server at this address."
 msgstr ""
 
+#: src/components/ComposerPreview.tsx
 #: src/components/UrlPreview.tsx
 msgid "There is no preview for this link."
 msgstr ""
@@ -914,6 +936,14 @@ msgstr "Du wirst nur benachrichtigt, wenn dich jemand erwähnt."
 #: src/components/WorkspaceSidebar.tsx
 msgid "Your account"
 msgstr "Dein Konto"
+
+#: src/components/ComposerPreview.tsx
+msgid "Your server fetches it once, and it goes along with the message."
+msgstr "Dein Server ruft sie einmal ab, und sie wird mit der Nachricht mitgeschickt."
+
+#: src/components/ComposerPreview.tsx
+msgid "Your server fetches it once, and sees the link to do so. It is encrypted with the message."
+msgstr "Dein Server ruft sie einmal ab und sieht dafür den Link. Sie wird mit der Nachricht verschlüsselt."
 
 #: src/components/UrlPreview.tsx
 msgid "Your server fetches it, and sees the link to do so."
