@@ -424,7 +424,7 @@ describe('MessageInput with commands', () => {
     const { user, box } = withCommands()
     await user.type(box, '/')
     const list = screen.getByRole('listbox', { name: 'Commands' })
-    expect(within(list).getAllByRole('option')).toHaveLength(7)
+    expect(within(list).getAllByRole('option')).toHaveLength(8)
     expect(box).toHaveAttribute('aria-controls', 'command-candidates')
 
     await user.type(box, 'to')

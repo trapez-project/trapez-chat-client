@@ -1,7 +1,7 @@
 # What you can do to a message
 
-Reacting, replying, editing, deleting and pinning. This page says what each one
-does on the wire, what it does **not** do, and the one place where the honest
+Reacting, replying, editing, deleting, pinning and polls. This page says what each
+one does on the wire, what it does **not** do, and the one place where the honest
 answer is uncomfortable — deleting a file.
 
 See [ROADMAP.md](../ROADMAP.md) for everything that is still missing.
@@ -175,6 +175,51 @@ beside the member count; pressing it lists them, with a way to jump to each one.
 **Channel bookmarks** — a personal list, as opposed to the channel's — are a
 separate thing and are **planned**, not built. See
 [M1](../ROADMAP.md#m1--core-chat).
+
+---
+
+## Polls
+
+A poll is a question with two answers or more. Start one with the poll button beside
+the message box, with *Start a poll* in [quick access](keyboard.md#quick-access), or
+by typing `/poll` with the question after it if you like. The question comes first,
+then one field per answer, up to twenty. A box decides whether the results show while
+the poll is open, or only once you end it.
+
+Everyone in the conversation votes by pressing an answer. Pressing it again takes the
+vote back, and pressing another answer moves the vote there. Whoever started the poll
+ends it with *End poll*, after a second question, because an ended poll cannot be
+reopened. So can anybody the channel allows to delete other people's messages. After
+the end, the poll shows its result, with the answer that got the most votes marked
+and your own vote beside your answer, and votes sent later do not count.
+
+- **A vote is not anonymous.** It is an event signed by the person who cast it, like
+  a message. Everybody in the conversation can see who chose what by looking at the
+  events, whatever the poll shows on screen. The dialog says so before a poll is
+  started, and every poll says it again underneath. A poll that keeps its results
+  back until the end hides the counts, not the voters.
+- **Works with Element.** Polls are [MSC3381](https://github.com/matrix-org/matrix-spec-proposals/pull/3381),
+  sent under the names Element uses (`org.matrix.msc3381.poll.start`, `.response`,
+  `.end`), so a poll started in one app is voted on in the other. The later stable
+  names are read too. A poll started in Trapez takes one answer per person, as
+  Element's do. One that allows several, started elsewhere, takes up to that many.
+- **Counted by the MSC's rules.** Each person's latest vote counts, by when it was
+  sent. A vote that names no answer of the poll cancels that person's earlier
+  ones. Votes sent after the end do not count, and neither does an end from
+  somebody who may not end the poll.
+- **In an encrypted room** the question, the answers and every vote are encrypted
+  like messages. A vote this device cannot decrypt is not counted, and the poll says
+  how many of those there are rather than showing a smaller number without a word.
+- **The export** ([history export](../ROADMAP.md#m3--security-and-compliance)) records
+  the question, the answers and the votes as they stood. A poll that keeps its
+  results back until the end is exported without its counts while it runs: an
+  export is no way round what the person who started it chose.
+- **Screen readers** hear an arriving poll as *Anna started a poll: Lunch where?*.
+  The answers are buttons that say whether they are pressed, not radio buttons: a
+  radio group moves its choice with the arrow keys, and here each choice is a vote
+  sent.
+- **Not in a thread.** A poll in a thread is not shown there yet, and `/poll` in a
+  thread says to use it in the channel.
 
 ---
 

@@ -2,10 +2,20 @@ import { EventType } from 'matrix-js-sdk'
 import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk'
 import { getCallNotificationExpiry } from 'matrix-js-sdk/lib/matrixrtc'
 import { bundledPreviewsOf, encryptedFileOf } from '@trapez-project/matrix-core'
-import type { CallRecord, MatrixMessage } from '../types/matrix'
+import type { CallRecord, MatrixMessage, PollRecord } from '../types/matrix'
 import { CALL_MEMBERSHIP_EVENT_TYPES, RING_LIFETIME_MS } from './rtc'
 import { sanitizeHtml } from '../utils/markdown'
 import { arrivedEncrypted, notAMessageOfItsOwn, unreadableReason } from './crypto'
+import {
+  POLL_END_TYPES,
+  POLL_ENTRY,
+  POLL_RESPONSE_TYPES,
+  POLL_START_TYPES,
+  readPollStart,
+  readVote,
+  tallyPoll,
+  textOf,
+} from './polls'
 
 /**
  * Turning a room's timeline into messages.
@@ -130,6 +140,63 @@ function toMessage(
     imageWidth: info?.w,
     imageHeight: info?.h,
   }
+}
+
+function isOneOf(types: readonly string[], event: MatrixEvent): boolean {
+  return types.includes(event.getType())
+}
+
+/**
+ * How the voting on a poll stands, from the events around it.
+ *
+ * Votes and the end are references to the start, read from the timeline
+ * the start is in, as the ring's answers are: they come after it, so a
+ * timeline that holds the start holds them. A vote this device cannot
+ * decrypt still shows that it refers to the poll, and is counted as one
+ * that could not be read rather than left out without a word.
+ *
+ * An end counts only from whoever started the poll or somebody allowed to
+ * remove other people's messages, as the MSC says; anybody else's is ignored.
+ */
+export function pollRecord(room: Room, start: MatrixEvent, events: MatrixEvent[]): PollRecord | null {
+  const poll = readPollStart(start.getContent())
+  if (!poll) return null
+  const pollId = start.getId()
+  const related = events.filter((event) => {
+    const relation = event.getRelation()
+    return relation?.rel_type === 'm.reference' && relation.event_id === pollId
+  })
+  const me = room.myUserId
+  const mayEnd = (userId: string | undefined): boolean =>
+    userId !== undefined &&
+    (userId === start.getSender() || room.currentState.maySendRedactionForEvent(start, userId))
+  const end =
+    related
+      .filter((event) => isOneOf(POLL_END_TYPES, event) && mayEnd(event.getSender()))
+      .map((event) => ({ timestamp: event.getTs() }))
+      .sort((a, b) => a.timestamp - b.timestamp)[0] ?? null
+  const votes = related
+    .filter((event) => isOneOf(POLL_RESPONSE_TYPES, event))
+    .map((event) => ({ sender: event.getSender() ?? '', timestamp: event.getTs(), answers: readVote(event.getContent()) }))
+  const tally = tallyPoll(poll, votes, end, me)
+  return {
+    question: poll.question,
+    answers: poll.answers.map((answer) => ({ ...answer, votes: tally.counts[answer.id] ?? 0 })),
+    disclosed: poll.disclosed,
+    maxSelections: poll.maxSelections,
+    voters: tally.voters,
+    unreadableVotes: related.filter((event) => arrivedEncrypted(event) && !event.isRedacted()).length,
+    mine: tally.mine,
+    ended: end !== null,
+    canEnd: end === null && mayEnd(me),
+  }
+}
+
+/** The poll as text, for whatever reads the body: the question, then the answers. */
+function pollText(start: MatrixEvent, poll: PollRecord): string {
+  const fallback = textOf(start.getContent()).trim()
+  if (fallback !== '') return fallback
+  return [poll.question, ...poll.answers.map((answer, i) => `${i + 1}. ${answer.text}`)].join('\n')
 }
 
 /** How many replies each message has gathered. */
@@ -270,6 +337,12 @@ export function buildMessages(room: Room): MatrixMessage[] {
       // A call's ring: somebody rang the channel, and a reader who was not
       // there is owed that much afterwards.
       if (e.getType() === EventType.RTCNotification) return true
+      // A poll's start; its votes and its end are drawn as part of it. One
+      // that is neither a poll this client can read nor text is left out,
+      // unless a redaction emptied it: then it is drawn as deleted.
+      if (isOneOf(POLL_START_TYPES, e)) {
+        return e.isRedacted() || readPollStart(e.getContent()) !== null || textOf(e.getContent()).trim() !== ''
+      }
       if (e.getType() !== 'm.room.message') return false
       const rel = e.getContent()?.['m.relates_to']
       if (rel?.rel_type === 'm.replace') return false // an edit, applied below
@@ -296,6 +369,12 @@ export function buildMessages(room: Room): MatrixMessage[] {
           msgtype: CALL_ENTRY,
           call: callRecord(room, e, events),
         }
+      }
+      if (isOneOf(POLL_START_TYPES, e)) {
+        const poll = pollRecord(room, e, events)
+        // One this client cannot read as a poll still says what it says.
+        if (!poll) return { ...toMessage(room, e, {}, 0, undefined), body: textOf(e.getContent()), msgtype: 'm.text' }
+        return { ...toMessage(room, e, {}, 0, undefined), body: pollText(e, poll), msgtype: POLL_ENTRY, poll }
       }
       const original = e.getContent() ?? {}
       const rel = original['m.relates_to']

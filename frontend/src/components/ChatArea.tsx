@@ -24,6 +24,7 @@ import { useSlashCommands } from '../hooks/useSlashCommands'
 import { usePaletteAction } from '../palette/paletteContext'
 import UnreadDivider from './UnreadDivider'
 import InviteModal from './modals/InviteModal'
+import PollModal from './modals/PollModal'
 import LiveAnnouncement from '../a11y/LiveAnnouncement'
 import { useArrivalAnnouncer } from '../a11y/useArrivalAnnouncer'
 import { useArrivals } from '../a11y/useArrivals'
@@ -273,6 +274,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
     getRoomMembers,
     currentUserId,
     inviteToRoom,
+    startPoll,
     roomHistoryOptions,
     canLoadOlder,
     loadingOlder,
@@ -307,8 +309,11 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
   // `/invite anna` opens the same dialog as the button, with the name filled
   // in, so the question of how much of the past to hand over is still asked.
   const [inviteName, setInviteName] = useState('')
+  // `/poll Lunch?` opens the poll dialog with the question filled in.
+  const [pollQuestion, setPollQuestion] = useState('')
   const runCommand = useSlashCommands({
     openInvite: (name) => { setInviteName(name); setShowInvite(true) },
+    openPoll: (question) => { setPollQuestion(question); setShowPoll(true) },
   })
   // Switching rooms closes the member list, and coming back finds it closed.
   // Followed while rendering rather than in an effect, which would draw the
@@ -319,6 +324,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
     setShowMembers(false)
   }
   const [showInvite, setShowInvite] = useState(false)
+  const [showPoll, setShowPoll] = useState(false)
 
   /**
    * Whether the newest message is on screen.
@@ -372,6 +378,13 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
     label: t`Invite someone to this channel`,
     scope: 'conversation',
     run: () => { setInviteName(''); setShowInvite(true) },
+  } : null)
+  usePaletteAction(room ? {
+    id: 'poll',
+    label: t`Start a poll`,
+    keywords: t`vote survey question`,
+    scope: 'conversation',
+    run: () => { setPollQuestion(''); setShowPoll(true) },
   } : null)
   usePaletteAction(room ? {
     id: 'members',
@@ -725,6 +738,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
             onTyping={setTyping}
             typingNames={typingNames}
             onCommand={runCommand}
+            onPoll={() => { setPollQuestion(''); setShowPoll(true) }}
           />
         </div>
       )}
@@ -737,6 +751,10 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
           currentUserId={currentUserId}
           onClose={() => setShowMembers(false)}
         />
+      )}
+
+      {showPoll && currentRoomId && (
+        <PollModal onClose={() => setShowPoll(false)} onStart={startPoll} initialQuestion={pollQuestion} />
       )}
 
       {showInvite && currentRoomId && (

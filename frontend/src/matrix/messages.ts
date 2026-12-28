@@ -340,6 +340,54 @@ export async function sendReaction(
 }
 
 /**
+ * A vote in a poll: the answers chosen, as a reference to the poll's start.
+ *
+ * Sent under the unstable names Element uses, so a poll started there can be
+ * voted on here and the other way round. An empty list takes the vote back:
+ * the MSC counts a latest response that names no answer as no vote.
+ */
+export async function sendPollVote(
+  client: MatrixClient,
+  roomId: string,
+  pollId: string,
+  answers: string[],
+): Promise<void> {
+  await client.sendEvent(roomId, 'org.matrix.msc3381.poll.response' as never, {
+    'm.relates_to': { rel_type: 'm.reference', event_id: pollId },
+    'org.matrix.msc3381.poll.response': { answers },
+  } as never)
+}
+
+/** Starts a poll: `content` is what `pollStartContent` writes. */
+export async function sendPollStart(
+  client: MatrixClient,
+  roomId: string,
+  content: Record<string, unknown>,
+): Promise<void> {
+  await client.sendEvent(roomId, 'org.matrix.msc3381.poll.start' as never, content as never)
+}
+
+/**
+ * Ends a poll. Nobody's vote counts after this.
+ *
+ * `text` is what a client without polls shows instead, so it says the result
+ * in words.
+ */
+export async function sendPollEnd(
+  client: MatrixClient,
+  roomId: string,
+  pollId: string,
+  text: string,
+): Promise<void> {
+  await client.sendEvent(roomId, 'org.matrix.msc3381.poll.end' as never, {
+    'm.relates_to': { rel_type: 'm.reference', event_id: pollId },
+    'org.matrix.msc3381.poll.end': {},
+    'org.matrix.msc1767.text': text,
+    body: text,
+  } as never)
+}
+
+/**
  * The reactions on each message of a timeline.
  *
  * Read from the events directly rather than from the SDK's aggregation, for

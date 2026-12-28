@@ -26,6 +26,7 @@ import {
   withEdit,
 } from './timeline'
 import type { ReadMarker } from './timeline'
+import { POLL_ENTRY } from './polls'
 import { fakeEdit, fakeEvent, fakeMessage, fakeRoom, fakeThreadReply } from '@trapez-project/matrix-core/test'
 import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk'
 import type { MatrixMessage } from '../types/matrix'
@@ -830,5 +831,129 @@ describe('a call that rang in the channel', () => {
   it('rings for a minute when the ring does not say how long, and never past two', () => {
     expect(callIn([ring({ lifetime: undefined })])?.call?.expiresAt).toBe(RANG_AT + 60_000)
     expect(callIn([ring({ lifetime: 3_600_000 })])?.call?.expiresAt).toBe(RANG_AT + 120_000)
+  })
+})
+
+describe('polls in the timeline', () => {
+  const ME = '@me:example.org'
+  const ANN = '@ann:example.org'
+  const BOB = '@bob:example.org'
+  const MOD = '@mod:example.org'
+
+  /** A fake event with the relation a real one reads from its content. */
+  const withRelation = (event: MatrixEvent): MatrixEvent =>
+    Object.assign(event, {
+      getRelation: () => (event.getContent() as { 'm.relates_to'?: unknown })['m.relates_to'] ?? null,
+    })
+  const start = (sender = ANN, kind = 'org.matrix.msc3381.poll.disclosed') =>
+    withRelation(fakeEvent({
+      id: '$poll',
+      type: 'org.matrix.msc3381.poll.start',
+      sender,
+      ts: 1_000,
+      content: {
+        'org.matrix.msc3381.poll.start': {
+          question: { 'org.matrix.msc1767.text': 'Lunch where?' },
+          kind,
+          max_selections: 1,
+          answers: [
+            { id: 'a', 'org.matrix.msc1767.text': 'Pizza' },
+            { id: 'b', 'org.matrix.msc1767.text': 'Sushi' },
+          ],
+        },
+        'org.matrix.msc1767.text': 'Lunch where?\n1. Pizza\n2. Sushi',
+      },
+    }))
+  const vote = (sender: string, ts: number, answers: string[]) =>
+    withRelation(fakeEvent({
+      type: 'org.matrix.msc3381.poll.response',
+      sender,
+      ts,
+      content: {
+        'm.relates_to': { rel_type: 'm.reference', event_id: '$poll' },
+        'org.matrix.msc3381.poll.response': { answers },
+      },
+    }))
+  const ending = (sender: string, ts: number) =>
+    withRelation(fakeEvent({
+      type: 'org.matrix.msc3381.poll.end',
+      sender,
+      ts,
+      content: { 'm.relates_to': { rel_type: 'm.reference', event_id: '$poll' }, 'org.matrix.msc3381.poll.end': {} },
+    }))
+  const roomWith = (events: MatrixEvent[]) =>
+    ({
+      ...fakeRoom({ events, members: { [ANN]: 'Ann' } }),
+      myUserId: ME,
+      currentState: { maySendRedactionForEvent: (_event: MatrixEvent, userId: string) => userId === MOD },
+    }) as unknown as Room
+  const pollIn = (events: MatrixEvent[]) => buildMessages(roomWith(events)).find((m) => m.msgtype === POLL_ENTRY)
+
+  it('draws the start as one entry, and the votes and the end as part of it', () => {
+    const messages = buildMessages(roomWith([
+      withRelation(fakeMessage('before', { ts: 500 })),
+      start(),
+      vote(BOB, 2_000, ['a']),
+      ending(ANN, 3_000),
+    ]))
+    expect(messages.map((m) => m.msgtype)).toEqual(['m.text', POLL_ENTRY])
+    expect(messages[1]).toMatchObject({
+      eventId: '$poll',
+      senderDisplayName: 'Ann',
+      body: 'Lunch where?\n1. Pizza\n2. Sushi',
+    })
+  })
+
+  it('counts the votes, and knows which is mine', () => {
+    const poll = pollIn([start(), vote(BOB, 2_000, ['a']), vote(ME, 2_100, ['b']), vote(BOB, 2_200, ['b'])])?.poll
+    expect(poll).toMatchObject({
+      question: 'Lunch where?',
+      answers: [
+        { id: 'a', text: 'Pizza', votes: 0 },
+        { id: 'b', text: 'Sushi', votes: 2 },
+      ],
+      voters: 2,
+      mine: ['b'],
+      ended: false,
+      disclosed: true,
+    })
+  })
+
+  it('ends with an end from whoever started it, or from a moderator, and not from anybody else', () => {
+    expect(pollIn([start(), ending(BOB, 2_000)])?.poll?.ended).toBe(false)
+    expect(pollIn([start(), ending(ANN, 2_000)])?.poll?.ended).toBe(true)
+    expect(pollIn([start(), ending(MOD, 2_000)])?.poll?.ended).toBe(true)
+  })
+
+  it('stops counting at the end', () => {
+    const poll = pollIn([start(), vote(BOB, 2_000, ['a']), ending(ANN, 3_000), vote(BOB, 4_000, ['b'])])?.poll
+    expect(poll?.answers.map((a) => a.votes)).toEqual([1, 0])
+  })
+
+  it('may be ended by whoever started it, while it runs', () => {
+    expect(pollIn([start(ME)])?.poll?.canEnd).toBe(true)
+    expect(pollIn([start(ANN)])?.poll?.canEnd).toBe(false)
+    expect(pollIn([start(ME), ending(ME, 2_000)])?.poll?.canEnd).toBe(false)
+  })
+
+  it('says how many votes it could not read, rather than leaving them out without a word', () => {
+    const sealed = withRelation(fakeEvent({
+      type: 'm.room.encrypted',
+      sender: BOB,
+      ts: 2_000,
+      content: { 'm.relates_to': { rel_type: 'm.reference', event_id: '$poll' }, algorithm: 'm.megolm.v1.aes-sha2' },
+    }))
+    const messages = buildMessages(roomWith([start(), sealed]))
+    // Not drawn as a message it cannot read: it is a vote.
+    expect(messages).toHaveLength(1)
+    expect(messages[0].poll?.unreadableVotes).toBe(1)
+  })
+
+  it('shows a poll it cannot read as the text that came with it', () => {
+    const odd = withRelation(fakeEvent({
+      type: 'org.matrix.msc3381.poll.start',
+      content: { 'org.matrix.msc1767.text': 'A poll from the future' },
+    }))
+    expect(buildMessages(roomWith([odd]))).toMatchObject([{ msgtype: 'm.text', body: 'A poll from the future' }])
   })
 })

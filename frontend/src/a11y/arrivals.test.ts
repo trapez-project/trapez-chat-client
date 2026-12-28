@@ -111,6 +111,12 @@ describe('summarise', () => {
     expect(summarise([msg({ senderDisplayName: '', body: 'hi' })])).toBe('@bob:test: hi')
   })
 
+  it('says that a poll was started, and its question, without the answers', () => {
+    expect(summarise([msg({ msgtype: 'trapez.poll', body: 'Lunch where?\n1. Pizza\n2. Sushi' })])).toBe(
+      'Bob started a poll: Lunch where?',
+    )
+  })
+
   it('cuts a long message short', () => {
     const said = summarise([msg({ body: 'x'.repeat(500) })])!
     expect(said.length).toBeLessThan(160)

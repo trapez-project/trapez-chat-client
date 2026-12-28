@@ -35,9 +35,12 @@ run in containers, so nothing is installed on the developer's machine.
   message, fetching older history if they have to and opening a thread reply in its
   thread. The link is Trapez's own address, not matrix.to, and the room and message
   after the `#` never reach a server
-- **Slash commands** — `/me`, `/shrug`, `/topic`, `/invite` and `/join`, offered as soon as
-  `/` is typed, with a refusal explained under the box
+- **Slash commands** — `/me`, `/shrug`, `/topic`, `/invite`, `/join`, `/dm`, `/call` and
+  `/poll`, offered as soon as `/` is typed, with a refusal explained under the box
   ([list](doc/formatting-messages.md#commands))
+- **Polls** (MSC3381, as Element sends them): one answer per person, results shown while
+  the poll runs or only at its end, ended by whoever started it. Every poll says that
+  a vote is not anonymous ([how](doc/message-actions.md#polls))
 - **Quick access** on Ctrl+K — go to a conversation or open a panel by a few letters of its
   name, or search for what was typed ([keys](doc/keyboard.md))
 - **Threads** (`m.thread`), with the option to also post a reply to the channel

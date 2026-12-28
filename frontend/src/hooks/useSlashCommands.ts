@@ -35,6 +35,8 @@ interface Options {
    * hands over the keys to the past, and the dialog is where that is asked.
    */
   openInvite?: (name: string) => void
+  /** Opens the poll dialog with this question filled in. */
+  openPoll?: (question: string) => void
 }
 
 /**
@@ -42,7 +44,7 @@ interface Options {
  * open thread for what is sent. Never throws: a refusal comes back as a
  * sentence to show under the box, and the box keeps what was typed.
  */
-export function useSlashCommands({ threadRootId, alsoInChannel, openInvite }: Options = {}): (
+export function useSlashCommands({ threadRootId, alsoInChannel, openInvite, openPoll }: Options = {}): (
   name: CommandName,
   args: string,
 ) => Promise<CommandOutcome> {
@@ -56,6 +58,7 @@ export function useSlashCommands({ threadRootId, alsoInChannel, openInvite }: Op
     createDm,
     joinCall,
     inRoomCall,
+    callRoomId,
     callJoining,
   } = useMatrix()
 
@@ -99,10 +102,23 @@ export function useSlashCommands({ threadRootId, alsoInChannel, openInvite }: Op
               return { ok: false, say: t`/call takes nothing after it. To send this as a message, begin it with //.` }
             }
             if (!currentRoomId) return { ok: false, say: null }
-            // Joining again would hang up and rejoin the call you are in.
-            if (inRoomCall) return { ok: true, say: t`You are already in the call here.` }
             if (callJoining) return { ok: true, say: null }
+            // Joining again would hang up and rejoin the call you are in.
+            // Connected is not enough to be counted among the call's members:
+            // that waits for the server to hand back your membership, and a
+            // second /call in between joined again. The call this device is
+            // in says so sooner.
+            if (inRoomCall || callRoomId === currentRoomId) {
+              return { ok: true, say: t`You are already in the call here.` }
+            }
             await joinCall(currentRoomId)
+            return { ok: true, say: null }
+          case 'poll':
+            // Answers are typed one to a field; a dialog is where they fit.
+            if (!openPoll) {
+              return { ok: false, say: t`To start a poll, use /poll in the channel rather than in a thread.` }
+            }
+            openPoll(args)
             return { ok: true, say: null }
         }
       } catch (error) {
@@ -113,6 +129,7 @@ export function useSlashCommands({ threadRootId, alsoInChannel, openInvite }: Op
       threadRootId,
       alsoInChannel,
       openInvite,
+      openPoll,
       currentRoomId,
       currentUserId,
       sendMessage,
@@ -122,6 +139,7 @@ export function useSlashCommands({ threadRootId, alsoInChannel, openInvite }: Op
       createDm,
       joinCall,
       inRoomCall,
+      callRoomId,
       callJoining,
     ],
   )
@@ -155,5 +173,8 @@ function explainFailure(name: CommandName, address: string, error: unknown): str
       // A call that cannot start says why in the call bar; this is only for
       // what fails before it gets that far.
       return plainError(error, t`The call could not start. Try again.`)
+    case 'poll':
+      // Nothing is sent here; the dialog says what came of it.
+      return plainError(error, t`The poll could not be started. Try again.`)
   }
 }

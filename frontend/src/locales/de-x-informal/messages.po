@@ -15,15 +15,27 @@ msgstr ""
 msgid "· private"
 msgstr ""
 
+#: src/components/PollCard.tsx
+msgid "(most votes)"
+msgstr ""
+
 #. After your own name in the list of people in a call
 #: src/components/call/CallBar.tsx
 msgid "(you)"
 msgstr "(du)"
 
+#: src/components/PollCard.tsx
+msgid "(your vote)"
+msgstr "(deine Stimme)"
+
 #. placeholder {0}: room.memberCount
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "{0, plural, one {# member} other {# members}}"
 msgstr ""
+
+#: src/components/PollCard.tsx
+msgid "{allowed, plural, one {Choose # answer.} other {Choose up to # answers.}}"
+msgstr "{allowed, plural, one {Wähl # Antwort.} other {Wähl bis zu # Antworten.}}"
 
 #: src/components/SearchPanel.tsx
 msgid "{blind, plural, one {# encrypted conversation was not searched: the server cannot read it.} other {# encrypted conversations were not searched: the server cannot read them.}}"
@@ -155,6 +167,11 @@ msgstr ""
 msgid "{name} started a call."
 msgstr ""
 
+#: src/a11y/arrivals.ts
+#: src/a11y/speech.ts
+msgid "{name} started a poll: {question}"
+msgstr ""
+
 #: src/a11y/speech.ts
 msgid "{name} started a video call."
 msgstr ""
@@ -178,6 +195,26 @@ msgstr ""
 #: src/components/ChatArea.tsx
 #: src/components/CommandPalette.tsx
 msgid "{unread, plural, one {# new message} other {# new messages}}"
+msgstr ""
+
+#: src/components/PollCard.tsx
+msgid "{unreadable, plural, one {# vote could not be read on this device and is not counted.} other {# votes could not be read on this device and are not counted.}}"
+msgstr ""
+
+#: src/components/PollCard.tsx
+msgid "{voters, plural, one {# vote so far. The results are shown when the poll ends.} other {# votes so far. The results are shown when the poll ends.}}"
+msgstr ""
+
+#: src/components/PollCard.tsx
+msgid "{voters, plural, one {# vote so far.} other {# votes so far.}}"
+msgstr ""
+
+#: src/components/PollCard.tsx
+msgid "{voters, plural, one {Ended. # vote.} other {Ended. # votes.}}"
+msgstr ""
+
+#: src/components/PollCard.tsx
+msgid "{votes, plural, one {# vote} other {# votes}}"
 msgstr ""
 
 #: src/hooks/useSlashCommands.ts
@@ -302,6 +339,10 @@ msgstr ""
 msgid "Add a reaction"
 msgstr ""
 
+#: src/components/modals/PollModal.tsx
+msgid "Add an answer"
+msgstr ""
+
 #: src/components/ComposerPreview.tsx
 msgid "Add it again"
 msgstr ""
@@ -361,6 +402,14 @@ msgstr "Ein anderes deiner Geräte möchte verifiziert werden."
 
 #: src/components/call/CallInvite.tsx
 msgid "Answer"
+msgstr ""
+
+#: src/components/modals/PollModal.tsx
+msgid "Answer {number}"
+msgstr ""
+
+#: src/components/modals/PollModal.tsx
+msgid "Answers"
 msgstr ""
 
 #: src/components/ReadAloudSettings.tsx
@@ -476,6 +525,7 @@ msgstr ""
 #: src/components/modals/ConvertGroupDmModal.tsx
 #: src/components/modals/JoinOrCreateModal.tsx
 #: src/components/modals/LeaveRoomModal.tsx
+#: src/components/modals/PollModal.tsx
 #: src/components/ProfileModal.tsx
 msgid "Cancel"
 msgstr ""
@@ -772,6 +822,14 @@ msgstr ""
 msgid "Encryption: {label}"
 msgstr ""
 
+#: src/components/PollCard.tsx
+msgid "End poll"
+msgstr ""
+
+#: src/components/PollCard.tsx
+msgid "End the poll now? Nobody can vote after that."
+msgstr ""
+
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "End-to-end encrypted"
 msgstr ""
@@ -1055,6 +1113,10 @@ msgstr ""
 msgid "Just arrived"
 msgstr ""
 
+#: src/components/PollCard.tsx
+msgid "Keep it open"
+msgstr ""
+
 #: src/components/PreviewDomainsSettings.tsx
 msgid "Kept in your account, so it applies on every device you sign in on. Whoever runs the server can read it."
 msgstr "In deinem Konto gespeichert, gilt also auf jedem Gerät, auf dem du dich anmeldest. Wer den Server betreibt, kann sie lesen."
@@ -1307,6 +1369,14 @@ msgstr ""
 msgid "Nobody can switch this off. A conversation is encrypted from the moment it is made, or never."
 msgstr ""
 
+#: src/components/PollCard.tsx
+msgid "Not anonymous: everyone in this conversation can see who chose what."
+msgstr ""
+
+#: src/components/modals/PollModal.tsx
+msgid "Not anonymous: everyone in this conversation will see who chose what."
+msgstr ""
+
 #: src/components/call/CallBar.tsx
 msgid "Not connected"
 msgstr ""
@@ -1422,6 +1492,10 @@ msgstr "Andere sehen, ob du gerade am Platz bist."
 msgid "Other people in a channel can see that you have read their message."
 msgstr "Andere in einem Kanal sehen, dass du ihre Nachricht gelesen hast."
 
+#: src/components/modals/PollModal.tsx
+msgid "Otherwise they are shown once you end it."
+msgstr "Sonst wird es gezeigt, sobald du die Umfrage beendest."
+
 #: src/views/LoginView.tsx
 msgid "Password"
 msgstr ""
@@ -1517,6 +1591,15 @@ msgstr ""
 msgid "Public channel"
 msgstr ""
 
+#. After /poll in the list of commands, optional: the question to ask
+#: src/utils/slashCommands.ts
+msgid "question"
+msgstr ""
+
+#: src/components/modals/PollModal.tsx
+msgid "Question"
+msgstr ""
+
 #: src/components/CommandPalette.tsx
 msgid "Quick access"
 msgstr ""
@@ -1599,6 +1682,10 @@ msgstr ""
 
 #: src/components/PreviewDomainsSettings.tsx
 msgid "Remove {domain}"
+msgstr ""
+
+#: src/components/modals/PollModal.tsx
+msgid "Remove answer {number}"
 msgstr ""
 
 #: src/components/ComposerPreview.tsx
@@ -1761,6 +1848,10 @@ msgstr ""
 msgid "Show members"
 msgstr ""
 
+#: src/components/modals/PollModal.tsx
+msgid "Show the results while the poll is open"
+msgstr ""
+
 #: src/components/PrivacySettings.tsx
 msgid "Show when I am online"
 msgstr ""
@@ -1816,6 +1907,13 @@ msgstr ""
 msgid "Standard"
 msgstr ""
 
+#: src/components/ChatArea.tsx
+#: src/components/MessageInput.tsx
+#: src/components/modals/PollModal.tsx
+#: src/utils/slashCommands.ts
+msgid "Start a poll"
+msgstr ""
+
 #: src/components/call/CallButton.tsx
 msgid "Start call"
 msgstr ""
@@ -1832,6 +1930,10 @@ msgstr ""
 msgid "Start new conversation"
 msgstr ""
 
+#: src/components/modals/PollModal.tsx
+msgid "Start poll"
+msgstr ""
+
 #: src/utils/slashCommands.ts
 msgid "Start the call here, or join it"
 msgstr ""
@@ -1839,6 +1941,10 @@ msgstr ""
 #: src/components/ThreadSidebar.tsx
 msgid "Start the discussion below"
 msgstr "Antworte unten, um die Diskussion zu beginnen."
+
+#: src/components/modals/PollModal.tsx
+msgid "Starting…"
+msgstr ""
 
 #. Stops a device verification that is under way
 #: src/components/DeviceVerification.tsx
@@ -1985,6 +2091,23 @@ msgstr "Die Nachricht, auf die dieser Link zeigt, ist nicht zu sehen: Sie wurde 
 
 #: src/components/modals/AddUserToGroupDmModal.tsx
 msgid "The person could not be added."
+msgstr ""
+
+#: src/components/PollCard.tsx
+msgid "The poll could not be ended. Try again."
+msgstr "Die Umfrage konnte nicht beendet werden. Versuch es noch einmal."
+
+#: src/components/modals/PollModal.tsx
+#: src/hooks/useSlashCommands.ts
+msgid "The poll could not be started. Try again."
+msgstr "Die Umfrage konnte nicht gestartet werden. Versuch es noch einmal."
+
+#: src/components/PollCard.tsx
+msgid "The poll has ended. Nobody voted."
+msgstr ""
+
+#: src/components/PollCard.tsx
+msgid "The poll has ended. Top answer: {result}"
 msgstr ""
 
 #: src/components/MessageBubble.tsx
@@ -2261,6 +2384,10 @@ msgstr ""
 msgid "To invite somebody, use /invite in the channel, where you can choose how much of the past they see."
 msgstr "Um jemanden einzuladen, verwende /invite im Kanal. Dort kannst du wählen, wie viel vom Verlauf die Person sieht."
 
+#: src/hooks/useSlashCommands.ts
+msgid "To start a poll, use /poll in the channel rather than in a thread."
+msgstr "Um eine Umfrage zu starten, verwende /poll im Kanal statt in einem Thread."
+
 #: src/components/ChatArea.tsx
 msgid "Today"
 msgstr ""
@@ -2408,6 +2535,10 @@ msgstr ""
 msgid "Voice"
 msgstr ""
 
+#: src/components/ChatArea.tsx
+msgid "vote survey question"
+msgstr ""
+
 #: src/matrix/verification.ts
 msgid "Waiting for your other device. Open Trapez there and accept."
 msgstr "Warten auf dein anderes Gerät. Öffne dort Trapez und nimm an."
@@ -2464,6 +2595,10 @@ msgstr ""
 #: src/components/WorkspaceSidebar.tsx
 msgid "Workspaces"
 msgstr ""
+
+#: src/components/modals/PollModal.tsx
+msgid "Write a question and at least two answers."
+msgstr "Schreib eine Frage und mindestens zwei Antworten."
 
 #: src/views/LoginView.tsx
 msgid "Write the address of your server, like chat.example.com."
@@ -2526,6 +2661,10 @@ msgstr "Du darfst diese Unterhaltung nicht ändern."
 #: src/components/modals/InviteModal.tsx
 msgid "You are not allowed to invite people to this channel."
 msgstr "Du darfst keine Personen in diesen Kanal einladen."
+
+#: src/components/modals/PollModal.tsx
+msgid "You are not allowed to send messages here."
+msgstr "Du darfst hier keine Nachrichten senden."
 
 #: src/matrix/verification.ts
 msgid "You are not signed in anywhere else. Sign in on the other device first, then come back here."
@@ -2619,3 +2758,7 @@ msgstr "Dein Server ruft keine Linkvorschauen ab: Ein Link zeigt keine, und du k
 #: src/utils/plainError.ts
 msgid "Your session has ended. Sign in again."
 msgstr "Deine Sitzung ist abgelaufen. Melde dich erneut an."
+
+#: src/components/PollCard.tsx
+msgid "Your vote could not be sent. Try again."
+msgstr "Deine Stimme konnte nicht gesendet werden. Versuch es noch einmal."

@@ -123,6 +123,12 @@ export interface MatrixContextValue {
   sendReply: (body: string, replyToEventId: string) => Promise<void>
   /** Adds your reaction to a message, or takes it back. */
   toggleReaction: (eventId: string, key: string) => Promise<void>
+  /** Starts a poll in the open room, with one answer to choose. */
+  startPoll: (question: string, answers: string[], disclosed: boolean) => Promise<void>
+  /** Votes in a poll in the open room; an empty list takes the vote back. */
+  votePoll: (pollId: string, answers: string[]) => Promise<void>
+  /** Ends a poll in the open room, with the result in words for other clients. */
+  endPoll: (pollId: string, text: string) => Promise<void>
   /** Deletes a message, by redacting it. */
   deleteMessage: (roomId: string, eventId: string) => Promise<void>
   /** Pins a message in the open room, or unpins it. */

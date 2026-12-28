@@ -178,7 +178,8 @@ export async function matrixApi(
   const response = await fetch(`${SYNAPSE}/_matrix/client/v3${path}`, {
     method,
     headers: { Authorization: `Bearer ${user.accessToken}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    // A GET or HEAD with a body is refused by fetch itself.
+    body: method === 'GET' || method === 'HEAD' ? undefined : JSON.stringify(body),
   })
   if (!response.ok) throw new Error(`${method} ${path}: ${response.status} ${await response.text()}`)
   return (await response.json()) as Record<string, unknown>

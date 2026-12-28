@@ -120,6 +120,14 @@ describe('useSlashCommands', () => {
     expect(matrix.joinCall).toHaveBeenCalledWith(ROOM)
   })
 
+  it('knows you are in the call before the server has counted you among its members', async () => {
+    // Connected, and the membership not yet back from the server: a second
+    // /call in that moment joined the call again.
+    const { run, matrix } = setup({ inRoomCall: false, callRoomId: ROOM })
+    expect(await run('call', '')).toEqual({ ok: true, say: 'You are already in the call here.' })
+    expect(matrix.joinCall).not.toHaveBeenCalled()
+  })
+
   it('does not hang up and rejoin the call you are already in', async () => {
     const { run, matrix } = setup({ inRoomCall: true })
     expect(await run('call', '')).toEqual({ ok: true, say: 'You are already in the call here.' })
@@ -132,6 +140,19 @@ describe('useSlashCommands', () => {
     expect(outcome.ok).toBe(false)
     expect(outcome.say).toMatch(/begin it with \/\//)
     expect(matrix.joinCall).not.toHaveBeenCalled()
+  })
+
+  it('opens the poll dialog with the question filled in, and starts nothing by itself', async () => {
+    const openPoll = vi.fn()
+    const { run, matrix } = setup({}, { openPoll })
+    expect(await run('poll', 'Lunch where?')).toEqual({ ok: true, say: null })
+    expect(openPoll).toHaveBeenCalledWith('Lunch where?')
+    expect(matrix.startPoll).not.toHaveBeenCalled()
+  })
+
+  it('points to the channel when /poll is typed in a thread', async () => {
+    const { run } = setup({}, { threadRootId: '$root' })
+    expect((await run('poll', '')).ok).toBe(false)
   })
 
   it('answers in German', async () => {
