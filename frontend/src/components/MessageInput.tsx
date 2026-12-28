@@ -1,4 +1,7 @@
 import { FormEvent, KeyboardEvent, useLayoutEffect, useRef, useState } from 'react'
+import { Trans, useLingui } from '@lingui/react/macro'
+import { msg } from '@lingui/core/macro'
+import type { MessageDescriptor } from '@lingui/core'
 import { completeMention, mentionCandidates, mentionQueryAt } from '@trapez-project/matrix-core'
 import { handleOf } from '../utils/names'
 import { useRovingFocus } from '../a11y/useRovingFocus'
@@ -21,23 +24,25 @@ interface Props {
 
 interface ToolbarButton {
   action: FormatAction
-  title: string
+  /** What the button does, translated where it is shown. */
+  title: MessageDescriptor
+  /** The glyph on it, the same in every language. */
   label: string
 }
 
 const TOOLBAR: ToolbarButton[] = [
-  { action: 'bold',      title: 'Bold (Ctrl+B)',         label: 'B' },
-  { action: 'italic',    title: 'Italic (Ctrl+I)',        label: 'I' },
-  { action: 'strike',    title: 'Strikethrough',          label: 'S' },
-  { action: 'code',      title: 'Inline code',            label: '</>' },
-  { action: 'codeblock', title: 'Code block',             label: '{}' },
-  { action: 'quote',     title: 'Quote',                  label: '❝' },
-  { action: 'ul',        title: 'Unordered list',         label: '•—' },
-  { action: 'ol',        title: 'Ordered list',           label: '1.' },
+  { action: 'bold',      title: msg`Bold (Ctrl+B)`,      label: 'B' },
+  { action: 'italic',    title: msg`Italic (Ctrl+I)`,    label: 'I' },
+  { action: 'strike',    title: msg`Strikethrough`,      label: 'S' },
+  { action: 'code',      title: msg`Inline code`,        label: '</>' },
+  { action: 'codeblock', title: msg`Code block`,         label: '{}' },
+  { action: 'quote',     title: msg`Quote`,              label: '❝' },
+  { action: 'ul',        title: msg`Unordered list`,     label: '•—' },
+  { action: 'ol',        title: msg`Ordered list`,       label: '1.' },
 ]
 
 export default function MessageInput({
-  placeholder = 'Send a message…',
+  placeholder: givenPlaceholder,
   onSend,
   onFile,
   members = [],
@@ -45,6 +50,8 @@ export default function MessageInput({
   onTyping = () => {},
   typingNames = [],
 }: Props) {
+  const { t, i18n } = useLingui()
+  const placeholder = givenPlaceholder ?? t`Send a message…`
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -59,6 +66,8 @@ export default function MessageInput({
   const { containerRef: toolbarRef, onKeyDown: onToolbarKey } =
     useRovingFocus<HTMLDivElement>()
 
+  // Named, so that a translator sees `{firstTyping}` rather than `{0}`.
+  const [firstTyping, secondTyping] = typingNames
   const candidates = mention
     ? mentionCandidates(members, mention.query, { exclude: myUserId ?? undefined })
     : []
@@ -190,10 +199,10 @@ export default function MessageInput({
       {typingNames.length > 0 && (
         <p className="mb-1 truncate text-xs text-gray-600" aria-live="polite">
           {typingNames.length === 1
-            ? `${typingNames[0]} is typing…`
+            ? t`${firstTyping} is typing…`
             : typingNames.length === 2
-              ? `${typingNames[0]} and ${typingNames[1]} are typing…`
-              : 'Several people are typing…'}
+              ? t`${firstTyping} and ${secondTyping} are typing…`
+              : t`Several people are typing…`}
         </p>
       )}
 
@@ -202,7 +211,7 @@ export default function MessageInput({
         <ul
           id="mention-candidates"
           role="listbox"
-          aria-label="People you can mention"
+          aria-label={t`People you can mention`}
           className="absolute bottom-full left-4 right-4 z-30 mb-1 max-h-48 overflow-y-auto rounded-xl bg-gray-800 py-1 shadow-2xl ring-1 ring-gray-700"
         >
           {candidates.map((member, index) => (
@@ -231,7 +240,7 @@ export default function MessageInput({
         ref={toolbarRef}
         onKeyDown={onToolbarKey}
         role="toolbar"
-        aria-label="Formatting"
+        aria-label={t`Formatting`}
         aria-orientation="horizontal"
         className="mb-1 flex flex-wrap items-center gap-0.5"
       >
@@ -240,7 +249,7 @@ export default function MessageInput({
             key={btn.action}
             type="button"
             onClick={() => applyFormat(btn.action)}
-            title={btn.title}
+            title={i18n._(btn.title)}
             // The label is the glyph — "B", "</>", "❝" — and text content
             // wins over `title`, so without a name here a screen reader
             // announces the decoration instead of the action. The glyph stays
@@ -248,7 +257,7 @@ export default function MessageInput({
             // control's visible text be part of the name it is addressed by:
             // a plain "Inline code" on a button showing "</>" is a mismatch,
             // and the accessibility gate says so.
-            aria-label={`${btn.label} ${btn.title}`}
+            aria-label={`${btn.label} ${i18n._(btn.title)}`}
             // `useRovingFocus` writes `tabIndex` on these itself; setting it
             // here as well would hand the row its eight tab stops back on the
             // next render.
@@ -273,7 +282,7 @@ export default function MessageInput({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               disabled={busy}
-              title="Attach file"
+              title={t`Attach file`}
               className="shrink-0 rounded-xl p-2 text-gray-500 transition-colors hover:bg-gray-200 hover:text-gray-700 active:bg-gray-300 disabled:opacity-40"
             >
               <svg aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -302,7 +311,7 @@ export default function MessageInput({
           }}
           onBlur={() => setMention(null)}
           onKeyDown={handleKey}
-          placeholder={uploading ? 'Uploading…' : placeholder}
+          placeholder={uploading ? t`Uploading…` : placeholder}
           // Named outright rather than through the placeholder, which some
           // screen readers skip and which changes to "Uploading…".
           aria-label={placeholder}
@@ -342,7 +351,7 @@ export default function MessageInput({
               <svg aria-hidden="true" className="h-5 w-5 sm:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
               </svg>
-              <span className="sr-only sm:not-sr-only">Send</span>
+              <span className="sr-only sm:not-sr-only"><Trans>Send</Trans></span>
             </>
           )}
         </button>

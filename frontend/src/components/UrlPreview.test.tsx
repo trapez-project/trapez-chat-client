@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import { renderWithMatrix, aRoom } from '../test/matrix'
+import { activateLanguage } from '../i18n/activate'
 import UrlPreview from './UrlPreview'
 
 let previewsEnabled = true
@@ -311,5 +312,33 @@ describe('the link preview', () => {
     expect(screen.getByText(/^Loaded at 10:13( AM)?\. The site was not asked again\.$/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Show a preview/ })).not.toBeInTheDocument()
     expect(second.matrix.fetchUrlPreview).not.toHaveBeenCalled()
+  })
+})
+
+describe('the link preview in German', () => {
+  afterEach(async () => {
+    await activateLanguage('en', document.documentElement)
+  })
+
+  it('asks in German, says "Sie" formally and "du" informally', async () => {
+    await activateLanguage('de', document.documentElement)
+    const secret = aRoom({ name: 'geheim', encrypted: true })
+    const formal = renderWithMatrix(<UrlPreview url="https://example.org/de" />, {
+      rooms: [secret],
+      currentRoomId: secret.roomId,
+    })
+    expect(await screen.findByRole('button', { name: 'Vorschau von example.org anzeigen' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Vorschauen von example.org immer anzeigen' })).toBeInTheDocument()
+    expect(screen.getByText('Ihr Server ruft sie ab und sieht dafür den Link.')).toBeInTheDocument()
+    formal.unmount()
+
+    await activateLanguage('de-x-informal', document.documentElement)
+    renderWithMatrix(<UrlPreview url="https://example.org/du" />, {
+      rooms: [secret],
+      currentRoomId: secret.roomId,
+    })
+    expect(await screen.findByText('Dein Server ruft sie ab und sieht dafür den Link.')).toBeInTheDocument()
+    // Addresses nobody, so it comes from the formal catalog.
+    expect(screen.getByRole('button', { name: 'Vorschau von example.org anzeigen' })).toBeInTheDocument()
   })
 })

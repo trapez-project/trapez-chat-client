@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import MessageBubble from './MessageBubble'
 import { aMessage, renderWithMatrix } from '../test/matrix'
+import { activateLanguage } from '../i18n/activate'
 import { WithReadAloud, fakeReadAloud } from '../test/readAloud'
 
 /**
@@ -371,5 +372,63 @@ describe('reading aloud', () => {
     await user.click(screen.getByRole('button', { name: 'Stop reading aloud' }))
     expect(readAloud.stop).toHaveBeenCalled()
     expect(readAloud.read).not.toHaveBeenCalled()
+  })
+})
+
+/** Five people behind one emoji: three by name, and the rest counted. */
+const FIVE = ['@bob:example.org', '@carol:example.org', '@dan:example.org', '@erin:example.org', ME]
+const NAMED = [
+  theirs(),
+  aMessage({ eventId: '$c', sender: '@carol:example.org', senderDisplayName: 'Carol' }),
+  aMessage({ eventId: '$d', sender: '@dan:example.org', senderDisplayName: 'Dan' }),
+  aMessage({ eventId: '$e', sender: '@erin:example.org', senderDisplayName: 'Erin' }),
+]
+
+describe('a reaction from many people', () => {
+  it('names three and counts the rest', () => {
+    renderWithMatrix(<MessageBubble message={mine()} />, {
+      messages: [...NAMED, mine()],
+      reactions: { $mine: [{ key: '👍', count: 5, senders: FIVE }] },
+    })
+
+    expect(
+      screen.getByRole('button', { name: '👍, 5 people: Bob, Carol, Dan and 2 more. React with this too' }),
+    ).toBeInTheDocument()
+  })
+})
+
+describe('in German', () => {
+  afterEach(async () => {
+    await activateLanguage('en', document.documentElement)
+  })
+
+  it('counts and names in German, and says "Sie" to the reader', async () => {
+    await activateLanguage('de', document.documentElement)
+    renderWithMatrix(<MessageBubble message={mine({ replyCount: 1 })} />, {
+      messages: [...NAMED, mine()],
+      reactions: { $mine: [{ key: '👍', count: 5, senders: FIVE, mineEventId: '$r' }] },
+    })
+
+    expect(
+      screen.getByRole('button', {
+        name: '👍, 5 Personen: Bob, Carol, Dan und 2 weitere Personen. Ihre Reaktion entfernen',
+      }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '1 Antwort' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Diese Nachricht bearbeiten' })).toBeInTheDocument()
+  })
+
+  it('says "du" in the informal variant, and only where it speaks to the reader', async () => {
+    await activateLanguage('de-x-informal', document.documentElement)
+    renderWithMatrix(<MessageBubble message={mine()} />, {
+      messages: [theirs(), mine()],
+      reactions: { $mine: [{ key: '👍', count: 2, senders: [SOMEONE_ELSE, ME], mineEventId: '$r' }] },
+    })
+
+    expect(
+      screen.getByRole('button', { name: '👍, 2 Personen: Bob, du. Deine Reaktion entfernen' }),
+    ).toBeInTheDocument()
+    // Addresses nobody, so it comes from the formal catalog.
+    expect(screen.getByRole('button', { name: 'Reaktion hinzufügen' })).toBeInTheDocument()
   })
 })

@@ -1,3 +1,4 @@
+import { Trans } from '@lingui/react/macro'
 import { useMatrix } from '../hooks/useMatrix'
 import { explainCryptoProblem } from '../matrix/crypto'
 
@@ -21,7 +22,7 @@ export default function UnreadableMessage(): React.JSX.Element {
     <p className="text-sm italic text-gray-500 wrap-break-word">
       {cryptoProblem
         ? explainCryptoProblem(cryptoProblem)
-        : 'This message cannot be read on this device — it was sent to a set of devices this one is not in.'}
+        : <Trans>This message cannot be read on this device — it was sent to a set of devices this one is not in.</Trans>}
     </p>
   )
 }

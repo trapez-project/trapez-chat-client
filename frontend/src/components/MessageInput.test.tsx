@@ -1,9 +1,14 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render as renderBare, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import type { ReactElement } from 'react'
 import MessageInput from './MessageInput'
+import { WithI18n } from '../test/matrix'
+
+/** The box speaks through Lingui, so every render needs the provider. */
+const render = (ui: ReactElement) => renderBare(ui, { wrapper: WithI18n })
 
 /**
  * The message box, on its own.
