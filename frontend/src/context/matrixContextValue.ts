@@ -44,6 +44,8 @@ import type {
  */
 export interface MatrixContextValue {
   loginState: LoginState
+  /** Whether the first sync has come back, so the list of rooms is complete. */
+  synced: boolean
   currentUserId: string | null
   rooms: MatrixRoom[]
   dmRooms: MatrixRoom[]
@@ -122,6 +124,15 @@ export interface MatrixContextValue {
   togglePinned: (eventId: string) => Promise<void>
   /** A message as raw JSON, file keys left out; `null` if it is not loaded. */
   eventSource: (roomId: string, eventId: string) => EventSource | null
+  /**
+   * Brings a message of the open room into what is loaded, fetching older
+   * history if it has to, and opens its thread if it is a thread reply.
+   * `missing`: the server will not show it to this person, or the whole
+   * history does not hold it. `far`: it is further back than one go fetches.
+   */
+  revealMessage: (roomId: string, eventId: string) => Promise<'channel' | 'thread' | 'missing' | 'far'>
+  /** The message `revealMessage` last brought into the channel, for the conversation to scroll to. */
+  jumpRequest: { eventId: string } | null
   /** Whether the room would accept your deleting a message this person wrote. */
   canDeleteMessage: (senderId: string) => boolean
   /** Whether the room would accept your changing what is pinned. */

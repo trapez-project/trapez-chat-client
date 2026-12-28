@@ -19,6 +19,7 @@ import {
   lastReadIndex,
   latestEdits,
   loadHistoryToStart,
+  loadHistoryUntil,
   loadOlderMessages,
   unreadCount,
   withEdit,
@@ -686,5 +687,40 @@ describe('an encrypted event that never became a message', () => {
     const room = fakeRoom({ events: [sealed({ sticky: true }), sealed({ sticky: true })] })
 
     expect(unreadCount(buildMessages(room), null, '@bob:example.org')).toBe(0)
+  })
+})
+
+describe('loadHistoryUntil', () => {
+  it('stops at the page that brings the message, not at the start of the room', async () => {
+    const { room, client, asked } = paginatingRoom({
+      pages: [[fakeMessage('page three')], [fakeMessage('the one', { id: '$wanted' })], [fakeMessage('page one')]],
+      live: [fakeMessage('now')],
+    })
+
+    const { found, reachedStart, messages } = await loadHistoryUntil(client, room, '$wanted')
+
+    expect(found).toBe(true)
+    expect(asked).toHaveLength(2)
+    expect(reachedStart).toBe(false)
+    expect(messages.map((m) => m.body)).toEqual(['the one', 'page three', 'now'])
+  })
+
+  it('fetches nothing when the message is already there', async () => {
+    const { room, client, asked } = paginatingRoom({
+      pages: [[fakeMessage('older')]],
+      live: [fakeMessage('here', { id: '$wanted' })],
+    })
+    expect((await loadHistoryUntil(client, room, '$wanted')).found).toBe(true)
+    expect(asked).toEqual([])
+  })
+
+  it('says not found at the start of the room, and on a server that answers with nothing', async () => {
+    const start = paginatingRoom({ pages: [[fakeMessage('a')], [fakeMessage('b')]] })
+    const atStart = await loadHistoryUntil(start.client, start.room, '$gone')
+    expect(atStart).toMatchObject({ found: false, reachedStart: true })
+
+    const endless = paginatingRoom({ pages: [], endless: true })
+    expect((await loadHistoryUntil(endless.client, endless.room, '$gone')).found).toBe(false)
+    expect(endless.asked).toHaveLength(1)
   })
 })

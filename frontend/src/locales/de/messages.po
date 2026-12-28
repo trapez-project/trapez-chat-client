@@ -175,6 +175,7 @@ msgstr "Kanäle und Unterhaltungen"
 #: src/components/ChatArea.tsx
 #: src/components/DisplaySettings.tsx
 #: src/components/EventSourceDialog.tsx
+#: src/components/PermalinkOpener.tsx
 #: src/components/PrivacySettings.tsx
 msgid "Close"
 msgstr "Schließen"
@@ -217,6 +218,10 @@ msgstr "Kopiert"
 msgid "Copy"
 msgstr "Kopieren"
 
+#: src/components/MessageBubble.tsx
+msgid "Copy a link to this message"
+msgstr "Link zu dieser Nachricht kopieren"
+
 #: src/hooks/useCodeCopyButtons.ts
 msgid "Copy code"
 msgstr "Code kopieren"
@@ -225,6 +230,10 @@ msgstr "Code kopieren"
 #: src/hooks/useCodeCopyButtons.ts
 msgid "Could not copy"
 msgstr "Kopieren nicht möglich"
+
+#: src/components/MessageBubble.tsx
+msgid "Could not copy the link"
+msgstr "Link konnte nicht kopiert werden"
 
 #: src/views/LoginView.tsx
 msgid "Create account"
@@ -441,6 +450,10 @@ msgstr "Kanal verlassen"
 #: src/components/sidebar/ChannelItem.tsx
 msgid "Leave channel {name}"
 msgstr "Kanal {name} verlassen"
+
+#: src/components/MessageBubble.tsx
+msgid "Link copied"
+msgstr "Link kopiert"
 
 #: src/components/PreviewDomainsSettings.tsx
 #: src/components/PrivacySettings.tsx
@@ -879,6 +892,14 @@ msgstr "Die Liste konnte nicht gespeichert werden. Bitte versuchen Sie es erneut
 msgid "The message goes without a preview."
 msgstr "Die Nachricht wird ohne Vorschau gesendet."
 
+#: src/components/PermalinkOpener.tsx
+msgid "The message this link points to is further back than this app loads in one go. Scroll up to load older messages."
+msgstr "Die Nachricht, auf die dieser Link zeigt, liegt weiter zurück, als diese App auf einmal lädt. Scrollen Sie nach oben, um ältere Nachrichten zu laden."
+
+#: src/components/PermalinkOpener.tsx
+msgid "The message this link points to is not there to see: it was deleted, or it is from before you could read this conversation."
+msgstr "Die Nachricht, auf die dieser Link zeigt, ist nicht zu sehen: Sie wurde gelöscht, oder sie stammt aus der Zeit, bevor Sie diese Unterhaltung lesen konnten."
+
 #: src/components/MessageBubble.tsx
 msgid "The recording could not be loaded."
 msgstr "Die Aufnahme konnte nicht geladen werden."
@@ -955,6 +976,10 @@ msgstr "Diese Datei wurde unverschlüsselt gespeichert: Der Server kann sie lese
 #: src/components/ChatArea.tsx
 msgid "This is the beginning of the conversation."
 msgstr "Hier beginnt die Unterhaltung."
+
+#: src/components/PermalinkOpener.tsx
+msgid "This link is to a conversation you are not in. Somebody in it can invite you."
+msgstr "Dieser Link führt zu einer Unterhaltung, in der Sie nicht sind. Jemand darin kann Sie einladen."
 
 #: src/components/UnreadableMessage.tsx
 msgid "This message cannot be read on this device — it was sent to a set of devices this one is not in."

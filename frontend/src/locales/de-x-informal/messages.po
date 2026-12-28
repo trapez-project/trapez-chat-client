@@ -175,6 +175,7 @@ msgstr ""
 #: src/components/ChatArea.tsx
 #: src/components/DisplaySettings.tsx
 #: src/components/EventSourceDialog.tsx
+#: src/components/PermalinkOpener.tsx
 #: src/components/PrivacySettings.tsx
 msgid "Close"
 msgstr ""
@@ -217,6 +218,10 @@ msgstr ""
 msgid "Copy"
 msgstr ""
 
+#: src/components/MessageBubble.tsx
+msgid "Copy a link to this message"
+msgstr ""
+
 #: src/hooks/useCodeCopyButtons.ts
 msgid "Copy code"
 msgstr ""
@@ -224,6 +229,10 @@ msgstr ""
 #: src/components/EventSourceDialog.tsx
 #: src/hooks/useCodeCopyButtons.ts
 msgid "Could not copy"
+msgstr ""
+
+#: src/components/MessageBubble.tsx
+msgid "Could not copy the link"
 msgstr ""
 
 #: src/views/LoginView.tsx
@@ -440,6 +449,10 @@ msgstr ""
 
 #: src/components/sidebar/ChannelItem.tsx
 msgid "Leave channel {name}"
+msgstr ""
+
+#: src/components/MessageBubble.tsx
+msgid "Link copied"
 msgstr ""
 
 #: src/components/PreviewDomainsSettings.tsx
@@ -879,6 +892,14 @@ msgstr "Die Liste konnte nicht gespeichert werden. Versuch es noch einmal."
 msgid "The message goes without a preview."
 msgstr ""
 
+#: src/components/PermalinkOpener.tsx
+msgid "The message this link points to is further back than this app loads in one go. Scroll up to load older messages."
+msgstr "Die Nachricht, auf die dieser Link zeigt, liegt weiter zurück, als diese App auf einmal lädt. Scroll nach oben, um ältere Nachrichten zu laden."
+
+#: src/components/PermalinkOpener.tsx
+msgid "The message this link points to is not there to see: it was deleted, or it is from before you could read this conversation."
+msgstr "Die Nachricht, auf die dieser Link zeigt, ist nicht zu sehen: Sie wurde gelöscht, oder sie stammt aus der Zeit, bevor du diese Unterhaltung lesen konntest."
+
 #: src/components/MessageBubble.tsx
 msgid "The recording could not be loaded."
 msgstr ""
@@ -955,6 +976,10 @@ msgstr ""
 #: src/components/ChatArea.tsx
 msgid "This is the beginning of the conversation."
 msgstr ""
+
+#: src/components/PermalinkOpener.tsx
+msgid "This link is to a conversation you are not in. Somebody in it can invite you."
+msgstr "Dieser Link führt zu einer Unterhaltung, in der du nicht bist. Jemand darin kann dich einladen."
 
 #: src/components/UnreadableMessage.tsx
 msgid "This message cannot be read on this device — it was sent to a set of devices this one is not in."

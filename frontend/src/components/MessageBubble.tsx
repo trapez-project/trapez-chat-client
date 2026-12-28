@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import { plural, t } from '@lingui/core/macro'
 import { jumpToMessage } from '../utils/jumpToMessage'
@@ -7,6 +7,8 @@ import { useMatrix } from '../hooks/useMatrix'
 import { useCurrentRoom } from '../hooks/useCurrentRoom'
 import { useAttachmentUrl } from '../hooks/useAttachmentUrl'
 import { firstLinkIn, linksIn, webAddress } from '../utils/links'
+import { messageLink, ownLinkFragment } from '../utils/permalink'
+import { copyText } from '../utils/clipboard'
 import { useReadAloud } from '../a11y/readAloud'
 import { spokenMessage } from '../a11y/speech'
 import { attachmentData, typeToOpen } from '../matrix/attachmentData'
@@ -253,6 +255,7 @@ const ICON = {
   speak: 'M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14',
   stop: 'M6 6h12v12H6z',
   source: 'M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4',
+  link: 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1',
   delete:
     'M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16',
 }
@@ -262,7 +265,7 @@ const ICON = {
  * component so that the buttons come back whenever the text is drawn anew,
  * after an edit box closes as much as after an edit arrives.
  */
-function ProseBody({ html, onClick }: { html: string; onClick: (e: React.MouseEvent<HTMLDivElement>) => void }) {
+function ProseBody({ html, onClick }: { html: string; onClick: (e: React.MouseEvent<HTMLElement>) => void }) {
   const ref = useRef<HTMLDivElement>(null)
   useCodeCopyButtons(ref, html)
   return (
@@ -280,9 +283,9 @@ function ProseBody({ html, onClick }: { html: string; onClick: (e: React.MouseEv
  * send when nothing in it is Markdown — with each web address in it a link,
  * as it would have been with formatting.
  */
-function PlainBody({ text }: { text: string }) {
+function PlainBody({ text, onClick }: { text: string; onClick: (e: React.MouseEvent<HTMLElement>) => void }) {
   return (
-    <p className="prose-msg text-sm text-gray-800 wrap-break-word whitespace-pre-wrap">
+    <p className="prose-msg text-sm text-gray-800 wrap-break-word whitespace-pre-wrap" onClick={onClick}>
       {linksIn(text).map((part, i) => {
         if ('text' in part) return <Fragment key={i}>{part.text}</Fragment>
         const href = webAddress(part.url)
@@ -399,9 +402,26 @@ export default function MessageBubble({ message, isThread = false }: Props) {
   const [picking, setPicking] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [viewingSource, setViewingSource] = useState(false)
+  const [linkCopied, setLinkCopied] = useState<'yes' | 'no' | null>(null)
+  useEffect(() => {
+    if (linkCopied === null) return
+    const timer = window.setTimeout(() => setLinkCopied(null), 2000)
+    return () => window.clearTimeout(timer)
+  }, [linkCopied])
 
-  function handleProseClick(e: React.MouseEvent<HTMLDivElement>) {
+  function handleProseClick(e: React.MouseEvent<HTMLElement>) {
     const target = e.target as HTMLElement
+    // A link to a message on this Trapez opens here, not in a second tab of
+    // the same client signed in a second time.
+    const anchor = target.closest('a')
+    if (anchor) {
+      const fragment = ownLinkFragment(anchor.href)
+      if (fragment) {
+        e.preventDefault()
+        window.location.hash = fragment
+      }
+      return
+    }
     if (target.tagName !== 'INPUT' || (target as HTMLInputElement).type !== 'checkbox') return
     e.preventDefault()
     const container = e.currentTarget
@@ -557,7 +577,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
             {message.msgtype === 'm.text' && (
               message.formattedBody
                 ? <ProseBody html={message.formattedBody} onClick={handleProseClick} />
-                : <PlainBody text={message.body} />
+                : <PlainBody text={message.body} onClick={handleProseClick} />
             )}
             {message.msgtype === 'm.image' && <ImageAttachment message={message} />}
             {message.msgtype === 'm.video' && <VideoAttachment message={message} />}
@@ -719,6 +739,17 @@ export default function MessageBubble({ message, isThread = false }: Props) {
             <Icon d={readingThis ? ICON.stop : ICON.speak} />
           </ActionButton>
         )}
+
+        {/* Copied on this device, and the name says when it worked: there is
+            no other sign that anything happened. */}
+        <ActionButton
+          label={linkCopied === 'yes' ? t`Link copied` : linkCopied === 'no' ? t`Could not copy the link` : t`Copy a link to this message`}
+          onClick={() =>
+            void copyText(messageLink(message.roomId, message.eventId)).then((ok) => setLinkCopied(ok ? 'yes' : 'no'))
+          }
+        >
+          <Icon d={ICON.link} />
+        </ActionButton>
 
         {mayEdit && (
           <ActionButton label={t`Edit this message`} onClick={() => setEditing((open) => !open)}>

@@ -71,6 +71,7 @@ export function aMessage(overrides: Partial<MatrixMessage> = {}): MatrixMessage 
 export function fakeMatrix(overrides: Partial<MatrixContextValue> = {}): MatrixContextValue {
   return {
     loginState: 'logged_in',
+    synced: true,
     currentUserId: '@alice:example.org',
     rooms: [],
     dmRooms: [],
@@ -105,6 +106,8 @@ export function fakeMatrix(overrides: Partial<MatrixContextValue> = {}): MatrixC
     deleteMessage: vi.fn().mockResolvedValue(undefined),
     togglePinned: vi.fn().mockResolvedValue(undefined),
     eventSource: vi.fn().mockReturnValue(null),
+    revealMessage: vi.fn().mockResolvedValue('channel'),
+    jumpRequest: null,
     openThread: vi.fn(),
     closeThread: vi.fn(),
     createDm: vi.fn().mockResolvedValue(undefined),
