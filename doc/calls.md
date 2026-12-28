@@ -39,6 +39,11 @@ Three things the bar says out loud, because they are the questions people ask:
 - **What went wrong**, in a sentence, with no error codes and no mention of
   LiveKit or MSC numbers. A person who cannot start a call needs to know
   whether to check their microphone, reload the page or ask an administrator.
+  When the call could not start at all, the bar stays up with only that
+  sentence and a *Dismiss* button, until it is put away or the next attempt
+  replaces it. It used to vanish with the failed call, reason and all, so a
+  media server that could not be reached looked like being thrown out of the
+  call for nothing.
 
 ## Cameras
 

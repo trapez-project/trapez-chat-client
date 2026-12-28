@@ -221,6 +221,7 @@ export function fakeMatrix(overrides: Partial<MatrixContextValue> = {}): MatrixC
     answerCall: vi.fn().mockResolvedValue(undefined),
     declineCall: vi.fn().mockResolvedValue(undefined),
     leaveCall: vi.fn().mockResolvedValue(undefined),
+    dismissCallProblem: vi.fn(),
     toggleMute: vi.fn().mockResolvedValue(undefined),
     selectMicrophone: vi.fn().mockResolvedValue(undefined),
     toggleCamera: vi.fn().mockResolvedValue(undefined),

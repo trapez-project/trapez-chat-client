@@ -52,6 +52,23 @@ describe('the call bar', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
+  it('keeps the reason a call could not start on screen, and lets it be put away', async () => {
+    // Found on the test instance: the join failed after fifteen seconds, the
+    // bar disappeared with its reason in it, and it looked like being thrown
+    // out of the call. The reason has to outlive the bar.
+    const dismissCallProblem = vi.fn()
+    renderWithMatrix(<CallBar />, {
+      callProblem: 'The media server could not be reached from this device.',
+      dismissCallProblem,
+    })
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'The call could not start. The media server could not be reached from this device.',
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+    expect(dismissCallProblem).toHaveBeenCalledTimes(1)
+  })
+
   it('names the channel the call is in', () => {
     renderWithMatrix(<CallBar />, inACall)
     expect(screen.getByRole('region', { name: 'Call' })).toHaveTextContent('standup')
