@@ -9,6 +9,7 @@ import { useArrivalAnnouncer } from '../a11y/useArrivalAnnouncer'
 import { useSlashCommands } from '../hooks/useSlashCommands'
 import MessageBubble from './MessageBubble'
 import MessageInput from './MessageInput'
+import PollModal from './modals/PollModal'
 
 export default function ThreadSidebar() {
   const {
@@ -20,6 +21,7 @@ export default function ThreadSidebar() {
     rooms,
     sendMessage,
     sendFile,
+    startPoll,
     closeThread,
   } = useMatrix()
   const { t } = useLingui()
@@ -41,8 +43,14 @@ export default function ThreadSidebar() {
 
   const bottomRef = useRef<HTMLDivElement>(null)
   const [alsoInChannel, setAlsoInChannel] = useState(true)
-  // `/me` and `/shrug` go into the thread; the rest act on the channel.
-  const runCommand = useSlashCommands({ threadRootId: threadEventId ?? undefined, alsoInChannel })
+  // The question typed after /poll, or null while the dialog is shut.
+  const [pollQuestion, setPollQuestion] = useState<string | null>(null)
+  // `/me`, `/shrug` and `/poll` go into the thread; the rest act on the channel.
+  const runCommand = useSlashCommands({
+    threadRootId: threadEventId ?? undefined,
+    alsoInChannel,
+    openPoll: setPollQuestion,
+  })
 
   const room = rooms.find((r) => r.roomId === currentRoomId)
   const roomName = room?.name
@@ -131,6 +139,7 @@ export default function ThreadSidebar() {
           previews
           onFile={(file) => sendFile(file, threadEventId ?? undefined, alsoInChannel)}
           onCommand={runCommand}
+          onPoll={() => setPollQuestion('')}
         />
         <label className="flex min-h-6 cursor-pointer items-center gap-2 px-3 pb-2.5 pt-0">
           <input
@@ -144,6 +153,13 @@ export default function ThreadSidebar() {
           </span>
         </label>
       </div>
+      {pollQuestion !== null && threadEventId && (
+        <PollModal
+          onClose={() => setPollQuestion(null)}
+          onStart={(question, answers, disclosed) => startPoll(question, answers, disclosed, threadEventId, alsoInChannel)}
+          initialQuestion={pollQuestion}
+        />
+      )}
     </aside>
   )
 }

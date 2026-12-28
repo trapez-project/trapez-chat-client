@@ -305,10 +305,13 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
 
   /** Starts a poll in the open room, with one answer to choose. */
   const startPoll = useCallback(
-    async (question: string, answers: string[], disclosed: boolean) => {
+    async (question: string, answers: string[], disclosed: boolean, threadRootId?: string, alsoInChannel?: boolean) => {
       const roomId = currentRoomIdRef.current
       if (!clientRef.current || !roomId) return
-      await sendPollStart(clientRef.current, roomId, pollStartContent(question, answers, disclosed))
+      await sendPollStart(clientRef.current, roomId, pollStartContent(question, answers, disclosed), {
+        threadRootId,
+        alsoInChannel,
+      })
     },
     [clientRef],
   )

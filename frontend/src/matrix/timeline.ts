@@ -192,6 +192,19 @@ export function pollRecord(room: Room, start: MatrixEvent, events: MatrixEvent[]
   }
 }
 
+/**
+ * A poll's start as a message: the card, with the votes and the end the
+ * room holds. One this client cannot read as a poll still says what it says.
+ */
+function pollEntry(room: Room, start: MatrixEvent, events: MatrixEvent[], replyCount: number): MatrixMessage {
+  const rel = start.getContent()?.['m.relates_to']
+  const threadRoot = rel?.rel_type === 'm.thread' && typeof rel.event_id === 'string' ? rel.event_id : undefined
+  const base = toMessage(room, start, {}, replyCount, threadRoot)
+  const poll = pollRecord(room, start, events)
+  if (!poll) return { ...base, body: textOf(start.getContent()), msgtype: 'm.text' }
+  return { ...base, body: pollText(start, poll), msgtype: POLL_ENTRY, poll }
+}
+
 /** The poll as text, for whatever reads the body: the question, then the answers. */
 function pollText(start: MatrixEvent, poll: PollRecord): string {
   const fallback = textOf(start.getContent()).trim()
@@ -204,7 +217,7 @@ function threadReplyCounts(events: MatrixEvent[]): Record<string, number> {
   const counts: Record<string, number> = {}
   for (const e of events) {
     const rel = e.getContent()?.['m.relates_to']
-    if (e.getType() === 'm.room.message' && rel?.rel_type === 'm.thread' && rel.event_id) {
+    if ((e.getType() === 'm.room.message' || isOneOf(POLL_START_TYPES, e)) && rel?.rel_type === 'm.thread' && rel.event_id) {
       counts[rel.event_id] = (counts[rel.event_id] ?? 0) + 1
     }
   }
@@ -341,6 +354,9 @@ export function buildMessages(room: Room): MatrixMessage[] {
       // that is neither a poll this client can read nor text is left out,
       // unless a redaction emptied it: then it is drawn as deleted.
       if (isOneOf(POLL_START_TYPES, e)) {
+        // One started in a thread belongs there, as a reply does.
+        const rel = e.getContent()?.['m.relates_to']
+        if (rel?.rel_type === 'm.thread' && !threadReplyInChannel(rel)) return false
         return e.isRedacted() || readPollStart(e.getContent()) !== null || textOf(e.getContent()).trim() !== ''
       }
       if (e.getType() !== 'm.room.message') return false
@@ -370,12 +386,7 @@ export function buildMessages(room: Room): MatrixMessage[] {
           call: callRecord(room, e, events),
         }
       }
-      if (isOneOf(POLL_START_TYPES, e)) {
-        const poll = pollRecord(room, e, events)
-        // One this client cannot read as a poll still says what it says.
-        if (!poll) return { ...toMessage(room, e, {}, 0, undefined), body: textOf(e.getContent()), msgtype: 'm.text' }
-        return { ...toMessage(room, e, {}, 0, undefined), body: pollText(e, poll), msgtype: POLL_ENTRY, poll }
-      }
+      if (isOneOf(POLL_START_TYPES, e)) return pollEntry(room, e, events, counts[e.getId() ?? ''] ?? 0)
       const original = e.getContent() ?? {}
       const rel = original['m.relates_to']
       return toMessage(
@@ -602,12 +613,14 @@ export function buildThreadMessages(room: Room, rootEventId: string): MatrixMess
     .filter((e) => {
       const rel = e.getContent()?.['m.relates_to']
       return (
-        e.getType() === 'm.room.message' &&
+        (e.getType() === 'm.room.message' || isOneOf(POLL_START_TYPES, e)) &&
         rel?.rel_type === 'm.thread' &&
         rel?.event_id === rootEventId
       )
     })
     .map((e) =>
-      toMessage(room, e, withEdit(e.getContent() ?? {}, edits.get(e.getId() ?? '')), 0),
+      isOneOf(POLL_START_TYPES, e)
+        ? pollEntry(room, e, events, 0)
+        : toMessage(room, e, withEdit(e.getContent() ?? {}, edits.get(e.getId() ?? '')), 0),
     )
 }

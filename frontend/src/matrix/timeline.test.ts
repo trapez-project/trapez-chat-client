@@ -956,4 +956,38 @@ describe('polls in the timeline', () => {
     }))
     expect(buildMessages(roomWith([odd]))).toMatchObject([{ msgtype: 'm.text', body: 'A poll from the future' }])
   })
+
+  describe('in a thread', () => {
+    const root = () => withRelation(fakeMessage('Where shall we eat?', { id: '$root', ts: 500 }))
+    /** A poll started in the thread under `$root`, as Element sends one. */
+    const inThread = (fallingBack = true) => {
+      const poll = start()
+      const content = poll.getContent() as Record<string, unknown>
+      content['m.relates_to'] = {
+        rel_type: 'm.thread',
+        event_id: '$root',
+        is_falling_back: fallingBack,
+        'm.in_reply_to': { event_id: '$root' },
+      }
+      return poll
+    }
+
+    it('shows it in the thread, with its votes, and not in the channel', () => {
+      const room = roomWith([root(), inThread(), vote(BOB, 2_000, ['b'])])
+      const channel = buildMessages(room)
+      expect(channel.map((m) => m.eventId)).toEqual(['$root'])
+      expect(channel[0].replyCount).toBe(1)
+
+      const thread = buildThreadMessages(room, '$root')
+      expect(thread).toHaveLength(1)
+      expect(thread[0]).toMatchObject({ msgtype: POLL_ENTRY, threadRootEventId: '$root' })
+      expect(thread[0].poll?.answers.map((a) => a.votes)).toEqual([0, 1])
+    })
+
+    it('shows it in the channel too when it was sent there as well', () => {
+      const room = roomWith([root(), inThread(false)])
+      expect(buildMessages(room).map((m) => m.msgtype)).toEqual(['m.text', POLL_ENTRY])
+      expect(buildThreadMessages(room, '$root').map((m) => m.msgtype)).toEqual([POLL_ENTRY])
+    })
+  })
 })
