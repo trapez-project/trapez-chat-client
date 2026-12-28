@@ -146,7 +146,9 @@ this table is still the last row for a reason.
 |---|---|
 | 📋 | Playbooks: guided checklists whose steps are logged as room events — the audit trail DORA asks for |
 | 📋 | Polls |
-| 📋 | Slash commands and a command palette |
+| ✅ | **Slash commands.** `/me`, `/shrug`, `/topic`, `/invite` and `/join`, offered in a list as soon as `/` is typed. `/invite` opens the invitation dialog with the name filled in, so that the question of how much of the past to hand over is still asked. An action from another Matrix app shows as one now too ([doc/formatting-messages.md](doc/formatting-messages.md#commands)) |
+| 📋 | More commands: `/dm`, `/call`, `/away`, `/raw` (show the raw event) |
+| 📋 | A command palette (Ctrl+K) for switching rooms, actions and settings |
 | 📋 | Incoming webhooks, so CI and alerting can post into a channel |
 | 📋 | Scheduled send and reminders |
 | ✅ | **Code-block copy button and the message source.** Every code block, from Trapez or any other client, has a Copy button. *View the message source* shows the raw event; in an encrypted room both as this device decrypted it and as the server holds it, so anybody can see for themselves what the server has. Keys to attached files are left out of both, because source gets pasted into tickets ([doc/encryption.md](doc/encryption.md#seeing-what-the-server-holds)) |

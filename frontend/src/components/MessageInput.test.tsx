@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { render as renderBare, screen, waitFor } from '@testing-library/react'
+import { render as renderBare, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ReactElement } from 'react'
@@ -404,5 +404,111 @@ describe('MessageInput', () => {
       await user.keyboard('{Enter}')
       expect(box).toHaveValue('**shout**')
     })
+  })
+})
+
+/**
+ * Slash commands. The box only reads them and hands them on: what a
+ * command does is `useSlashCommands`, tested on its own.
+ */
+describe('MessageInput with commands', () => {
+  function withCommands(outcome = { ok: true, say: null as string | null }) {
+    const user = userEvent.setup()
+    const onSend = vi.fn().mockResolvedValue(undefined)
+    const onCommand = vi.fn().mockResolvedValue(outcome)
+    render(<MessageInput onSend={onSend} onCommand={onCommand} placeholder="Message #general" />)
+    return { user, onSend, onCommand, box: screen.getByPlaceholderText('Message #general') }
+  }
+
+  it('offers the commands when a slash is typed, and narrows them as letters follow', async () => {
+    const { user, box } = withCommands()
+    await user.type(box, '/')
+    const list = screen.getByRole('listbox', { name: 'Commands' })
+    expect(within(list).getAllByRole('option')).toHaveLength(5)
+    expect(box).toHaveAttribute('aria-controls', 'command-candidates')
+
+    await user.type(box, 'to')
+    expect(within(list).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      expect.stringContaining('/topic'),
+    ])
+  })
+
+  it('fills in the chosen command with Tab, ready for what follows', async () => {
+    const { user, box } = withCommands()
+    await user.type(box, '/inv')
+    await user.keyboard('{Tab}')
+    expect(box).toHaveValue('/invite ')
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  it('sends a command already typed out with a single Enter', async () => {
+    const { user, onCommand, onSend, box } = withCommands()
+    await user.type(box, '/shrug')
+    await user.keyboard('{Enter}')
+    expect(onCommand).toHaveBeenCalledWith('shrug', '')
+    expect(onSend).not.toHaveBeenCalled()
+    expect(box).toHaveValue('')
+  })
+
+  it('hands the command and what follows it on, and says what came of it', async () => {
+    const { user, onCommand, box } = withCommands({ ok: true, say: 'The topic is now “Friday”.' })
+    await user.type(box, '/topic Friday{Enter}')
+    expect(onCommand).toHaveBeenCalledWith('topic', 'Friday')
+    expect(await screen.findByRole('status')).toHaveTextContent('The topic is now “Friday”.')
+    expect(box).toHaveValue('')
+  })
+
+  it('keeps the text when a command is refused, and says why', async () => {
+    const { user, box } = withCommands({ ok: false, say: 'You are not allowed to change the topic of this channel.' })
+    await user.type(box, '/topic Mine{Enter}')
+    expect(await screen.findByRole('alert')).toHaveTextContent('not allowed')
+    expect(box).toHaveValue('/topic Mine')
+    expect(box).toHaveAccessibleDescription(/not allowed/)
+  })
+
+  it('names an unknown command and how to send it as a message instead', async () => {
+    const { user, onCommand, onSend, box } = withCommands()
+    await user.type(box, '/frobnicate now{Enter}')
+    expect(screen.getByRole('alert')).toHaveTextContent('There is no command /frobnicate. To send this as a message, start it with //.')
+    expect(onCommand).not.toHaveBeenCalled()
+    expect(onSend).not.toHaveBeenCalled()
+    expect(box).toHaveValue('/frobnicate now')
+
+    // The line goes as soon as the text changes.
+    await user.type(box, '!')
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('says what a command needs when it is sent without it', async () => {
+    const { user, onCommand, box } = withCommands()
+    await user.type(box, '/join {Enter}')
+    expect(screen.getByRole('alert')).toHaveTextContent('Write the channel’s address after /join')
+    expect(onCommand).not.toHaveBeenCalled()
+  })
+
+  it('sends two slashes as a message beginning with one', async () => {
+    const { user, onSend, box } = withCommands()
+    await user.type(box, '//me is not a command{Enter}')
+    expect(onSend).toHaveBeenCalledWith('/me is not a command')
+  })
+
+  it('sends a path as a message, not as an unknown command', async () => {
+    const { user, onSend, box } = withCommands()
+    await user.type(box, '/etc/hosts is wrong{Enter}')
+    expect(onSend).toHaveBeenCalledWith('/etc/hosts is wrong')
+  })
+
+  it('closes the list with Escape', async () => {
+    const { user, box } = withCommands()
+    await user.type(box, '/')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  it('treats a slash as a character when nothing carries out commands', async () => {
+    const { user, onSend, box } = setup()
+    await user.type(box, '/shrug{Enter}')
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(onSend).toHaveBeenCalledWith('/shrug')
   })
 })

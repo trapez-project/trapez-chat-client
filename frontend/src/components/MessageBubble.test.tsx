@@ -144,6 +144,20 @@ describe('the emoji picker', () => {
   })
 })
 
+describe('an action, sent with /me', () => {
+  it('reads as something the sender does, name first', () => {
+    // From here or from Element alike; it used to arrive as an empty bubble.
+    renderWithMatrix(<MessageBubble message={theirs({ msgtype: 'm.emote', body: 'waves at everyone' })} />)
+    const line = screen.getByText('waves at everyone', { exact: false })
+    expect(line).toHaveTextContent('Bob waves at everyone')
+  })
+
+  it('is not offered for editing, since an edit would turn it into a plain message', () => {
+    renderWithMatrix(<MessageBubble message={mine({ msgtype: 'm.emote', body: 'waves' })} />)
+    expect(screen.queryByRole('button', { name: 'Edit this message' })).toBeNull()
+  })
+})
+
 describe('editing', () => {
   it('is offered on your own message', () => {
     renderWithMatrix(<MessageBubble message={mine()} />)

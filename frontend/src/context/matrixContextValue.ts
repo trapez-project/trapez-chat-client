@@ -72,6 +72,8 @@ export interface MatrixContextValue {
     alsoInChannel?: boolean,
     preview?: OutgoingPreview,
   ) => Promise<void>
+  /** Like `sendMessage`, said as something the sender does (`m.emote`). */
+  sendEmote: (body: string, threadRootId?: string, alsoInChannel?: boolean) => Promise<void>
   sendFile: (file: File, threadRootId?: string, alsoInChannel?: boolean) => Promise<void>
   openThread: (eventId: string) => void
   closeThread: () => void
@@ -91,7 +93,10 @@ export interface MatrixContextValue {
    */
   listOrClose: (roomId: string) => Promise<ListedOrClosed>
   fetchPublicRooms: () => Promise<PublicRoom[]>
-  joinChannel: (roomId: string) => Promise<void>
+  /** By room ID or by address (`#general:example.org`). */
+  joinChannel: (roomIdOrAddress: string) => Promise<void>
+  /** Changes a channel's topic; the server refuses it without the right to. */
+  setTopic: (roomId: string, topic: string) => Promise<void>
   presence: Record<string, PresenceStatus>
   federatedInvites: FederatedInvite[]
   acceptInvite: (roomId: string) => Promise<void>

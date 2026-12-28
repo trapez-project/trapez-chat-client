@@ -15,13 +15,15 @@ import { plainError } from '../../utils/plainError'
  * is only a fact to state. Asking a question whose answer changes nothing
  * would be worse than not asking.
  */
-export default function InviteModal({ onClose, onInvite, loadHistoryOptions }: {
+export default function InviteModal({ onClose, onInvite, loadHistoryOptions, initial = '' }: {
   onClose: () => void
   onInvite: (userInput: string, history?: HistoryChoice) => Promise<void>
   loadHistoryOptions: () => Promise<HistoryOptions | null>
+  /** Who to invite, already filled in: what `/invite` was given. */
+  initial?: string
 }) {
   const { t } = useLingui()
-  const [value, setValue] = useState('')
+  const [value, setValue] = useState(initial)
   const [status, setStatus] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle')
   const [errorMsg, setErrorMsg] = useState('')
   const [options, setOptions] = useState<HistoryOptions | null>(null)

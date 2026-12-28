@@ -3,6 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../hooks/useMatrix'
 import LiveAnnouncement from '../a11y/LiveAnnouncement'
 import { useArrivalAnnouncer } from '../a11y/useArrivalAnnouncer'
+import { useSlashCommands } from '../hooks/useSlashCommands'
 import MessageBubble from './MessageBubble'
 import MessageInput from './MessageInput'
 
@@ -23,6 +24,8 @@ export default function ThreadSidebar() {
 
   const bottomRef = useRef<HTMLDivElement>(null)
   const [alsoInChannel, setAlsoInChannel] = useState(true)
+  // `/me` and `/shrug` go into the thread; the rest act on the channel.
+  const runCommand = useSlashCommands({ threadRootId: threadEventId ?? undefined, alsoInChannel })
 
   const room = rooms.find((r) => r.roomId === currentRoomId)
   const roomName = room?.name
@@ -110,6 +113,7 @@ export default function ThreadSidebar() {
             : sendMessage(body, threadEventId ?? undefined, alsoInChannel)}
           previews
           onFile={(file) => sendFile(file, threadEventId ?? undefined, alsoInChannel)}
+          onCommand={runCommand}
         />
         <label className="flex min-h-6 cursor-pointer items-center gap-2 px-3 pb-2.5 pt-0">
           <input

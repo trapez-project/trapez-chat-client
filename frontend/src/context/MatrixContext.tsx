@@ -176,6 +176,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         openThread: timeline.openThread,
         closeThread: timeline.closeThread,
         sendMessage: timeline.sendMessage,
+        sendEmote: timeline.sendEmote,
         sendFile: timeline.sendFile,
         sendEdit: timeline.sendEdit,
         sendReply: timeline.sendReply,

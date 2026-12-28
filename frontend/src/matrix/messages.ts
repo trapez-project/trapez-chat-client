@@ -55,6 +55,11 @@ export type OutgoingPreview =
 export interface TextOptions extends ThreadOptions {
   /** The preview chosen in the message box, if anything was chosen. */
   preview?: OutgoingPreview
+  /**
+   * Said as something the sender does: `/me waves` arrives as "Anna waves".
+   * The same message otherwise, as `m.emote`.
+   */
+  emote?: boolean
 }
 
 /**
@@ -163,10 +168,10 @@ export async function sendText(
   client: MatrixClient,
   roomId: string,
   body: string,
-  { threadRootId, alsoInChannel = true, preview }: TextOptions = {},
+  { threadRootId, alsoInChannel = true, preview, emote = false }: TextOptions = {},
 ): Promise<void> {
   const content: Record<string, unknown> = {
-    msgtype: 'm.text',
+    msgtype: emote ? 'm.emote' : 'm.text',
     body,
     format: 'org.matrix.custom.html',
     formatted_body: toHtml(body),

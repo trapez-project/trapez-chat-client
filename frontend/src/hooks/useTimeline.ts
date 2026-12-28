@@ -228,6 +228,15 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
     [clientRef],
   )
 
+  /** `/me waves`: the same as a message, said as something the sender does. */
+  const sendEmote = useCallback(
+    async (body: string, threadRootId?: string, alsoInChannel = true) => {
+      if (!clientRef.current || !currentRoomIdRef.current) return
+      await sendText(clientRef.current, currentRoomIdRef.current, body, { threadRootId, alsoInChannel, emote: true })
+    },
+    [clientRef],
+  )
+
   const sendFile = useCallback(
     async (file: File, threadRootId?: string, alsoInChannel = true) => {
       if (!clientRef.current || !currentRoomIdRef.current) return
@@ -409,6 +418,7 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
     closeThread,
     refreshCurrentRoom,
     sendMessage,
+    sendEmote,
     sendFile,
     sendEdit,
     sendReply,

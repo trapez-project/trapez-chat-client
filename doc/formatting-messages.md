@@ -176,6 +176,30 @@ All files are stored securely on the server and require authentication to access
 
 ---
 
+## Commands
+
+Type `/` at the start of the message box and the commands are offered. Typing more
+letters narrows the list. The arrow keys move through it, **Tab** or **Enter** fills
+the command in, and **Escape** closes the list. A command already typed out in full,
+like `/shrug`, is sent with a single **Enter**.
+
+| Command | What it does |
+|---|---|
+| `/me waves` | Says it as something you do: everyone sees *Alice waves*. It is a Matrix `m.emote`, so Element and other Matrix apps show it the same way, and Trapez shows theirs. In a thread it goes into the thread |
+| `/shrug` or `/shrug no idea` | Sends the message with ¯\\\_(ツ)\_/¯ at the end |
+| `/topic Release on Friday` | Changes the channel's topic, the line under its name. Only somebody the channel allows can change it, and anybody else is told so |
+| `/invite anna` | Opens the invitation with the name already filled in. It does not invite by itself: in an encrypted channel the invitation is what hands over the keys to earlier messages, and the invitation dialog is where you choose whether it does ([what a newcomer may read](encryption.md#what-a-newcomer-may-read)) |
+| `/join general` | Joins a channel by its address and opens it. A name on its own means a channel on your own server (`#general:your-server`); a full address like `#ops:partner.example` works across servers |
+
+When a command cannot do what it was asked, a line under the box says why, and what you
+typed stays in the box so you can fix it. A name the box does not know is not sent as a
+message by mistake; it says there is no such command instead.
+
+To send a message that starts with a slash, type two: `//me` sends `/me`. Text where the
+slash is not followed by a single word, like `/etc/hosts`, is sent as it is.
+
+---
+
 ## Tips
 
 - Press **Enter** to send, **Shift+Enter** to add a new line inside the message.

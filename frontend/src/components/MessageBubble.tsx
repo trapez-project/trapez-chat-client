@@ -286,18 +286,37 @@ function ProseBody({ html, onClick }: { html: string; onClick: (e: React.MouseEv
 function PlainBody({ text, onClick }: { text: string; onClick: (e: React.MouseEvent<HTMLElement>) => void }) {
   return (
     <p className="prose-msg text-sm text-gray-800 wrap-break-word whitespace-pre-wrap" onClick={onClick}>
-      {linksIn(text).map((part, i) => {
-        if ('text' in part) return <Fragment key={i}>{part.text}</Fragment>
-        const href = webAddress(part.url)
-        if (!href) return <Fragment key={i}>{part.url}</Fragment>
-        return (
-          <a key={i} href={href} target="_blank" rel="noopener noreferrer">
-            {part.url}
-          </a>
-        )
-      })}
+      <LinkedText text={text} />
     </p>
   )
+}
+
+/**
+ * `/me waves`, from here or from another Matrix app: said as something the
+ * sender does, "Anna waves", with the name leading. Drawn from the plain
+ * text, so that the name and the action sit on one line whatever
+ * formatting came with it.
+ */
+function EmoteBody({ sender, text, onClick }: { sender: string; text: string; onClick: (e: React.MouseEvent<HTMLElement>) => void }) {
+  return (
+    <p className="prose-msg text-sm italic text-gray-800 wrap-break-word whitespace-pre-wrap" onClick={onClick}>
+      <span className="font-medium not-italic">{sender}</span> <LinkedText text={text} />
+    </p>
+  )
+}
+
+/** Text with each web address in it a link. */
+function LinkedText({ text }: { text: string }) {
+  return linksIn(text).map((part, i) => {
+    if ('text' in part) return <Fragment key={i}>{part.text}</Fragment>
+    const href = webAddress(part.url)
+    if (!href) return <Fragment key={i}>{part.url}</Fragment>
+    return (
+      <a key={i} href={href} target="_blank" rel="noopener noreferrer">
+        {part.url}
+      </a>
+    )
+  })
 }
 
 /**
@@ -438,7 +457,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
   const isChannelThreadReply = !isThread && !!message.threadRootEventId
 
   // Extract first URL from plain-text body for link preview (text messages only)
-  const firstUrl = message.msgtype === 'm.text' ? firstLinkIn(message.body) : undefined
+  const firstUrl = message.msgtype === 'm.text' || message.msgtype === 'm.emote' ? firstLinkIn(message.body) : undefined
 
   const groups = reactions[message.eventId] ?? []
   const isPinned = pinnedEventIds.includes(message.eventId)
@@ -578,6 +597,9 @@ export default function MessageBubble({ message, isThread = false }: Props) {
               message.formattedBody
                 ? <ProseBody html={message.formattedBody} onClick={handleProseClick} />
                 : <PlainBody text={message.body} onClick={handleProseClick} />
+            )}
+            {message.msgtype === 'm.emote' && (
+              <EmoteBody sender={sender} text={message.body} onClick={handleProseClick} />
             )}
             {message.msgtype === 'm.image' && <ImageAttachment message={message} />}
             {message.msgtype === 'm.video' && <VideoAttachment message={message} />}

@@ -20,6 +20,7 @@ import RecoverySettings from './RecoverySettings'
 import DeviceVerification from './DeviceVerification'
 import RoomModeBadge from './RoomModeBadge'
 import { useCurrentRoom } from '../hooks/useCurrentRoom'
+import { useSlashCommands } from '../hooks/useSlashCommands'
 import UnreadDivider from './UnreadDivider'
 import InviteModal from './modals/InviteModal'
 import LiveAnnouncement from '../a11y/LiveAnnouncement'
@@ -302,6 +303,12 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
   const dividerRef = useRef<HTMLDivElement>(null)
   const memberPanelRef = useRef<HTMLDivElement>(null)
   const [showMembers, setShowMembers] = useState(false)
+  // `/invite anna` opens the same dialog as the button, with the name filled
+  // in, so the question of how much of the past to hand over is still asked.
+  const [inviteName, setInviteName] = useState('')
+  const runCommand = useSlashCommands({
+    openInvite: (name) => { setInviteName(name); setShowInvite(true) },
+  })
   // Switching rooms closes the member list, and coming back finds it closed.
   // Followed while rendering rather than in an effect, which would draw the
   // old list over the new room once first.
@@ -549,7 +556,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
 
             {/* Invite user button */}
             <button
-              onClick={() => setShowInvite(true)}
+              onClick={() => { setInviteName(''); setShowInvite(true) }}
               aria-label={t`Invite user to channel`}
               title={t`Invite user to channel`}
               className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
@@ -677,6 +684,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
             myUserId={currentUserId}
             onTyping={setTyping}
             typingNames={typingNames}
+            onCommand={runCommand}
           />
         </div>
       )}
@@ -696,6 +704,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
           onClose={() => setShowInvite(false)}
           onInvite={(input, history) => inviteToRoom(currentRoomId, input, history)}
           loadHistoryOptions={() => roomHistoryOptions(currentRoomId)}
+          initial={inviteName}
         />
       )}
     </div>

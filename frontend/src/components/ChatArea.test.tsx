@@ -289,3 +289,21 @@ describe('ChatArea — reading new messages aloud', () => {
     vi.useRealTimers()
   })
 })
+
+describe('ChatArea — /invite', () => {
+  it('opens the invitation with the name filled in, and sends nothing before it is confirmed', async () => {
+    // The dialog is where somebody chooses how much of the past to hand
+    // over; the command is only a quicker way to get there.
+    const { user, matrix } = renderWithMatrix(<ChatArea />, inGeneral)
+    await user.type(screen.getByPlaceholderText('Message #general'), '/invite bob{Enter}')
+
+    expect(await screen.findByLabelText('Who to invite')).toHaveValue('bob')
+    expect(matrix.inviteToRoom).not.toHaveBeenCalled()
+    expect(screen.getByPlaceholderText('Message #general')).toHaveValue('')
+
+    // The button opens it empty again, not with the last name in it.
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('button', { name: 'Invite user to channel' }))
+    expect(await screen.findByLabelText('Who to invite')).toHaveValue('')
+  })
+})
