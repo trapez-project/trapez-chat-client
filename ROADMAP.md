@@ -146,8 +146,8 @@ this table is still the last row for a reason.
 |---|---|
 | 📋 | Playbooks: guided checklists whose steps are logged as room events — the audit trail DORA asks for |
 | 📋 | Polls |
-| ✅ | **Slash commands.** `/me`, `/shrug`, `/topic`, `/invite` and `/join`, offered in a list as soon as `/` is typed. `/invite` opens the invitation dialog with the name filled in, so that the question of how much of the past to hand over is still asked. An action from another Matrix app shows as one now too ([doc/formatting-messages.md](doc/formatting-messages.md#commands)) |
-| 📋 | More commands: `/dm`, `/call`, `/away`, `/raw` (show the raw event) |
+| ✅ | **Slash commands.** `/me`, `/shrug`, `/topic`, `/invite`, `/join`, `/dm` and `/call`, offered in a list as soon as `/` is typed. `/invite` opens the invitation dialog with the name filled in, so that the question of how much of the past to hand over is still asked. An action from another Matrix app shows as one now too ([doc/formatting-messages.md](doc/formatting-messages.md#commands)) |
+| 📋 | More commands: `/away`, once there is a custom status to set (below); `/raw`, if *View source* on a message turns out not to be enough |
 | ✅ | **Quick access (Ctrl+K).** Go to a conversation, or open a panel or dialog, by typing a few letters of its name; accents and a leading `#` don't matter. Each component offers its own actions while it is on screen, so the list only holds what can be done now. What was typed is always offered as a message search, so Ctrl+K, a word and Enter still searches, as Ctrl+K did before ([doc/keyboard.md](doc/keyboard.md#quick-access)) |
 | 📋 | Incoming webhooks, so CI and alerting can post into a channel |
 | 📋 | Scheduled send and reminders |

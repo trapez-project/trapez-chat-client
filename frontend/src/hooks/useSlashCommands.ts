@@ -46,7 +46,18 @@ export function useSlashCommands({ threadRootId, alsoInChannel, openInvite }: Op
   name: CommandName,
   args: string,
 ) => Promise<CommandOutcome> {
-  const { currentRoomId, currentUserId, sendMessage, sendEmote, setTopic, joinChannel } = useMatrix()
+  const {
+    currentRoomId,
+    currentUserId,
+    sendMessage,
+    sendEmote,
+    setTopic,
+    joinChannel,
+    createDm,
+    joinCall,
+    inRoomCall,
+    callJoining,
+  } = useMatrix()
 
   return useCallback(
     async (name: CommandName, args: string): Promise<CommandOutcome> => {
@@ -75,12 +86,44 @@ export function useSlashCommands({ threadRootId, alsoInChannel, openInvite }: Op
           case 'join':
             await joinChannel(address)
             return { ok: true, say: null }
+          case 'dm':
+            // Opens the conversation there is, or starts one, as the
+            // sidebar's form does.
+            await createDm(args)
+            return { ok: true, say: null }
+          case 'call':
+            // "/call me when you are back" is a message that happens to
+            // start like a command. Starting a call on it would be a nasty
+            // surprise, so it stays in the box with a word on how to send it.
+            if (args !== '') {
+              return { ok: false, say: t`/call takes nothing after it. To send this as a message, begin it with //.` }
+            }
+            if (!currentRoomId) return { ok: false, say: null }
+            // Joining again would hang up and rejoin the call you are in.
+            if (inRoomCall) return { ok: true, say: t`You are already in the call here.` }
+            if (callJoining) return { ok: true, say: null }
+            await joinCall(currentRoomId)
+            return { ok: true, say: null }
         }
       } catch (error) {
         return { ok: false, say: explainFailure(name, address, error) }
       }
     },
-    [threadRootId, alsoInChannel, openInvite, currentRoomId, currentUserId, sendMessage, sendEmote, setTopic, joinChannel],
+    [
+      threadRootId,
+      alsoInChannel,
+      openInvite,
+      currentRoomId,
+      currentUserId,
+      sendMessage,
+      sendEmote,
+      setTopic,
+      joinChannel,
+      createDm,
+      joinCall,
+      inRoomCall,
+      callJoining,
+    ],
   )
 }
 
@@ -103,5 +146,14 @@ function explainFailure(name: CommandName, address: string, error: unknown): str
           M_NOT_FOUND: t`There is no channel at ${address}.`,
         },
       })
+    case 'dm':
+      // The same sentences as the form in the sidebar.
+      return plainError(error, t`The conversation could not be started.`, {
+        words: { M_NOT_FOUND: t`There is no such person on that server.` },
+      })
+    case 'call':
+      // A call that cannot start says why in the call bar; this is only for
+      // what fails before it gets that far.
+      return plainError(error, t`The call could not start. Try again.`)
   }
 }

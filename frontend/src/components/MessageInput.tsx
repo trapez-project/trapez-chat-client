@@ -346,9 +346,11 @@ export default function MessageInput({
               }`}
             >
               <span className="font-mono">/{command.name}</span>
-              <span className={`ml-1 ${index === commandIndex ? 'text-purple-100' : 'text-gray-300'}`}>
-                {i18n._(command.argument)}
-              </span>
+              {command.argument && (
+                <span className={`ml-1 ${index === commandIndex ? 'text-purple-100' : 'text-gray-300'}`}>
+                  {i18n._(command.argument)}
+                </span>
+              )}
               <span className={`block text-xs ${index === commandIndex ? 'text-purple-100' : 'text-gray-300'}`}>
                 {i18n._(command.description)}
               </span>

@@ -98,3 +98,38 @@ test('/join finds a channel on this server by its name alone', async ({ browser 
     await context.close()
   }
 })
+
+test('/dm opens a conversation with the person, and /call starts the call in it', async ({ browser }) => {
+  test.setTimeout(120_000)
+  const [alice, bob] = await Promise.all([registerUser('alice'), registerUser('bob')])
+  const home = uniqueName('home')
+  await publicRoom(alice, home)
+
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  try {
+    await signIn(page, alice)
+    await openChannel(page, home)
+    const box = page.getByPlaceholder(`Message #${home}`)
+    await box.fill(`/dm ${bob.username}`)
+    await box.press('Enter')
+
+    // The conversation is open: the box now writes to Bob. A conversation is
+    // named after the other person, spelled as the server has it.
+    const dmBox = page.getByPlaceholder(new RegExp(`^Message #.*${bob.username}`))
+    await expect(dmBox).toBeVisible({ timeout: 20_000 })
+
+    await dmBox.fill('/call')
+    await dmBox.press('Enter')
+    const bar = page.getByRole('region', { name: 'Call', exact: true })
+    await expect(bar.getByRole('status')).toHaveText('Connected', { timeout: 30_000 })
+
+    // A second /call does not hang up and join again.
+    await dmBox.fill('/call')
+    await dmBox.press('Enter')
+    await expect(page.getByRole('status').filter({ hasText: 'You are already in the call here.' })).toBeVisible()
+    await expect(bar.getByRole('status')).toHaveText('Connected')
+  } finally {
+    await context.close()
+  }
+})

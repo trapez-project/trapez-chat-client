@@ -40,6 +40,12 @@ describe('parseCommand', () => {
   it('says when a command needs something after it', () => {
     expect(parseCommand('/invite')).toMatchObject({ kind: 'missing', name: 'invite' })
     expect(parseCommand('/me   ')).toMatchObject({ kind: 'missing', name: 'me' })
+    expect(parseCommand('/dm')).toMatchObject({ kind: 'missing', name: 'dm' })
+  })
+
+  it('takes /call on its own, and hands on whatever follows it to be refused', () => {
+    expect(parseCommand('/call')).toEqual({ kind: 'command', name: 'call', args: '' })
+    expect(parseCommand('/call me later')).toEqual({ kind: 'command', name: 'call', args: 'me later' })
   })
 
   it('lets a shrug stand alone', () => {

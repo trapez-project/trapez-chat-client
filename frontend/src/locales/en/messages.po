@@ -180,6 +180,10 @@ msgstr "{replyCount, plural, one {# reply} other {# replies}}"
 msgid "{unread, plural, one {# new message} other {# new messages}}"
 msgstr "{unread, plural, one {# new message} other {# new messages}}"
 
+#: src/hooks/useSlashCommands.ts
+msgid "/call takes nothing after it. To send this as a message, begin it with //."
+msgstr "/call takes nothing after it. To send this as a message, begin it with //."
+
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "#{name} is invite-only"
 msgstr "#{name} is invite-only"
@@ -1241,6 +1245,7 @@ msgstr "muted"
 msgid "Muting is kept in your account, so it holds on every device you sign in from."
 msgstr "Muting is kept in your account, so it holds on every device you sign in from."
 
+#. After /dm in the list of commands: who to write to
 #. After /invite in the list of commands: who to invite
 #: src/utils/slashCommands.ts
 msgid "name"
@@ -1827,6 +1832,10 @@ msgstr "Start group conversation"
 msgid "Start new conversation"
 msgstr "Start new conversation"
 
+#: src/utils/slashCommands.ts
+msgid "Start the call here, or join it"
+msgstr "Start the call here, or join it"
+
 #: src/components/ThreadSidebar.tsx
 msgid "Start the discussion below"
 msgstr "Start the discussion below"
@@ -1896,11 +1905,16 @@ msgstr "The browser is blocking notifications for this site. Allow them in the a
 msgid "The call could not start. {reason}"
 msgstr "The call could not start. {reason}"
 
+#: src/hooks/useSlashCommands.ts
+msgid "The call could not start. Try again."
+msgstr "The call could not start. Try again."
+
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "The channel could not be created."
 msgstr "The channel could not be created."
 
 #: src/components/sidebar/NewDmForm.tsx
+#: src/hooks/useSlashCommands.ts
 msgid "The conversation could not be started."
 msgstr "The conversation could not be started."
 
@@ -2065,6 +2079,7 @@ msgstr "There is no preview for this link."
 #: src/components/modals/AddUserToGroupDmModal.tsx
 #: src/components/modals/InviteModal.tsx
 #: src/components/sidebar/NewDmForm.tsx
+#: src/hooks/useSlashCommands.ts
 msgid "There is no such person on that server."
 msgstr "There is no such person on that server."
 
@@ -2467,12 +2482,20 @@ msgid "Write this down now."
 msgstr "Write this down now."
 
 #: src/utils/slashCommands.ts
+msgid "Write to someone directly"
+msgstr "Write to someone directly"
+
+#: src/utils/slashCommands.ts
 msgid "Write what you do after /me, as in “/me waves”."
 msgstr "Write what you do after /me, as in “/me waves”."
 
 #: src/utils/slashCommands.ts
 msgid "Write who to invite after /invite, as in “/invite @anna:example.org”."
 msgstr "Write who to invite after /invite, as in “/invite @anna:example.org”."
+
+#: src/utils/slashCommands.ts
+msgid "Write who you want to write to after /dm, as in “/dm @anna:example.org”."
+msgstr "Write who you want to write to after /dm, as in “/dm @anna:example.org”."
 
 #: src/components/ChatArea.tsx
 msgid "Yesterday"
@@ -2483,6 +2506,10 @@ msgstr "Yesterday"
 #: src/components/MessageBubble.tsx
 msgid "you"
 msgstr "you"
+
+#: src/hooks/useSlashCommands.ts
+msgid "You are already in the call here."
+msgstr "You are already in the call here."
 
 #: src/components/modals/AddUserToGroupDmModal.tsx
 msgid "You are not allowed to add people to this conversation."
