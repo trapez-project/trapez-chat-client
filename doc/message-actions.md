@@ -248,8 +248,10 @@ and your own vote beside your answer, and votes sent later do not count.
   The answers are buttons that say whether they are pressed, not radio buttons: a
   radio group moves its choice with the arrow keys, and here each choice is a vote
   sent.
-- **Not in a thread.** A poll in a thread is not shown there yet, and `/poll` in a
-  thread says to use it in the channel.
+- **In a thread** the poll button and `/poll` in the thread pane start the poll
+  there, and *Also post to* the channel works for it as it does for a reply. A poll
+  started in a thread, here or in Element, is shown in that thread and counted among
+  its replies, not in the channel.
 
 ---
 

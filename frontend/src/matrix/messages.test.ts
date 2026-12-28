@@ -25,6 +25,7 @@ import {
   replyTargets,
   sendEdit,
   sendFile,
+  sendPollStart,
   sendReaction,
   sendReply,
   sendText,
@@ -859,5 +860,29 @@ describe('isRemoved, over a message nobody removed', () => {
 
   it('still calls a redacted message removed', () => {
     expect(isRemoved({ body: '' })).toBe(true)
+  })
+})
+
+describe('sendPollStart', () => {
+  const content = { 'org.matrix.msc3381.poll.start': { question: { 'org.matrix.msc1767.text': 'Lunch?' } } }
+
+  it('starts a poll in the channel as it was given', async () => {
+    const fake = fakeClient()
+    await sendPollStart(fake.client, ROOM, content)
+    expect(fake.sent[0].type).toBe('org.matrix.msc3381.poll.start')
+    expect(fake.sent[0].content).toEqual(content)
+  })
+
+  it('starts one in a thread as a reply there, in the channel too only when asked', async () => {
+    const fake = fakeClient()
+    await sendPollStart(fake.client, ROOM, content, { threadRootId: '$root', alsoInChannel: false })
+    await sendPollStart(fake.client, ROOM, content, { threadRootId: '$root' })
+    expect(fake.sent[0].content['m.relates_to']).toEqual({ rel_type: 'm.thread', event_id: '$root', is_falling_back: false })
+    expect(fake.sent[1].content['m.relates_to']).toEqual({
+      rel_type: 'm.thread',
+      event_id: '$root',
+      is_falling_back: false,
+      'm.in_reply_to': { event_id: '$root' },
+    })
   })
 })

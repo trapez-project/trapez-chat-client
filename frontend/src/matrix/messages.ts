@@ -363,8 +363,10 @@ export async function sendPollStart(
   client: MatrixClient,
   roomId: string,
   content: Record<string, unknown>,
+  { threadRootId, alsoInChannel = true }: { threadRootId?: string; alsoInChannel?: boolean } = {},
 ): Promise<void> {
-  await client.sendEvent(roomId, 'org.matrix.msc3381.poll.start' as never, content as never)
+  const sent = threadRootId ? { ...content, 'm.relates_to': threadRelation(threadRootId, alsoInChannel) } : content
+  await client.sendEvent(roomId, 'org.matrix.msc3381.poll.start' as never, sent as never)
 }
 
 /**

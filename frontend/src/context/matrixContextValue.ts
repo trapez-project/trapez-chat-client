@@ -125,7 +125,14 @@ export interface MatrixContextValue {
   /** Adds your reaction to a message, or takes it back. */
   toggleReaction: (eventId: string, key: string) => Promise<void>
   /** Starts a poll in the open room, with one answer to choose. */
-  startPoll: (question: string, answers: string[], disclosed: boolean) => Promise<void>
+  /** Starts a poll in the open room, or in a thread of it. */
+  startPoll: (
+    question: string,
+    answers: string[],
+    disclosed: boolean,
+    threadRootId?: string,
+    alsoInChannel?: boolean,
+  ) => Promise<void>
   /** Votes in a poll in the open room; an empty list takes the vote back. */
   votePoll: (pollId: string, answers: string[]) => Promise<void>
   /** Ends a poll in the open room, with the result in words for other clients. */
