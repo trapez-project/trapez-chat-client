@@ -72,18 +72,25 @@ export interface UseCallOptions {
  */
 const BLUR_KEY = 'trapez.call.blur'
 
-function readBlur(storage: Storage | undefined): boolean {
+/**
+ * `on`: blur, when the camera comes on. `slow`: this machine was found too
+ * slow to blur, so do not offer it. Nothing: the camera as it is.
+ */
+type BlurChoice = 'on' | 'slow' | null
+
+function readBlur(storage: Storage | undefined): BlurChoice {
   try {
-    return storage?.getItem(BLUR_KEY) === 'on'
+    const value = storage?.getItem(BLUR_KEY)
+    return value === 'on' || value === 'slow' ? value : null
   } catch {
-    return false
+    return null
   }
 }
 
-function writeBlur(storage: Storage | undefined, on: boolean): void {
+function writeBlur(storage: Storage | undefined, choice: BlurChoice): void {
   try {
-    if (on) storage?.setItem(BLUR_KEY, 'on')
-    else storage?.removeItem(BLUR_KEY)
+    if (choice === null) storage?.removeItem(BLUR_KEY)
+    else storage?.setItem(BLUR_KEY, choice)
   } catch {
     // A browser that keeps nothing asks again next time; the call is unharmed.
   }
@@ -104,7 +111,9 @@ export function useCall(
 
   // The choice made on this device last time. Only a wish until a camera is on.
   useEffect(() => {
-    if (readBlur(storage)) void media.setBlur(true).catch(() => {})
+    const choice = readBlur(storage)
+    if (choice === 'slow') media.forbidBlur()
+    else if (choice === 'on') void media.setBlur(true).catch(() => {})
   }, [media, storage])
 
   const mediaState: CallMediaState = useSyncExternalStore(
@@ -124,6 +133,21 @@ export function useCall(
   const [callProblem, setCallProblem] = useState<CallProblem | null>(null)
   const [joining, setJoining] = useState(false)
   const [rings, setRings] = useState<IncomingCall[]>([])
+
+  // Found too slow just now, while blurring: remembered here, and said once.
+  // Read from the media side's own listener rather than from rendered state,
+  // so it is said when it happens and not again on the next render.
+  useEffect(() => {
+    let known = media.getState().blurTooSlow
+    return media.subscribe(() => {
+      const tooSlow = media.getState().blurTooSlow
+      if (tooSlow && !known && readBlur(storage) !== 'slow') {
+        writeBlur(storage, 'slow')
+        setCallProblem('blur-too-slow')
+      }
+      known = tooSlow
+    })
+  }, [media, storage])
 
   // Who this device is, as the call sees it. Both halves come from the
   // session rather than from the client, because a value read off the client
@@ -362,7 +386,7 @@ export function useCall(
     } catch (error) {
       const problem = error instanceof CallError ? error.problem : 'no-camera'
       // The media side has dropped the wish; this device forgets it too.
-      if (problem === 'no-blur') writeBlur(storage, false)
+      if (problem === 'no-blur') writeBlur(storage, null)
       setCallProblem(problem)
     }
   }, [media, storage])
@@ -380,11 +404,15 @@ export function useCall(
 
   const toggleBlur = useCallback(async (): Promise<void> => {
     const on = !media.getState().blurred
+    // A machine found too slow keeps that verdict whatever is pressed.
+    const remember = (choice: BlurChoice): void => {
+      if (readBlur(storage) !== 'slow') writeBlur(storage, choice)
+    }
     try {
       await media.setBlur(on)
-      writeBlur(storage, on)
+      remember(on ? 'on' : null)
     } catch (error) {
-      writeBlur(storage, false)
+      remember(null)
       setCallProblem(error instanceof CallError ? error.problem : 'no-blur')
     }
   }, [media, storage])

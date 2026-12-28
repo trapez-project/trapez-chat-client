@@ -6,7 +6,10 @@
   cannot start, the camera stays off and the bar says why. The choice is kept
   on this device. Shown where the browser can do it: current Chrome, Edge and
   Firefox, and Safari from 16.4, with a graphics card. On a virtual desktop or
-  a VM without one the blur froze the page, so there it is not offered.
+  a VM without one the blur froze the page, so there it is not offered. Where
+  such a machine is not recognised by name, the blur notices it is too slow:
+  the camera goes off rather than on unblurred, the bar says why, and this
+  device does not offer the blur again.
 - **A `NOTICE` file** naming what Trapez ships that is not its own code: for
   now MediaPipe's WebAssembly and Google's selfie segmentation model, both
   Apache 2.0.

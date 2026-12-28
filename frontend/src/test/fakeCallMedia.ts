@@ -4,7 +4,7 @@ import {
   type CallMediaState,
   type VideoSource,
 } from '../matrix/callMedia'
-import type { MediaPresence } from '../matrix/rtc'
+import { CallError, type MediaPresence } from '../matrix/rtc'
 
 /** A person doing nothing in particular, with whatever the test cares about. */
 export function mediaPresence(overrides: Partial<MediaPresence> = {}): MediaPresence {
@@ -110,8 +110,17 @@ export class FakeCallMedia implements CallMedia {
     this.emit({ cameraId: deviceId })
   }
 
+  forbidBlur(): void {
+    this.forbidden = true
+    this.emit({ blurAvailable: false, blurred: false, blurTooSlow: true })
+  }
+
+  /** Whether `forbidBlur` was called. */
+  forbidden = false
+
   async setBlur(on: boolean): Promise<void> {
     this.blurCalls.push(on)
+    if (on && this.forbidden) throw new CallError('blur-too-slow')
     if (on && this.failBlur !== null) {
       const failure = this.failBlur
       this.emit({ blurred: false })

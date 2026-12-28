@@ -45,6 +45,46 @@ export const modelUrl: string = model
 const BLUR_RADIUS = 12
 
 /**
+ * Main-thread time per frame beyond which this machine is too slow to blur.
+ *
+ * Segmenting runs synchronously on the main thread (LiveKit's own comment:
+ * "blocks the event loop for tens to ~100 ms"). With a graphics card a frame
+ * takes a few milliseconds to about a hundred. On SwiftShader it took half a
+ * second to three seconds, and the page stopped answering. 250 ms lies well
+ * between, and a camera at four frames a second is no use anyway.
+ */
+export const TOO_SLOW_MS = 250
+/** The first frames build shaders and are slow everywhere. */
+const WARM_UP_FRAMES = 2
+/** Frames in a row over the limit before the verdict. */
+const SLOW_FRAMES = 3
+
+/**
+ * Watches how long each frame holds the main thread, and says once when the
+ * machine cannot keep up.
+ *
+ * Measured rather than guessed from the renderer's name: a list of names
+ * misses the next virtual graphics adapter, and a browser may not give the
+ * name at all. The name check in `canBlur` stays, so that the machines known
+ * to be slow never get as far as this.
+ */
+export function slowWatch(onSlow: () => void): (stats: { filterTimeMs: number }) => void {
+  let seen = 0
+  let slowInARow = 0
+  let said = false
+  return ({ filterTimeMs }) => {
+    if (said) return
+    seen += 1
+    if (seen <= WARM_UP_FRAMES) return
+    slowInARow = filterTimeMs > TOO_SLOW_MS ? slowInARow + 1 : 0
+    if (slowInARow >= SLOW_FRAMES) {
+      said = true
+      onSlow()
+    }
+  }
+}
+
+/**
  * Whether a WebGL renderer, by the name the browser gives it, is software.
  *
  * SwiftShader (Chrome's), llvmpipe and softpipe (Mesa's, on Linux), and
@@ -87,12 +127,19 @@ export async function canBlur(): Promise<boolean> {
   }
 }
 
-/** A fresh processor that blurs a camera's background. One per camera track. */
-export async function blurProcessor(): Promise<TrackProcessor<Track.Kind.Video, VideoProcessorOptions>> {
+/**
+ * A fresh processor that blurs a camera's background. One per camera track.
+ *
+ * `onSlow` is called once if this machine turns out too slow for it.
+ */
+export async function blurProcessor(
+  onSlow: () => void,
+): Promise<TrackProcessor<Track.Kind.Video, VideoProcessorOptions>> {
   const { BackgroundProcessor } = await import('@livekit/track-processors')
   return BackgroundProcessor({
     mode: 'background-blur',
     blurRadius: BLUR_RADIUS,
     assetPaths: { tasksVisionFileSet: wasmDirectory(), modelAssetPath: modelUrl },
+    onFrameProcessed: slowWatch(onSlow),
   })
 }

@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 // The bytes themselves, as a data: URL. The project has no Node types, so the
 // file is read through the bundler rather than through `fs`.
 import inlined from '../assets/selfie_segmenter.tflite?inline'
-import { BLUR_MODEL_SHA256, isSoftwareRenderer, modelUrl, wasmDirectory } from './backgroundBlur'
+import { BLUR_MODEL_SHA256, TOO_SLOW_MS, isSoftwareRenderer, modelUrl, slowWatch, wasmDirectory } from './backgroundBlur'
 
 async function sha256(dataUrl: string): Promise<string> {
   const bytes = Uint8Array.from(atob(dataUrl.slice(dataUrl.indexOf(',') + 1)), (c) => c.charCodeAt(0))
@@ -46,5 +46,32 @@ describe('the background blur', () => {
       expect(address.startsWith('/')).toBe(true)
       expect(address).not.toMatch(/^\/\//)
     }
+  })
+})
+
+describe('the watch on a running blur', () => {
+  const slow = { filterTimeMs: TOO_SLOW_MS + 1 }
+  const quick = { filterTimeMs: 30 }
+
+  function watched(...frames: { filterTimeMs: number }[]) {
+    const onSlow = vi.fn()
+    const watch = slowWatch(onSlow)
+    for (const frame of frames) watch(frame)
+    return onSlow
+  }
+
+  it('lets the first frames be slow, as they are everywhere', () => {
+    expect(watched(slow, slow, quick, quick)).not.toHaveBeenCalled()
+  })
+
+  it('forgives a slow frame now and then', () => {
+    expect(watched(quick, quick, slow, slow, quick, slow, slow, quick)).not.toHaveBeenCalled()
+  })
+
+  it('says so once, after three slow frames in a row', () => {
+    const onSlow = watched(quick, quick, slow, slow)
+    expect(onSlow).not.toHaveBeenCalled()
+    const again = watched(quick, quick, slow, slow, slow, slow, slow, slow)
+    expect(again).toHaveBeenCalledTimes(1)
   })
 })

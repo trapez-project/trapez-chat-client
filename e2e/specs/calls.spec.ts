@@ -277,12 +277,12 @@ test.describe('Calls', () => {
     }
   })
 
-  test('the blur is withheld on a software renderer, and otherwise comes from this server only', async ({
+  test('the blur is withheld on a software renderer, comes from this server only, and gives up on a slow one', async ({
     page,
   }) => {
     // MediaPipe's WebAssembly comes from the preview server on first use, and
     // segmenting on a software renderer is slow.
-    test.setTimeout(180_000)
+    test.setTimeout(240_000)
 
     const alice = await registerUser('blur')
     const channel = `blur-${Date.now().toString(36)}`
@@ -300,9 +300,9 @@ test.describe('Calls', () => {
     await callBar(page).getByRole('button', { name: 'Leave', exact: true }).click()
     await expect(callBar(page)).toHaveCount(0)
 
-    // From here on the renderer is given another name, so that what the blur
-    // does can be checked at all on a machine without a graphics card. Its
-    // speed here says nothing about a real one.
+    // From here on the renderer is given another name, as a virtual graphics
+    // adapter nobody has listed would have. The blur is offered then, and
+    // has to notice for itself that this machine cannot carry it.
     await page.addInitScript(() => {
       const original = WebGL2RenderingContext.prototype.getParameter
       WebGL2RenderingContext.prototype.getParameter = function (this: WebGL2RenderingContext, name: number) {
@@ -334,14 +334,26 @@ test.describe('Calls', () => {
     expect(asked.some((url) => /\/assets\/selfie_segmenter-[^/]+\.tflite$/.test(url))).toBe(true)
     expect(asked.filter((url) => /jsdelivr|googleapis|gstatic/.test(url))).toEqual([])
 
-    // And the camera's tile shows frames: the blurred picture, not a black box.
+    // Too slow here: the camera goes off rather than on unblurred, and it says why.
+    await expect(callBar(page).getByRole('alert')).toContainText('too slow to blur', { timeout: 120_000 })
+    await expect(callBar(page).getByRole('button', { name: 'Turn camera on' })).toBeVisible()
+    await expect(callBar(page).getByRole('button', { name: 'Blur background' })).toHaveCount(0)
+
+    // The page answers again at once, and the camera, asked for, comes on as it is.
+    await callBar(page).getByRole('button', { name: 'Turn camera on' }).click()
+    await expect(callBar(page).getByRole('button', { name: 'Turn camera off' })).toBeVisible({ timeout: 30_000 })
     await expect
       .poll(
         async () =>
           page.evaluate(() => document.querySelector<HTMLVideoElement>('video')?.videoWidth ?? 0),
-        { timeout: 60_000 },
+        { timeout: 30_000 },
       )
       .toBeGreaterThan(0)
+
+    // The verdict outlives the page, so the next call does not try again.
+    await callBar(page).getByRole('button', { name: 'Leave', exact: true }).click()
+    await expect(callBar(page)).toHaveCount(0, { timeout: 30_000 })
+    expect(await page.evaluate(() => localStorage.getItem('trapez.call.blur'))).toBe('slow')
   })
 
   test('a camera is drawn on the other side even when nobody makes a sound', async ({

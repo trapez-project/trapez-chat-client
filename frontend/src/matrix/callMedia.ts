@@ -66,6 +66,12 @@ export interface CallMediaState {
   /** The blur is being set up: its files loading, its first frame not yet drawn. */
   blurStarting: boolean
   /**
+   * This machine was found too slow to blur: frames held the page for a
+   * quarter of a second and more. Not offered again, and the camera that
+   * was blurred was turned off rather than shown without it.
+   */
+  blurTooSlow: boolean
+  /**
    * The browser is refusing to play sound until the person asks it to.
    *
    * Joining a call is a button press, which is normally enough for a browser
@@ -105,6 +111,8 @@ export interface CallMedia {
    * May be called outside a call; the wish is kept for the next one.
    */
   setBlur(on: boolean): Promise<void>
+  /** This device was found too slow to blur before: do not offer it, nor use it. */
+  forbidBlur(): void
   /**
    * Draws somebody's camera into this element for as long as it is wanted.
    *
@@ -136,6 +144,7 @@ export const IDLE_STATE: CallMediaState = {
   blurAvailable: false,
   blurred: false,
   blurStarting: false,
+  blurTooSlow: false,
   audioBlocked: false,
 }
 
@@ -226,6 +235,8 @@ export class LivekitCallMedia implements CallMedia {
   private blurWanted = false
   /** Whether this browser can blur, asked once per call as it connects. */
   private blurCheck: Promise<boolean> = Promise.resolve(false)
+  /** Found too slow to blur; for good, as far as this object is concerned. */
+  private blurTooSlow = false
 
   getState(): CallMediaState {
     return this.state
@@ -267,7 +278,7 @@ export class LivekitCallMedia implements CallMedia {
       dynacast: true,
     })
     this.room = room
-    this.update({ ...IDLE_STATE, status: 'connecting', blurred: this.blurWanted })
+    this.update({ ...this.restingState(), status: 'connecting' })
 
     room
       .on(RoomEvent.ConnectionStateChanged, (state) => {
@@ -306,7 +317,7 @@ export class LivekitCallMedia implements CallMedia {
     // Loads the blur's own code, not MediaPipe's: that comes when it is used.
     // Asked here, before anybody can reach for the camera, so that a machine
     // that cannot blur well is never offered the switch mid-call.
-    this.blurCheck = canBlur()
+    this.blurCheck = this.blurTooSlow ? Promise.resolve(false) : canBlur()
     void this.blurCheck.then((available) => {
       if (this.room === room) this.update({ blurAvailable: available })
     })
@@ -333,7 +344,12 @@ export class LivekitCallMedia implements CallMedia {
     for (const [element, track] of this.videoAttached) track.detach(element)
     this.videoAttached.clear()
     if (room !== null) await room.disconnect()
-    this.update({ ...IDLE_STATE, blurred: this.blurWanted })
+    this.update(this.restingState())
+  }
+
+  /** Out of a call: nothing running, but the blur's wish and verdict kept. */
+  private restingState(): CallMediaState {
+    return { ...IDLE_STATE, blurred: this.blurWanted, blurTooSlow: this.blurTooSlow }
   }
 
   async setMuted(muted: boolean): Promise<void> {
@@ -426,7 +442,7 @@ export class LivekitCallMedia implements CallMedia {
     if (track === undefined) throw new CallError('no-camera')
     this.update({ blurStarting: true })
     try {
-      await track.setProcessor(await blurProcessor())
+      await track.setProcessor(await blurProcessor(() => void this.tooSlowToBlur()))
     } catch (cause) {
       track.stop()
       throw this.dropBlur(cause)
@@ -434,6 +450,36 @@ export class LivekitCallMedia implements CallMedia {
       this.update({ blurStarting: false })
     }
     await room.localParticipant.publishTrack(track)
+  }
+
+  forbidBlur(): void {
+    this.blurTooSlow = true
+    this.blurWanted = false
+    this.blurCheck = Promise.resolve(false)
+    this.update({ blurAvailable: false, blurred: false, blurTooSlow: true })
+  }
+
+  /**
+   * The blur holds the page too long on this machine.
+   *
+   * The camera goes off rather than on unblurred: whoever turned the blur on
+   * chose not to be seen without it, and that is not ours to undo. The page
+   * comes back the moment the processor stops.
+   */
+  private async tooSlowToBlur(): Promise<void> {
+    this.forbidBlur()
+    const room = this.room
+    const track = room === null ? null : cameraTrack(room)
+    if (room === null || track === null) return
+    try {
+      await room.localParticipant.unpublishTrack(track, true)
+    } catch {
+      // Not sent any more is not enough: stopped, it takes the processor with it.
+      track.stop()
+    }
+    this.update({ cameraOn: false })
+    this.refreshPeople()
+    this.syncVideo()
   }
 
   /** The blur could not be had: the wish goes, and the error says why. */
@@ -444,6 +490,7 @@ export class LivekitCallMedia implements CallMedia {
   }
 
   async setBlur(on: boolean): Promise<void> {
+    if (on && this.blurTooSlow) throw new CallError('blur-too-slow')
     this.blurWanted = on
     const room = this.room
     const track = room === null ? null : cameraTrack(room)
@@ -467,7 +514,7 @@ export class LivekitCallMedia implements CallMedia {
     }
     this.update({ blurStarting: true })
     try {
-      await track.setProcessor(await blurProcessor())
+      await track.setProcessor(await blurProcessor(() => void this.tooSlowToBlur()))
       this.update({ blurred: true })
     } catch (cause) {
       throw this.dropBlur(cause)

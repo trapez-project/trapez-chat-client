@@ -15,7 +15,13 @@ import { CallError } from './rtc'
 const { FakeRoom, steps, blur } = vi.hoisted(() => {
   /** Everything that happened to cameras, in order. */
   const steps: string[] = []
-  const blur = { fail: null as Error | null, made: 0, available: true }
+  const blur = {
+    fail: null as Error | null,
+    made: 0,
+    available: true,
+    /** What the last processor would call on finding this machine too slow. */
+    onSlow: null as (() => void) | null,
+  }
 
   class FakeCamera {
     kind = 'video'
@@ -109,8 +115,9 @@ vi.mock('livekit-client', async (importOriginal) => {
 
 vi.mock('../utils/backgroundBlur', () => ({
   canBlur: async () => blur.available,
-  blurProcessor: async () => {
+  blurProcessor: async (onSlow: () => void) => {
     blur.made += 1
+    blur.onSlow = onSlow
     return { name: 'blur' }
   },
 }))
@@ -128,6 +135,7 @@ beforeEach(() => {
   blur.fail = null
   blur.made = 0
   blur.available = true
+  blur.onSlow = null
 })
 
 describe('a camera turned on with the blur already chosen', () => {
@@ -219,6 +227,48 @@ describe('the blur changed while the camera is on', () => {
 
     expect(media.getState()).toMatchObject({ cameraOn: true, blurred: false, blurStarting: false })
     expect(steps).toEqual([])
+  })
+})
+
+describe('a machine too slow to blur', () => {
+  it('turns the blurred camera off rather than sending it bare, and stops offering the blur', async () => {
+    const { media, me } = await inACall()
+    await media.setBlur(true)
+    await media.setCameraEnabled(true)
+    steps.length = 0
+
+    blur.onSlow?.()
+
+    await vi.waitFor(() => expect(media.getState().cameraOn).toBe(false))
+    expect(steps).toEqual(['camera unpublished', 'camera stopped'])
+    expect(me.camera).toBeNull()
+    expect(media.getState()).toMatchObject({ blurred: false, blurAvailable: false, blurTooSlow: true })
+  })
+
+  it('then shows the camera as it is, and refuses the blur', async () => {
+    const { media } = await inACall()
+    await media.setBlur(true)
+    await media.setCameraEnabled(true)
+    blur.onSlow?.()
+    await vi.waitFor(() => expect(media.getState().cameraOn).toBe(false))
+    steps.length = 0
+
+    await expect(media.setBlur(true)).rejects.toMatchObject({ problem: 'blur-too-slow' })
+    await media.setCameraEnabled(true)
+    expect(steps).toEqual(['camera published'])
+    expect(media.getState().blurred).toBe(false)
+  })
+
+  it('is not offered the blur in the next call either', async () => {
+    const media = new LivekitCallMedia()
+    media.forbidBlur()
+    await media.connect('wss://sfu.example.org', 'token')
+    await media.disconnect()
+    await media.connect('wss://sfu.example.org', 'token')
+
+    // The check that would say yes is not even asked.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(media.getState()).toMatchObject({ blurAvailable: false, blurTooSlow: true })
   })
 })
 

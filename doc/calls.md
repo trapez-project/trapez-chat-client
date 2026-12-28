@@ -103,10 +103,21 @@ How it works, and what it costs:
   page stopped answering for half a second to three seconds at a time, and
   leaving the call took half a minute. So on such a renderer the switch is
   not offered at all.
+- **And it watches itself.** The names of software renderers are a list, and
+  the next virtual graphics adapter will not be on it; some browsers do not
+  give the name at all. So while the blur runs, the client times each frame.
+  When three frames in a row hold the page for more than a quarter of a
+  second, the first two not counted, the camera goes off and the bar says the
+  device is too slow. It goes off rather than on unblurred: whoever chose the
+  blur chose not to be seen without it. The browser remembers the verdict
+  (`trapez.call.blur` set to `slow`) and offers the blur no more; the camera
+  can be turned on again plainly. To try once more, for instance after a
+  driver update, clear the site's data in the browser.
 - **Which browsers.** It needs WebGL 2, `OffscreenCanvas` and `VideoFrame`:
   current Chrome, Edge and Firefox, and Safari from 16.4. Where these are
   missing, the switch is not shown. It is tested automatically in Chromium
-  only, and there on a software renderer that the test disguises, so the
+  only, on a software renderer: first as itself, where the switch must be
+  missing, then disguised, where the watch must turn the camera off. The
   speed of a real machine is not measured; see
   [the table below](#browsers-we-have-actually-tried).
 
