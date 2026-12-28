@@ -208,6 +208,22 @@ msgstr ""
 msgid "{sender}, {when}, in a thread"
 msgstr ""
 
+#: src/utils/notificationText.ts
+msgid "{senderName} sent a file: {fileName}"
+msgstr ""
+
+#: src/utils/notificationText.ts
+msgid "{senderName} sent a picture: {fileName}"
+msgstr ""
+
+#: src/utils/notificationText.ts
+msgid "{senderName} sent a video: {fileName}"
+msgstr ""
+
+#: src/utils/notificationText.ts
+msgid "{senderName} sent an audio message: {fileName}"
+msgstr ""
+
 #: src/components/ChatArea.tsx
 #: src/components/CommandPalette.tsx
 msgid "{unread, plural, one {# new message} other {# new messages}}"
@@ -1393,6 +1409,10 @@ msgstr ""
 
 #: src/matrix/inviteHistory.ts
 msgid "New members of this channel start from the moment they join. Changing that takes a moderator."
+msgstr ""
+
+#: src/utils/notificationText.ts
+msgid "New message from {senderName}"
 msgstr ""
 
 #: src/matrix/rtc.ts
