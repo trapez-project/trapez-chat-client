@@ -63,6 +63,19 @@ describe('useScheduledMessages', () => {
     expect(result.current.scheduled).toEqual([])
   })
 
+  it('asks again when the server says it was asked too often', async () => {
+    const { client, ref } = aClient([
+      { delay_id: 'open', room_id: ROOM, type: 'm.room.message', content: { body: 'hello' }, delay: 10, running_since: 0 },
+    ])
+    client._unstable_getDelayedEvents.mockRejectedValueOnce({
+      httpStatus: 429,
+      data: { errcode: 'M_LIMIT_EXCEEDED', retry_after_ms: 20 },
+    })
+    const { result } = renderHook(() => useScheduledMessages(ref, ME, true))
+    await waitFor(() => expect(result.current.scheduled).toHaveLength(1))
+    expect(client._unstable_getDelayedEvents).toHaveBeenCalledTimes(2)
+  })
+
   it('forgets nothing when the list cannot be read', async () => {
     localStorage.setItem(KEY, JSON.stringify({ mine: { roomId: ROOM, body: 'secret plan', sendAt: 5 } }))
     const { client, ref } = aClient()

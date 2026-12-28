@@ -5,6 +5,7 @@ import {
   canSchedule as serverCanSchedule,
   cancelScheduled as cancelOnServer,
   listScheduled,
+  rateLimitWait,
   scheduleText,
   sendScheduledNow as sendNowOnServer,
 } from '../matrix/scheduled'
@@ -49,14 +50,20 @@ export function useScheduledMessages(
     const client = clientRef.current
     if (!client || !userId) return
     const mine = ++generation.current
-    let waiting: ScheduledMessage[]
-    try {
-      waiting = await listScheduled(client)
-    } catch {
-      // Unreachable for a moment: the list stays as it was, and so do the
-      // copies. Dropping them now could lose the text of a message that is
-      // still waiting.
-      return
+    let waiting: ScheduledMessage[] | null = null
+    for (let attempt = 0; waiting === null; attempt++) {
+      try {
+        waiting = await listScheduled(client)
+      } catch (error) {
+        // Asked too often (see `rateLimitWait`): wait as told and ask again,
+        // a few times, rather than show a list that is a change behind.
+        // Unreachable: the list stays as it was, and so do the copies.
+        // Dropping them now could lose the text of a message still waiting.
+        const wait = rateLimitWait(error)
+        if (wait === null || attempt >= 3) return
+        await new Promise((resolve) => setTimeout(resolve, wait))
+        if (mine !== generation.current) return
+      }
     }
     if (mine !== generation.current) return
     const { list, keep } = withCopies(waiting, readCopies(userId, localStorage))

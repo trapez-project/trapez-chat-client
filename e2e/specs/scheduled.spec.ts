@@ -24,11 +24,23 @@ interface Waiting {
   content: Record<string, unknown>
 }
 
-/** What the homeserver holds for this account, read with its own token. */
+/**
+ * What the homeserver holds for this account, read with its own token.
+ *
+ * The page lists the same account's delayed events, and Synapse allows about
+ * one such request a second (`rc_delayed_event_mgmt`). Asked too often, this
+ * waits as told, as the client does.
+ */
 async function waitingOnServer(user: TestUser): Promise<Waiting[]> {
-  const response = await fetch(`${SYNAPSE}/_matrix/client/unstable/org.matrix.msc4140/delayed_events`, {
-    headers: { Authorization: `Bearer ${user.accessToken}` },
-  })
+  let response: Response
+  for (let attempt = 0; ; attempt++) {
+    response = await fetch(`${SYNAPSE}/_matrix/client/unstable/org.matrix.msc4140/delayed_events`, {
+      headers: { Authorization: `Bearer ${user.accessToken}` },
+    })
+    if (response.status !== 429 || attempt >= 5) break
+    const { retry_after_ms: wait } = (await response.json()) as { retry_after_ms?: number }
+    await new Promise((resolve) => setTimeout(resolve, (wait ?? 1_000) + 50))
+  }
   if (!response.ok) throw new Error(`delayed_events: ${response.status} ${await response.text()}`)
   const body = (await response.json()) as { scheduled?: Waiting[]; delayed_events?: Waiting[] }
   return (body.scheduled ?? body.delayed_events ?? []).filter((item) => item.type.startsWith('m.room.'))

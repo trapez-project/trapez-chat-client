@@ -8,6 +8,7 @@ import {
   cancelScheduled,
   delayLimit,
   listScheduled,
+  rateLimitWait,
   scheduleText,
   sendScheduledNow,
 } from './scheduled'
@@ -120,6 +121,23 @@ describe('cancelling and sending at once', () => {
     await sendScheduledNow(client, 'b')
     expect(client._unstable_cancelScheduledDelayedEvent).toHaveBeenCalledWith('a')
     expect(client._unstable_sendScheduledDelayedEvent).toHaveBeenCalledWith('b')
+  })
+})
+
+describe('rateLimitWait', () => {
+  it('waits as long as the server says', () => {
+    expect(rateLimitWait({ httpStatus: 429, data: { errcode: 'M_LIMIT_EXCEEDED', retry_after_ms: 607 } })).toBe(607)
+  })
+
+  it('waits a second when the server does not say, and never more than ten', () => {
+    expect(rateLimitWait({ httpStatus: 429, data: {} })).toBe(1_000)
+    expect(rateLimitWait({ httpStatus: 429, data: { retry_after_ms: 3_600_000 } })).toBe(10_000)
+  })
+
+  it('is not about any other failure', () => {
+    expect(rateLimitWait({ httpStatus: 500 })).toBeNull()
+    expect(rateLimitWait(new Error('offline'))).toBeNull()
+    expect(rateLimitWait(null)).toBeNull()
   })
 })
 

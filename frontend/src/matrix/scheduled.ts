@@ -141,6 +141,22 @@ export async function sendScheduledNow(client: MatrixClient, delayId: string): P
 }
 
 /**
+ * How long to wait before asking again, when the server said "too many".
+ *
+ * Synapse limits how often an account manages its delayed events, listing
+ * them included: `rc_delayed_event_mgmt`, by default one a second with a
+ * burst of five. Scheduling, sending one at once and a reload in quick
+ * succession reach that, and so does a call, whose membership is kept alive
+ * the same way. Null when the error is about something else.
+ */
+export function rateLimitWait(error: unknown): number | null {
+  const failure = error as { httpStatus?: number; data?: { retry_after_ms?: unknown } } | null
+  if (failure?.httpStatus !== 429) return null
+  const told = failure.data?.retry_after_ms
+  return typeof told === 'number' && told > 0 ? Math.min(told, 10_000) : 1_000
+}
+
+/**
  * The longest the server will wait, when it refused a time as too far off.
  *
  * Null when the error is about something else. Zero when the server said
