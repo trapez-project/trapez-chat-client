@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import type { CallMembership, Transport } from 'matrix-js-sdk/lib/matrixrtc'
 import { selectLivekitTransport } from 'matrix-js-sdk/lib/matrixrtc'
 import { powerLevelOf } from './powerLevels'
@@ -60,36 +61,35 @@ export class CallError extends Error {
   }
 }
 
-/** What to put in front of the person when a call will not start. */
+/**
+ * What to put in front of the person when a call will not start.
+ *
+ * Called where the problem is shown, not where it happens, so it comes out in
+ * the language the page is in at that moment: the call keeps the code, not the
+ * sentence.
+ */
 export function explainCallProblem(problem: CallProblem): string {
   switch (problem) {
     case 'no-rtc-support':
-      return 'This server does not offer calls yet. Ask whoever runs it to turn them on.'
+      return t`This server does not offer calls yet. Ask whoever runs it to turn them on.`
     case 'no-transport':
-      return 'This server offers calls but has no media server configured, so there is nowhere to call.'
+      return t`This server offers calls but has no media server configured, so there is nowhere to call.`
     case 'no-token':
-      return 'The server would not let you into this call. You may no longer be a member of this channel.'
+      return t`The server would not let you into this call. You may no longer be a member of this channel.`
     case 'no-microphone':
-      return 'No microphone was available. Check that the browser is allowed to use one, and that nothing else has it.'
+      return t`No microphone was available. Check that the browser is allowed to use one, and that nothing else has it.`
     case 'no-camera':
-      return 'No camera was available. Check that the browser is allowed to use one, and that nothing else has it. The call carries on in sound only.'
+      return t`No camera was available. Check that the browser is allowed to use one, and that nothing else has it. The call carries on in sound only.`
     case 'no-screen':
-      return 'The screen could not be shared. Check that the browser is allowed to record the screen. The call carries on without it.'
+      return t`The screen could not be shared. Check that the browser is allowed to record the screen. The call carries on without it.`
     case 'connection':
-      return 'The media server could not be reached from this device, so the call could not start. If it keeps failing here while others can join, tell whoever runs the server which device and which network this was.'
+      return t`The media server could not be reached from this device, so the call could not start. If it keeps failing here while others can join, tell whoever runs the server which device and which network this was.`
     case 'room-not-ready':
-      return 'This channel is still loading. Try again in a moment.'
+      return t`This channel is still loading. Try again in a moment.`
     case 'not-allowed':
-      return (
-        'This channel does not allow calls yet, and you are not allowed to change that. ' +
-        'Ask somebody who can manage the channel to start a call once.'
-      )
+      return t`This channel does not allow calls yet, and you are not allowed to change that. Ask somebody who can manage the channel to start a call once.`
     case 'insecure-page':
-      return (
-        'Calls need a secure connection. Open Trapez over https, or over the address ' +
-        'localhost on this machine — over a plain address a browser gives out neither a ' +
-        'microphone nor the means to identify who is in the call.'
-      )
+      return t`Calls need a secure connection. Open Trapez over https, or over the address localhost on this machine — over a plain address a browser gives out neither a microphone nor the means to identify who is in the call.`
   }
 }
 

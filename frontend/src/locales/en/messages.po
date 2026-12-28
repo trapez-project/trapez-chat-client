@@ -15,10 +15,31 @@ msgstr "· not listed, so others cannot find it here"
 msgid "· private"
 msgstr "· private"
 
+#. After your own name in the list of people in a call
+#: src/components/call/CallBar.tsx
+msgid "(you)"
+msgstr "(you)"
+
 #. placeholder {0}: room.memberCount
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "{0, plural, one {# member} other {# members}}"
 msgstr "{0, plural, one {# member} other {# members}}"
+
+#: src/components/call/CallInvite.tsx
+msgid "{caller} is starting a call in {roomName}"
+msgstr "{caller} is starting a call in {roomName}"
+
+#: src/components/call/CallInvite.tsx
+msgid "{caller} is starting a call with you"
+msgstr "{caller} is starting a call with you"
+
+#: src/components/call/CallInvite.tsx
+msgid "{caller} is starting a video call in {roomName}"
+msgstr "{caller} is starting a video call in {roomName}"
+
+#: src/components/call/CallInvite.tsx
+msgid "{caller} is starting a video call with you"
+msgstr "{caller} is starting a video call with you"
 
 #: src/components/UrlPreview.tsx
 msgid "{domain} could not be added to your list. Try again."
@@ -48,9 +69,19 @@ msgstr "{firstTyping} and {secondTyping} are typing…"
 msgid "{firstTyping} is typing…"
 msgstr "{firstTyping} is typing…"
 
+#. Your own name on your camera picture in a call
+#: src/components/call/CallStage.tsx
+msgid "{name} (you)"
+msgstr "{name} (you)"
+
 #: src/components/CallEntry.tsx
+#: src/hooks/useIncomingCallAlert.ts
 msgid "{name} is calling"
 msgstr "{name} is calling"
+
+#: src/components/call/CallStage.tsx
+msgid "{name} is showing their screen"
+msgstr "{name} is showing their screen"
 
 #: src/components/MessageBubble.tsx
 msgid "{replyCount, plural, one {# reply} other {# replies}}"
@@ -92,6 +123,10 @@ msgstr "100% (standard)"
 msgid "100% open source · Built for GDPR · Matrix protocol"
 msgstr "100% open source · Built for GDPR · Matrix protocol"
 
+#: src/hooks/useIncomingCallAlert.ts
+msgid "A call for you"
+msgstr "A call for you"
+
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "A channel “#{duplicateName}” already exists — use Browse Channels to join it."
 msgstr "A channel “#{duplicateName}” already exists — use Browse Channels to join it."
@@ -115,6 +150,10 @@ msgstr "a message further up"
 #: src/utils/plainError.ts
 msgid "A username can only use lower-case letters, digits and the characters . _ = - /"
 msgstr "A username can only use lower-case letters, digits and the characters . _ = - /"
+
+#: src/hooks/useIncomingCallAlert.ts
+msgid "A video call for you"
+msgstr "A video call for you"
 
 #: src/components/ChannelSidebar.tsx
 msgid "Accept"
@@ -177,6 +216,10 @@ msgstr "All channels"
 msgid "Always show previews from {domain}"
 msgstr "Always show previews from {domain}"
 
+#: src/components/call/CallInvite.tsx
+msgid "Answer"
+msgstr "Answer"
+
 #: src/matrix/roomMode.ts
 msgid "Anybody on this server can join this channel and read what is said here."
 msgstr "Anybody on this server can join this channel and read what is said here."
@@ -234,6 +277,10 @@ msgstr "Built {fullTime}"
 msgid "Built {when}"
 msgstr "Built {when}"
 
+#: src/components/call/CallBar.tsx
+msgid "Call"
+msgstr "Call"
+
 #: src/components/CallEntry.tsx
 msgid "Call from {name}"
 msgstr "Call from {name}"
@@ -241,6 +288,27 @@ msgstr "Call from {name}"
 #: src/components/CallEntry.tsx
 msgid "Call from {name}, declined"
 msgstr "Call from {name}, declined"
+
+#: src/hooks/useIncomingCallAlert.ts
+msgid "Call in {roomName}"
+msgstr "Call in {roomName}"
+
+#: src/matrix/rtc.ts
+msgid "Calls need a secure connection. Open Trapez over https, or over the address localhost on this machine — over a plain address a browser gives out neither a microphone nor the means to identify who is in the call."
+msgstr "Calls need a secure connection. Open Trapez over https, or over the address localhost on this machine — over a plain address a browser gives out neither a microphone nor the means to identify who is in the call."
+
+#: src/components/call/CallBar.tsx
+msgid "Camera"
+msgstr "Camera"
+
+#. Read after a name in a call
+#: src/components/call/CallBar.tsx
+msgid "camera on"
+msgstr "camera on"
+
+#: src/components/call/CallStage.tsx
+msgid "Cameras"
+msgstr "Cameras"
 
 #: src/components/MessageBubble.tsx
 #: src/components/modals/AddUserToGroupDmModal.tsx
@@ -290,7 +358,12 @@ msgstr "Commit {commit}"
 msgid "Confirm password"
 msgstr "Confirm password"
 
+#: src/components/call/CallBar.tsx
+msgid "Connected"
+msgstr "Connected"
+
 #: src/App.tsx
+#: src/components/call/CallBar.tsx
 msgid "Connecting…"
 msgstr "Connecting…"
 
@@ -362,6 +435,7 @@ msgstr "Creating…"
 msgid "Currently private — invite-only"
 msgstr "Currently private — invite-only"
 
+#: src/components/call/CallInvite.tsx
 #: src/components/ChannelSidebar.tsx
 msgid "Decline"
 msgstr "Decline"
@@ -369,6 +443,14 @@ msgstr "Decline"
 #: src/components/ChannelSidebar.tsx
 msgid "Decline the invitation to {roomName}"
 msgstr "Decline the invitation to {roomName}"
+
+#: src/components/call/CallBar.tsx
+msgid "Default camera"
+msgstr "Default camera"
+
+#: src/components/call/CallBar.tsx
+msgid "Default microphone"
+msgstr "Default microphone"
 
 #: src/components/MessageBubble.tsx
 msgid "Delete"
@@ -389,6 +471,10 @@ msgstr "Desktop notifications"
 #: src/components/ChannelSidebar.tsx
 msgid "Direct messages"
 msgstr "Direct messages"
+
+#: src/components/call/CallBar.tsx
+msgid "Dismiss"
+msgstr "Dismiss"
 
 #: src/components/DisplaySettings.tsx
 msgid "Display"
@@ -558,6 +644,14 @@ msgstr "Image"
 msgid "In an encrypted conversation a link shows a button first, and its preview is fetched only when somebody presses it. In conversations that are not encrypted, every link shows its preview without asking. Your administrator has set it so."
 msgstr "In an encrypted conversation a link shows a button first, and its preview is fetched only when somebody presses it. In conversations that are not encrypted, every link shows its preview without asking. Your administrator has set it so."
 
+#: src/components/call/CallBar.tsx
+msgid "In this call"
+msgstr "In this call"
+
+#: src/components/call/CallInvite.tsx
+msgid "Incoming call"
+msgstr "Incoming call"
+
 #: src/components/MessageInput.tsx
 msgid "Inline code"
 msgstr "Inline code"
@@ -610,6 +704,11 @@ msgstr "Join call · {people}"
 msgid "Joined"
 msgstr "Joined"
 
+#. Read after a name in a call: they are still joining
+#: src/components/call/CallBar.tsx
+msgid "joining"
+msgstr "joining"
+
 #: src/components/call/CallButton.tsx
 msgid "Joining…"
 msgstr "Joining…"
@@ -634,6 +733,7 @@ msgstr "Large controls"
 msgid "Large text"
 msgstr "Large text"
 
+#: src/components/call/CallBar.tsx
 #: src/components/modals/LeaveRoomModal.tsx
 msgid "Leave"
 msgstr "Leave"
@@ -662,6 +762,10 @@ msgstr "Leave private channel?"
 msgid "Leaving…"
 msgstr "Leaving…"
 
+#: src/components/call/CallBar.tsx
+msgid "Let the sound through"
+msgstr "Let the sound through"
+
 #: src/components/MessageBubble.tsx
 msgid "Link copied"
 msgstr "Link copied"
@@ -686,6 +790,11 @@ msgstr "List"
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "List {roomName} in Browse Channels"
 msgstr "List {roomName} in Browse Channels"
+
+#. Read after a name in a call: in it, microphone on, quiet
+#: src/components/call/CallBar.tsx
+msgid "listening"
+msgstr "listening"
 
 #: src/components/ChatArea.tsx
 msgid "Load earlier messages"
@@ -740,6 +849,10 @@ msgstr "Message source"
 msgid "Messages"
 msgstr "Messages"
 
+#: src/components/call/CallBar.tsx
+msgid "Microphone"
+msgstr "Microphone"
+
 #: src/components/CallEntry.tsx
 msgid "Missed call from {name}"
 msgstr "Missed call from {name}"
@@ -752,9 +865,18 @@ msgstr "Missed video call from {name}"
 msgid "More room in and around every button and field."
 msgstr "More room in and around every button and field."
 
+#: src/components/call/CallBar.tsx
+msgid "Mute"
+msgstr "Mute"
+
 #: src/components/NotificationMenu.tsx
 msgid "Mute {roomName}"
 msgstr "Mute {roomName}"
+
+#. Read after a name in a call: their microphone is off
+#: src/components/call/CallBar.tsx
+msgid "muted"
+msgstr "muted"
 
 #: src/components/NotificationMenu.tsx
 msgid "Muting is kept in your account, so it holds on every device you sign in from."
@@ -776,6 +898,10 @@ msgstr "New members of this channel are given everything that was said before th
 msgid "New members of this channel start from the moment they join. Changing that takes a moderator."
 msgstr "New members of this channel start from the moment they join. Changing that takes a moderator."
 
+#: src/matrix/rtc.ts
+msgid "No camera was available. Check that the browser is allowed to use one, and that nothing else has it. The call carries on in sound only."
+msgstr "No camera was available. Check that the browser is allowed to use one, and that nothing else has it. The call carries on in sound only."
+
 #: src/components/ChannelSidebar.tsx
 msgid "No channels yet"
 msgstr "No channels yet"
@@ -784,6 +910,10 @@ msgstr "No channels yet"
 msgid "No messages yet"
 msgstr "No messages yet"
 
+#: src/matrix/rtc.ts
+msgid "No microphone was available. Check that the browser is allowed to use one, and that nothing else has it."
+msgstr "No microphone was available. Check that the browser is allowed to use one, and that nothing else has it."
+
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "No public channels found."
 msgstr "No public channels found."
@@ -791,6 +921,10 @@ msgstr "No public channels found."
 #: src/matrix/roomMode.ts
 msgid "Nobody can switch this off. A conversation is encrypted from the moment it is made, or never."
 msgstr "Nobody can switch this off. A conversation is encrypted from the moment it is made, or never."
+
+#: src/components/call/CallBar.tsx
+msgid "Not connected"
+msgstr "Not connected"
 
 #: src/matrix/roomMode.ts
 msgid "Not encrypted"
@@ -862,6 +996,10 @@ msgstr "Open to other servers"
 #: src/components/MessageInput.tsx
 msgid "Ordered list"
 msgstr "Ordered list"
+
+#: src/components/call/CallStage.tsx
+msgid "Other cameras"
+msgstr "Other cameras"
 
 #: src/components/PrivacySettings.tsx
 msgid "Other people can see whether you are at your desk."
@@ -949,6 +1087,10 @@ msgstr "Reactions"
 msgid "Read this message aloud"
 msgstr "Read this message aloud"
 
+#: src/components/call/CallBar.tsx
+msgid "Reconnecting…"
+msgstr "Reconnecting…"
+
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "Refreshing…"
 msgstr "Refreshing…"
@@ -984,6 +1126,10 @@ msgstr "Reply to {sender}"
 #: src/components/MessageBubble.tsx
 msgid "Reply to this message"
 msgstr "Reply to this message"
+
+#: src/components/call/CallInvite.tsx
+msgid "Ringing silently: tap anywhere to hear it"
+msgstr "Ringing silently: tap anywhere to hear it"
 
 #: src/components/DisplaySettings.tsx
 msgid "Same as this device"
@@ -1058,6 +1204,10 @@ msgstr "Set by your administrator. You cannot change this here."
 msgid "Several people are typing…"
 msgstr "Several people are typing…"
 
+#: src/components/call/CallBar.tsx
+msgid "Share screen"
+msgstr "Share screen"
+
 #: src/components/UrlPreview.tsx
 msgid "Show a preview of {host}"
 msgstr "Show a preview of {host}"
@@ -1069,6 +1219,11 @@ msgstr "Show members"
 #: src/components/PrivacySettings.tsx
 msgid "Show when I am online"
 msgstr "Show when I am online"
+
+#. Read after a name in a call
+#: src/components/call/CallBar.tsx
+msgid "showing their screen"
+msgstr "showing their screen"
 
 #: src/views/LoginView.tsx
 msgid "Sign in"
@@ -1094,6 +1249,11 @@ msgstr "Somebody who joins later can read what was said before they arrived."
 msgid "Somebody who joins later reads what was said before they arrived only if the person inviting them passes it on."
 msgstr "Somebody who joins later reads what was said before they arrived only if the person inviting them passes it on."
 
+#. Read after a name in a call: they are talking now
+#: src/components/call/CallBar.tsx
+msgid "speaking"
+msgstr "speaking"
+
 #: src/a11y/display.ts
 #: src/components/DisplaySettings.tsx
 msgid "Standard"
@@ -1118,6 +1278,10 @@ msgstr "Start new conversation"
 #: src/components/MessageBubble.tsx
 msgid "Stop reading aloud"
 msgstr "Stop reading aloud"
+
+#: src/components/call/CallBar.tsx
+msgid "Stop sharing"
+msgstr "Stop sharing"
 
 #: src/components/MessageInput.tsx
 msgid "Strikethrough"
@@ -1150,6 +1314,10 @@ msgstr "The account could not be created. Try again."
 #: src/components/NotificationMenu.tsx
 msgid "The browser is blocking notifications for this site. Allow them in the address bar, then try again."
 msgstr "The browser is blocking notifications for this site. Allow them in the address bar, then try again."
+
+#: src/components/call/CallBar.tsx
+msgid "The call could not start. {reason}"
+msgstr "The call could not start. {reason}"
 
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "The channel could not be created."
@@ -1187,6 +1355,10 @@ msgstr "The list could not be saved. Try again."
 msgid "The list of channels could not be loaded."
 msgstr "The list of channels could not be loaded."
 
+#: src/matrix/rtc.ts
+msgid "The media server could not be reached from this device, so the call could not start. If it keeps failing here while others can join, tell whoever runs the server which device and which network this was."
+msgstr "The media server could not be reached from this device, so the call could not start. If it keeps failing here while others can join, tell whoever runs the server which device and which network this was."
+
 #: src/components/ComposerPreview.tsx
 msgid "The message goes without a preview."
 msgstr "The message goes without a preview."
@@ -1211,6 +1383,10 @@ msgstr "The recording could not be loaded."
 msgid "The same goes for a link you write: under the message box you can add its preview, and it is then sent inside your message. Your server fetches it once, and nobody else's server visits the page. A preview that came inside somebody's message says who sent it."
 msgstr "The same goes for a link you write: under the message box you can add its preview, and it is then sent inside your message. Your server fetches it once, and nobody else's server visits the page. A preview that came inside somebody's message says who sent it."
 
+#: src/matrix/rtc.ts
+msgid "The screen could not be shared. Check that the browser is allowed to record the screen. The call carries on without it."
+msgstr "The screen could not be shared. Check that the browser is allowed to record the screen. The call carries on without it."
+
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "The server can read this channel, so searching it works"
 msgstr "The server can read this channel, so searching it works"
@@ -1234,6 +1410,10 @@ msgstr "The server has reached a limit its administrator set. Ask them to look a
 #: src/utils/plainError.ts
 msgid "The server ran into a problem. Try again in a moment."
 msgstr "The server ran into a problem. Try again in a moment."
+
+#: src/matrix/rtc.ts
+msgid "The server would not let you into this call. You may no longer be a member of this channel."
+msgstr "The server would not let you into this call. You may no longer be a member of this channel."
 
 #: src/views/LoginView.tsx
 msgid "The username or password is wrong."
@@ -1274,9 +1454,21 @@ msgstr "This browser cannot show desktop notifications."
 msgid "This browser would not start the part of Trapez that holds your sign-in. Reload the page; if this message comes back, signing in is not possible in this browser."
 msgstr "This browser would not start the part of Trapez that holds your sign-in. Reload the page; if this message comes back, signing in is not possible in this browser."
 
+#: src/components/call/CallBar.tsx
+msgid "this channel"
+msgstr "this channel"
+
+#: src/matrix/rtc.ts
+msgid "This channel does not allow calls yet, and you are not allowed to change that. Ask somebody who can manage the channel to start a call once."
+msgstr "This channel does not allow calls yet, and you are not allowed to change that. Ask somebody who can manage the channel to start a call once."
+
 #: src/matrix/inviteHistory.ts
 msgid "This channel is not encrypted, so anyone who joins reads everything in it. Who may read a message is settled when it is sent, not when somebody arrives, so there is nothing to decide now."
 msgstr "This channel is not encrypted, so anyone who joins reads everything in it. Who may read a message is settled when it is sent, not when somebody arrives, so there is nothing to decide now."
+
+#: src/matrix/rtc.ts
+msgid "This channel is still loading. Try again in a moment."
+msgstr "This channel is still loading. Try again in a moment."
 
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "This channel takes members by invitation only."
@@ -1338,9 +1530,17 @@ msgstr "This server does not let channels be listed in Browse Channels. A public
 msgid "This server does not let channels be listed. Your administrator can allow it."
 msgstr "This server does not let channels be listed. Your administrator can allow it."
 
+#: src/matrix/rtc.ts
+msgid "This server does not offer calls yet. Ask whoever runs it to turn them on."
+msgstr "This server does not offer calls yet. Ask whoever runs it to turn them on."
+
 #: src/views/LoginView.tsx
 msgid "This server does not take new accounts. Ask its administrator for one."
 msgstr "This server does not take new accounts. Ask its administrator for one."
+
+#: src/matrix/rtc.ts
+msgid "This server offers calls but has no media server configured, so there is nowhere to call."
+msgstr "This server offers calls but has no media server configured, so there is nowhere to call."
 
 #: src/utils/plainError.ts
 msgid "This server wants a stronger password. Try a longer one."
@@ -1394,9 +1594,21 @@ msgstr "Try again"
 msgid "Trying…"
 msgstr "Trying…"
 
+#: src/components/call/CallBar.tsx
+msgid "Turn camera off"
+msgstr "Turn camera off"
+
+#: src/components/call/CallBar.tsx
+msgid "Turn camera on"
+msgstr "Turn camera on"
+
 #: src/components/NotificationMenu.tsx
 msgid "Turn notifications off"
 msgstr "Turn notifications off"
+
+#: src/components/call/CallBar.tsx
+msgid "Unmute"
+msgstr "Unmute"
 
 #: src/components/MessageInput.tsx
 msgid "Unordered list"
@@ -1429,6 +1641,10 @@ msgstr "Video call from {name}"
 #: src/components/CallEntry.tsx
 msgid "Video call from {name}, declined"
 msgstr "Video call from {name}, declined"
+
+#: src/hooks/useIncomingCallAlert.ts
+msgid "Video call in {roomName}"
+msgstr "Video call in {roomName}"
 
 #: src/components/MessageBubble.tsx
 msgid "View the message source"
@@ -1540,6 +1756,10 @@ msgstr "You will need to be invited again by a channel member to return."
 #: src/components/WorkspaceSidebar.tsx
 msgid "Your account"
 msgstr "Your account"
+
+#: src/components/call/CallBar.tsx
+msgid "Your browser is holding the sound back until you ask for it."
+msgstr "Your browser is holding the sound back until you ask for it."
 
 #: src/components/PreviewDomainsSettings.tsx
 msgid "Your domains"

@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import CallInvite from './CallInvite'
 import { renderWithMatrix } from '../../test/matrix'
+import { activateLanguage } from '../../i18n/activate'
 import type { IncomingCall } from '../../matrix/rtc'
 import { useIncomingCallAlert } from '../../hooks/useIncomingCallAlert'
 
@@ -107,6 +108,7 @@ describe('making a call noticeable', () => {
       callerName: 'Alice',
       roomName: 'standup',
       video: false,
+      direct: false,
     })
   })
 
@@ -150,5 +152,57 @@ describe('a ring the browser will not let be heard', () => {
   it('says nothing about sound when the ring can be heard', () => {
     renderWithMatrix(<CallInvite />, ringing)
     expect(screen.queryByText(/Ringing silently/)).not.toBeInTheDocument()
+  })
+})
+
+describe('a call from a conversation between two people', () => {
+  // Such a conversation is named after the other person, so "in" its name
+  // would read "Alice is starting a call in Alice".
+  const direct = {
+    ...ringing,
+    rooms: [],
+    dmRooms: [{ ...room, name: 'Alice', memberCount: 2 }],
+  }
+
+  beforeEach(() => alerted.mockClear())
+
+  it('says the call is for you, not where it is', () => {
+    renderWithMatrix(<CallInvite />, direct)
+    expect(screen.getByRole('status')).toHaveTextContent('Alice is starting a call with you')
+    expect(alerted).toHaveBeenLastCalledWith(expect.objectContaining({ direct: true }))
+  })
+
+  it('still names the place in a group conversation', () => {
+    renderWithMatrix(<CallInvite />, {
+      ...direct,
+      dmRooms: [{ ...room, name: 'Alice, Bo', memberCount: 3, isGroupDm: true }],
+    })
+    expect(screen.getByRole('status')).toHaveTextContent('Alice is starting a call in Alice, Bo')
+  })
+})
+
+describe('a call ringing, in German', () => {
+  afterEach(async () => {
+    await activateLanguage('en', document.documentElement)
+  })
+
+  it('says who is calling and offers the answers in German', async () => {
+    await activateLanguage('de', document.documentElement)
+    renderWithMatrix(<CallInvite />, { ...ringing, incomingCall: { ...ring, intent: 'm.video' } })
+    expect(screen.getByRole('region', { name: 'Eingehender Anruf' })).toHaveTextContent(
+      'Alice beginnt einen Videoanruf in standup',
+    )
+    expect(screen.getByRole('button', { name: 'Annehmen' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ablehnen' })).toBeInTheDocument()
+  })
+
+  it('says "dich" where the person asked to be spoken to informally', async () => {
+    await activateLanguage('de-x-informal', document.documentElement)
+    renderWithMatrix(<CallInvite />, {
+      ...ringing,
+      rooms: [],
+      dmRooms: [{ ...room, name: 'Alice', memberCount: 2 }],
+    })
+    expect(screen.getByRole('status')).toHaveTextContent('Alice beginnt einen Anruf mit dir')
   })
 })

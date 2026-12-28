@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { describe, expect, it, vi } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import CallBar from './CallBar'
 import { renderWithMatrix } from '../../test/matrix'
+import { activateLanguage } from '../../i18n/activate'
 import type { CallParticipant } from '../../matrix/rtc'
 import { mediaPresence } from '../../test/fakeCallMedia'
 
@@ -58,12 +59,12 @@ describe('the call bar', () => {
     // out of the call. The reason has to outlive the bar.
     const dismissCallProblem = vi.fn()
     renderWithMatrix(<CallBar />, {
-      callProblem: 'The media server could not be reached from this device.',
+      callProblem: 'connection',
       dismissCallProblem,
     })
 
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'The call could not start. The media server could not be reached from this device.',
+      'The call could not start. The media server could not be reached from this device',
     )
     await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
     expect(dismissCallProblem).toHaveBeenCalledTimes(1)
@@ -183,7 +184,7 @@ describe('the call bar', () => {
   it('puts a problem where a screen reader will say it', () => {
     renderWithMatrix(<CallBar />, {
       ...inACall,
-      callProblem: 'No microphone was available.',
+      callProblem: 'no-microphone',
     })
     expect(screen.getByRole('alert')).toHaveTextContent('No microphone was available.')
   })
@@ -271,6 +272,32 @@ describe('the call bar', () => {
     })
     expect(screen.getByRole('list', { name: 'In this call' })).toHaveTextContent(
       'showing their screen',
+    )
+  })
+})
+
+describe('the call bar in German', () => {
+  afterEach(async () => {
+    await activateLanguage('en', document.documentElement)
+  })
+
+  it('names its buttons and its state in German', async () => {
+    await activateLanguage('de', document.documentElement)
+    renderWithMatrix(<CallBar />, { ...inACall, callStatus: 'connected' })
+    expect(screen.getByRole('region', { name: 'Anruf' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Stummschalten/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Verlassen/ })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Verbunden')
+  })
+
+  it('says what went wrong in the language the page is in now', async () => {
+    // The hook keeps the code, so the sentence follows a change of language
+    // made while the problem is on screen.
+    renderWithMatrix(<CallBar />, { callProblem: 'no-microphone' })
+    expect(screen.getByRole('alert')).toHaveTextContent('No microphone was available.')
+    await act(() => activateLanguage('de', document.documentElement))
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Der Anruf konnte nicht beginnen. Es war kein Mikrofon verfügbar.',
     )
   })
 })

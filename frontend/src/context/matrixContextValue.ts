@@ -11,7 +11,7 @@ import type { CryptoProblem } from '../matrix/crypto'
 import type { SessionWorkerProblem } from '../matrix/sessionWorker'
 import type { VerificationProblem, VerificationView } from '../matrix/verification'
 import type { RecoveryProblem, RecoverySetUp, RecoveryState } from '../matrix/recovery'
-import type { CallParticipant, IncomingCall } from '../matrix/rtc'
+import type { CallParticipant, CallProblem, IncomingCall } from '../matrix/rtc'
 import type { CallStatus, DeviceChoice, VideoSource } from '../matrix/callMedia'
 import type {
   CreatedChannel,
@@ -225,8 +225,11 @@ export interface MatrixContextValue {
   callCameras: readonly DeviceChoice[]
   callCameraId: string | null
   callSharingScreen: boolean
-  /** What went wrong with the call, in words a person can act on. */
-  callProblem: string | null
+  /**
+   * What went wrong with the call, as a code. `explainCallProblem` puts it in
+   * words where it is shown, so the words follow the page's language.
+   */
+  callProblem: CallProblem | null
   /** How many people are in the open room's call. Zero means none. */
   roomCallPeople: number
   /** Whether this device is already in the open room's call. */

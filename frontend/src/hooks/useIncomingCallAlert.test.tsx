@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { alertText, useIncomingCallAlert, type IncomingCallAlert } from './useIncomingCallAlert'
 import type { Ringer, RingSound } from '../utils/ringer'
+import { activateLanguage } from '../i18n/activate'
 
 /**
  * What a call does besides drawing a bar.
@@ -72,6 +73,28 @@ describe('what the notification says', () => {
 
   it('says so when a camera is expected', () => {
     expect(alertText({ ...call, video: true }).body).toBe('Video call in standup')
+  })
+
+  it('does not name a conversation between two people after the caller twice', () => {
+    expect(alertText({ ...call, roomName: 'Anna', direct: true })).toEqual({
+      title: 'Anna is calling',
+      body: 'A call for you',
+    })
+  })
+
+  describe('in German', () => {
+    afterEach(async () => {
+      await activateLanguage('en', document.documentElement)
+    })
+
+    it('in the language the page is in when it rings', async () => {
+      await activateLanguage('de', document.documentElement)
+      expect(alertText({ ...call, video: true })).toEqual({
+        title: 'Anna ruft an',
+        body: 'Videoanruf in standup',
+      })
+      expect(alertText({ ...call, direct: true }).body).toBe('Ein Anruf für Sie')
+    })
   })
 })
 
