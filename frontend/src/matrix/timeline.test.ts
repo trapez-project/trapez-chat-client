@@ -269,6 +269,24 @@ describe('buildMessages', () => {
 
     expect(messages[0]).toMatchObject({ fileUrl: 'mxc://example.org/ciphertext', fileEncryption: file })
   })
+
+  it('carries the link previews that came with a message, and says nothing when none were sent', () => {
+    const messages = buildMessages(fakeRoom({
+      events: [
+        fakeEvent({ content: {
+          msgtype: 'm.text',
+          body: 'https://example.org/',
+          'com.beeper.linkpreviews': [{ matched_url: 'https://example.org/', 'og:title': 'Example' }],
+        } }),
+        fakeEvent({ content: { msgtype: 'm.text', body: 'https://example.org/', 'com.beeper.linkpreviews': [] } }),
+        fakeEvent({ content: { msgtype: 'm.text', body: 'https://example.org/' } }),
+      ],
+    }))
+
+    expect(messages[0].linkPreviews).toEqual([{ matchedUrl: 'https://example.org/', title: 'Example' }])
+    expect(messages[1].linkPreviews).toEqual([])
+    expect(messages[2]).not.toHaveProperty('linkPreviews')
+  })
 })
 
 describe('buildThreadMessages', () => {

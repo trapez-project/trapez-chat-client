@@ -47,7 +47,9 @@ run in containers, so nothing is installed on the developer's machine.
   presses for one, in every room, because the site learns that its link was shared — and
   in an encrypted room the server has to be told the link. By themselves for the domains
   on the administrator's list or the person's own, and in open rooms if the administrator
-  sets it so
+  sets it so. A preview that comes inside the message, as Beeper's clients and bridges
+  send it, is shown without asking anybody's server, with the name of whoever sent it
+  ([why the name](doc/admin-configuration.md#previews-that-come-with-the-message))
 - **Federated invitations** — an invitation from another Matrix server asks before it
   joins you to anything, rather than silently adding you
 - **Search** — through the homeserver's own index, narrowed to a channel or a person

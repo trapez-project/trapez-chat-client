@@ -1,5 +1,5 @@
 import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk'
-import { encryptedFileOf } from '@trapez-project/matrix-core'
+import { bundledPreviewsOf, encryptedFileOf } from '@trapez-project/matrix-core'
 import type { MatrixMessage } from '../types/matrix'
 import { sanitizeHtml } from '../utils/markdown'
 import { arrivedEncrypted, notAMessageOfItsOwn, unreadableReason } from './crypto'
@@ -93,6 +93,7 @@ function toMessage(
     | { mimetype?: string; size?: number; w?: number; h?: number }
     | undefined
   const encrypted = encryptedFileOf(content)
+  const linkPreviews = bundledPreviewsOf(content)
 
   return {
     eventId: event.getId() ?? '',
@@ -117,6 +118,7 @@ function toMessage(
     // address alone is ciphertext.
     fileUrl: (content.url as string | undefined) ?? encrypted?.url,
     ...(encrypted ? { fileEncryption: encrypted } : {}),
+    ...(linkPreviews ? { linkPreviews } : {}),
     fileName:
       (content.filename as string | undefined) ??
       (content.body as string | undefined),

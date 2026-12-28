@@ -441,6 +441,28 @@ preview on it. See [doc/security.md](security.md#the-preview-list-is-readable-by
 With previews switched off (`urlPreview.enabled: false`) neither list does
 anything, and the Privacy panel shows neither.
 
+### Previews that come with the message
+
+Some clients fetch the preview themselves, on their sender's server, and send
+it inside the message (`com.beeper.linkpreviews`; Beeper's clients and the
+mautrix bridges do). In an encrypted room it travels encrypted with the
+message, picture included. Trapez shows such a preview as it is: nobody's
+server is asked anything to show it, not yours and not the reader's, and
+nobody presses a button for it. A message whose sender removed the preview
+shows none, and Trapez does not fetch one in its place.
+
+Because nothing is fetched to show one, it is shown even where
+`urlPreview.enabled` is `false`: that switch decides whether *your* server
+fetches pages, and here it fetches none. The picture is a file in the room,
+fetched from the media store like any attachment.
+
+What such a preview cannot be: checked. A preview your server fetched says
+what the page said when your server asked. A preview that came with a message
+says what its sender says the page is, and a sender can write any title under
+any link. So Trapez shows one only under the link it was sent for, takes the
+site's name on the card from that link and never from the card, and says
+whose preview it is: *Preview sent by Fred.*
+
 ### Privacy implications (GDPR)
 
 - The user's **browser IP is never exposed** to the third-party website.
@@ -487,6 +509,10 @@ docker compose -f docker-compose.prod.yml restart matrix-backend    # production
 ```
 
 With this setting, Synapse returns a 403 for any `preview_url` request. The frontend already handles this gracefully (no card, no error shown to the user). This is the stronger guarantee: even if a client or third-party Matrix app ignores the frontend config, Synapse will never reach out to external sites for previews.
+
+Neither level hides a preview that came inside a message from another
+client: showing it fetches nothing, so there is nothing to switch off. See
+[Previews that come with the message](#previews-that-come-with-the-message).
 
 **Recommendation:** disable at both levels for a GDPR-conservative deployment. Enable only if users have been informed and consent has been obtained via your privacy notice.
 

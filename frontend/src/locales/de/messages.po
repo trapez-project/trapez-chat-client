@@ -532,6 +532,14 @@ msgstr "Bitte warten…"
 msgid "Presets"
 msgstr "Voreinstellungen"
 
+#: src/components/UrlPreview.tsx
+msgid "Preview sent by {sender}."
+msgstr "Vorschau mitgeschickt von {sender}."
+
+#: src/components/UrlPreview.tsx
+msgid "Preview sent with the message."
+msgstr "Vorschau mit der Nachricht mitgeschickt."
+
 #: src/components/ChatArea.tsx
 #: src/components/sidebar/ChannelItem.tsx
 msgid "Private channel"

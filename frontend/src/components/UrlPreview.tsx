@@ -3,6 +3,9 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../hooks/useMatrix'
 import { useCurrentRoom } from '../hooks/useCurrentRoom'
 import type { UrlPreviewResult } from '../types/matrix'
+import { previewFor, type BundledPreview } from '@trapez-project/matrix-core'
+import { useAttachmentUrl } from '../hooks/useAttachmentUrl'
+import type { ReactNode } from 'react'
 import AuthImg from './AuthImg'
 import { getAppConfig, type AppConfig } from '../appConfig'
 import { hostOfLink, previewListed } from '../matrix/previewDomains'
@@ -63,7 +66,103 @@ const askedFor = new Set<string>()
  * room. The button can put a domain on the person's list in one press; the
  * Privacy panel shows both lists and takes a domain off again.
  */
-export default function UrlPreview({ url }: { url: string }) {
+export default function UrlPreview({ url, carried, sender }: {
+  url: string
+  /** The previews that came with the message, if it said anything about them. */
+  carried?: BundledPreview[]
+  /** Who sent the message, by the name the room knows them under. */
+  sender?: string
+}) {
+  // A message that says anything about previews has the last word: it
+  // brought one for this link, or its sender decided there should be none.
+  // Either way nothing is fetched — not even where this server fetches no
+  // previews at all, because nothing here asks it to.
+  if (carried !== undefined) {
+    const preview = previewFor(carried, url)
+    return preview ? <CarriedPreview url={url} preview={preview} sender={sender} /> : null
+  }
+  return <FetchedPreview url={url} />
+}
+
+/**
+ * A preview that came with the message.
+ *
+ * Its sender's server fetched the page, once, when they chose to send it;
+ * nobody else's server is asked anything. But it says what the sender says
+ * the page is: a server-fetched preview cannot claim another site's title,
+ * and this one can. So the site's name under it is taken from the link in
+ * the message, never from the card, and the card says whose it is.
+ */
+function CarriedPreview({ url, preview, sender }: { url: string; preview: BundledPreview; sender?: string }) {
+  const { t } = useLingui()
+  const encrypted = preview.imageEncryption
+  const picture = useAttachmentUrl(
+    encrypted
+      ? { fileUrl: encrypted.url, fileEncryption: encrypted, mimeType: preview.imageType }
+      : { fileUrl: undefined },
+  )
+  const domain = hostOf(url)
+  const image = encrypted
+    ? picture.url && <img src={picture.url} className="h-full w-full object-cover" alt="" />
+    : preview.imageUrl && <AuthImg mxcUrl={preview.imageUrl} size={80} className="h-full w-full object-cover" alt="" />
+
+  return (
+    <PreviewCard
+      url={url}
+      title={preview.title ?? domain}
+      description={preview.description}
+      domain={domain}
+      image={image || null}
+      note={sender ? t`Preview sent by ${sender}.` : t`Preview sent with the message.`}
+    />
+  )
+}
+
+/**
+ * The card itself, wherever the preview came from: a picture on the left if
+ * there is one, the title as the link, a line of description, and the site's
+ * name, which is always the link's own.
+ */
+function PreviewCard({ url, title, description, domain, image, note }: {
+  url: string
+  title: string
+  description?: string
+  domain: string
+  image: ReactNode
+  note?: string | null
+}) {
+  return (
+    <div className="mt-2 flex max-w-md gap-3 overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
+      {image && (
+        <div className="relative h-20 w-20 shrink-0 overflow-hidden bg-gray-200">
+          {image}
+        </div>
+      )}
+      <div className="min-w-0 flex-1 py-2 pr-3" style={{ paddingLeft: image ? 0 : '0.75rem' }}>
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block truncate text-sm font-semibold text-purple-700 hover:underline"
+        >
+          {title}
+        </a>
+        {description && (
+          <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-gray-600">
+            {description}
+          </p>
+        )}
+        {/* `text-gray-400` on this card is about 2.5:1 against a required
+            4.5:1. Grey-600 keeps the hierarchy and clears AA. */}
+        <p className="mt-1 text-xs text-gray-600">{domain}</p>
+        {note && <p className="mt-0.5 text-xs text-gray-600">{note}</p>}
+      </div>
+    </div>
+  )
+}
+
+/** A preview this client asks its own server for, when it may. */
+function FetchedPreview({ url }: { url: string }) {
   const { fetchUrlPreview, previewDomains } = useMatrix()
   const { t } = useLingui()
   const room = useCurrentRoom()
@@ -133,43 +232,20 @@ export default function UrlPreview({ url }: { url: string }) {
   const domain = hostOf(url)
 
   return (
-    <div className="mt-2 flex max-w-md gap-3 overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
-      {shown.imageUrl && (
-        <div className="relative h-20 w-20 shrink-0 overflow-hidden bg-gray-200">
-          <AuthImg
-            mxcUrl={shown.imageUrl}
-            size={80}
-            className="h-full w-full object-cover"
-            alt=""
-          />
-        </div>
-      )}
-      <div className="min-w-0 flex-1 py-2 pr-3" style={{ paddingLeft: shown.imageUrl ? 0 : '0.75rem' }}>
-        <a
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="block truncate text-sm font-semibold text-purple-700 hover:underline"
-        >
-          {shown.title}
-        </a>
-        {shown.description && (
-          <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-gray-600">
-            {shown.description}
-          </p>
-        )}
-        {/* `text-gray-400` on this card is about 2.5:1 against a required
-            4.5:1. Grey-600 keeps the hierarchy and clears AA. */}
-        <p className="mt-1 text-xs text-gray-600">{domain}</p>
-        {fromMemory && remembered && (
-          <p className="mt-0.5 text-xs text-gray-600">
-            {time !== undefined
-              ? t`Loaded at ${time}. The site was not asked again.`
-              : t`Loaded on ${dateTime}. The site was not asked again.`}
-          </p>
-        )}
-      </div>
-    </div>
+    <PreviewCard
+      url={url}
+      title={shown.title}
+      description={shown.description}
+      domain={domain}
+      image={shown.imageUrl
+        ? <AuthImg mxcUrl={shown.imageUrl} size={80} className="h-full w-full object-cover" alt="" />
+        : null}
+      note={fromMemory && remembered
+        ? time !== undefined
+          ? t`Loaded at ${time}. The site was not asked again.`
+          : t`Loaded on ${dateTime}. The site was not asked again.`
+        : null}
+    />
   )
 }
 
