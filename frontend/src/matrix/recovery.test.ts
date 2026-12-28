@@ -1,7 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { activateLanguage } from '../i18n/activate'
 import type { MatrixClient } from 'matrix-js-sdk'
 import { encodeRecoveryKey } from 'matrix-js-sdk/lib/crypto-api/recovery-key'
 import {
+  explainRecoveryProblem,
   formatRecoveryKey,
   normaliseRecoveryKey,
   recoveryKeyBytes,
@@ -371,5 +373,19 @@ describe('asking the engine where the account stands', () => {
 
   it('is not set up when there is no engine', async () => {
     await expect(recoveryState(clientWith(null))).resolves.toBe('not-set-up')
+  })
+})
+
+describe('what is said when recovery fails', () => {
+  afterEach(async () => {
+    await activateLanguage('en')
+  })
+
+  it('is said in the language the page is in when it is shown', async () => {
+    expect(explainRecoveryProblem('failed')).toMatch(/tell whoever runs the server/)
+    await activateLanguage('de')
+    expect(explainRecoveryProblem('failed')).toMatch(/wenden Sie sich an Ihre Administration/)
+    await activateLanguage('de-x-informal')
+    expect(explainRecoveryProblem('failed')).toMatch(/wende dich an deine Administration/)
   })
 })

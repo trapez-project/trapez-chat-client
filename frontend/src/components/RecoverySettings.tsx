@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../hooks/useMatrix'
 import { explainRecoveryProblem, formatRecoveryKey } from '../matrix/recovery'
 import type { RecoveryProblem } from '../matrix/recovery'
@@ -19,6 +20,7 @@ import { HEADER_PANEL } from './ui/headerPanel'
  */
 export default function RecoverySettings(): React.JSX.Element | null {
   const { recoveryState, setUpRecovery, unlockRecovery, cryptoProblem } = useMatrix()
+  const { t } = useLingui()
   const [open, setOpen] = useState(false)
   const [password, setPassword] = useState('')
   const [typedKey, setTypedKey] = useState('')
@@ -33,10 +35,10 @@ export default function RecoverySettings(): React.JSX.Element | null {
 
   const label =
     recoveryState === 'ready'
-      ? 'Recovery is set up'
+      ? t`Recovery is set up`
       : recoveryState === 'locked'
-        ? 'Unlock this device'
-        : 'Set up recovery'
+        ? t`Unlock this device`
+        : t`Set up recovery`
 
   const create = async (): Promise<void> => {
     setBusy(true)
@@ -83,25 +85,25 @@ export default function RecoverySettings(): React.JSX.Element | null {
 
       {open && (
         <section
-          aria-label="Recovery"
+          aria-label={t`Recovery`}
           className={`${HEADER_PANEL} z-30 rounded-xl bg-gray-800 p-3 text-sm text-gray-100 shadow-2xl ring-1 ring-gray-700`}
         >
           {newKey ? (
             <>
-              <p className="font-medium">Write this down now.</p>
+              <p className="font-medium"><Trans>Write this down now.</Trans></p>
               <p className="mt-1 text-xs text-gray-300">
-                This is the only copy. Nobody can fetch it again — not us, not whoever
-                runs the server. Without it, a new device cannot read anything that was
-                encrypted.
+                <Trans>This is the only copy. Nobody can fetch it again, not even whoever runs
+                the server. Without it, a new device cannot read anything that was
+                encrypted.</Trans>
               </p>
               <code className="mt-2 block rounded bg-black/40 p-2 font-mono text-xs break-all">
                 {formatRecoveryKey(newKey)}
               </code>
               {!historyBackedUp && (
                 <p role="alert" className="mt-2 text-xs text-amber-300">
-                  The key works, but the backup of your message history could not be
+                  <Trans>The key works, but the backup of your message history could not be
                   created. Messages you can read here will not follow you to your next
-                  device until that is fixed.
+                  device until that is fixed.</Trans>
                 </p>
               )}
               <button
@@ -112,22 +114,22 @@ export default function RecoverySettings(): React.JSX.Element | null {
                 }}
                 className="mt-3 rounded bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white"
               >
-                I have written it down
+                <Trans>I have written it down</Trans>
               </button>
             </>
           ) : recoveryState === 'ready' ? (
             <p className="text-xs text-gray-300">
-              This device can read the stored keys. Messages encrypted here stay readable
-              on your next device, as long as you still have your recovery key.
+              <Trans>This device can read the stored keys. Messages encrypted here stay readable
+              on your next device, as long as you still have your recovery key.</Trans>
             </p>
           ) : recoveryState === 'locked' ? (
             <>
               <p className="text-xs text-gray-300">
-                This device does not have the stored keys yet. Type your recovery key to
-                let it in.
+                <Trans>This device does not have the stored keys yet. Type your recovery key to
+                let it in.</Trans>
               </p>
               <label className="mt-2 block text-xs" htmlFor="recovery-key">
-                Recovery key
+                <Trans>Recovery key</Trans>
               </label>
               <input
                 id="recovery-key"
@@ -143,17 +145,17 @@ export default function RecoverySettings(): React.JSX.Element | null {
                 onClick={() => void unlock()}
                 className="mt-3 rounded bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
               >
-                {busy ? 'Checking…' : 'Unlock'}
+                {busy ? t`Checking…` : t`Unlock`}
               </button>
             </>
           ) : (
             <>
               <p className="text-xs text-gray-300">
-                A recovery key keeps your encrypted messages readable on your next device.
-                The server stores it locked and cannot open it.
+                <Trans>A recovery key keeps your encrypted messages readable on your next device.
+                The server stores it locked and cannot open it.</Trans>
               </p>
               <label className="mt-2 block text-xs" htmlFor="recovery-password">
-                Your password
+                <Trans>Your password</Trans>
               </label>
               <input
                 id="recovery-password"
@@ -163,7 +165,7 @@ export default function RecoverySettings(): React.JSX.Element | null {
                 className="mt-1 w-full rounded bg-black/40 p-2 text-xs"
               />
               <p className="mt-1 text-xs text-gray-400">
-                Asked for because this changes which devices your account trusts.
+                <Trans>Asked for because this changes which devices your account trusts.</Trans>
               </p>
               <button
                 type="button"
@@ -171,7 +173,7 @@ export default function RecoverySettings(): React.JSX.Element | null {
                 onClick={() => void create()}
                 className="mt-3 rounded bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
               >
-                {busy ? 'Setting up…' : 'Create a recovery key'}
+                {busy ? t`Setting up…` : t`Create a recovery key`}
               </button>
             </>
           )}
