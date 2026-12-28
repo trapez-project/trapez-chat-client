@@ -1,5 +1,5 @@
 import { i18n } from '@lingui/core'
-import { t as tNow } from '@lingui/core/macro'
+import { plural, t as tNow } from '@lingui/core/macro'
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import Dialog from '../a11y/Dialog'
 import {
@@ -350,6 +350,23 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
   const roomName = room ? room.name : null
   const memberCount = members.length
 
+  // "3 new messages from Bob" says that they came, not where they start:
+  // Ctrl+K and Enter goes to the first of them, with the focus on it.
+  const burst = arrivals.burst
+  // Named, so that a translator sees `{newCount}` rather than `{0}`.
+  const newCount = burst?.count ?? 0
+  usePaletteAction(burst ? {
+    id: 'arrivals',
+    label: plural(newCount, {
+      one: 'Go to the new message',
+      other: 'Go to the first of the # new messages',
+    }),
+    keywords: t`unread latest arrived`,
+    scope: 'conversation',
+    prominent: true,
+    run: () => { jumpToMessage(burst.firstEventId, 'smooth', { focus: true }) },
+  } : null)
+
   usePaletteAction(room ? {
     id: 'invite',
     label: t`Invite someone to this channel`,
@@ -665,7 +682,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
       )}
 
       {/* Messages */}
-      <LiveAnnouncement text={readingNew ? '' : arrivals} />
+      <LiveAnnouncement text={readingNew ? '' : arrivals.text} />
       <div
         ref={scrollRef}
         onScroll={handleScroll}

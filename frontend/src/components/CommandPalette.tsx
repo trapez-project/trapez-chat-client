@@ -81,10 +81,14 @@ function Palette({ onClose, onChoose }: { onClose: () => void; onChoose: (act: (
   const roomHits = ranked(roomQuery, offered, (room) => room.name).slice(0, ROOMS_SHOWN)
 
   const byLabel = (a: PaletteAction, b: PaletteAction) => a.label.localeCompare(b.label, i18n.locale)
+  // While nothing is typed, what has just happened stands above everything.
+  const upFront = typed ? [] : actions.filter((action) => action.prominent).sort(byLabel)
   const fitting = (scope: PaletteAction['scope']) =>
     ranked(
       typed,
-      actions.filter((action) => action.scope === scope && !action.labelFor).sort(byLabel),
+      actions
+        .filter((action) => action.scope === scope && !action.labelFor && !upFront.includes(action))
+        .sort(byLabel),
       (action) => action.label,
       (action) => action.keywords ?? '',
     )
@@ -94,6 +98,7 @@ function Palette({ onClose, onChoose }: { onClose: () => void; onChoose: (act: (
   const asEntries = (list: PaletteAction[]): Entry[] =>
     list.map((action): Entry => ({ kind: 'action', key: action.id, action }))
   const groups: Group[] = [
+    { key: 'now', title: t`Just arrived`, entries: asEntries(upFront) },
     {
       key: 'rooms',
       title: t`Conversations`,

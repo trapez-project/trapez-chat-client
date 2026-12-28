@@ -25,6 +25,11 @@ export interface PaletteAction {
   keywords?: string
   /** About the conversation that is open, or about the whole workspace. */
   scope: 'conversation' | 'workspace'
+  /**
+   * Offered first while nothing is typed: something that has just happened,
+   * so that Ctrl+K and Enter is enough to get to it.
+   */
+  prominent?: boolean
   /** Called once the list has closed, with what had been typed. */
   run: (query: string) => void
 }
@@ -58,6 +63,7 @@ export function usePaletteAction(action: PaletteAction | null): void {
   const label = action?.label
   const keywords = action?.keywords
   const scope = action?.scope
+  const prominent = action?.prominent ?? false
   const takesQuery = action?.labelFor !== undefined
 
   useEffect(() => {
@@ -67,10 +73,11 @@ export function usePaletteAction(action: PaletteAction | null): void {
       label,
       keywords,
       scope,
+      prominent,
       labelFor: takesQuery ? (query) => latest.current?.labelFor?.(query) ?? label : undefined,
       run: (query) => latest.current?.run(query),
     })
-  }, [registrar, id, label, keywords, scope, takesQuery])
+  }, [registrar, id, label, keywords, scope, prominent, takesQuery])
 }
 
 /** What is on offer now, for the list itself. */

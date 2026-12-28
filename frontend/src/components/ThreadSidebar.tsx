@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
+import { plural } from '@lingui/core/macro'
+import { usePaletteAction } from '../palette/paletteContext'
+import { jumpToMessage } from '../utils/jumpToMessage'
 import { useMatrix } from '../hooks/useMatrix'
 import LiveAnnouncement from '../a11y/LiveAnnouncement'
 import { useArrivalAnnouncer } from '../a11y/useArrivalAnnouncer'
@@ -21,6 +24,20 @@ export default function ThreadSidebar() {
   } = useMatrix()
   const { t } = useLingui()
   const arrivals = useArrivalAnnouncer(threadEventId, threadMessages, currentUserId)
+  const burst = arrivals.burst
+  // Named, so that a translator sees `{newCount}` rather than `{0}`.
+  const newCount = burst?.count ?? 0
+  usePaletteAction(burst ? {
+    id: 'thread-arrivals',
+    label: plural(newCount, {
+      one: 'Go to the new reply in the thread',
+      other: 'Go to the first of the # new replies in the thread',
+    }),
+    keywords: t`unread latest arrived`,
+    scope: 'conversation',
+    prominent: true,
+    run: () => { jumpToMessage(burst.firstEventId, 'smooth', { focus: true }) },
+  } : null)
 
   const bottomRef = useRef<HTMLDivElement>(null)
   const [alsoInChannel, setAlsoInChannel] = useState(true)
@@ -81,7 +98,7 @@ export default function ThreadSidebar() {
         sentence, and a burst of them as one summary, instead of each reply
         being read out in full.
       */}
-      <LiveAnnouncement text={arrivals} />
+      <LiveAnnouncement text={arrivals.text} />
       <div className="flex-1 overflow-y-auto chat-scroll py-2"
            role="log" aria-live="off" aria-label={t`Thread replies`}>
         {threadMessages.length === 0 ? (

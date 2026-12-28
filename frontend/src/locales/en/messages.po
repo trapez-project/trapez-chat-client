@@ -159,6 +159,14 @@ msgstr "{name} started a call."
 msgid "{name} started a video call."
 msgstr "{name} started a video call."
 
+#: src/components/ChatArea.tsx
+msgid "{newCount, plural, one {Go to the new message} other {Go to the first of the # new messages}}"
+msgstr "{newCount, plural, one {Go to the new message} other {Go to the first of the # new messages}}"
+
+#: src/components/ThreadSidebar.tsx
+msgid "{newCount, plural, one {Go to the new reply in the thread} other {Go to the first of the # new replies in the thread}}"
+msgstr "{newCount, plural, one {Go to the new reply in the thread} other {Go to the first of the # new replies in the thread}}"
+
 #: src/components/ReadAloudSettings.tsx
 msgid "{rate} times normal speed"
 msgstr "{rate} times normal speed"
@@ -1038,6 +1046,10 @@ msgstr "Joining…"
 #: src/components/ChatArea.tsx
 msgid "Jump to the first unread message"
 msgstr "Jump to the first unread message"
+
+#: src/components/CommandPalette.tsx
+msgid "Just arrived"
+msgstr "Just arrived"
 
 #: src/components/PreviewDomainsSettings.tsx
 msgid "Kept in your account, so it applies on every device you sign in on. Whoever runs the server can read it."
@@ -2327,6 +2339,11 @@ msgstr "Unpin the message from {sender}"
 #: src/components/PinnedMessages.tsx
 msgid "Unpin this message"
 msgstr "Unpin this message"
+
+#: src/components/ChatArea.tsx
+#: src/components/ThreadSidebar.tsx
+msgid "unread latest arrived"
+msgstr "unread latest arrived"
 
 #: src/components/MessageInput.tsx
 msgid "Uploading…"

@@ -11,6 +11,23 @@ import { useArrivals } from './useArrivals'
  */
 const GATHER_MS = 1000
 
+/** Where the last burst that was announced starts, and how many it counted. */
+export interface AnnouncedBurst {
+  firstEventId: string
+  count: number
+}
+
+export interface Announcer {
+  /** The sentence for a polite live region, or '' before there is one. */
+  text: string
+  /**
+   * The burst the sentence was about, so that somebody who heard "3 new
+   * messages from Bob" can be taken to the first of them. Null before
+   * anything was announced in this conversation.
+   */
+  burst: AnnouncedBurst | null
+}
+
 /**
  * Turns messages arriving in an open conversation into one sentence for a
  * screen reader, said once the burst is over.
@@ -28,8 +45,11 @@ export function useArrivalAnnouncer(
   conversation: string | null,
   messages: readonly Arrival[],
   me: string | null,
-): string {
+): Announcer {
   const [announcement, setAnnouncement] = useState('')
+  // Kept with the conversation it belongs to, and read as nothing in any
+  // other: switching rooms must not leave a way to the last room's messages.
+  const [last, setLast] = useState<(AnnouncedBurst & { conversation: string | null }) | null>(null)
   const gathered = useRef<Arrival[]>([])
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -48,11 +68,17 @@ export function useArrivalAnnouncer(
     if (timer.current) return
     timer.current = setTimeout(() => {
       timer.current = null
-      const sentence = summarise(gathered.current)
+      const burst = gathered.current
+      const sentence = summarise(burst)
       gathered.current = []
-      if (sentence) setAnnouncement((last) => (last === sentence ? `${sentence} ` : sentence))
+      if (!sentence) return
+      setAnnouncement((said) => (said === sentence ? `${sentence} ` : sentence))
+      setLast({ conversation, firstEventId: burst[0].eventId, count: burst.length })
     }, GATHER_MS)
   })
 
-  return announcement
+  const burst = last && last.conversation === conversation
+    ? { firstEventId: last.firstEventId, count: last.count }
+    : null
+  return { text: announcement, burst }
 }

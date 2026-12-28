@@ -159,6 +159,14 @@ msgstr "{name} hat einen Anruf begonnen."
 msgid "{name} started a video call."
 msgstr "{name} hat einen Videoanruf begonnen."
 
+#: src/components/ChatArea.tsx
+msgid "{newCount, plural, one {Go to the new message} other {Go to the first of the # new messages}}"
+msgstr "{newCount, plural, one {Zur neuen Nachricht} other {Zur ersten der # neuen Nachrichten}}"
+
+#: src/components/ThreadSidebar.tsx
+msgid "{newCount, plural, one {Go to the new reply in the thread} other {Go to the first of the # new replies in the thread}}"
+msgstr "{newCount, plural, one {Zur neuen Antwort im Thread} other {Zur ersten der # neuen Antworten im Thread}}"
+
 #: src/components/ReadAloudSettings.tsx
 msgid "{rate} times normal speed"
 msgstr "{rate}-fache Geschwindigkeit"
@@ -1038,6 +1046,10 @@ msgstr "Verbindung wird aufgebaut…"
 #: src/components/ChatArea.tsx
 msgid "Jump to the first unread message"
 msgstr "Zur ersten ungelesenen Nachricht"
+
+#: src/components/CommandPalette.tsx
+msgid "Just arrived"
+msgstr "Gerade eingetroffen"
 
 #: src/components/PreviewDomainsSettings.tsx
 msgid "Kept in your account, so it applies on every device you sign in on. Whoever runs the server can read it."
@@ -2327,6 +2339,11 @@ msgstr "Die Nachricht von {sender} nicht mehr anheften"
 #: src/components/PinnedMessages.tsx
 msgid "Unpin this message"
 msgstr "Diese Nachricht nicht mehr anheften"
+
+#: src/components/ChatArea.tsx
+#: src/components/ThreadSidebar.tsx
+msgid "unread latest arrived"
+msgstr "ungelesen neu neueste eingetroffen"
 
 #: src/components/MessageInput.tsx
 msgid "Uploading…"
