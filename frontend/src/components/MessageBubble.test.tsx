@@ -529,6 +529,23 @@ describe('a file in an encrypted room', () => {
   })
 })
 
+describe('a message that came without formatting', () => {
+  // Other Matrix apps send plain text when nothing in a message is Markdown.
+  it('shows its web addresses as links that open in a new tab', () => {
+    renderWithMatrix(<MessageBubble message={theirs({ body: 'Notes are at https://example.com/docs. Thanks!' })} />)
+    const link = screen.getByRole('link', { name: 'https://example.com/docs' })
+    expect(link).toHaveAttribute('href', 'https://example.com/docs')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(link.parentElement).toHaveTextContent('Notes are at https://example.com/docs. Thanks!')
+  })
+
+  it('makes nothing else a link', () => {
+    renderWithMatrix(<MessageBubble message={theirs({ body: 'javascript:alert(1) and ftp://x.org' })} />)
+    expect(screen.queryByRole('link')).toBeNull()
+  })
+})
+
 describe('code blocks', () => {
   it('have a Copy button that copies the code and nothing else', async () => {
     const code = 'const answer = 42\nconsole.log(answer)'
