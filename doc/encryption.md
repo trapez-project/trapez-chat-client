@@ -113,6 +113,21 @@ request arriving mid-comparison would swap the pictures on screen, and
 somebody halfway through comparing would confirm an exchange they never
 looked at.
 
+## Seeing what the server holds
+
+Every message has *View the message source* among its controls. In an
+encrypted room it shows the event twice: as this device decrypted it, and as
+the server holds it, which is an `m.room.encrypted` event with a ciphertext and
+the routing around it — sender, room, time, the session it belongs to — and
+nothing of what was said. The claims on this page can be checked there,
+message by message, without a database or an administrator.
+
+The keys to a message's files are left out of both halves, wherever they sit:
+`file.key` on an attachment and on the picture of a preview sent with it.
+Source is what people paste into a ticket or a chat with support, and whoever
+has a file's key and the file can open it. What is left is what a fault is
+found in. The key stays on this device, where the file opens as usual.
+
 ## Which rooms are encrypted
 
 Decided when the room is made, and never afterwards. Matrix will let a room be

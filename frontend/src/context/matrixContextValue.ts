@@ -6,6 +6,7 @@ import type { Language, LanguageChoice } from '../i18n/language'
 import type { ExportHistory } from '../hooks/useHistoryExport'
 import type { OutgoingPreview, ReactionGroup } from '../matrix/messages'
 import type { ReadMarker } from '../matrix/timeline'
+import type { EventSource } from '../matrix/eventSource'
 import type { CryptoProblem } from '../matrix/crypto'
 import type { SessionWorkerProblem } from '../matrix/sessionWorker'
 import type { VerificationProblem, VerificationView } from '../matrix/verification'
@@ -119,6 +120,8 @@ export interface MatrixContextValue {
   deleteMessage: (roomId: string, eventId: string) => Promise<void>
   /** Pins a message in the open room, or unpins it. */
   togglePinned: (eventId: string) => Promise<void>
+  /** A message as raw JSON, file keys left out; `null` if it is not loaded. */
+  eventSource: (roomId: string, eventId: string) => EventSource | null
   /** Whether the room would accept your deleting a message this person wrote. */
   canDeleteMessage: (senderId: string) => boolean
   /** Whether the room would accept your changing what is pinned. */

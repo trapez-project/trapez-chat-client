@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import { plural, t } from '@lingui/core/macro'
 import { jumpToMessage } from '../utils/jumpToMessage'
@@ -17,6 +17,8 @@ import { toggleCheckbox } from '../utils/markdown'
 import AuthImg from './AuthImg'
 import EmojiPicker from './EmojiPicker'
 import UrlPreview from './UrlPreview'
+import EventSourceDialog from './EventSourceDialog'
+import { useCodeCopyButtons } from '../hooks/useCodeCopyButtons'
 import { initialsOf } from '../utils/names'
 
 
@@ -250,8 +252,27 @@ const ICON = {
   pin: 'M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z',
   speak: 'M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14',
   stop: 'M6 6h12v12H6z',
+  source: 'M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4',
   delete:
     'M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16',
+}
+
+/**
+ * A message's formatted text, with a Copy button on each code block. Its own
+ * component so that the buttons come back whenever the text is drawn anew,
+ * after an edit box closes as much as after an edit arrives.
+ */
+function ProseBody({ html, onClick }: { html: string; onClick: (e: React.MouseEvent<HTMLDivElement>) => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useCodeCopyButtons(ref, html)
+  return (
+    <div
+      ref={ref}
+      className="prose-msg text-sm text-gray-800 wrap-break-word"
+      dangerouslySetInnerHTML={{ __html: html }}
+      onClick={onClick}
+    />
+  )
 }
 
 /**
@@ -355,6 +376,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
   const [replying, setReplying] = useState(false)
   const [picking, setPicking] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [viewingSource, setViewingSource] = useState(false)
 
   function handleProseClick(e: React.MouseEvent<HTMLDivElement>) {
     const target = e.target as HTMLElement
@@ -512,13 +534,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
             {message.unreadable && <UnreadableMessage />}
             {message.msgtype === 'm.text' && (
               message.formattedBody
-                ? (
-                  <div
-                    className="prose-msg text-sm text-gray-800 wrap-break-word"
-                    dangerouslySetInnerHTML={{ __html: message.formattedBody }}
-                    onClick={handleProseClick}
-                  />
-                )
+                ? <ProseBody html={message.formattedBody} onClick={handleProseClick} />
                 : <p className="text-sm text-gray-800 wrap-break-word whitespace-pre-wrap">{message.body}</p>
             )}
             {message.msgtype === 'm.image' && <ImageAttachment message={message} />}
@@ -706,7 +722,19 @@ export default function MessageBubble({ message, isThread = false }: Props) {
             <Icon d={ICON.delete} />
           </ActionButton>
         )}
+
+        <ActionButton label={t`View the message source`} onClick={() => setViewingSource(true)}>
+          <Icon d={ICON.source} />
+        </ActionButton>
       </div>
+
+      {viewingSource && (
+        <EventSourceDialog
+          roomId={message.roomId}
+          eventId={message.eventId}
+          onClose={() => setViewingSource(false)}
+        />
+      )}
     </div>
   )
 }

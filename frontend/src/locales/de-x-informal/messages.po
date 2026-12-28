@@ -119,6 +119,18 @@ msgstr ""
 msgid "Anybody on this server can join this channel and read what is said here."
 msgstr ""
 
+#: src/components/EventSourceDialog.tsx
+msgid "As the server holds it"
+msgstr ""
+
+#: src/components/EventSourceDialog.tsx
+msgid "As the server holds it, encrypted"
+msgstr ""
+
+#: src/components/EventSourceDialog.tsx
+msgid "As this device reads it, decrypted"
+msgstr ""
+
 #: src/components/MessageInput.tsx
 msgid "Attach file"
 msgstr ""
@@ -162,6 +174,7 @@ msgstr ""
 
 #: src/components/ChatArea.tsx
 #: src/components/DisplaySettings.tsx
+#: src/components/EventSourceDialog.tsx
 #: src/components/PrivacySettings.tsx
 msgid "Close"
 msgstr ""
@@ -192,6 +205,25 @@ msgstr ""
 
 #: src/components/sidebar/DmItem.tsx
 msgid "Convert to named channel — {name}"
+msgstr ""
+
+#: src/components/EventSourceDialog.tsx
+#: src/hooks/useCodeCopyButtons.ts
+msgid "Copied"
+msgstr ""
+
+#: src/components/EventSourceDialog.tsx
+#: src/hooks/useCodeCopyButtons.ts
+msgid "Copy"
+msgstr ""
+
+#: src/hooks/useCodeCopyButtons.ts
+msgid "Copy code"
+msgstr ""
+
+#: src/components/EventSourceDialog.tsx
+#: src/hooks/useCodeCopyButtons.ts
+msgid "Could not copy"
 msgstr ""
 
 #: src/views/LoginView.tsx
@@ -462,6 +494,10 @@ msgstr ""
 
 #: src/components/ChatArea.tsx
 msgid "Message #{roomName}"
+msgstr ""
+
+#: src/components/EventSourceDialog.tsx
+msgid "Message source"
 msgstr ""
 
 #: src/components/ChatArea.tsx
@@ -831,6 +867,10 @@ msgstr ""
 msgid "The image could not be loaded."
 msgstr ""
 
+#: src/components/EventSourceDialog.tsx
+msgid "The keys to its files are left out: whoever has a key and the file can open it, and source like this gets copied into tickets."
+msgstr ""
+
 #: src/components/PreviewDomainsSettings.tsx
 msgid "The list could not be saved. Try again."
 msgstr "Die Liste konnte nicht gespeichert werden. Versuch es noch einmal."
@@ -920,6 +960,10 @@ msgstr ""
 msgid "This message cannot be read on this device — it was sent to a set of devices this one is not in."
 msgstr ""
 
+#: src/components/EventSourceDialog.tsx
+msgid "This message is no longer loaded on this device. Scroll to it and try again."
+msgstr "Diese Nachricht ist auf diesem Gerät nicht mehr geladen. Scroll zu ihr und versuch es noch einmal."
+
 #: src/utils/plainError.ts
 msgid "This needs an account on the server."
 msgstr ""
@@ -990,6 +1034,10 @@ msgstr ""
 
 #: src/components/sidebar/BuildLine.tsx
 msgid "Version {revision} · {when}"
+msgstr ""
+
+#: src/components/MessageBubble.tsx
+msgid "View the message source"
 msgstr ""
 
 #: src/components/PrivacySettings.tsx

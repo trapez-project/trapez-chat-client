@@ -278,3 +278,37 @@ test.describe('Pinned messages', () => {
     })
   })
 })
+
+test.describe('Code blocks and the message source', () => {
+  test('a code block copies its code, and the source shows what the server holds', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    const channel = uniqueName('code')
+    const user = await registerUser('coder')
+
+    await signIn(page, user)
+    // Private, so encrypted: the source then has two halves to show.
+    await createChannel(page, channel)
+    await sendMessage(page, channel, '```js\nconst answer = 42\n```')
+    await page.reload()
+    await openChannel(page, channel)
+
+    const block = timeline(page).locator('pre').first()
+    await expect(block).toContainText('const answer = 42', { timeout: 30_000 })
+    await block.hover()
+    await timeline(page).getByRole('button', { name: 'Copy code' }).click()
+    await expect(timeline(page).getByRole('button', { name: 'Copied' })).toBeVisible()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('const answer = 42')
+
+    await block.hover()
+    await timeline(page).getByRole('button', { name: 'View the message source' }).first().click()
+    const dialog = page.getByRole('dialog', { name: 'Message source' })
+    await expect(dialog.getByRole('region', { name: 'As this device reads it, decrypted' }))
+      .toContainText('const answer = 42')
+    const stored = dialog.getByRole('region', { name: 'As the server holds it, encrypted' })
+    await expect(stored).toContainText('"type": "m.room.encrypted"')
+    await expect(stored).not.toContainText('answer')
+
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+  })
+})

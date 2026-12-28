@@ -104,6 +104,7 @@ export function fakeMatrix(overrides: Partial<MatrixContextValue> = {}): MatrixC
     toggleReaction: vi.fn().mockResolvedValue(undefined),
     deleteMessage: vi.fn().mockResolvedValue(undefined),
     togglePinned: vi.fn().mockResolvedValue(undefined),
+    eventSource: vi.fn().mockReturnValue(null),
     openThread: vi.fn(),
     closeThread: vi.fn(),
     createDm: vi.fn().mockResolvedValue(undefined),

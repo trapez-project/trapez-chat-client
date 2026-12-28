@@ -9,6 +9,7 @@ import {
   loadOlderMessages,
 } from '../matrix/timeline'
 import type { OlderMessages } from '../matrix/timeline'
+import { eventSource as sourceOf } from '../matrix/eventSource'
 import {
   aggregateReactions,
   canPin,
@@ -288,6 +289,12 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
     [clientRef, pinned],
   )
 
+  /** A message as raw JSON, for somebody looking for a fault. */
+  const eventSource = useCallback(
+    (roomId: string, eventId: string) => (clientRef.current ? sourceOf(clientRef.current, roomId, eventId) : null),
+    [clientRef],
+  )
+
   /** Whether this person may delete a message that person wrote. */
   const canDeleteMessage = useCallback(
     (senderId: string) => canRedact(powerLevels, myUserId, senderId, creators),
@@ -328,6 +335,7 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
     toggleReaction,
     deleteMessage,
     togglePinned,
+    eventSource,
     reset,
   }
 }
