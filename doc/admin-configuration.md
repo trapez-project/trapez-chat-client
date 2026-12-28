@@ -490,6 +490,24 @@ do so. It is encrypted with the message.*
   person stops typing, without the question. In an encrypted room it asks,
   whatever `openRooms` says.
 
+What it costs in storage. A preview Synapse fetches for a reader lives in its
+URL cache, which Synapse clears out by itself. A preview inside a message is
+part of the message and stays as long as the message does, and its picture is
+a file of the room: a scaled copy, at most 800×600 pixels and 1 MB, for every
+link somebody previews. In an encrypted room that copy is ciphertext under no
+name, with what that means for the media store
+([Files](encryption.md#files)), and it ages out under the same
+`media_retention` rules as any other file. On a test instance this is nothing;
+on a server that keeps everything it is a line in the disk budget.
+
+The switch therefore decides three things, and they are worth telling apart
+before turning it off. `urlPreview.enabled: false` means this server fetches
+no pages. It does not mean nobody here sees a preview: previews inside other
+people's messages still appear. And it means nobody here can add one to a
+message, because adding one is a fetch. Somebody who turns previews off to
+keep the server from reaching out has also decided that their own people send
+no cards, whether they meant to or not.
+
 With `urlPreview.enabled: false` the box offers nothing: this server fetches
 no previews, so there is nothing to add. With previews off in Synapse
 (Level 2 below) the box says *There is no preview for this link*, and the
