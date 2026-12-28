@@ -1770,6 +1770,14 @@ msgstr "Pitch"
 msgid "Pixel for pixel (1)"
 msgstr "Pixel for pixel (1)"
 
+#: src/components/MessageBubble.tsx
+msgid "Play recording"
+msgstr "Play recording"
+
+#: src/components/MessageBubble.tsx
+msgid "Play video"
+msgstr "Play video"
+
 #: src/components/ProfileModal.tsx
 msgid "Please select an image file."
 msgstr "Please select an image file."
