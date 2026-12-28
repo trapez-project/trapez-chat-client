@@ -644,7 +644,8 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
         <div className="shrink-0 border-t border-gray-200">
           <MessageInput
             placeholder={roomName !== null ? t`Message #${roomName}` : t`Send a message…`}
-            onSend={(body) => sendMessage(body)}
+            onSend={(body, preview) => preview ? sendMessage(body, undefined, undefined, preview) : sendMessage(body)}
+            previews
             onFile={(file) => sendFile(file)}
             members={members}
             myUserId={currentUserId}

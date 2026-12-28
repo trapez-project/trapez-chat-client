@@ -463,11 +463,43 @@ any link. So Trapez shows one only under the link it was sent for, takes the
 site's name on the card from that link and never from the card, and says
 whose preview it is: *Preview sent by Fred.*
 
+### Adding a preview to a message
+
+Trapez sends previews the same way. When what somebody is writing contains a
+link, the message box offers *Add a preview of example.org*. Pressing it asks
+their own server for the preview, once, and shows the card under the box with
+the line *Goes along with the message*. When the message is sent, the card goes
+inside it. In an encrypted room it is encrypted with the message, and its
+picture is copied into the room as an encrypted file, the same way as an
+attachment. A picture over 1 MB is left out; the words still go.
+
+What this changes is who fetches. Without it, every reader's server fetches the
+page for itself, as each reader presses the button. With it, one server fetches
+it, the sender's, while they write. The readers' servers fetch nothing and
+learn nothing. In an encrypted room the sender's server is told the link, as
+the hint under the box says: *Your server fetches it once, and sees the link to
+do so. It is encrypted with the message.*
+
+- **Nothing added**: the message goes without a preview, as before, and each
+  reader sees the button under the link.
+- **Removed** with the ×: the message says that its sender removed the preview
+  (an empty list), so no reader's client fetches one in its place. *Add it
+  again* undoes that before sending.
+- **By itself**: for a domain on a list, and in a room that is not encrypted
+  with `openRooms: "automatic"`, the box fetches the preview a moment after the
+  person stops typing, without the question. In an encrypted room it asks,
+  whatever `openRooms` says.
+
+With `urlPreview.enabled: false` the box offers nothing: this server fetches
+no previews, so there is nothing to add. With previews off in Synapse
+(Level 2 below) the box says *There is no preview for this link*, and the
+message goes without one.
+
 ### Privacy implications (GDPR)
 
 - The user's **browser IP is never exposed** to the third-party website.
 - The **Synapse server's IP** contacts the external site. Under GDPR this counts as processing personal data (the URL may contain identifiers) on behalf of your users, even though it is server-side.
-- A preview is fetched when somebody **asks for it**, or when its domain is listed, or, with `openRooms: "automatic"`, when anyone **renders** a message with the link in a room Synapse can read. Synapse caches results to limit repeated requests, but a first fetch per URL (per cache TTL) does occur.
+- A preview is fetched when somebody **asks for it**, under a link or in the message box, or when its domain is listed, or, with `openRooms: "automatic"`, when anyone **renders** or writes a message with the link in a room Synapse can read. Synapse caches results to limit repeated requests, but a first fetch per URL (per cache TTL) does occur.
 
 ### Disabling URL previews
 
@@ -485,7 +517,7 @@ Set `urlPreview.enabled` to `false` in `config.json`:
 }
 ```
 
-Reload the page. The preview card will never appear and no preview API calls will be made from the client.
+Reload the page. No link shows a preview button or a card of its own, the message box offers none, and no preview API calls are made from the client. The Privacy panel says so.
 
 **Level 2 — Synapse server (recommended for full data minimisation)**
 

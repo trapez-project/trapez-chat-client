@@ -1,5 +1,12 @@
 import type { MatrixClient, MatrixEvent } from 'matrix-js-sdk'
-import { encryptAttachment, isRoomEncrypted } from '@trapez-project/matrix-core'
+import {
+  BUNDLED_PREVIEWS,
+  bundledPreviewsContent,
+  encryptAttachment,
+  isRoomEncrypted,
+  type BundledPreview,
+} from '@trapez-project/matrix-core'
+import { authedFetch } from './sessionWorker'
 import type { MatrixMessage, UrlPreviewResult } from '../types/matrix'
 import { toHtml } from '../utils/markdown'
 
@@ -37,6 +44,92 @@ export interface ThreadOptions {
 }
 
 /**
+ * What the message box decided about a link's preview: this one goes with
+ * the message, or none does. Nothing decided — nobody asked for one — is no
+ * value at all, and readers may still ask for their own.
+ */
+export type OutgoingPreview =
+  | { url: string; result: UrlPreviewResult }
+  | { url: string; removed: true }
+
+export interface TextOptions extends ThreadOptions {
+  /** The preview chosen in the message box, if anything was chosen. */
+  preview?: OutgoingPreview
+}
+
+/**
+ * Whether a file sent to this room must be encrypted. A room this client
+ * cannot find counts as encrypted: a file encrypted for an open room costs a
+ * server-side thumbnail, and the other mistake cannot be taken back.
+ */
+function filesEncryptedIn(client: MatrixClient, roomId: string): boolean {
+  const room = client.getRoom(roomId)
+  return !room || isRoomEncrypted(room)
+}
+
+/** The largest preview picture that goes along; anything bigger goes without. */
+const MAX_PREVIEW_PICTURE = 1024 * 1024
+
+/**
+ * A preview's picture, made a file of the room.
+ *
+ * The homeserver keeps the picture it fetched with the preview in its URL
+ * cache, which it clears out, and as a plain file even when the room is
+ * encrypted. So a scaled copy is fetched from it and uploaded again like an
+ * attachment: encrypted where attachments are, and kept like them.
+ */
+async function previewPicture(
+  client: MatrixClient,
+  roomId: string,
+  mxc: string,
+): Promise<Pick<BundledPreview, 'imageUrl' | 'imageEncryption' | 'imageType' | 'imageSize'>> {
+  const url = client.mxcUrlToHttp(mxc, 800, 600, 'scale', false, undefined, true)
+  if (!url) throw new Error('The picture has no address the browser can fetch.')
+  const response = await authedFetch(url)
+  if (!response.ok) throw new Error(`The server answered ${response.status}.`)
+  const picture = await response.blob()
+  if (picture.size > MAX_PREVIEW_PICTURE) throw new Error('The picture is too large to send along.')
+  const described = { ...(picture.type ? { imageType: picture.type } : {}), imageSize: picture.size }
+
+  if (filesEncryptedIn(client, roomId)) {
+    const { data, file } = await encryptAttachment(await picture.arrayBuffer())
+    const { content_uri } = (await client.uploadContent(
+      new Blob([data], { type: 'application/octet-stream' }),
+      { type: 'application/octet-stream', includeFilename: false },
+    )) as { content_uri: string }
+    return { imageEncryption: { ...file, url: content_uri }, ...described }
+  }
+  const { content_uri } = (await client.uploadContent(picture, {
+    type: picture.type || 'application/octet-stream',
+    includeFilename: false,
+  })) as { content_uri: string }
+  return { imageUrl: content_uri, ...described }
+}
+
+/**
+ * The preview as it goes into the message. Without its picture if the
+ * picture could not be had: the words are most of a preview, and a message
+ * should not fail to send over a thumbnail.
+ */
+async function previewToSend(
+  client: MatrixClient,
+  roomId: string,
+  { url, result }: { url: string; result: UrlPreviewResult },
+): Promise<BundledPreview> {
+  const preview: BundledPreview = {
+    matchedUrl: url,
+    ...(result.title ? { title: result.title } : {}),
+    ...(result.description ? { description: result.description } : {}),
+  }
+  if (!result.imageUrl) return preview
+  try {
+    return { ...preview, ...(await previewPicture(client, roomId, result.imageUrl)) }
+  } catch {
+    return preview
+  }
+}
+
+/**
  * The relation that makes a message a thread reply.
  *
  * `m.in_reply_to` is a fallback for clients that do not know about threads,
@@ -57,18 +150,31 @@ function threadRelation(
   }
 }
 
-/** Sends a text message, optionally into a thread. */
+/**
+ * Sends a text message, optionally into a thread, optionally with the link
+ * preview chosen in the message box.
+ *
+ * A preview goes inside the message, where an encrypted room encrypts it
+ * with the rest: fetched once, by the sender's server, and nobody else's
+ * server needs to visit the page. A preview the sender removed goes as an
+ * empty list, so that readers do not go and fetch one anyway.
+ */
 export async function sendText(
   client: MatrixClient,
   roomId: string,
   body: string,
-  { threadRootId, alsoInChannel = true }: ThreadOptions = {},
+  { threadRootId, alsoInChannel = true, preview }: TextOptions = {},
 ): Promise<void> {
   const content: Record<string, unknown> = {
     msgtype: 'm.text',
     body,
     format: 'org.matrix.custom.html',
     formatted_body: toHtml(body),
+  }
+  if (preview) {
+    content[BUNDLED_PREVIEWS] = 'removed' in preview
+      ? []
+      : bundledPreviewsContent([await previewToSend(client, roomId, preview)])
   }
   if (threadRootId) content['m.relates_to'] = threadRelation(threadRootId, alsoInChannel)
   await client.sendEvent(roomId, 'm.room.message' as never, content as never)
@@ -134,8 +240,7 @@ export async function sendFile(
   file: File,
   { threadRootId, alsoInChannel = true }: ThreadOptions = {},
 ): Promise<void> {
-  const room = client.getRoom(roomId)
-  const encrypt = !room || isRoomEncrypted(room)
+  const encrypt = filesEncryptedIn(client, roomId)
   const msgtype = msgtypeFor(file.type)
   const content: Record<string, unknown> = {
     msgtype,

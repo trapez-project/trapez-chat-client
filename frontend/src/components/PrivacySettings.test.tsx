@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import PrivacySettings from './PrivacySettings'
 import { renderWithMatrix } from '../test/matrix'
 import type { PrivacySwitch } from '../hooks/useReadState'
@@ -36,16 +36,23 @@ describe('PrivacySettings', () => {
     previews = { enabled: true, openRooms: 'ask', domains: [] }
   })
 
-  it('is not there at all when the operator has fixed both settings and switched previews off', async () => {
+  it('says that this server fetches no previews, and that a preview in a message still appears', async () => {
+    // Even with both switches fixed: a card that arrives inside somebody's
+    // message shows where previews are off, and without this sentence that
+    // looks like the setting not working.
     previews = { enabled: false, openRooms: 'ask', domains: [] }
-    renderWithMatrix(<PrivacySettings />, {
+    const { user } = renderWithMatrix(<PrivacySettings />, {
       readReceiptsSetting: hidden,
       presenceSetting: hidden,
     })
-    // The configuration arrives in an effect; let it.
-    await act(() => Promise.resolve())
 
-    expect(screen.queryByRole('button', { name: 'Privacy settings' })).toBeNull()
+    await user.click(await screen.findByRole('button', { name: 'Privacy settings' }))
+
+    expect(screen.getByRole('heading', { name: 'Link previews' })).toBeInTheDocument()
+    expect(screen.getByText(/Your server fetches no link previews/)).toHaveTextContent(
+      'shown with their name under it',
+    )
+    expect(screen.queryByRole('list', { name: 'Your domains' })).toBeNull()
   })
 
   it('is there for the preview list alone when both switches are fixed', async () => {

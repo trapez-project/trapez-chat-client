@@ -67,9 +67,17 @@ msgstr "Annehmen"
 msgid "Accept the invitation to {roomName}"
 msgstr "Einladung in {roomName} annehmen"
 
+#: src/components/ComposerPreview.tsx
+msgid "Add a preview of {host}"
+msgstr "Vorschau von {host} anfügen"
+
 #: src/components/MessageBubble.tsx
 msgid "Add a reaction"
 msgstr "Reaktion hinzufügen"
+
+#: src/components/ComposerPreview.tsx
+msgid "Add it again"
+msgstr "Wieder anfügen"
 
 #: src/components/sidebar/DmItem.tsx
 msgid "Add user (creates a new conversation to preserve history)"
@@ -281,6 +289,10 @@ msgstr "Zur Nachricht von {repliedSender}, auf die hier geantwortet wird"
 msgid "Go to the message this replies to"
 msgstr "Zur Nachricht, auf die hier geantwortet wird"
 
+#: src/components/ComposerPreview.tsx
+msgid "Goes along with the message."
+msgstr "Wird mit der Nachricht mitgeschickt."
+
 #: src/components/sidebar/NewDmForm.tsx
 msgid "Group conversation with {count} people"
 msgstr "Gruppenunterhaltung mit {count} Personen"
@@ -397,6 +409,7 @@ msgstr "Audio wird geladen…"
 msgid "Loading earlier messages…"
 msgstr "Ältere Nachrichten werden geladen…"
 
+#: src/components/ComposerPreview.tsx
 #: src/components/UrlPreview.tsx
 msgid "Loading the preview…"
 msgstr "Vorschau wird geladen…"
@@ -566,6 +579,10 @@ msgstr "Diese Nachricht vorlesen"
 msgid "Register"
 msgstr "Registrieren"
 
+#: src/components/ComposerPreview.tsx
+msgid "Remove the preview"
+msgstr "Vorschau entfernen"
+
 #: src/components/MessageBubble.tsx
 msgid "Reply"
 msgstr "Antworten"
@@ -728,6 +745,10 @@ msgstr "Die Datei bleibt auf dem Server, bis die Administration sie entfernt."
 msgid "The image could not be loaded."
 msgstr "Das Bild konnte nicht geladen werden."
 
+#: src/components/ComposerPreview.tsx
+msgid "The message goes without a preview."
+msgstr "Die Nachricht wird ohne Vorschau gesendet."
+
 #: src/components/MessageBubble.tsx
 msgid "The recording could not be loaded."
 msgstr "Die Aufnahme konnte nicht geladen werden."
@@ -760,6 +781,7 @@ msgstr "Das Video konnte nicht geladen werden."
 msgid "There is no chat server at this address."
 msgstr "Unter dieser Adresse gibt es keinen Chat-Server."
 
+#: src/components/ComposerPreview.tsx
 #: src/components/UrlPreview.tsx
 msgid "There is no preview for this link."
 msgstr "Für diesen Link gibt es keine Vorschau."
@@ -914,6 +936,14 @@ msgstr "Sie werden nur benachrichtigt, wenn jemand Sie erwähnt."
 #: src/components/WorkspaceSidebar.tsx
 msgid "Your account"
 msgstr "Ihr Konto"
+
+#: src/components/ComposerPreview.tsx
+msgid "Your server fetches it once, and it goes along with the message."
+msgstr "Ihr Server ruft sie einmal ab, und sie wird mit der Nachricht mitgeschickt."
+
+#: src/components/ComposerPreview.tsx
+msgid "Your server fetches it once, and sees the link to do so. It is encrypted with the message."
+msgstr "Ihr Server ruft sie einmal ab und sieht dafür den Link. Sie wird mit der Nachricht verschlüsselt."
 
 #: src/components/UrlPreview.tsx
 msgid "Your server fetches it, and sees the link to do so."

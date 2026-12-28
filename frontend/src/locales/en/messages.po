@@ -67,9 +67,17 @@ msgstr "Accept"
 msgid "Accept the invitation to {roomName}"
 msgstr "Accept the invitation to {roomName}"
 
+#: src/components/ComposerPreview.tsx
+msgid "Add a preview of {host}"
+msgstr "Add a preview of {host}"
+
 #: src/components/MessageBubble.tsx
 msgid "Add a reaction"
 msgstr "Add a reaction"
+
+#: src/components/ComposerPreview.tsx
+msgid "Add it again"
+msgstr "Add it again"
 
 #: src/components/sidebar/DmItem.tsx
 msgid "Add user (creates a new conversation to preserve history)"
@@ -281,6 +289,10 @@ msgstr "Go to the message from {repliedSender} that this replies to"
 msgid "Go to the message this replies to"
 msgstr "Go to the message this replies to"
 
+#: src/components/ComposerPreview.tsx
+msgid "Goes along with the message."
+msgstr "Goes along with the message."
+
 #: src/components/sidebar/NewDmForm.tsx
 msgid "Group conversation with {count} people"
 msgstr "Group conversation with {count} people"
@@ -397,6 +409,7 @@ msgstr "Loading audio…"
 msgid "Loading earlier messages…"
 msgstr "Loading earlier messages…"
 
+#: src/components/ComposerPreview.tsx
 #: src/components/UrlPreview.tsx
 msgid "Loading the preview…"
 msgstr "Loading the preview…"
@@ -566,6 +579,10 @@ msgstr "Read this message aloud"
 msgid "Register"
 msgstr "Register"
 
+#: src/components/ComposerPreview.tsx
+msgid "Remove the preview"
+msgstr "Remove the preview"
+
 #: src/components/MessageBubble.tsx
 msgid "Reply"
 msgstr "Reply"
@@ -728,6 +745,10 @@ msgstr "The file stays on the server until an administrator removes it."
 msgid "The image could not be loaded."
 msgstr "The image could not be loaded."
 
+#: src/components/ComposerPreview.tsx
+msgid "The message goes without a preview."
+msgstr "The message goes without a preview."
+
 #: src/components/MessageBubble.tsx
 msgid "The recording could not be loaded."
 msgstr "The recording could not be loaded."
@@ -760,6 +781,7 @@ msgstr "The video could not be loaded."
 msgid "There is no chat server at this address."
 msgstr "There is no chat server at this address."
 
+#: src/components/ComposerPreview.tsx
 #: src/components/UrlPreview.tsx
 msgid "There is no preview for this link."
 msgstr "There is no preview for this link."
@@ -914,6 +936,14 @@ msgstr "You are notified only when somebody mentions you."
 #: src/components/WorkspaceSidebar.tsx
 msgid "Your account"
 msgstr "Your account"
+
+#: src/components/ComposerPreview.tsx
+msgid "Your server fetches it once, and it goes along with the message."
+msgstr "Your server fetches it once, and it goes along with the message."
+
+#: src/components/ComposerPreview.tsx
+msgid "Your server fetches it once, and sees the link to do so. It is encrypted with the message."
+msgstr "Your server fetches it once, and sees the link to do so. It is encrypted with the message."
 
 #: src/components/UrlPreview.tsx
 msgid "Your server fetches it, and sees the link to do so."
