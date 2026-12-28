@@ -14,7 +14,12 @@ import { renderWithMatrix } from '../test/matrix'
 describe('PreviewDomainsSettings', () => {
   it('says what the list does and what it costs, and how to fill it', () => {
     renderWithMatrix(<PreviewDomainsSettings adminDomains={[]} />)
-    expect(screen.getByRole('heading', { name: 'Link previews without asking' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Link previews' })).toBeInTheDocument()
+    // What happens to every other link, so that a channel full of buttons
+    // does not look like a fault.
+    expect(
+      screen.getByText('A link shows a button first, and its preview is fetched only when somebody presses it.'),
+    ).toBeInTheDocument()
     expect(screen.getByText(/the site learns that its link was shared here/)).toBeInTheDocument()
     expect(screen.getByText(/In an encrypted conversation your server also sees the link/)).toBeInTheDocument()
     expect(screen.getByText(/Whoever runs the server can read it/)).toBeInTheDocument()
@@ -27,9 +32,11 @@ describe('PreviewDomainsSettings', () => {
     renderWithMatrix(<PreviewDomainsSettings adminDomains={[]} openRoomsAutomatic />)
     expect(
       screen.getByText(
-        'In conversations that are not encrypted, every link shows its preview without asking. Your administrator has set it so.',
+        'In an encrypted conversation a link shows a button first, and its preview is fetched only when somebody presses it. In conversations that are not encrypted, every link shows its preview without asking. Your administrator has set it so.',
       ),
     ).toBeInTheDocument()
+    // Not the sentence for an installation that asks everywhere.
+    expect(screen.queryByText(/^A link shows a button first/)).toBeNull()
   })
 
   it('lists the domains and takes one off', async () => {

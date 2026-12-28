@@ -57,7 +57,7 @@ describe('PrivacySettings', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Privacy settings' }))
 
-    expect(screen.getByRole('heading', { name: 'Link previews without asking' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Link previews' })).toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'Set by your administrator, for everybody here' })).toHaveTextContent(
       'intranet.example.com',
     )

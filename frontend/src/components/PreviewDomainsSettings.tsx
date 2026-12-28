@@ -59,19 +59,27 @@ export default function PreviewDomainsSettings({
   return (
     <section aria-labelledby={`${ids}-title`} className="py-3">
       <h3 id={`${ids}-title`} className="text-sm font-medium text-white">
-        Link previews without asking
+        Link previews
       </h3>
-      <p className="mt-0.5 text-xs text-gray-300">
-        Links to these domains, and to anything under them, show their preview in every conversation
+      {/* What happens to every other link comes first. "Previews on" in the
+          configuration reads as "previews appear", and a channel full of
+          buttons then looks broken unless something says that it is meant. */}
+      {openRoomsAutomatic ? (
+        <p className="mt-0.5 text-xs text-gray-300">
+          In an encrypted conversation a link shows a button first, and its preview is fetched only when
+          somebody presses it. In conversations that are not encrypted, every link shows its preview
+          without asking. Your administrator has set it so.
+        </p>
+      ) : (
+        <p className="mt-0.5 text-xs text-gray-300">
+          A link shows a button first, and its preview is fetched only when somebody presses it.
+        </p>
+      )}
+      <p className="mt-1 text-xs text-gray-300">
+        Links to the domains below, and to anything under them, show their preview in every conversation
         without asking. Your server fetches each one, so the site learns that its link was shared here.
         In an encrypted conversation your server also sees the link.
       </p>
-      {openRoomsAutomatic && (
-        <p className="mt-1 text-xs text-gray-300">
-          In conversations that are not encrypted, every link shows its preview without asking. Your
-          administrator has set it so.
-        </p>
-      )}
 
       {previewDomains.length === 0 ? (
         <p className="mt-2 text-xs text-gray-300">
