@@ -22,7 +22,7 @@ import { getAppConfig, type AppConfig } from '../appConfig'
  * - a switch the operator forced off is not here at all.
  *
  * Below them, while link previews are switched on, the list of domains whose
- * previews load in an encrypted room without asking — see
+ * previews load without asking — see
  * `PreviewDomainsSettings`. When none of the three is there, there is
  * nothing to open, so the button does not appear either.
  */
@@ -163,7 +163,10 @@ export default function PrivacySettings() {
 
           {previewList && (
             <div className={switches ? 'mt-3 border-t border-gray-700' : ''}>
-              <PreviewDomainsSettings adminDomains={previews.encryptedRoomDomains} />
+              <PreviewDomainsSettings
+                adminDomains={previews.domains}
+                openRoomsAutomatic={previews.openRooms === 'automatic'}
+              />
             </div>
           )}
 

@@ -4,17 +4,28 @@ import { normaliseDomain } from '../matrix/previewDomains'
 import { plainError } from '../utils/plainError'
 
 /**
- * The domains whose link previews load in an encrypted room without asking:
- * the person's own list, which they can change, and the administrator's,
- * which they can only see.
+ * The domains whose link previews load without asking, in every room: the
+ * person's own list, which they can change, and the administrator's, which
+ * they can only see.
  *
- * Shown so that nobody has to guess why a link in an encrypted room previews
- * by itself — and so that a domain somebody added with one press under a
- * link can be taken off again. The costs are said where the choice is made:
- * the server fetches each preview and so sees the link, and the list itself
+ * Shown so that nobody has to guess why some links preview by themselves —
+ * and so that a domain somebody added with one press under a link can be
+ * taken off again. The costs are said where the choice is made: the server
+ * visits each page, so the site learns its link was shared here; in an
+ * encrypted room the server is told the link to do so; and the list itself
  * is kept where the server can read it.
+ *
+ * When the administrator made open rooms preview by themselves, that is said
+ * here too, for the same reason the administrator's list is shown: a person
+ * should be able to find out what was decided for them.
  */
-export default function PreviewDomainsSettings({ adminDomains }: { adminDomains: readonly string[] }) {
+export default function PreviewDomainsSettings({
+  adminDomains,
+  openRoomsAutomatic = false,
+}: {
+  adminDomains: readonly string[]
+  openRoomsAutomatic?: boolean
+}) {
   const { previewDomains, addPreviewDomain, removePreviewDomain } = useMatrix()
   const [draft, setDraft] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
@@ -48,12 +59,19 @@ export default function PreviewDomainsSettings({ adminDomains }: { adminDomains:
   return (
     <section aria-labelledby={`${ids}-title`} className="py-3">
       <h3 id={`${ids}-title`} className="text-sm font-medium text-white">
-        Link previews in encrypted conversations
+        Link previews without asking
       </h3>
       <p className="mt-0.5 text-xs text-gray-300">
-        Links to these domains, and to anything under them, show their preview without asking. Your
-        server fetches each one, and sees the link to do so.
+        Links to these domains, and to anything under them, show their preview in every conversation
+        without asking. Your server fetches each one, so the site learns that its link was shared here.
+        In an encrypted conversation your server also sees the link.
       </p>
+      {openRoomsAutomatic && (
+        <p className="mt-1 text-xs text-gray-300">
+          In conversations that are not encrypted, every link shows its preview without asking. Your
+          administrator has set it so.
+        </p>
+      )}
 
       {previewDomains.length === 0 ? (
         <p className="mt-2 text-xs text-gray-300">

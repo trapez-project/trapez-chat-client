@@ -1,31 +1,83 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import { renderWithMatrix, aRoom } from '../test/matrix'
 import UrlPreview from './UrlPreview'
 
 let previewsEnabled = true
+let openRooms: 'ask' | 'automatic' = 'ask'
 let adminDomains: string[] = []
 vi.mock('../appConfig', () => ({
-  getAppConfig: async () => ({ urlPreview: { enabled: previewsEnabled, encryptedRoomDomains: adminDomains } }),
+  getAppConfig: async () => ({ urlPreview: { enabled: previewsEnabled, openRooms, domains: adminDomains } }),
 }))
 
 /**
  * The preview is fetched by the homeserver, which is what keeps a reader's
- * address away from the far site. In an encrypted room that same request
- * would hand the server a link out of a conversation it cannot read.
+ * address away from the far site. Fetching it still tells the site that its
+ * link was shared here, so it waits for somebody to ask — and in an
+ * encrypted room the same request would also hand the server a link out of
+ * a conversation it cannot read.
  */
 describe('the link preview', () => {
   const room = aRoom({ name: 'general' })
 
-  it('asks the homeserver in a room the homeserver can already read', async () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('asks first in a room the homeserver can read, too', async () => {
     const { matrix } = renderWithMatrix(<UrlPreview url="https://example.org/a" />, {
       rooms: [room],
       currentRoomId: room.roomId,
     })
 
-    await waitFor(() => expect(matrix.fetchUrlPreview).toHaveBeenCalledWith('https://example.org/a'))
+    expect(await screen.findByRole('button', { name: 'Show a preview of example.org' })).toBeInTheDocument()
+    // The cost there is the far site's, and the button says so — not the
+    // server's, which reads the room anyway.
+    expect(screen.getByText('Your server fetches it, so the site learns that its link was shared here.')).toBeInTheDocument()
+    expect(matrix.fetchUrlPreview).not.toHaveBeenCalled()
+  })
+
+  it('fetches by itself in an open room when the administrator set it so', async () => {
+    openRooms = 'automatic'
+    const { matrix } = renderWithMatrix(<UrlPreview url="https://example.org/auto" />, {
+      rooms: [room],
+      currentRoomId: room.roomId,
+      fetchUrlPreview: vi.fn().mockResolvedValue({ title: 'Automatic' }),
+    })
+
+    expect(await screen.findByText('Automatic')).toBeInTheDocument()
+    expect(matrix.fetchUrlPreview).toHaveBeenCalledExactlyOnceWith('https://example.org/auto')
+    // Fetched fresh, so there is nothing to say about when.
+    expect(screen.queryByText(/not asked again/)).not.toBeInTheDocument()
+    openRooms = 'ask'
+  })
+
+  it('still asks in an encrypted room when the administrator made open rooms automatic', async () => {
+    openRooms = 'automatic'
+    const secret = aRoom({ name: 'secret', encrypted: true })
+    const { matrix } = renderWithMatrix(<UrlPreview url="https://example.org/still" />, {
+      rooms: [secret],
+      currentRoomId: secret.roomId,
+    })
+
+    expect(await screen.findByRole('button', { name: /Show a preview/ })).toBeInTheDocument()
+    expect(matrix.fetchUrlPreview).not.toHaveBeenCalled()
+    openRooms = 'ask'
+  })
+
+  it('asks the server for that one link when somebody presses it in an open room', async () => {
+    const { matrix, user } = renderWithMatrix(<UrlPreview url="https://example.org/open-press" />, {
+      rooms: [room],
+      currentRoomId: room.roomId,
+      fetchUrlPreview: vi.fn().mockResolvedValue({ title: 'Asked for' }),
+    })
+
+    await user.click(await screen.findByRole('button', { name: /Show a preview/ }))
+
+    expect(await screen.findByText('Asked for')).toBeInTheDocument()
+    expect(matrix.fetchUrlPreview).toHaveBeenCalledExactlyOnceWith('https://example.org/open-press')
   })
 
   it('asks nobody anything in an encrypted room until somebody presses the button', async () => {
@@ -82,6 +134,7 @@ describe('the link preview', () => {
       currentRoomId: room.roomId,
       fetchUrlPreview: vi.fn().mockResolvedValue({ title: 'Known page' }),
     })
+    await open.user.click(await screen.findByRole('button', { name: /Show a preview/ }))
     expect(await screen.findByText('Known page')).toBeInTheDocument()
     open.unmount()
 
@@ -146,6 +199,19 @@ describe('the link preview', () => {
     await waitFor(() => expect(container).toBeEmptyDOMElement())
     expect(matrix.fetchUrlPreview).not.toHaveBeenCalled()
     previewsEnabled = true
+  })
+
+  it("previews a listed domain without asking in an open room as well", async () => {
+    adminDomains = ['example.com']
+    const { matrix } = renderWithMatrix(<UrlPreview url="https://wiki.example.com/start" />, {
+      rooms: [room],
+      currentRoomId: room.roomId,
+      fetchUrlPreview: vi.fn().mockResolvedValue({ title: 'The wiki' }),
+    })
+
+    expect(await screen.findByText('The wiki')).toBeInTheDocument()
+    expect(matrix.fetchUrlPreview).toHaveBeenCalledOnce()
+    adminDomains = []
   })
 
   it("previews a link without asking when the administrator's list covers its domain", async () => {
@@ -219,23 +285,31 @@ describe('the link preview', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('codeberg.org could not be added to your list. Try again.')
   })
 
-  it('shows a preview fetched once again from memory, without asking a second time', async () => {
+  it('shows a preview this page already has in another open room, saying when it was loaded', async () => {
     // Read from the cache while rendering, not copied into state by an
     // effect: the second bubble with the same link must still show it.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 28, 10, 13) })
     const url = 'https://example.org/cached'
     const first = renderWithMatrix(<UrlPreview url={url} />, {
       rooms: [room],
       currentRoomId: room.roomId,
       fetchUrlPreview: vi.fn().mockResolvedValue({ title: 'Example page' }),
     })
+    await first.user.click(await screen.findByRole('button', { name: /Show a preview/ }))
     expect(await screen.findByText('Example page')).toBeInTheDocument()
+    // Fetched on request, just now: nothing to explain.
+    expect(screen.queryByText(/not asked again/)).not.toBeInTheDocument()
     first.unmount()
 
+    const elsewhere = aRoom({ name: 'random' })
     const second = renderWithMatrix(<UrlPreview url={url} />, {
-      rooms: [room],
-      currentRoomId: room.roomId,
+      rooms: [elsewhere],
+      currentRoomId: elsewhere.roomId,
     })
     expect(await screen.findByText('Example page')).toBeInTheDocument()
+    // The clock as the browser writes it: 10:13, or 10:13 AM.
+    expect(screen.getByText(/^Loaded at 10:13( AM)?\. The site was not asked again\.$/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Show a preview/ })).not.toBeInTheDocument()
     expect(second.matrix.fetchUrlPreview).not.toHaveBeenCalled()
   })
 })

@@ -78,7 +78,7 @@ Renders as a list with interactive-looking checkboxes. Checked items use `[x]` (
 [Link with title](https://example.com "Hover title")
 ```
 
-Plain `https://` URLs are also detected automatically and show a link preview card with title, description, and thumbnail.
+Plain `https://` URLs are also detected automatically. Under each one is a button that fetches a link preview card with title, description, and thumbnail, or the card itself when the link's domain is on a list; see [Every link asks first](admin-configuration.md#every-link-asks-first).
 
 ---
 
