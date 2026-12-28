@@ -73,6 +73,10 @@ msgstr "{count, plural, one {# new message from {people} people} other {# new me
 msgid "{count, plural, one {# pinned message} other {# pinned messages}}"
 msgstr "{count, plural, one {# pinned message} other {# pinned messages}}"
 
+#: src/components/sidebar/UnreadBadge.tsx
+msgid "{count, plural, one {# unread message} other {# unread messages}}"
+msgstr "{count, plural, one {# unread message} other {# unread messages}}"
+
 #: src/components/UrlPreview.tsx
 msgid "{domain} could not be added to your list. Try again."
 msgstr "{domain} could not be added to your list. Try again."

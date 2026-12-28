@@ -224,7 +224,8 @@ that it holds for the Trapez client.
 
 ### What stays working either way
 
-Unread counts and the "new messages" line do **not** depend on read receipts.
+Unread counts — the "new messages" line inside a conversation and the count beside
+its name in the list — do **not** depend on read receipts.
 Trapez remembers how far you have read in the browser you are reading in, and
 counts from that. A deployment with receipts switched off still shows you what
 arrived while you were away; it simply does not tell anybody else. The cost is

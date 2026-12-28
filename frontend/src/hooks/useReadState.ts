@@ -212,11 +212,14 @@ export function useReadState(
       if (!room) return 0
       return unreadCount(
         buildMessages(room),
-        markersRef.current[roomId] ?? null,
+        markers[roomId] ?? null,
         clientRef.current?.getUserId() ?? null,
       )
     },
-    [clientRef],
+    // The markers themselves, not the ref that follows them a render later:
+    // the list beside the conversation counts again when a room is read, and
+    // a ref would have it count from the marker before.
+    [clientRef, markers],
   )
 
   const reset = useCallback(() => {
