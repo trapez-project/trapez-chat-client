@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import { encryptAttachment } from '@trapez-project/matrix-core'
 import MessageBubble from './MessageBubble'
 import { aMessage, aRoom, renderWithMatrix } from '../test/matrix'
@@ -721,5 +721,30 @@ describe('a link to a message', () => {
     await user.click(screen.getByRole('link', { name: here }))
     expect(location.hash).toBe('#/room/!general%3Aexample.org/%24other')
     window.history.replaceState(null, '', location.pathname)
+  })
+
+  it("to a message on another company's Trapez is opened here, unless a modifier key asks for the page", async () => {
+    const theirs2 = 'https://chat.partner.example/#/room/!shared%3Apartner.example/%24decision'
+    renderWithMatrix(<MessageBubble message={theirs({ body: `see ${theirs2}` })} />)
+    // The preview offer under the link reads the configuration first.
+    await act(async () => {})
+    const opened: unknown[] = []
+    const listen = (event: Event) => opened.push((event as CustomEvent).detail)
+    window.addEventListener('trapez:open-message-link', listen)
+    try {
+      const link = screen.getByRole('link', { name: theirs2 })
+      const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+      link.dispatchEvent(click)
+      expect(click.defaultPrevented).toBe(true)
+      expect(opened).toEqual([{ roomId: '!shared:partner.example', eventId: '$decision', elsewhere: theirs2 }])
+      expect(location.hash).toBe('')
+
+      const withCtrl = new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true })
+      link.dispatchEvent(withCtrl)
+      expect(withCtrl.defaultPrevented).toBe(false)
+      expect(opened).toHaveLength(1)
+    } finally {
+      window.removeEventListener('trapez:open-message-link', listen)
+    }
   })
 })

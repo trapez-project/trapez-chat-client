@@ -1608,6 +1608,10 @@ msgstr "Öffnen"
 msgid "Open {name}"
 msgstr "{name} öffnen"
 
+#: src/components/PermalinkOpener.tsx
+msgid "Open it on {host}"
+msgstr "Auf {host} öffnen"
+
 #: src/components/MessageBubble.tsx
 msgid "Open larger"
 msgstr "Größer öffnen"
@@ -2508,6 +2512,10 @@ msgstr "Das ist die einzige Kopie. Niemand kann sie erneut abrufen, auch nicht d
 #: src/components/PermalinkOpener.tsx
 msgid "This link is to a conversation you are not in. Somebody in it can invite you."
 msgstr "Dieser Link führt zu einer Unterhaltung, in der Sie nicht sind. Jemand darin kann Sie einladen."
+
+#: src/components/PermalinkOpener.tsx
+msgid "This link, from {host}, is to a conversation you are not in. Somebody in it can invite you."
+msgstr "Dieser Link von {host} führt zu einer Unterhaltung, in der Sie nicht sind. Jemand darin kann Sie einladen."
 
 #: src/components/UnreadableMessage.tsx
 msgid "This message cannot be read on this device — it was sent to a set of devices this one is not in."
