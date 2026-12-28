@@ -247,10 +247,11 @@ export async function sendFile(
 ): Promise<void> {
   const encrypt = filesEncryptedIn(client, roomId)
   const msgtype = msgtypeFor(file.type)
+  const dimensions = msgtype === 'm.image' ? await imageDimensions(file) : undefined
   const content: Record<string, unknown> = {
     msgtype,
     body: file.name,
-    info: { mimetype: file.type, size: file.size },
+    info: { mimetype: file.type, size: file.size, ...dimensions },
   }
   if (encrypt) {
     const { data, file: keys } = await encryptAttachment(await file.arrayBuffer())
@@ -270,6 +271,40 @@ export async function sendFile(
   if (msgtype === 'm.file') content.filename = file.name
   if (threadRootId) content['m.relates_to'] = threadRelation(threadRootId, alsoInChannel)
   await client.sendEvent(roomId, 'm.room.message' as never, content as never)
+}
+
+/**
+ * How many pixels wide and high a picture is, for `info.w` and `info.h`: what
+ * lets every reader's app draw the picture's frame at its final size before
+ * the picture itself has arrived. Nothing, if the browser cannot tell — a
+ * picture it cannot decode is still sent, only without them. In an encrypted
+ * room they are encrypted with the rest of the message.
+ */
+async function imageDimensions(file: File): Promise<{ w: number; h: number } | undefined> {
+  if (typeof Image === 'undefined' || typeof URL.createObjectURL !== 'function') return undefined
+  let url: string | undefined
+  try {
+    url = URL.createObjectURL(file)
+    const img = new Image()
+    await new Promise<void>((resolve, reject) => {
+      // A browser that neither loads nor refuses must not hold the message up.
+      const timer = setTimeout(() => reject(new Error('The picture took too long to read.')), 2000)
+      img.onload = () => {
+        clearTimeout(timer)
+        resolve()
+      }
+      img.onerror = () => {
+        clearTimeout(timer)
+        reject(new Error('The picture could not be read.'))
+      }
+      img.src = url!
+    })
+    return img.naturalWidth && img.naturalHeight ? { w: img.naturalWidth, h: img.naturalHeight } : undefined
+  } catch {
+    return undefined
+  } finally {
+    if (url) URL.revokeObjectURL(url)
+  }
 }
 
 /**

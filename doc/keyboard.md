@@ -104,6 +104,22 @@ call does not take the focus from whatever you are typing.
 *Mute*, *Turn camera on* and *Share screen* say what they will do and change their
 words with the state: *Unmute*, *Turn camera off*, *Stop sharing*.
 
+### A picture opened larger
+
+A picture in a message is a button: **Enter** or **Space** opens it larger, in a dialog
+with the focus in it.
+
+| Key | What it does |
+|---|---|
+| **+** | Zoom in by a quarter |
+| **−** | Zoom out by a quarter |
+| **0** | Fit the picture to the window again |
+| **1** | Show it pixel for pixel |
+| **Escape** | Close it; the focus goes back to the picture |
+
+Ctrl with the mouse wheel zooms too, around the pointer. See
+[Pictures](message-actions.md#pictures).
+
 ### Settings panels
 
 *Display*, *Read aloud* and *Privacy* open a small panel with the focus in it. Tab moves

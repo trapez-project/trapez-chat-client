@@ -12,7 +12,9 @@ import { copyText } from '../utils/clipboard'
 import { useReadAloud } from '../a11y/readAloud'
 import { spokenMessage } from '../a11y/speech'
 import { formatSize, saveAttachment } from '../utils/saveAttachment'
-import { typeToOpen } from '../matrix/attachmentData'
+import { fetchedWhole, typeToOpen } from '../matrix/attachmentData'
+import { shownSize, type Size } from '../utils/zoom'
+import ImageViewer from './ImageViewer'
 import UnreadableMessage from './UnreadableMessage'
 import { isRemoved } from '../matrix/messages'
 import { POLL_ENTRY } from '../matrix/polls'
@@ -53,30 +55,77 @@ function StoredReadable({ message }: { message: MatrixMessage }) {
   )
 }
 
+/**
+ * The size of the copy a picture in a message is shown from: twice the
+ * widest it is drawn (`max-w-sm`, 384 CSS pixels), for screens with two
+ * device pixels to one. Scaled to fit, so a wide picture stays wide.
+ */
+const PICTURE_SIZE = 768
+
+/** The most room a picture takes in a message: `max-w-sm` wide, `max-h-80` high. */
+const PICTURE_FRAME: Size = { width: 384, height: 320 }
+
+/**
+ * A picture in a message: whole, in its own shape, at its own size or
+ * smaller, in a frame as large as the picture itself. Pressed, it opens
+ * larger, to be zoomed (see `ImageViewer`).
+ *
+ * The frame is drawn at its final size before the picture arrives when the
+ * message says how large the picture is (`info.w` and `info.h`, which Trapez
+ * and most other apps send), so that the conversation does not jump when it
+ * does. Grey only while there is nothing yet to show.
+ */
 function ImageAttachment({ message }: { message: MatrixMessage }) {
   const { t } = useLingui()
-  const image = useAttachmentUrl(message, 600)
+  const image = useAttachmentUrl(message, PICTURE_SIZE)
+  const [natural, setNatural] = useState<Size | null>(null)
+  const [viewing, setViewing] = useState(false)
+  const name = message.fileName ?? t`Image`
+  const shown = shownSize(natural ?? { width: message.imageWidth, height: message.imageHeight }, PICTURE_FRAME)
+  const sized = shown ? { width: shown.width, aspectRatio: `${shown.width} / ${shown.height}` } : undefined
+
   return (
-    <div className="mt-1.5 max-w-sm overflow-hidden rounded-lg border border-gray-200">
-      <div
-        className="relative bg-gray-100"
-        style={{ maxHeight: 320 }}
-      >
-        {image.url && (
-          <img
-            src={image.url}
-            className="block max-h-80 w-auto max-w-full object-contain"
-            alt={message.fileName ?? t`Image`}
-          />
-        )}
-        {image.failed && (
+    // As wide as the picture, so that a small one does not sit in a wide
+    // grey box; never so narrow that the file's name has no room.
+    <div className="mt-1.5 w-fit min-w-40 max-w-sm overflow-hidden rounded-lg border border-gray-200">
+      <div className="flex justify-center">
+        {image.url ? (
+          <button
+            type="button"
+            onClick={() => setViewing(true)}
+            aria-label={t`Open ${name}`}
+            title={t`Open larger`}
+            className="block max-w-full cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-600"
+          >
+            <img
+              src={image.url}
+              alt={name}
+              onLoad={(e) => {
+                const { naturalWidth: width, naturalHeight: height } = e.currentTarget
+                if (width && height) setNatural({ width, height })
+              }}
+              className="block max-w-full object-contain"
+              style={sized ?? { maxHeight: PICTURE_FRAME.height }}
+            />
+          </button>
+        ) : image.failed ? (
           <p className="px-3 py-6 text-xs text-gray-600"><Trans>The image could not be loaded.</Trans></p>
+        ) : (
+          <div aria-hidden="true" className="max-w-full bg-gray-100" style={sized ?? { width: 160, height: 96 }} />
         )}
       </div>
       <div className="flex items-center justify-between px-2 py-1 text-xs text-gray-500">
         <span className="truncate">{message.fileName}</span>
         {message.fileSize != null && <span className="ml-2 shrink-0">{formatSize(message.fileSize)}</span>}
       </div>
+      {viewing && image.url && (
+        <ImageViewer
+          message={message}
+          src={image.url}
+          whole={fetchedWhole(message, PICTURE_SIZE)}
+          onClose={() => setViewing(false)}
+        />
+      )}
     </div>
   )
 }

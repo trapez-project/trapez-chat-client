@@ -14,6 +14,7 @@ import type { VerificationProblem, VerificationView } from '../matrix/verificati
 import type { RecoveryProblem, RecoverySetUp, RecoveryState } from '../matrix/recovery'
 import type { CallParticipant, CallProblem, IncomingCall } from '../matrix/rtc'
 import type { CallStatus, DeviceChoice, VideoSource } from '../matrix/callMedia'
+import type { ThumbnailMethod } from '../matrix/media'
 import type {
   CreatedChannel,
   DirectoryListing,
@@ -117,7 +118,12 @@ export interface MatrixContextValue {
   displayName: string | null
   avatarUrl: string | null
   updateProfile: (newDisplayName: string, avatarFile?: File) => Promise<void>
-  mxcToHttp: (mxcUrl: string, width?: number, height?: number) => string | null
+  /**
+   * A file's address, or a smaller copy's when both sizes are given:
+   * cropped to fill the box by default, as avatars want, or `scale`d to fit
+   * it whole, as a picture in a message wants. See `matrix/media.ts`.
+   */
+  mxcToHttp: (mxcUrl: string, width?: number, height?: number, method?: ThumbnailMethod) => string | null
   fetchUrlPreview: (url: string) => Promise<UrlPreviewResult | null>
   sendEdit: (roomId: string, eventId: string, newBody: string) => Promise<void>
   /** Answers a message inline in the channel. Not a thread; see `openThread`. */
