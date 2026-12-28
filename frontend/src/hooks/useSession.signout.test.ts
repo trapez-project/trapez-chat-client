@@ -43,7 +43,11 @@ vi.mock('../matrix/sessionWorker', () => ({
 
 vi.mock('../matrix/stores', () => ({
   openSyncStore: () => Promise.resolve(undefined),
-  forgetStoredData: () => Promise.resolve(),
+  forgetStoredData: () => Promise.resolve(true),
+}))
+
+vi.mock('../matrix/forgottenDevice', () => ({
+  serverHasDeviceKeys: () => Promise.resolve(true),
 }))
 
 vi.mock('../matrix/recovery', () => ({

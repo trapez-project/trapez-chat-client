@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { devicesOf, registerUser } from '../fixtures/synapse'
+import { devicesOf, registerUser, serverForgetsDevice, serverHasKeysFor } from '../fixtures/synapse'
 import {
   createChannel,
   expectSignedIn,
@@ -219,6 +219,38 @@ test.describe('Where the sign-in is kept', () => {
 
       await signIn(page, user)
       expect(await device()).toBe(before)
+    })
+
+  test('a device the server has forgotten starts afresh, with its keys sent again',
+    async ({ page }) => {
+      // What a wipe does to a browser that never signed out. Found on the test
+      // instance: the phone came back as its old device, the server made a
+      // new device under that id without keys, and the encryption engine,
+      // sure it had sent its keys long ago, never sent them again. Nobody
+      // could encrypt to that device, and clearing the site's data by hand
+      // was the only way out.
+      const user = await registerUser('forgotten')
+      await signIn(page, user)
+
+      const device = async () => page.evaluate(() => localStorage.getItem('sc_device_id'))
+      const deviceId = await device()
+      expect(deviceId).toBeTruthy()
+      await expect.poll(() => serverHasKeysFor(user, deviceId!), { timeout: 20_000 }).toBe(true)
+
+      // The session ends the ordinary way, so the identity stays behind; then
+      // the server forgets the device, keys and all.
+      await tellTheWorker(page, { type: 'trapez-forget' })
+      await page.reload()
+      await expectSignedOut(page)
+      await serverForgetsDevice(user, deviceId!)
+      expect(await serverHasKeysFor(user, deviceId!)).toBe(false)
+
+      await signIn(page, user)
+
+      // Same device id, as on the phone, and this time its keys reach the
+      // server again.
+      expect(await device()).toBe(deviceId)
+      await expect.poll(() => serverHasKeysFor(user, deviceId!), { timeout: 20_000 }).toBe(true)
     })
 
   test('signing out revokes the session on the server, not only here',

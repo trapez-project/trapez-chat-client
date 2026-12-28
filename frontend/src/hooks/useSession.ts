@@ -18,7 +18,8 @@ import {
 } from '@trapez-project/matrix-core'
 import type { PendingInvite, SessionIdentity } from '@trapez-project/matrix-core'
 import { fetchUrlPreview as fetchPreview } from '../matrix/messages'
-import { startCrypto, type CryptoProblem } from '../matrix/crypto'
+import { pageCanEncrypt, startCrypto, type CryptoProblem } from '../matrix/crypto'
+import { serverHasDeviceKeys } from '../matrix/forgottenDevice'
 import {
   makeKeyHolder,
   recoveryState as readRecoveryState,
@@ -151,10 +152,26 @@ export function useSession(
       const session = ++sessionRef.current
       const current = () => sessionRef.current === session
 
+      // A device the server has forgotten — wiped, restored from an older
+      // backup, or signed out from elsewhere — but this browser has not. What
+      // it kept belongs to the server that was: rooms that no longer exist,
+      // and keys the new device record has never seen and the engine will not
+      // upload again. Both go before anything opens them. See
+      // `matrix/forgottenDevice.ts`. Not asked on a page that cannot encrypt,
+      // where no device ever has keys and the question means nothing.
+      //
+      // Still held open by another tab, a database is not gone yet, and
+      // opening it would wait behind its own deletion. This session then runs
+      // without either, and the next one starts clean.
+      let stillClosing = false
+      if (pageCanEncrypt() && (await serverHasDeviceKeys(homeserver, userId, deviceId)) === false) {
+        stillClosing = !(await forgetStoredData(userId))
+      }
+
       // Opened before the client is built, because a browser that refuses to
       // persist answers with `undefined` and the session starts anyway —
       // syncing from scratch, which is what every session did until now.
-      const store = await openSyncStore(userId)
+      const store = stillClosing ? undefined : await openSyncStore(userId)
 
       const client = await startSession(
         { homeserver, userId, accessToken, deviceId },
@@ -194,7 +211,7 @@ export function useSession(
             },
           },
           beforeSync: async (fresh) => {
-            setCryptoProblem(await startCrypto(fresh, userId))
+            setCryptoProblem(stillClosing ? 'failed' : await startCrypto(fresh, userId))
           },
         },
       )
