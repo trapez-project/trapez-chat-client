@@ -143,6 +143,8 @@ export function fakeMatrix(overrides: Partial<MatrixContextValue> = {}): MatrixC
     loadingOlder: false,
     loadOlder: vi.fn().mockResolvedValue(true),
     loadToStart: vi.fn().mockResolvedValue(true),
+    listFiles: vi.fn(() => ({ files: [], unreadable: 0 })),
+    loadOlderFiles: vi.fn().mockResolvedValue(true),
 
     // Read state: nothing read yet, and both privacy switches left to the
     // person — the shape `config.json` has out of the box.

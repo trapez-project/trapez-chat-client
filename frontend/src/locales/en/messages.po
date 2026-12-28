@@ -113,6 +113,10 @@ msgstr "{loaded, plural, one {Loading the history… # message so far} other {Lo
 msgid "{messages, plural, one {Saved # message as {fileName}.} other {Saved # messages as {fileName}.}}"
 msgstr "{messages, plural, one {Saved # message as {fileName}.} other {Saved # messages as {fileName}.}}"
 
+#: src/components/ChannelFiles.tsx
+msgid "{more, plural, one {# more file found.} other {# more files found.}}"
+msgstr "{more, plural, one {# more file found.} other {# more files found.}}"
+
 #. Your own name on your camera picture in a call
 #: src/components/call/CallStage.tsx
 msgid "{name} (you)"
@@ -192,10 +196,22 @@ msgstr "{rate} times normal speed"
 msgid "{replyCount, plural, one {# reply} other {# replies}}"
 msgstr "{replyCount, plural, one {# reply} other {# replies}}"
 
+#: src/components/ChannelFiles.tsx
+msgid "{sender}, {when}"
+msgstr "{sender}, {when}"
+
+#: src/components/ChannelFiles.tsx
+msgid "{sender}, {when}, in a thread"
+msgstr "{sender}, {when}, in a thread"
+
 #: src/components/ChatArea.tsx
 #: src/components/CommandPalette.tsx
 msgid "{unread, plural, one {# new message} other {# new messages}}"
 msgstr "{unread, plural, one {# new message} other {# new messages}}"
+
+#: src/components/ChannelFiles.tsx
+msgid "{unreadable, plural, one {# message here could not be decrypted on this device. If it is a file, it is not listed.} other {# messages here could not be decrypted on this device. Files among them are not listed.}}"
+msgstr "{unreadable, plural, one {# message here could not be decrypted on this device. If it is a file, it is not listed.} other {# messages here could not be decrypted on this device. Files among them are not listed.}}"
 
 #: src/components/PollCard.tsx
 msgid "{unreadable, plural, one {# vote could not be read on this device and is not counted.} other {# votes could not be read on this device and are not counted.}}"
@@ -376,6 +392,10 @@ msgstr "alice  or  @alice:example.org"
 msgid "alice  or  alice, karl"
 msgstr "alice  or  alice, karl"
 
+#: src/components/ChannelFiles.tsx
+msgid "All"
+msgstr "All"
+
 #: src/components/WorkspaceSidebar.tsx
 msgid "All channels"
 msgstr "All channels"
@@ -451,6 +471,14 @@ msgstr "Asked for because this changes which devices your account trusts."
 #: src/components/MessageInput.tsx
 msgid "Attach file"
 msgstr "Attach file"
+
+#: src/components/ChannelFiles.tsx
+msgid "attachments pictures documents downloads"
+msgstr "attachments pictures documents downloads"
+
+#: src/components/ChannelFiles.tsx
+msgid "Audio"
+msgstr "Audio"
 
 #: src/components/ChatArea.tsx
 #: src/components/sidebar/DmItem.tsx
@@ -586,6 +614,10 @@ msgstr "Close"
 #: src/components/PinnedMessages.tsx
 msgid "Close pinned messages"
 msgstr "Close pinned messages"
+
+#: src/components/ChannelFiles.tsx
+msgid "Close the files"
+msgstr "Close the files"
 
 #: src/components/ThreadSidebar.tsx
 msgid "Close thread"
@@ -774,9 +806,14 @@ msgstr "Done"
 msgid "Done:"
 msgstr "Done:"
 
+#: src/components/ChannelFiles.tsx
 #: src/components/MessageBubble.tsx
 msgid "Download"
 msgstr "Download"
+
+#: src/components/ChannelFiles.tsx
+msgid "Download {name}"
+msgstr "Download {name}"
 
 #: src/components/ExportHistory.tsx
 msgid "download save file"
@@ -878,6 +915,7 @@ msgstr "Exporting…"
 msgid "Federated enterprise chat — self-hosted"
 msgstr "Federated enterprise chat — self-hosted"
 
+#: src/components/ChannelFiles.tsx
 #: src/components/MessageBubble.tsx
 msgid "file"
 msgstr "file"
@@ -885,6 +923,14 @@ msgstr "file"
 #: src/components/MessageBubble.tsx
 msgid "File"
 msgstr "File"
+
+#: src/components/ChannelFiles.tsx
+msgid "Files in {roomName}"
+msgstr "Files in {roomName}"
+
+#: src/components/ChannelFiles.tsx
+msgid "Files in this conversation"
+msgstr "Files in this conversation"
 
 #: src/components/ExportHistory.tsx
 msgid "Format"
@@ -1241,6 +1287,14 @@ msgstr "Loading video…"
 msgid "Log out"
 msgstr "Log out"
 
+#: src/components/ChannelFiles.tsx
+msgid "Look further back"
+msgstr "Look further back"
+
+#: src/components/ChannelFiles.tsx
+msgid "Looking further back…"
+msgstr "Looking further back…"
+
 #: src/components/ChatArea.tsx
 msgid "Members — {memberCount}"
 msgstr "Members — {memberCount}"
@@ -1349,6 +1403,10 @@ msgstr "No channels yet"
 msgid "No emoji matches “{trimmed}”."
 msgstr "No emoji matches “{trimmed}”."
 
+#: src/components/ChannelFiles.tsx
+msgid "No files in that stretch. There is more before it."
+msgstr "No files in that stretch. There is more before it."
+
 #: src/components/ChatArea.tsx
 msgid "No messages yet"
 msgstr "No messages yet"
@@ -1368,6 +1426,14 @@ msgstr "No replies yet"
 #: src/matrix/roomMode.ts
 msgid "Nobody can switch this off. A conversation is encrypted from the moment it is made, or never."
 msgstr "Nobody can switch this off. A conversation is encrypted from the moment it is made, or never."
+
+#: src/components/ChannelFiles.tsx
+msgid "Nobody has shared a file here."
+msgstr "Nobody has shared a file here."
+
+#: src/components/ChannelFiles.tsx
+msgid "None of the files found so far are of this kind."
+msgstr "None of the files found so far are of this kind."
 
 #: src/components/PollCard.tsx
 msgid "Not anonymous: everyone in this conversation can see who chose what."
@@ -1400,6 +1466,10 @@ msgstr "Nothing is being verified."
 #: src/components/SearchPanel.tsx
 msgid "Nothing matched."
 msgstr "Nothing matched."
+
+#: src/components/ChannelFiles.tsx
+msgid "Nothing older could be loaded just now. Try again."
+msgstr "Nothing older could be loaded just now. Try again."
 
 #: src/components/ChannelToolbar.tsx
 msgid "Notification settings"
@@ -1464,9 +1534,14 @@ msgstr "Only what is said once they are in"
 msgid "Only when I am mentioned"
 msgstr "Only when I am mentioned"
 
+#: src/components/ChannelFiles.tsx
 #: src/components/MessageBubble.tsx
 msgid "Open"
 msgstr "Open"
+
+#: src/components/ChannelFiles.tsx
+msgid "Open {name}"
+msgstr "Open {name}"
 
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "Open to other servers"
@@ -1483,6 +1558,10 @@ msgstr "Ordered list"
 #: src/components/call/CallStage.tsx
 msgid "Other cameras"
 msgstr "Other cameras"
+
+#: src/components/ChannelFiles.tsx
+msgid "Other files"
+msgstr "Other files"
 
 #: src/components/PrivacySettings.tsx
 msgid "Other people can see whether you are at your desk."
@@ -1527,6 +1606,10 @@ msgstr "phone video talk"
 #: src/components/EmojiPicker.tsx
 msgid "Pick an emoji"
 msgstr "Pick an emoji"
+
+#: src/components/ChannelFiles.tsx
+msgid "Pictures"
+msgstr "Pictures"
 
 #: src/components/DeviceVerification.tsx
 msgid "Pictures to compare"
@@ -1840,9 +1923,29 @@ msgstr "Several people are typing…"
 msgid "Share screen"
 msgstr "Share screen"
 
+#: src/components/ChannelFiles.tsx
+msgid "Show"
+msgstr "Show"
+
 #: src/components/UrlPreview.tsx
 msgid "Show a preview of {host}"
 msgstr "Show a preview of {host}"
+
+#: src/components/ChannelFiles.tsx
+msgid "Show in the conversation"
+msgstr "Show in the conversation"
+
+#: src/components/ChannelFiles.tsx
+msgid "Show in the conversation: {name}"
+msgstr "Show in the conversation: {name}"
+
+#: src/components/ChannelFiles.tsx
+msgid "Show in the thread"
+msgstr "Show in the thread"
+
+#: src/components/ChannelFiles.tsx
+msgid "Show in the thread: {name}"
+msgstr "Show in the thread: {name}"
 
 #: src/components/ChatArea.tsx
 msgid "Show members"
@@ -1975,6 +2078,10 @@ msgstr "Text at 150%. Contrast follows this device."
 msgid "Text size"
 msgstr "Text size"
 
+#: src/components/ChannelFiles.tsx
+msgid "That is every file you can see here, back to the start."
+msgstr "That is every file you can see here, back to the start."
+
 #: src/utils/plainError.ts
 msgid "That is larger than this server accepts."
 msgstr "That is larger than this server accepts."
@@ -1986,6 +2093,14 @@ msgstr "That is not a domain. Write it like example.com."
 #: src/matrix/recovery.ts
 msgid "That is not your password. Setting up recovery asks for it because it changes who your account trusts."
 msgstr "That is not your password. Setting up recovery asks for it because it changes who your account trusts."
+
+#: src/components/ChannelFiles.tsx
+msgid "That message is further back than could be loaded just now. Try again."
+msgstr "That message is further back than could be loaded just now. Try again."
+
+#: src/components/ChannelFiles.tsx
+msgid "That message is no longer there."
+msgstr "That message is no longer there."
 
 #: src/components/ProfileModal.tsx
 msgid "That picture is larger than this server accepts. Try a smaller one."
@@ -2031,6 +2146,10 @@ msgstr "The conversation could not be turned into a channel."
 #: src/components/ReadAloudSettings.tsx
 msgid "The device's default"
 msgstr "The device's default"
+
+#: src/components/ChannelFiles.tsx
+msgid "The file could not be opened. Try again."
+msgstr "The file could not be opened. Try again."
 
 #: src/components/MessageBubble.tsx
 msgid "The file stays on the server until an administrator removes it."
@@ -2181,6 +2300,10 @@ msgstr "The video could not be loaded."
 #: src/components/DisplaySettings.tsx
 msgid "theme contrast text size dark light"
 msgstr "theme contrast text size dark light"
+
+#: src/components/ChannelFiles.tsx
+msgid "There are no files in the part of the conversation that is loaded."
+msgstr "There are no files in the part of the conversation that is loaded."
 
 #: src/hooks/useSlashCommands.ts
 msgid "There is no channel at {address}."
@@ -2526,6 +2649,10 @@ msgstr "Video call from {name}, declined"
 #: src/hooks/useIncomingCallAlert.ts
 msgid "Video call in {roomName}"
 msgstr "Video call in {roomName}"
+
+#: src/components/ChannelFiles.tsx
+msgid "Videos"
+msgstr "Videos"
 
 #: src/components/MessageBubble.tsx
 msgid "View the message source"

@@ -11,6 +11,7 @@ import {
   loadOlderMessages,
 } from '../matrix/timeline'
 import type { OlderMessages } from '../matrix/timeline'
+import { filesWithThreads, loadHistoryUntilMoreFiles, type ChannelFiles } from '../matrix/channelFiles'
 import { eventSource as sourceOf } from '../matrix/eventSource'
 import {
   aggregateReactions,
@@ -198,6 +199,22 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
   /** Back to the first message anybody ever sent in this room. */
   const loadToStart = useCallback(
     () => fetchOlder((client, room) => loadHistoryToStart(client, room)),
+    [fetchOlder],
+  )
+
+  /** The files among the open conversation's messages, and in their threads. */
+  const listFiles = useCallback((channel: readonly MatrixMessage[]): ChannelFiles => {
+    const roomId = currentRoomIdRef.current
+    const room = roomId ? clientRef.current?.getRoom(roomId) : null
+    return room ? filesWithThreads(room, channel) : { files: [], unreadable: 0 }
+  }, [clientRef])
+
+  /**
+   * Older history, until it holds another file. Through the same door as a
+   * page scrolled for, so the conversation on screen knows what is loaded.
+   */
+  const loadOlderFiles = useCallback(
+    () => fetchOlder((client, room) => loadHistoryUntilMoreFiles(client, room)),
     [fetchOlder],
   )
 
@@ -442,6 +459,8 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
     loadingOlder,
     loadOlder,
     loadToStart,
+    listFiles,
+    loadOlderFiles,
     reactions,
     replyTargets,
     pinnedEventIds: pinned,

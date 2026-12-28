@@ -38,6 +38,9 @@ run in containers, so nothing is installed on the developer's machine.
 - **Slash commands** — `/me`, `/shrug`, `/topic`, `/invite`, `/join`, `/dm`, `/call` and
   `/poll`, offered as soon as `/` is typed, with a refusal explained under the box
   ([list](doc/formatting-messages.md#commands))
+- **The files of a conversation in one list**: channel and threads, by kind (pictures,
+  videos, audio, other), each with a way to the message it came with; further back on
+  request ([how](doc/message-actions.md#the-files-of-a-conversation))
 - **Polls** (MSC3381, as Element sends them): one answer per person, results shown while
   the poll runs or only at its end, ended by whoever started it. Every poll says that
   a vote is not anonymous ([how](doc/message-actions.md#polls))
