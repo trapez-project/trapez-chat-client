@@ -26,6 +26,9 @@ export default function CallBar() {
     callCameraOn,
     callCameras,
     callCameraId,
+    callBlurAvailable,
+    callBlurred,
+    callBlurStarting,
     callSharingScreen,
     callProblem,
     rooms,
@@ -40,6 +43,7 @@ export default function CallBar() {
     selectMicrophone,
     toggleCamera,
     selectCamera,
+    toggleBlur,
     toggleScreenShare,
     startCallAudio,
     setCallAudioContainer,
@@ -187,6 +191,31 @@ export default function CallBar() {
           <span aria-hidden="true">{callCameraOn ? '📹' : '📷'}</span>
           {callCameraOn ? t`Turn camera off` : t`Turn camera on`}
         </button>
+
+        {/*
+          A switch, so its name stays put and its state is "pressed": with the
+          camera off it says how the camera will start, and turning it on then
+          sends nothing unblurred (see `setBlur` in matrix/callMedia.ts).
+        */}
+        {callBlurAvailable && (
+          <button
+            type="button"
+            aria-pressed={callBlurred}
+            onClick={() => void toggleBlur()}
+            className={`flex min-h-6 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors ${
+              callBlurred ? 'bg-purple-50 text-purple-900 hover:bg-white' : 'bg-purple-800 hover:bg-purple-700'
+            }`}
+          >
+            <span aria-hidden="true">🌫️</span>
+            {t`Blur background`}
+          </button>
+        )}
+        {/* Polite and without a role: the bar's one status is the connection's. */}
+        {callBlurAvailable && (
+          <span aria-live="polite" className="text-xs text-purple-100">
+            {callBlurStarting ? t`Preparing the blur…` : ''}
+          </span>
+        )}
 
         <button
           type="button"

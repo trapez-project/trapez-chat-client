@@ -218,6 +218,30 @@ describe('the call bar', () => {
     expect(screen.getByRole('button', { name: 'Turn camera off' })).not.toHaveAttribute('aria-pressed')
   })
 
+  it('offers the blur only where the browser can do it', () => {
+    renderWithMatrix(<CallBar />, inACall)
+    expect(screen.queryByRole('button', { name: 'Blur background' })).not.toBeInTheDocument()
+  })
+
+  it('offers the blur as a switch, which says whether it is on, camera or not', async () => {
+    const toggleBlur = vi.fn().mockResolvedValue(undefined)
+    renderWithMatrix(<CallBar />, { ...inACall, callBlurAvailable: true, toggleBlur })
+    const blur = screen.getByRole('button', { name: 'Blur background' })
+    expect(blur).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(blur)
+    expect(toggleBlur).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the blur as on while it is, with the camera off as well', () => {
+    renderWithMatrix(<CallBar />, { ...inACall, callBlurAvailable: true, callBlurred: true })
+    expect(screen.getByRole('button', { name: 'Blur background' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('says while the blur is being prepared', () => {
+    renderWithMatrix(<CallBar />, { ...inACall, callBlurAvailable: true, callBlurStarting: true })
+    expect(screen.getByText('Preparing the blur…')).toHaveAttribute('aria-live', 'polite')
+  })
+
   it('offers a choice of camera only when there is a choice to make', async () => {
     renderWithMatrix(<CallBar />, {
       ...inACall,

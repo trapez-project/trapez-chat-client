@@ -525,6 +525,10 @@ msgstr "Back to channels"
 msgid "Be the first to say something!"
 msgstr "Be the first to say something!"
 
+#: src/components/call/CallBar.tsx
+msgid "Blur background"
+msgstr "Blur background"
+
 #: src/components/MessageInput.tsx
 msgid "Bold (Ctrl+B)"
 msgstr "Bold (Ctrl+B)"
@@ -1717,6 +1721,10 @@ msgstr "Please select an image file."
 msgid "Please wait…"
 msgstr "Please wait…"
 
+#: src/components/call/CallBar.tsx
+msgid "Preparing the blur…"
+msgstr "Preparing the blur…"
+
 #: src/components/DisplaySettings.tsx
 msgid "Presets"
 msgstr "Presets"
@@ -2193,6 +2201,10 @@ msgstr "That username is taken. Try another one."
 #: src/views/LoginView.tsx
 msgid "The account could not be created. Try again."
 msgstr "The account could not be created. Try again."
+
+#: src/matrix/rtc.ts
+msgid "The background could not be blurred on this device, so the blur is off now. A camera that was off stayed off, and nothing went out unblurred; one that was on carries on as it was."
+msgstr "The background could not be blurred on this device, so the blur is off now. A camera that was off stayed off, and nothing went out unblurred; one that was on carries on as it was."
 
 #: src/components/NotificationMenu.tsx
 msgid "The browser is blocking notifications for this site. Allow them in the address bar, then try again."

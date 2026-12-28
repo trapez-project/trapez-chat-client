@@ -525,6 +525,10 @@ msgstr "Zurück zu den Kanälen"
 msgid "Be the first to say something!"
 msgstr "Schreiben Sie die erste Nachricht."
 
+#: src/components/call/CallBar.tsx
+msgid "Blur background"
+msgstr "Hintergrund weichzeichnen"
+
 #: src/components/MessageInput.tsx
 msgid "Bold (Ctrl+B)"
 msgstr "Fett (Strg+B)"
@@ -1717,6 +1721,10 @@ msgstr "Bitte wählen Sie eine Bilddatei aus."
 msgid "Please wait…"
 msgstr "Bitte warten…"
 
+#: src/components/call/CallBar.tsx
+msgid "Preparing the blur…"
+msgstr "Weichzeichner wird vorbereitet…"
+
 #: src/components/DisplaySettings.tsx
 msgid "Presets"
 msgstr "Voreinstellungen"
@@ -2193,6 +2201,10 @@ msgstr "Dieser Benutzername ist vergeben. Bitte wählen Sie einen anderen."
 #: src/views/LoginView.tsx
 msgid "The account could not be created. Try again."
 msgstr "Das Konto konnte nicht erstellt werden. Bitte versuchen Sie es erneut."
+
+#: src/matrix/rtc.ts
+msgid "The background could not be blurred on this device, so the blur is off now. A camera that was off stayed off, and nothing went out unblurred; one that was on carries on as it was."
+msgstr "Der Hintergrund ließ sich auf diesem Gerät nicht weichzeichnen, daher ist der Weichzeichner jetzt aus. Eine ausgeschaltete Kamera ist aus geblieben, und es wurde nichts ohne Weichzeichner übertragen; eine eingeschaltete läuft unverändert weiter."
 
 #: src/components/NotificationMenu.tsx
 msgid "The browser is blocking notifications for this site. Allow them in the address bar, then try again."

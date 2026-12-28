@@ -253,6 +253,12 @@ export interface MatrixContextValue {
   callCameraOn: boolean
   callCameras: readonly DeviceChoice[]
   callCameraId: string | null
+  /** This browser can blur the background of our camera. */
+  callBlurAvailable: boolean
+  /** Our camera is blurred, or will start blurred when it comes on. */
+  callBlurred: boolean
+  /** The blur is being set up: its files loading. */
+  callBlurStarting: boolean
   callSharingScreen: boolean
   /**
    * What went wrong with the call, as a code. `explainCallProblem` puts it in
@@ -317,6 +323,8 @@ export interface MatrixContextValue {
   selectMicrophone: (deviceId: string) => Promise<void>
   toggleCamera: () => Promise<void>
   selectCamera: (deviceId: string) => Promise<void>
+  /** Blurs our camera's background, or stops; remembered on this device. */
+  toggleBlur: () => Promise<void>
   toggleScreenShare: () => Promise<void>
   /** Draws somebody's camera into this element; the result takes it away. */
   attachCallVideo: (identity: string, source: VideoSource, element: HTMLVideoElement) => () => void

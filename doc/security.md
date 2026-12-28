@@ -21,6 +21,7 @@ desk after somebody closes the lid.
 | The account, on the homeserver | The domains whose link previews load without asking, as account data (`chat.trapez.preview_domains`) | yes | yes | yes |
 | `localStorage` | The language chosen, if one was: `en`, `de`, `de-x-informal` or `device` | yes | yes | yes — the sign-in screen speaks it |
 | The account, on the homeserver | The same choice, as account data (`chat.trapez.language`) | yes | yes | yes |
+| `localStorage` | Whether this device blurs the camera's background in calls (`trapez.call.blur`) | yes | yes | yes — it is about this device's camera, and the next person to use it starts blurred, which errs the safe way. Never in the account: see [Blurring the background](calls.md#blurring-the-background) |
 
 The access token is the odd one out, and deliberately so. It is the only thing
 in that list that is a credential, and it is the only thing that is not

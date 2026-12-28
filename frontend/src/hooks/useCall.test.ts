@@ -444,6 +444,45 @@ describe('useCall', () => {
     expect(hook.result.current.callRoomId).toBe('!room:localhost')
   })
 
+  it('remembers on this device that the camera is to be blurred', async () => {
+    localStorage.clear()
+    const { hook, media } = setUp()
+    await act(async () => {
+      await hook.result.current.toggleBlur()
+    })
+    expect(media.blurCalls).toEqual([true])
+    expect(hook.result.current.callBlurred).toBe(true)
+    expect(localStorage.getItem('trapez.call.blur')).toBe('on')
+
+    // The next time the client starts here, the wish is there before any call.
+    const again = setUp()
+    expect(again.media.blurCalls).toEqual([true])
+
+    await act(async () => {
+      await hook.result.current.toggleBlur()
+    })
+    expect(localStorage.getItem('trapez.call.blur')).toBeNull()
+    localStorage.clear()
+  })
+
+  it('says so, and forgets the wish, when the blur cannot start', async () => {
+    localStorage.setItem('trapez.call.blur', 'on')
+    const { hook, media } = setUp()
+    await waitFor(() => expect(hook.result.current.callBlurred).toBe(true))
+    // Off, then on again, and this time it fails.
+    await act(async () => {
+      await hook.result.current.toggleBlur()
+    })
+    media.failBlur = new Error('no WebGL')
+    await act(async () => {
+      await hook.result.current.toggleBlur()
+    })
+    expect(hook.result.current.callProblem).toBe('no-blur')
+    expect(hook.result.current.callBlurred).toBe(false)
+    expect(localStorage.getItem('trapez.call.blur')).toBeNull()
+    localStorage.clear()
+  })
+
   it('stays in the call when the machine turns out to have no camera', async () => {
     // A camera is not what somebody joined for. Losing it has to cost them
     // the picture and nothing else — hanging up would be a far worse answer

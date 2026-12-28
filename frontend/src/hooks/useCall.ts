@@ -58,6 +58,35 @@ const LEAVE_TIMEOUT_MS = 5_000
 export interface UseCallOptions {
   /** The media connection. Defaults to a real one; tests pass a fake. */
   media?: CallMedia
+  /** Where the blur choice is kept. Defaults to this browser's `localStorage`. */
+  storage?: Storage
+}
+
+/**
+ * Where this device remembers that its camera is to be blurred.
+ *
+ * Per device and not in the account: whether a blur is wanted depends on the
+ * room the camera is in, and whether it runs well on the machine. And a
+ * server-readable "blurs their background" would say something about a
+ * person's home that is nobody's business.
+ */
+const BLUR_KEY = 'trapez.call.blur'
+
+function readBlur(storage: Storage | undefined): boolean {
+  try {
+    return storage?.getItem(BLUR_KEY) === 'on'
+  } catch {
+    return false
+  }
+}
+
+function writeBlur(storage: Storage | undefined, on: boolean): void {
+  try {
+    if (on) storage?.setItem(BLUR_KEY, 'on')
+    else storage?.removeItem(BLUR_KEY)
+  } catch {
+    // A browser that keeps nothing asks again next time; the call is unharmed.
+  }
 }
 
 export function useCall(
@@ -71,6 +100,12 @@ export function useCall(
   // `useState`'s lazy initialiser rather than a ref, so that it is never
   // constructed twice and never read during a render that did not make it.
   const [media] = useState<CallMedia>(() => options.media ?? new LivekitCallMedia())
+  const storage = options.storage ?? (typeof localStorage === 'undefined' ? undefined : localStorage)
+
+  // The choice made on this device last time. Only a wish until a camera is on.
+  useEffect(() => {
+    if (readBlur(storage)) void media.setBlur(true).catch(() => {})
+  }, [media, storage])
 
   const mediaState: CallMediaState = useSyncExternalStore(
     useCallback((listener) => media.subscribe(listener), [media]),
@@ -325,11 +360,12 @@ export function useCall(
     try {
       await media.setCameraEnabled(!media.getState().cameraOn)
     } catch (error) {
-      setCallProblem(
-        error instanceof CallError ? error.problem : 'no-camera',
-      )
+      const problem = error instanceof CallError ? error.problem : 'no-camera'
+      // The media side has dropped the wish; this device forgets it too.
+      if (problem === 'no-blur') writeBlur(storage, false)
+      setCallProblem(problem)
     }
-  }, [media])
+  }, [media, storage])
 
   const selectCamera = useCallback(
     async (deviceId: string): Promise<void> => {
@@ -341,6 +377,17 @@ export function useCall(
     },
     [media],
   )
+
+  const toggleBlur = useCallback(async (): Promise<void> => {
+    const on = !media.getState().blurred
+    try {
+      await media.setBlur(on)
+      writeBlur(storage, on)
+    } catch (error) {
+      writeBlur(storage, false)
+      setCallProblem(error instanceof CallError ? error.problem : 'no-blur')
+    }
+  }, [media, storage])
 
   /**
    * Hearing a call ring.
@@ -580,6 +627,12 @@ export function useCall(
     /** The cameras to choose between, once the browser will name them. */
     callCameras: mediaState.cameras,
     callCameraId: mediaState.cameraId,
+    /** This browser can blur our camera's background. */
+    callBlurAvailable: mediaState.blurAvailable,
+    /** Our camera is blurred, or will start blurred. */
+    callBlurred: mediaState.blurred,
+    /** The blur is being set up. */
+    callBlurStarting: mediaState.blurStarting,
     /** We are showing our screen. */
     callSharingScreen: mediaState.sharingScreen,
     /** What went wrong, in words, or `null`. */
@@ -599,6 +652,7 @@ export function useCall(
     selectMicrophone,
     toggleCamera,
     selectCamera,
+    toggleBlur,
     toggleScreenShare,
     attachCallVideo,
     startCallAudio,

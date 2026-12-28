@@ -277,6 +277,73 @@ test.describe('Calls', () => {
     }
   })
 
+  test('the blur is withheld on a software renderer, and otherwise comes from this server only', async ({
+    page,
+  }) => {
+    // MediaPipe's WebAssembly comes from the preview server on first use, and
+    // segmenting on a software renderer is slow.
+    test.setTimeout(180_000)
+
+    const alice = await registerUser('blur')
+    const channel = `blur-${Date.now().toString(36)}`
+    await signIn(page, alice)
+    await createChannel(page, channel)
+    await openChannel(page, channel)
+
+    // This browser draws WebGL with SwiftShader, on the processor, as a
+    // virtual desktop without a graphics card does. There the blur froze the
+    // page for seconds at a time, so it is not offered.
+    await page.getByRole('button', { name: 'Start call' }).click()
+    await expect(callBar(page).getByRole('status')).toHaveText('Connected', { timeout: 30_000 })
+    await page.waitForTimeout(3_000)
+    await expect(callBar(page).getByRole('button', { name: 'Blur background' })).toHaveCount(0)
+    await callBar(page).getByRole('button', { name: 'Leave', exact: true }).click()
+    await expect(callBar(page)).toHaveCount(0)
+
+    // From here on the renderer is given another name, so that what the blur
+    // does can be checked at all on a machine without a graphics card. Its
+    // speed here says nothing about a real one.
+    await page.addInitScript(() => {
+      const original = WebGL2RenderingContext.prototype.getParameter
+      WebGL2RenderingContext.prototype.getParameter = function (this: WebGL2RenderingContext, name: number) {
+        const value: unknown = original.call(this, name)
+        return typeof value === 'string' && /swiftshader/i.test(value) ? 'Test GPU' : value
+      }
+    })
+    const asked: string[] = []
+    page.on('request', (request) => asked.push(request.url()))
+    await page.reload()
+    await openChannel(page, channel)
+    await page.getByRole('button', { name: 'Start call' }).click()
+    await expect(callBar(page).getByRole('status')).toHaveText('Connected', { timeout: 30_000 })
+
+    // Chosen before the camera is on: a wish, and nothing is loaded for it yet.
+    const blur = callBar(page).getByRole('button', { name: 'Blur background' })
+    await blur.click()
+    await expect(blur).toHaveAttribute('aria-pressed', 'true')
+    expect(asked.filter((url) => url.includes('/mediapipe/'))).toEqual([])
+
+    await callBar(page).getByRole('button', { name: 'Turn camera on' }).click()
+    await expect(callBar(page).getByRole('button', { name: 'Turn camera off' })).toBeVisible({
+      timeout: 120_000,
+    })
+
+    // The blur came from this server and nowhere else: not MediaPipe's CDN,
+    // not Google's storage, which is where the library looks when left alone.
+    expect(asked.some((url) => /\/mediapipe\/tasks-vision-[^/]+\/vision_wasm_internal\.wasm$/.test(url))).toBe(true)
+    expect(asked.some((url) => /\/assets\/selfie_segmenter-[^/]+\.tflite$/.test(url))).toBe(true)
+    expect(asked.filter((url) => /jsdelivr|googleapis|gstatic/.test(url))).toEqual([])
+
+    // And the camera's tile shows frames: the blurred picture, not a black box.
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(() => document.querySelector<HTMLVideoElement>('video')?.videoWidth ?? 0),
+        { timeout: 60_000 },
+      )
+      .toBeGreaterThan(0)
+  })
+
   test('a camera is drawn on the other side even when nobody makes a sound', async ({
     playwright,
   }, testInfo) => {

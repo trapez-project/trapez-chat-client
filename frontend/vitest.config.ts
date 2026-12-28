@@ -13,6 +13,8 @@ export default defineConfig({
   // `<Trans>` would render the macro, not the words, and a `.po` import would
   // not load. See doc/i18n.md.
   plugins: [lingui({ macroTransform: true })],
+  // The background blur's model, read whole by its checksum test.
+  assetsInclude: ['**/*.tflite'],
   test: {
     setupFiles: ['src/test/i18n.ts'],
     // Pure functions first. A test that needs a DOM says so in its own file.
