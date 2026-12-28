@@ -5,6 +5,15 @@ import { screen, waitFor } from '@testing-library/react'
 import { renderWithMatrix, aRoom } from '../test/matrix'
 import { activateLanguage } from '../i18n/activate'
 import UrlPreview from './UrlPreview'
+import { encryptAttachment } from '@trapez-project/matrix-core'
+
+// The pictures of previews that came with a message are files like any other,
+// fetched through the session worker; each test that needs one answers it.
+const authedFetch = vi.fn(async (_url: string) => new Response(null, { status: 404 }))
+vi.mock('../matrix/sessionWorker', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../matrix/sessionWorker')>()),
+  authedFetch: (url: string) => authedFetch(url),
+}))
 
 let previewsEnabled = true
 let openRooms: 'ask' | 'automatic' = 'ask'
@@ -342,3 +351,108 @@ describe('the link preview in German', () => {
     expect(screen.getByRole('button', { name: 'Vorschau von example.org anzeigen' })).toBeInTheDocument()
   })
 })
+
+/**
+ * A preview that came with the message. Its sender's server fetched it, once;
+ * this one is asked nothing. And it says what the sender says the page is,
+ * which is why the card names the link's own site and the person behind it.
+ */
+describe('a preview that came with the message', () => {
+  const room = aRoom({ name: 'general' })
+  const inRoom = { rooms: [room], currentRoomId: room.roomId }
+
+  afterEach(() => {
+    previewsEnabled = true
+    authedFetch.mockReset()
+  })
+
+  it('is shown at once, and nothing is fetched or asked', async () => {
+    const { matrix } = renderWithMatrix(
+      <UrlPreview
+        url="https://github.com/trapez-project"
+        carried={[{ matchedUrl: 'https://github.com/trapez-project', title: 'Trapez', description: 'A chat' }]}
+        sender="Fred"
+      />,
+      inRoom,
+    )
+
+    expect(await screen.findByRole('link', { name: 'Trapez' })).toHaveAttribute('href', 'https://github.com/trapez-project')
+    expect(screen.getByText('A chat')).toBeInTheDocument()
+    expect(screen.getByText('Preview sent by Fred.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Show a preview/ })).toBeNull()
+    expect(matrix.fetchUrlPreview).not.toHaveBeenCalled()
+  })
+
+  it('is shown where this server fetches no previews, since nothing asks it to', async () => {
+    previewsEnabled = false
+    renderWithMatrix(
+      <UrlPreview url="https://example.org/" carried={[{ matchedUrl: 'https://example.org/', title: 'Example' }]} sender="Fred" />,
+      inRoom,
+    )
+    expect(await screen.findByRole('link', { name: 'Example' })).toBeInTheDocument()
+  })
+
+  it('names the link\'s own site, whatever the card claims', async () => {
+    // A sender can write any title on any link. The site's name under it
+    // is the one thing on the card the sender cannot choose.
+    renderWithMatrix(
+      <UrlPreview
+        url="https://login.evil.example/bank"
+        carried={[{ matchedUrl: 'https://login.evil.example/bank', title: 'Your bank — sign in', description: 'mybank.example' }]}
+        sender="Mallory"
+      />,
+      inRoom,
+    )
+
+    expect(await screen.findByText('login.evil.example')).toBeInTheDocument()
+    expect(screen.getByText('Preview sent by Mallory.')).toBeInTheDocument()
+  })
+
+  it('shows nothing, and asks nothing, when the sender removed the preview', async () => {
+    const { matrix } = renderWithMatrix(<UrlPreview url="https://example.org/" carried={[]} sender="Fred" />, inRoom)
+
+    await waitFor(() => expect(screen.queryByRole('button')).toBeNull())
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(matrix.fetchUrlPreview).not.toHaveBeenCalled()
+  })
+
+  it('does not put a card under a link it was not sent for', async () => {
+    renderWithMatrix(
+      <UrlPreview url="https://example.org/real" carried={[{ matchedUrl: 'https://example.org/other', title: 'Somewhere else' }]} />,
+      inRoom,
+    )
+    await waitFor(() => expect(screen.queryByText('Somewhere else')).toBeNull())
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('opens a picture that came encrypted', async () => {
+    const picture = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 5, 6, 7, 8])
+    const { data, file } = await encryptAttachment(picture)
+    authedFetch.mockImplementation(async (url: string) =>
+      url.includes('preview-picture') ? new Response(data) : new Response(null, { status: 404 }))
+    const created: Blob[] = []
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+      created.push(blob as Blob)
+      return 'blob:preview-1'
+    })
+
+    const { container } = renderWithMatrix(
+      <UrlPreview
+        url="https://example.org/"
+        carried={[{
+          matchedUrl: 'https://example.org/',
+          title: 'Example',
+          imageEncryption: { ...file, url: 'mxc://example.org/preview-picture' },
+          imageType: 'image/png',
+        }]}
+        sender="Fred"
+      />,
+      inRoom,
+    )
+
+    await waitFor(() => expect(container.querySelector('img')).toHaveAttribute('src', 'blob:preview-1'))
+    expect([...new Uint8Array(await created[0].arrayBuffer())]).toEqual([...picture])
+    createObjectURL.mockRestore()
+  })
+})
+

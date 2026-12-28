@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import { plural, t } from '@lingui/core/macro'
 import { jumpToMessage } from '../utils/jumpToMessage'
 import type { MatrixMessage } from '../types/matrix'
 import { useMatrix } from '../hooks/useMatrix'
 import { useCurrentRoom } from '../hooks/useCurrentRoom'
+import { useAttachmentUrl } from '../hooks/useAttachmentUrl'
 import { useReadAloud } from '../a11y/readAloud'
 import { spokenMessage } from '../a11y/speech'
 import { attachmentData, typeToOpen } from '../matrix/attachmentData'
@@ -27,40 +28,6 @@ function formatSize(bytes: number) {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
-
-/**
- * An attachment as an address the page can show — fetched with the session's
- * credentials, and opened first if it came encrypted. `failed` once it could
- * not be had, so that a picture that will never arrive does not say it is
- * loading forever.
- */
-function useAttachmentUrl(message: MatrixMessage, size?: number) {
-  const { mxcToHttp } = useMatrix()
-  const [loaded, setLoaded] = useState<{ url: string } | 'failed' | null>(null)
-  const ref = useRef<string | null>(null)
-  const { fileUrl, fileEncryption, mimeType } = message
-
-  useEffect(() => {
-    if (!fileUrl) return
-    let cancelled = false
-    attachmentData({ fileUrl, fileEncryption, mimeType }, mxcToHttp, size)
-      .then((blob) => {
-        if (cancelled) return
-        if (ref.current) URL.revokeObjectURL(ref.current)
-        const u = URL.createObjectURL(blob)
-        ref.current = u
-        setLoaded({ url: u })
-      })
-      .catch(() => { if (!cancelled) setLoaded('failed') })
-    return () => { cancelled = true }
-  }, [fileUrl, fileEncryption, mimeType, size, mxcToHttp])
-
-  useEffect(() => () => { if (ref.current) URL.revokeObjectURL(ref.current) }, [])
-  return {
-    url: loaded && loaded !== 'failed' ? loaded.url : null,
-    failed: loaded === 'failed',
-  }
 }
 
 /** Saves an attachment, or opens it in a tab when that is safe: see `typeToOpen`. */
@@ -563,7 +530,9 @@ export default function MessageBubble({ message, isThread = false }: Props) {
             <StoredReadable message={message} />
 
             {/* URL preview — first URL in text messages */}
-            {firstUrl && <UrlPreview url={firstUrl} />}
+            {firstUrl && (
+              <UrlPreview url={firstUrl} carried={message.linkPreviews} sender={message.senderDisplayName} />
+            )}
           </>
         )}
 
