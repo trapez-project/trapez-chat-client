@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../hooks/useMatrix'
 import Toggle from './ui/Toggle'
+import PanelHeader from './ui/PanelHeader'
 
 /**
  * Switching desktop notifications on, and quietening a channel.
@@ -57,9 +58,15 @@ export default function NotificationMenu({ onClose }: { onClose: () => void }) {
     <div
       role="dialog"
       aria-label={t`Notifications`}
-      className="absolute right-0 top-full z-40 mt-1 w-72 rounded-xl bg-gray-800 p-3 shadow-2xl ring-1 ring-gray-700"
+      // As wide as the channel list it opens over, less a margin. It hangs
+      // from the list's header rather than from the bell: hung from the bell
+      // at its old width it was wider than the list, and the list, which
+      // scrolls, cut its left side off.
+      className="absolute inset-x-2 top-full z-40 mt-1 rounded-xl bg-gray-800 p-3 shadow-2xl ring-1 ring-gray-700"
     >
-      <h2 className="mb-2 text-sm font-semibold text-white"><Trans>Desktop notifications</Trans></h2>
+      <div className="mb-2">
+        <PanelHeader title={<Trans>Desktop notifications</Trans>} onClose={onClose} />
+      </div>
 
       {notificationPermission === 'unsupported' ? (
         <p className="text-xs text-gray-200">

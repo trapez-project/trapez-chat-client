@@ -11,6 +11,7 @@ import {
 } from '../a11y/display'
 import Toggle from './ui/Toggle'
 import { HEADER_PANEL } from './ui/headerPanel'
+import PanelHeader from './ui/PanelHeader'
 import { usePaletteAction } from '../palette/paletteContext'
 
 /**
@@ -96,7 +97,7 @@ export default function DisplaySettings() {
           tabIndex={-1}
           className={`${HEADER_PANEL} z-40 rounded-xl bg-gray-800 p-4 shadow-2xl ring-1 ring-gray-700 focus:outline-hidden`}
         >
-          <h2 className="text-sm font-semibold text-white"><Trans>Display</Trans></h2>
+          <PanelHeader title={<Trans>Display</Trans>} onClose={() => setOpen(false)} />
           <p className="mt-1 text-xs text-gray-300">
             <Trans>Saved to your account, so every device you sign in on looks the same.</Trans>
           </p>
@@ -203,15 +204,6 @@ export default function DisplaySettings() {
             </div>
           </div>
 
-          <div className="mt-3 flex justify-end">
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="rounded-md px-3 py-1.5 text-sm text-gray-200 transition-colors hover:bg-gray-700 hover:text-white"
-            >
-              <Trans>Close</Trans>
-            </button>
-          </div>
         </div>
       )}
     </div>

@@ -253,6 +253,10 @@ msgstr ""
 msgid "{votes, plural, one {# vote} other {# votes}}"
 msgstr ""
 
+#: src/components/ChannelSidebar.tsx
+msgid "{workspaceName}, start page"
+msgstr ""
+
 #: src/hooks/useSlashCommands.ts
 msgid "/call takes nothing after it. To send this as a message, begin it with //."
 msgstr "/call braucht nichts dahinter. Um dies als Nachricht zu senden, beginn sie mit //."
@@ -425,7 +429,7 @@ msgid "All"
 msgstr ""
 
 #: src/components/WorkspaceSidebar.tsx
-msgid "All channels"
+msgid "All channels and the start page"
 msgstr ""
 
 #: src/components/ThreadSidebar.tsx
@@ -630,22 +634,19 @@ msgid "Checking…"
 msgstr ""
 
 #: src/components/ChatArea.tsx
-#: src/components/DeviceVerification.tsx
-#: src/components/DisplaySettings.tsx
 #: src/components/EventSourceDialog.tsx
 #: src/components/ExportHistory.tsx
 #: src/components/ImageViewer.tsx
 #: src/components/modals/InviteModal.tsx
 #: src/components/modals/JoinOrCreateModal.tsx
 #: src/components/PermalinkOpener.tsx
-#: src/components/PrivacySettings.tsx
 #: src/components/ProfileModal.tsx
-#: src/components/ReadAloudSettings.tsx
-#: src/components/SearchPanel.tsx
+#: src/components/ui/PanelHeader.tsx
 msgid "Close"
 msgstr ""
 
 #: src/components/ImageViewer.tsx
+#: src/components/ui/PanelHeader.tsx
 msgid "Close (Esc)"
 msgstr ""
 
@@ -1910,10 +1911,6 @@ msgstr ""
 msgid "Search"
 msgstr ""
 
-#: src/components/ChannelToolbar.tsx
-msgid "Search and notifications"
-msgstr ""
-
 #. The emoji names searched are English ones (from node-emoji): say so where the language is not English
 #: src/components/EmojiPicker.tsx
 msgid "Search emoji"
@@ -2106,6 +2103,10 @@ msgstr ""
 
 #: src/components/modals/AddUserToGroupDmModal.tsx
 msgid "Start new conversation"
+msgstr ""
+
+#: src/components/ChannelSidebar.tsx
+msgid "Start page"
 msgstr ""
 
 #: src/components/modals/PollModal.tsx

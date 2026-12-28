@@ -6,17 +6,14 @@ import SearchPanel from './SearchPanel'
 import { usePaletteAction } from '../palette/paletteContext'
 
 /**
- * The row above the channel list: search, and notification settings.
+ * Search, and notification settings: two buttons beside the workspace's name
+ * at the top of the channel list.
  *
  * Both are about the whole workspace rather than one channel, which is why
- * they sit here rather than in the header of a conversation.
- *
- * It is a named region of its own rather than part of the channel list's
- * `nav`, because that `nav` is opened and closed inside `ChannelSidebar`,
- * which is not this package's file. A control that belongs to no landmark is
- * one a screen reader can only reach by walking the whole page, so a region
- * here is the honest minimum; folding these two buttons into the navigation
- * beside them would be better still, and is one line for whoever owns both.
+ * they sit there rather than in the header of a conversation. They used to
+ * have a row of their own, with search as a wide field-shaped button; as a
+ * magnifier beside the bell they take no room from the list, and sit inside
+ * its navigation landmark instead of a region made for them.
  */
 export default function ChannelToolbar() {
   const { notificationMode, mutedRoomIds } = useMatrix()
@@ -62,22 +59,21 @@ export default function ChannelToolbar() {
   const notificationsOn = notificationMode !== 'none'
 
   return (
-    <section
-      aria-label={t`Search and notifications`}
-      className="flex shrink-0 items-center gap-1 border-b border-gray-700 bg-gray-800 px-3 py-2"
-    >
+    <div className="flex shrink-0 items-center gap-0.5">
       <button
         type="button"
         onClick={() => { setSearchFor(''); setShowSearch(true) }}
-        className="flex flex-1 items-center gap-2 rounded-md bg-gray-700 px-3 py-1.5 text-sm text-gray-200 transition-colors hover:bg-gray-600 hover:text-white"
+        aria-label={t`Search messages`}
+        title={t`Search messages`}
+        className="rounded-md p-1.5 text-gray-200 transition-colors hover:bg-gray-700 hover:text-white"
       >
-        <svg aria-hidden="true" className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <svg aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
         </svg>
-        <Trans>Search messages</Trans>
       </button>
 
-      <div ref={menuRef} className="relative">
+      {/* Not positioned: the menu hangs from the header this sits in. */}
+      <div ref={menuRef}>
         <button
           type="button"
           ref={notificationsButtonRef}
@@ -102,6 +98,6 @@ export default function ChannelToolbar() {
       </div>
 
       {showSearch && <SearchPanel initialTerm={searchFor} onClose={() => setShowSearch(false)} />}
-    </section>
+    </div>
   )
 }

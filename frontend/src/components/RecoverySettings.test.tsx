@@ -36,6 +36,32 @@ describe('the recovery key panel', () => {
     expect(button).toHaveFocus()
   })
 
+  it('closes with the cross in its corner too, with the focus back on its button', async () => {
+    const { user } = renderWithMatrix(<RecoverySettings />, {
+      recoveryState: 'not-set-up',
+    })
+    const button = screen.getByRole('button', { name: 'Set up recovery' })
+    await user.click(button)
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('region', { name: 'Recovery' })).toBeNull()
+    expect(button).toHaveFocus()
+  })
+
+  it('keeps a new key for the next opening when it is closed before it was written down', async () => {
+    const { user } = renderWithMatrix(<RecoverySettings />, {
+      recoveryState: 'not-set-up',
+      setUpRecovery: vi.fn().mockResolvedValue({ key: 'abcdefghijkl' }),
+    })
+    await user.click(screen.getByRole('button', { name: 'Set up recovery' }))
+    await user.type(screen.getByLabelText(/your password/i), 'hunter2')
+    await user.click(screen.getByRole('button', { name: /create a recovery key/i }))
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByText('abcd efgh ijkl')).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Set up recovery' }))
+    expect(screen.getByText('abcd efgh ijkl')).toBeInTheDocument()
+  })
+
   it('asks for the password, and says why it is asking', async () => {
     const { user } = renderWithMatrix(<RecoverySettings />, {
       recoveryState: 'not-set-up',

@@ -3,6 +3,7 @@ import { useLingui, Trans } from '@lingui/react/macro'
 import { useReadAloud } from '../a11y/readAloud'
 import Toggle from './ui/Toggle'
 import { HEADER_PANEL } from './ui/headerPanel'
+import PanelHeader from './ui/PanelHeader'
 import { usePaletteAction } from '../palette/paletteContext'
 
 /**
@@ -99,9 +100,7 @@ export default function ReadAloudSettings() {
           tabIndex={-1}
           className={`${HEADER_PANEL} z-40 rounded-xl bg-gray-800 p-4 shadow-2xl ring-1 ring-gray-700 focus:outline-hidden`}
         >
-          <h2 className="text-sm font-semibold text-white">
-            <Trans>Read aloud</Trans>
-          </h2>
+          <PanelHeader title={<Trans>Read aloud</Trans>} onClose={() => setOpen(false)} />
           <p className="mt-1 text-xs text-gray-300">
             <Trans>Any message can be read out from its own row of buttons. Your browser does the
             speaking, on this device.</Trans>
@@ -190,20 +189,13 @@ export default function ReadAloudSettings() {
             a speech service on the internet are left out.</Trans>
           </p>
 
-          <div className="mt-3 flex justify-between">
+          <div className="mt-3 flex">
             <button
               type="button"
               onClick={() => readAloud.read('sample', t`This is how Trapez reads a message to you.`)}
               className="rounded-md px-3 py-1.5 text-sm text-gray-200 transition-colors hover:bg-gray-700 hover:text-white"
             >
               <Trans>Try it</Trans>
-            </button>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="rounded-md px-3 py-1.5 text-sm text-gray-200 transition-colors hover:bg-gray-700 hover:text-white"
-            >
-              <Trans>Close</Trans>
             </button>
           </div>
         </div>

@@ -58,7 +58,8 @@ channels, and it has no part in anything encrypted.
 
 Nobody goes looking for either step, and nobody but the person can take it:
 an administrator holds no copy of the key. So the screen shown while no
-conversation is open, which is the first screen after a first sign-in, offers
+conversation is open, which is the first screen after a first sign-in and the one
+the name at the top of the channel list leads back to, offers
 *Set up recovery* or *Unlock this device* beside the ways to start, each with
 its reason, until it is done. It is an offer. Nothing is held back from
 somebody who ignores it, except what the key itself is for.

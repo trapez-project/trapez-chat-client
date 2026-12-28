@@ -3,7 +3,6 @@ import { Trans } from '@lingui/react/macro'
 import { useMatrix } from '../hooks/useMatrix'
 import WorkspaceSidebar from '../components/WorkspaceSidebar'
 import ChannelSidebar from '../components/ChannelSidebar'
-import ChannelToolbar from '../components/ChannelToolbar'
 import ChatArea from '../components/ChatArea'
 import ThreadSidebar from '../components/ThreadSidebar'
 import CallBar from '../components/call/CallBar'
@@ -94,10 +93,9 @@ export default function MainView() {
 
           {/* ChannelSidebar — full-width on mobile unless chat is active */}
           <div className={`shrink-0 flex-col w-full sm:w-60 ${mobileShowChat ? 'hidden sm:flex' : 'flex'}`}>
-            <ChannelToolbar />
             {/* The sidebar below is `h-full`, so it needs a box of its own to be
                 the height of: `min-h-0` lets this column shrink instead of
-                pushing the toolbar off the top. */}
+                running off the bottom of the screen. */}
             <div className="min-h-0 flex-1">
               <ChannelSidebar
                 onRoomSelect={() => setMobileShowChat(true)}

@@ -42,7 +42,7 @@ describe('WorkspaceSidebar', () => {
       selectedSpaceId: engineering.roomId,
     })
 
-    await user.click(screen.getByTitle('All channels'))
+    await user.click(screen.getByTitle('All channels and the start page'))
 
     expect(matrix.selectSpace).toHaveBeenCalledWith(null)
   })

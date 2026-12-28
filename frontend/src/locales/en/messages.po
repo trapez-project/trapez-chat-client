@@ -253,6 +253,10 @@ msgstr "{voters, plural, one {Ended. # vote.} other {Ended. # votes.}}"
 msgid "{votes, plural, one {# vote} other {# votes}}"
 msgstr "{votes, plural, one {# vote} other {# votes}}"
 
+#: src/components/ChannelSidebar.tsx
+msgid "{workspaceName}, start page"
+msgstr "{workspaceName}, start page"
+
 #: src/hooks/useSlashCommands.ts
 msgid "/call takes nothing after it. To send this as a message, begin it with //."
 msgstr "/call takes nothing after it. To send this as a message, begin it with //."
@@ -425,8 +429,8 @@ msgid "All"
 msgstr "All"
 
 #: src/components/WorkspaceSidebar.tsx
-msgid "All channels"
-msgstr "All channels"
+msgid "All channels and the start page"
+msgstr "All channels and the start page"
 
 #: src/components/ThreadSidebar.tsx
 msgid "Also post to #{roomName}"
@@ -630,22 +634,19 @@ msgid "Checking…"
 msgstr "Checking…"
 
 #: src/components/ChatArea.tsx
-#: src/components/DeviceVerification.tsx
-#: src/components/DisplaySettings.tsx
 #: src/components/EventSourceDialog.tsx
 #: src/components/ExportHistory.tsx
 #: src/components/ImageViewer.tsx
 #: src/components/modals/InviteModal.tsx
 #: src/components/modals/JoinOrCreateModal.tsx
 #: src/components/PermalinkOpener.tsx
-#: src/components/PrivacySettings.tsx
 #: src/components/ProfileModal.tsx
-#: src/components/ReadAloudSettings.tsx
-#: src/components/SearchPanel.tsx
+#: src/components/ui/PanelHeader.tsx
 msgid "Close"
 msgstr "Close"
 
 #: src/components/ImageViewer.tsx
+#: src/components/ui/PanelHeader.tsx
 msgid "Close (Esc)"
 msgstr "Close (Esc)"
 
@@ -1910,10 +1911,6 @@ msgstr "Say it as something you do: “Anna waves”"
 msgid "Search"
 msgstr "Search"
 
-#: src/components/ChannelToolbar.tsx
-msgid "Search and notifications"
-msgstr "Search and notifications"
-
 #. The emoji names searched are English ones (from node-emoji): say so where the language is not English
 #: src/components/EmojiPicker.tsx
 msgid "Search emoji"
@@ -2107,6 +2104,10 @@ msgstr "Start group conversation"
 #: src/components/modals/AddUserToGroupDmModal.tsx
 msgid "Start new conversation"
 msgstr "Start new conversation"
+
+#: src/components/ChannelSidebar.tsx
+msgid "Start page"
+msgstr "Start page"
 
 #: src/components/modals/PollModal.tsx
 msgid "Start poll"

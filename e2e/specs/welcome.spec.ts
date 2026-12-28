@@ -51,5 +51,17 @@ test.describe('The first screen', () => {
 
     await expect(page.getByPlaceholder(`Message #${channel}`)).toBeVisible({ timeout: 20_000 })
     await expect(welcome).toBeHidden()
+
+    // And back again: the name at the top of the list leads to it…
+    await page.getByRole('button', { name: 'Trapez, start page' }).click()
+    await expect(welcome).toBeVisible()
+    await expect(page.getByPlaceholder(`Message #${channel}`)).toBeHidden()
+
+    // …and so does the cloud at the top of the rail.
+    await page.getByRole('navigation', { name: 'Channels and conversations' })
+      .getByRole('button', { name: new RegExp(channel) }).first().click()
+    await expect(welcome).toBeHidden()
+    await page.getByRole('button', { name: 'All channels and the start page' }).click()
+    await expect(welcome).toBeVisible()
   })
 })
