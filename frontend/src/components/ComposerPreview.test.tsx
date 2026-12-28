@@ -7,14 +7,15 @@ import MessageInput from './MessageInput'
 
 let previewsEnabled = true
 let openRooms: 'ask' | 'automatic' = 'ask'
+let domains: string[] = []
 vi.mock('../appConfig', () => ({
-  getAppConfig: async () => ({ urlPreview: { enabled: previewsEnabled, openRooms, domains: [] } }),
+  getAppConfig: async () => ({ urlPreview: { enabled: previewsEnabled, openRooms, domains } }),
 }))
 
 /**
- * A preview chosen before the message goes. The same rule as under a
- * message: the sender's server visits the page only when the sender asks,
- * unless the administrator made open rooms preview by themselves.
+ * A preview chosen before the message goes. The sender's server visits the
+ * page only when the sender asks — in every room and for every domain, even
+ * where links under a message preview by themselves.
  */
 describe('a preview in the message box', () => {
   const open = aRoom({ name: 'general' })
@@ -23,6 +24,7 @@ describe('a preview in the message box', () => {
   afterEach(() => {
     previewsEnabled = true
     openRooms = 'ask'
+    domains = []
   })
 
   function setup(room = open, fetched: unknown = { title: 'The agenda', description: 'Tuesday' }) {
@@ -90,21 +92,33 @@ describe('a preview in the message box', () => {
     expect(onSend).toHaveBeenCalledWith('https://example.org/agenda')
   })
 
-  it('fetches by itself in an open room the administrator set to, once the link stops changing', async () => {
+  it('still asks in an open room the administrator set to preview by itself', async () => {
     openRooms = 'automatic'
     const { matrix, user, box } = setup()
     await user.type(box, 'https://example.org/agenda')
 
-    expect(await screen.findByRole('link', { name: 'The agenda' }, { timeout: 3000 })).toBeInTheDocument()
-    // Once, for the whole link — not once for every letter typed.
-    expect(matrix.fetchUrlPreview).toHaveBeenCalledExactlyOnceWith('https://example.org/agenda')
+    expect(await screen.findByRole('button', { name: 'Add a preview of example.org' })).toBeInTheDocument()
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    expect(matrix.fetchUrlPreview).not.toHaveBeenCalled()
   })
 
-  it('still asks in an encrypted room when open rooms preview by themselves', async () => {
+  it('still asks for a domain on the list, and in an encrypted room', async () => {
+    domains = ['example.org']
     openRooms = 'automatic'
-    const { user, box } = setup(vault)
+    const { matrix, user, box } = setup(vault)
     await user.type(box, 'https://example.org/report')
+
     expect(await screen.findByRole('button', { name: 'Add a preview of example.org' })).toBeInTheDocument()
+    expect(matrix.fetchUrlPreview).not.toHaveBeenCalled()
+  })
+
+  it('fetches once for the link as it stands when asked, not for every letter before', async () => {
+    const { matrix, user, box } = setup()
+    await user.type(box, 'https://example.org/agenda')
+    await user.click(await screen.findByRole('button', { name: 'Add a preview of example.org' }))
+
+    expect(await screen.findByRole('link', { name: 'The agenda' })).toBeInTheDocument()
+    expect(matrix.fetchUrlPreview).toHaveBeenCalledExactlyOnceWith('https://example.org/agenda')
   })
 
   it('says so when the page has no preview, and sends none', async () => {

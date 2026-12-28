@@ -72,6 +72,15 @@ test.describe('Link previews in an open room', () => {
 
     const open = uniqueName('open')
     await createChannel(page, open, { encrypted: false })
+
+    // A link still being written is not looked up, whatever the setting says.
+    const box = page.getByPlaceholder(`Message #${open}`)
+    await box.fill('Draft: https://example.org/draft')
+    await expect(page.getByRole('button', { name: 'Add a preview of example.org' })).toBeVisible()
+    await page.waitForTimeout(1500)
+    expect(asked.some((url) => url.includes('example.org/draft'))).toBe(false)
+    await box.fill('')
+
     await Promise.all([
       page.waitForRequest((r) => previewedHost(r.url()) === 'example.org'),
       sendMessage(page, open, 'Automatic: https://example.org/auto'),
