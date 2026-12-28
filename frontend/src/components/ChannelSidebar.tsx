@@ -26,6 +26,7 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
     leaveRoom,
     displayName,
     getRoomMembers,
+    unreadCountFor,
   } = useMatrix()
   const { t } = useLingui()
 
@@ -138,6 +139,9 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
                 key={room.roomId}
                 room={room}
                 selected={room.roomId === currentRoomId}
+                // The open conversation is being read: its count belongs to
+                // the line inside it, not to the list.
+                unread={room.roomId === currentRoomId ? 0 : unreadCountFor(room.roomId)}
                 onLeave={() => setRoomToLeave(room)}
                 onClick={() => { selectRoom(room.roomId); onRoomSelect?.() }}
               />
@@ -163,6 +167,7 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
               key={room.roomId}
               room={room}
               selected={room.roomId === currentRoomId}
+              unread={room.roomId === currentRoomId ? 0 : unreadCountFor(room.roomId)}
               presenceStatus={room.dmPeerUserId ? presence[room.dmPeerUserId] : undefined}
               onAddUser={room.isGroupDm ? () => setAddUserRoom(room) : undefined}
               onConvert={room.isGroupDm ? () => setConvertRoom(room) : undefined}
