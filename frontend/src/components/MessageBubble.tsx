@@ -11,7 +11,8 @@ import { messageLink, ownLinkFragment } from '../utils/permalink'
 import { copyText } from '../utils/clipboard'
 import { useReadAloud } from '../a11y/readAloud'
 import { spokenMessage } from '../a11y/speech'
-import { attachmentData, typeToOpen } from '../matrix/attachmentData'
+import { formatSize, saveAttachment } from '../utils/saveAttachment'
+import { typeToOpen } from '../matrix/attachmentData'
 import UnreadableMessage from './UnreadableMessage'
 import { isRemoved } from '../matrix/messages'
 import { POLL_ENTRY } from '../matrix/polls'
@@ -28,33 +29,6 @@ import { initialsOf } from '../utils/names'
 
 function formatTime(ts: number) {
   return new Date(ts).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-}
-
-function formatSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
-
-/** Saves an attachment, or opens it in a tab when that is safe: see `typeToOpen`. */
-async function downloadFile(
-  message: MatrixMessage,
-  filename: string,
-  mxcToHttp: (u: string, width?: number, height?: number) => string | null,
-) {
-  const data = await attachmentData(message, mxcToHttp)
-  const openAs = typeToOpen(message.mimeType)
-  const objectUrl = URL.createObjectURL(openAs ? new Blob([data], { type: openAs }) : data)
-
-  if (openAs) {
-    window.open(objectUrl, '_blank')
-  } else {
-    const a = document.createElement('a')
-    a.href = objectUrl
-    a.download = filename
-    a.click()
-  }
-  setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000)
 }
 
 // ── File attachment renderers ────────────────────────────────────────────────
@@ -146,13 +120,14 @@ function FileAttachment({ message }: { message: MatrixMessage }) {
     if (!message.fileUrl) return
     setDownloading(true)
     try {
-      await downloadFile(message, message.fileName ?? t`file`, mxcToHttp)
+      await saveAttachment(message, message.fileName ?? t`file`, mxcToHttp)
     } finally {
       setDownloading(false)
     }
   }
 
-  const isPdf = message.mimeType === 'application/pdf'
+  // Said as it will happen: a PDF or a text file opens in a tab, anything else is saved.
+  const opens = typeToOpen(message.mimeType) !== null
 
   return (
     <button
@@ -172,7 +147,7 @@ function FileAttachment({ message }: { message: MatrixMessage }) {
         </p>
       </div>
       <span className="shrink-0 text-xs text-purple-600">
-        {downloading ? '…' : isPdf ? t`Open` : t`Download`}
+        {downloading ? '…' : opens ? t`Open` : t`Download`}
       </span>
     </button>
   )

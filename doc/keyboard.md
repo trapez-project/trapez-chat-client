@@ -22,7 +22,8 @@ arrow keys and Enter:
   nothing typed, the ones with new messages come first. `#` in front of a channel's
   name is optional, and accents don't matter, so `mul` finds *Müller*.
 - **An action in the open conversation:** inviting someone, the members, the pinned
-  messages, starting a poll, starting or joining the call, exporting the history.
+  messages, the files, starting a poll, starting or joining the call, exporting the
+  history.
 - **An action anywhere:** creating or finding a channel, a new direct message, the
   profile, notifications, and the Display, Read aloud, Privacy and Recovery panels.
   Some are found by other words too: *contrast* finds the Display settings.

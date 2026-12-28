@@ -4,6 +4,7 @@ import type { PrivacySwitch } from '../hooks/useReadState'
 import type { DisplaySettings } from '../a11y/display'
 import type { Language, LanguageChoice } from '../i18n/language'
 import type { ExportHistory } from '../hooks/useHistoryExport'
+import type { ChannelFiles } from '../matrix/channelFiles'
 import type { OutgoingPreview, ReactionGroup } from '../matrix/messages'
 import type { ReadMarker } from '../matrix/timeline'
 import type { EventSource } from '../matrix/eventSource'
@@ -158,6 +159,10 @@ export interface MatrixContextValue {
   loadOlder: () => Promise<boolean>
   /** Fetch back to the first message in the room. */
   loadToStart: () => Promise<boolean>
+  /** The files among these messages of the open conversation, and in their threads. */
+  listFiles: (channel: readonly MatrixMessage[]) => ChannelFiles
+  /** Fetch older history until it holds another file, the start, or a stretch without. */
+  loadOlderFiles: () => Promise<boolean>
 
   /** How far the person had read when they opened this room. */
   visitMarker: ReadMarker | null

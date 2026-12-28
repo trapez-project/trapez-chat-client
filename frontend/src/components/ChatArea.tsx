@@ -14,6 +14,7 @@ import { useMatrix } from '../hooks/useMatrix'
 import MessageBubble from './MessageBubble'
 import MessageInput from './MessageInput'
 import PinnedMessages from './PinnedMessages'
+import ChannelFiles from './ChannelFiles'
 import CallButton from './call/CallButton'
 import PrivacySettings from './PrivacySettings'
 import RecoverySettings from './RecoverySettings'
@@ -603,6 +604,9 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
 
             {/* Starting, joining or leaving the call in this channel. */}
             {currentRoomId && <CallButton roomId={currentRoomId} />}
+
+            {/* Every file shared here, in one list. */}
+            <ChannelFiles room={room} />
 
             {/* Saving the conversation as a file. */}
             <ExportHistory room={room} />

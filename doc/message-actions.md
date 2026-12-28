@@ -1,7 +1,7 @@
 # What you can do to a message
 
-Reacting, replying, editing, deleting, pinning and polls. This page says what each
-one does on the wire, what it does **not** do, and the one place where the honest
+Reacting, replying, editing, deleting, pinning and polls, and the list of the files
+in a conversation. This page says what each one does on the wire, what it does **not** do, and the one place where the honest
 answer is uncomfortable — deleting a file.
 
 See [ROADMAP.md](../ROADMAP.md) for everything that is still missing.
@@ -175,6 +175,36 @@ beside the member count; pressing it lists them, with a way to jump to each one.
 **Channel bookmarks** — a personal list, as opposed to the channel's — are a
 separate thing and are **planned**, not built. See
 [M1](../ROADMAP.md#m1--core-chat).
+
+---
+
+## The files of a conversation
+
+The folder button in the channel header (or *Files in this conversation* in
+[quick access](keyboard.md#quick-access)) lists every file shared in the
+conversation, in the channel and in its threads, newest first. Each one says who
+shared it, when, how large it is, and whether it was in a thread. You can show
+pictures, videos, audio or other files on their own, open or save a file from the
+list, or go to the message it came with. A file from a thread opens that thread.
+
+- **It lists what is loaded.** A fresh sign-in loads the last thirty or so events of
+  a conversation, so an older file is not on the list until the history that holds
+  it is. *Look further back* fetches older history until it finds another file, the
+  start of the conversation, or ten pages of a hundred events without one. Asking
+  again goes on from there. It uses the same loading as scrolling up, so the
+  conversation on screen then holds the same history. When there is nothing older
+  to fetch, the list says that it is complete.
+- **Nothing new is sent or stored.** The list is the room's own messages, read again
+  by this device. Nobody in the room can tell that you looked.
+- **In an encrypted room** the list holds what this device can decrypt. A message it
+  cannot decrypt may be a file, so the list says how many such messages there are
+  rather than looking complete.
+- **A deleted file is not listed.** Deleting a message removes what it pointed to
+  from the message, so there is nothing left to list. See
+  [deleting a file](#deleting-a-file-does-not-delete-the-file) for what a deletion does not remove.
+- **Open or save.** A PDF or a text file opens in a new tab, as plain text in the
+  case of a text file, and anything else is saved. The button says which it will be.
+  This is the same rule as the file in the message itself.
 
 ---
 

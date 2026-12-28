@@ -193,6 +193,8 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         loadingOlder: timeline.loadingOlder,
         loadOlder: timeline.loadOlder,
         loadToStart: timeline.loadToStart,
+        listFiles: timeline.listFiles,
+        loadOlderFiles: timeline.loadOlderFiles,
 
         visitMarker: readState.visitMarker,
         markRoomRead: readState.markRoomRead,
