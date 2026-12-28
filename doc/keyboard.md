@@ -127,6 +127,13 @@ through it and then on into the conversation, and **Escape** closes it and puts 
 focus back on its button. *Recovery* opens below its button and leaves the focus there,
 and the next Tab goes into it.
 
+Every panel opened from the bars at the top — search, the bell, *Display*, *Read
+aloud*, *Privacy*, *Recovery* and *Device verification* — has its title on the left and
+a cross on the right that closes it, as a mouse's way to do what **Escape** does. Device
+verification is the exception to Escape: it opens by itself when another device asks,
+and an Escape meant for a panel beside it would turn that request down, so only its
+cross closes it.
+
 ---
 
 ## How this is tested

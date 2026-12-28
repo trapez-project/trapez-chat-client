@@ -14,7 +14,8 @@ in this repository is the screen and the live connection.
 
 ## Search
 
-Press **Search messages** above the channel list. From the keyboard: **Ctrl+K** (**Cmd+K**
+Press the magnifier beside the name at the top of the channel list (its name
+for a screen reader, and its tooltip, is **Search messages**). From the keyboard: **Ctrl+K** (**Cmd+K**
 on a Mac) opens [quick access](keyboard.md#quick-access); type the words and press
 **Enter**, and when no conversation or action fits, that searches for them.
 You can narrow a search to one channel or conversation, and to one person.
@@ -69,7 +70,7 @@ answer, because it is the thing encryption exists to prevent.
 
 ### Permission is asked for when you ask for notifications
 
-Open the bell above the channel list and choose **Notify me about every message** or
+Open the bell beside the name at the top of the channel list and choose **Notify me about every message** or
 **Only when I am mentioned**. The browser's permission prompt appears at that moment.
 
 The one other moment is the first call. Starting or answering a call on a browser

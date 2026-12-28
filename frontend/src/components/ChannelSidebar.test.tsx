@@ -21,6 +21,28 @@ describe('ChannelSidebar', () => {
     expect(screen.queryByText(/@bob:partner\.example/)).not.toBeInTheDocument()
   })
 
+  describe('the name at the top', () => {
+    it('is the way back to the start page', async () => {
+      const onRoomSelect = vi.fn()
+      const { matrix, user } = renderWithMatrix(<ChannelSidebar onRoomSelect={onRoomSelect} />, {
+        currentRoomId: '!general:example.org',
+      })
+
+      // The visible name is part of the spoken one (WCAG 2.5.3).
+      await user.click(screen.getByRole('button', { name: 'Trapez, start page' }))
+      expect(matrix.selectRoom).toHaveBeenCalledWith(null)
+      // On a phone that shows the conversation area, where the start page is.
+      expect(onRoomSelect).toHaveBeenCalled()
+    })
+
+    it('has search and the bell beside it, inside the navigation', () => {
+      renderWithMatrix(<ChannelSidebar />)
+      const nav = screen.getByRole('navigation', { name: 'Channels and conversations' })
+      expect(nav).toContainElement(screen.getByRole('button', { name: 'Search messages' }))
+      expect(nav).toContainElement(screen.getByRole('button', { name: /^Notifications, / }))
+    })
+  })
+
   describe('unread messages', () => {
     const general = { roomId: '!general:example.org', name: 'general', isSpace: false, memberCount: 3 }
     const release = { roomId: '!release:example.org', name: 'release', isSpace: false, memberCount: 3 }

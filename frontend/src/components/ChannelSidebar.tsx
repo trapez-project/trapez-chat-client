@@ -3,6 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../hooks/useMatrix'
 import type { MatrixRoom } from '../types/matrix'
 import ProfileModal from './ProfileModal'
+import ChannelToolbar from './ChannelToolbar'
 import { usePaletteAction } from '../palette/paletteContext'
 import SectionHeader from './sidebar/SectionHeader'
 import ChannelItem from './sidebar/ChannelItem'
@@ -73,7 +74,7 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
       <nav aria-label={t`Channels and conversations`}
            className="flex h-full w-full flex-col bg-gray-800 sidebar-scroll overflow-y-auto">
         {/* Workspace header */}
-        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-gray-700 px-3">
+        <div className="relative flex h-12 shrink-0 items-center gap-2 border-b border-gray-700 px-3">
           {/* Apps/grid button — opens workspace drawer on small screens */}
           <button
             onClick={onOpenWorkspace}
@@ -89,7 +90,20 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
               workspace you are looking at. The section headings under it are
               level two, which is what a screen reader's heading list needs in
               order to be worth opening. */}
-          <h1 className="truncate font-semibold text-white">{workspaceName}</h1>
+          {/* The name is also the way back to the start page: what the
+              conversation area shows while nothing is open. */}
+          <h1 className="min-w-0 flex-1">
+            <button
+              type="button"
+              onClick={() => { selectRoom(null); onRoomSelect?.() }}
+              aria-label={t`${workspaceName}, start page`}
+              title={t`Start page`}
+              className="block max-w-full truncate rounded-md px-1 py-0.5 text-left font-semibold text-white transition-colors hover:bg-gray-700"
+            >
+              {workspaceName}
+            </button>
+          </h1>
+          <ChannelToolbar />
         </div>
 
         <div className="flex-1 overflow-y-auto sidebar-scroll py-2">

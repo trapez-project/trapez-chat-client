@@ -10,7 +10,8 @@ describe('ChannelToolbar', () => {
     const { user } = renderWithMatrix(<ChannelToolbar />)
     await user.click(screen.getByRole('button', { name: /^Notifications, / }))
     const menu = screen.getByRole('dialog', { name: 'Notifications' })
-    await user.click(within(menu).getAllByRole('button')[0])
+    // Into the menu, by a button that does not close it.
+    await user.click(within(menu).getAllByRole('button').find((b) => b.getAttribute('aria-label') !== 'Close')!)
 
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog', { name: 'Notifications' })).toBeNull()
@@ -21,7 +22,7 @@ describe('ChannelToolbar', () => {
     const { user } = renderWithMatrix(<ChannelToolbar />)
     const button = screen.getByRole('button', { name: 'Search messages' })
     await user.click(button)
-    expect(screen.getByLabelText('Search messages')).toHaveFocus()
+    expect(screen.getByRole('textbox', { name: 'Search messages' })).toHaveFocus()
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog', { name: 'Message search' })).toBeNull()
     expect(button).toHaveFocus()
@@ -31,7 +32,35 @@ describe('ChannelToolbar', () => {
     const searchMessages = vi.fn()
     const { user } = renderWithMatrix(<ChannelToolbar />, { searchMessages })
     await user.click(screen.getByRole('button', { name: 'Search messages' }))
-    expect(screen.getByLabelText('Search messages')).toHaveValue('')
+    expect(screen.getByRole('textbox', { name: 'Search messages' })).toHaveValue('')
     expect(searchMessages).not.toHaveBeenCalled()
+  })
+})
+
+describe('ChannelToolbar — search as a magnifier', () => {
+  it('is a button with a name, not a field-shaped block of words', () => {
+    renderWithMatrix(<ChannelToolbar />)
+    const button = screen.getByRole('button', { name: 'Search messages' })
+    expect(button).toHaveTextContent('')
+    expect(button).toHaveAttribute('title', 'Search messages')
+  })
+
+  it('closes search with the cross in its corner, and the focus goes back', async () => {
+    const { user } = renderWithMatrix(<ChannelToolbar />)
+    const button = screen.getByRole('button', { name: 'Search messages' })
+    await user.click(button)
+    const dialog = screen.getByRole('dialog', { name: 'Message search' })
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog', { name: 'Message search' })).toBeNull()
+    expect(button).toHaveFocus()
+  })
+
+  it('closes the notification menu with its cross', async () => {
+    const { user } = renderWithMatrix(<ChannelToolbar />)
+    await user.click(screen.getByRole('button', { name: /^Notifications, / }))
+    const menu = screen.getByRole('dialog', { name: 'Notifications' })
+    await user.click(within(menu).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog', { name: 'Notifications' })).toBeNull()
+    expect(screen.getByRole('button', { name: /^Notifications, / })).toHaveFocus()
   })
 })

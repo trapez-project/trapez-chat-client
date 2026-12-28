@@ -4,6 +4,7 @@ import { useMatrix } from '../hooks/useMatrix'
 import { explainRecoveryProblem, formatRecoveryKey } from '../matrix/recovery'
 import type { RecoveryProblem } from '../matrix/recovery'
 import { HEADER_PANEL } from './ui/headerPanel'
+import PanelHeader from './ui/PanelHeader'
 import { usePaletteAction } from '../palette/paletteContext'
 
 /**
@@ -43,8 +44,15 @@ export default function RecoverySettings(): React.JSX.Element | null {
     },
   })
 
-  // Escape closes it like the panels beside it, and the focus goes back to
-  // its button rather than to the page.
+  // The focus goes back to its button rather than to the page.
+  // A key that is on screen stays in `newKey`: closing the panel before
+  // "I have written it down" shows it again the next time it opens.
+  function close(): void {
+    setOpen(false)
+    openerRef.current?.focus()
+  }
+
+  // Escape closes it like the panels beside it.
   useEffect(() => {
     if (!open) return
     function onKey(e: KeyboardEvent) {
@@ -116,6 +124,9 @@ export default function RecoverySettings(): React.JSX.Element | null {
           aria-label={t`Recovery`}
           className={`${HEADER_PANEL} z-30 rounded-xl bg-gray-800 p-3 text-sm text-gray-100 shadow-2xl ring-1 ring-gray-700`}
         >
+          <div className="mb-2">
+            <PanelHeader title={<Trans>Recovery</Trans>} onClose={close} />
+          </div>
           {newKey ? (
             <>
               <p className="font-medium"><Trans>Write this down now.</Trans></p>

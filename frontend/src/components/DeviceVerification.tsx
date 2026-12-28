@@ -2,6 +2,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../hooks/useMatrix'
 import { describeStage, explainVerificationProblem } from '../matrix/verification'
 import { HEADER_PANEL } from './ui/headerPanel'
+import PanelHeader from './ui/PanelHeader'
 
 /**
  * Verifying one of your devices from another, by comparing seven pictures.
@@ -51,8 +52,12 @@ export default function DeviceVerification(): React.JSX.Element | null {
           aria-label={t`Device verification`}
           className={`${HEADER_PANEL} z-30 rounded-xl bg-gray-800 p-3 text-sm text-gray-100 shadow-2xl ring-1 ring-gray-700`}
         >
+          {/* Escape does not close this one. The panel opens by itself when
+              another device asks, and an Escape meant for a panel beside it
+              would turn that request down. */}
+          <PanelHeader title={<Trans>Device verification</Trans>} onClose={dismissVerification} escape={false} />
           {verification && (
-            <p className="text-xs text-gray-300">
+            <p className="mt-1 text-xs text-gray-300">
               {describeStage(stage, verification.initiatedByMe)}
             </p>
           )}
@@ -108,16 +113,6 @@ export default function DeviceVerification(): React.JSX.Element | null {
                 <Trans>Not now</Trans>
               </button>
             </div>
-          )}
-
-          {(stage === 'verified' || stage === 'stopped' || verificationProblem) && (
-            <button
-              type="button"
-              onClick={dismissVerification}
-              className="mt-3 rounded bg-gray-700 px-3 py-1.5 text-xs font-medium text-white"
-            >
-              <Trans>Close</Trans>
-            </button>
           )}
 
           {(stage === 'asked' || stage === 'accepted' || stage === 'comparing') &&

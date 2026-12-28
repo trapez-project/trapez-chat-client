@@ -7,6 +7,7 @@ import type { SearchHit } from '../types/matrix'
 import { plainError } from '../utils/plainError'
 import { messageFragment } from '../utils/permalink'
 import Dialog from '../a11y/Dialog'
+import { CloseButton } from './ui/PanelHeader'
 
 /**
  * Finding something that was said.
@@ -122,9 +123,14 @@ export default function SearchPanel({ onClose, initialTerm = '' }: {
     >
         <form onSubmit={handleSubmit} className="space-y-3 border-b border-gray-700 p-4">
           <div>
-            <label htmlFor="search-term" className="mb-1 block text-xs font-semibold text-gray-200">
-              <Trans>Search messages</Trans>
-            </label>
+            {/* The field's label is the panel's title, beside the cross that
+                closes it, as in every other panel opened from the top. */}
+            <div className="mb-1 flex items-start justify-between gap-2">
+              <label htmlFor="search-term" className="pt-0.5 text-sm font-semibold text-white">
+                <Trans>Search messages</Trans>
+              </label>
+              <CloseButton onClose={onClose} />
+            </div>
             <input
               id="search-term"
               ref={termRef}
@@ -172,14 +178,7 @@ export default function SearchPanel({ onClose, initialTerm = '' }: {
             </div>
           </div>
 
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-md px-3 py-1.5 text-sm text-gray-200 transition-colors hover:bg-gray-700 hover:text-white"
-            >
-              <Trans>Close</Trans>
-            </button>
+          <div className="flex justify-end">
             <button
               type="submit"
               disabled={!term.trim() || status === 'searching'}

@@ -4,6 +4,7 @@ import { useMatrix } from '../hooks/useMatrix'
 import Toggle from './ui/Toggle'
 import type { PrivacySwitch } from '../hooks/useReadState'
 import { HEADER_PANEL } from './ui/headerPanel'
+import PanelHeader from './ui/PanelHeader'
 import PreviewDomainsSettings from './PreviewDomainsSettings'
 import { getAppConfig, type AppConfig } from '../appConfig'
 import { usePaletteAction } from '../palette/paletteContext'
@@ -149,7 +150,7 @@ export default function PrivacySettings() {
           tabIndex={-1}
           className={`${HEADER_PANEL} z-40 rounded-xl bg-gray-800 p-4 shadow-2xl ring-1 ring-gray-700 focus:outline-hidden`}
         >
-          <h2 className="text-sm font-semibold text-white"><Trans>Privacy</Trans></h2>
+          <PanelHeader title={<Trans>Privacy</Trans>} onClose={() => setOpen(false)} />
           <p className="mt-1 text-xs text-gray-300">
             <Trans>What this client tells the server about you.</Trans>
           </p>
@@ -202,15 +203,6 @@ export default function PrivacySettings() {
             </div>
           )}
 
-          <div className="mt-3 flex justify-end">
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="rounded-md px-3 py-1.5 text-sm text-gray-200 transition-colors hover:bg-gray-700 hover:text-white"
-            >
-              <Trans>Close</Trans>
-            </button>
-          </div>
         </div>
       )}
     </div>

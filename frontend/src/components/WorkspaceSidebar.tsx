@@ -61,13 +61,15 @@ export default function WorkspaceSidebar() {
           "navigation" three times over tells nobody where they are. */}
       <nav aria-label={t`Workspaces`}
            className="flex h-full w-16 flex-col items-center gap-2 bg-gray-900 py-3 sidebar-scroll overflow-y-auto shrink-0">
-        {/* "All channels" home */}
+        {/* "All channels" home. Leaving a space closes whatever was open in
+            it (see `selectSpace`), so this is also the way to the start page,
+            and its name says so. */}
         <button
           onClick={() => selectSpace(null)}
-          title={t`All channels`}
+          title={t`All channels and the start page`}
           // The visible text is a cloud. Text content wins over `title`, so
           // without this the button is announced as the glyph.
-          aria-label={t`All channels`}
+          aria-label={t`All channels and the start page`}
           className={`flex h-10 w-10 items-center justify-center rounded-xl text-lg font-bold transition-all ${
             selectedSpaceId === null
               ? 'bg-white text-gray-900 rounded-2xl'
