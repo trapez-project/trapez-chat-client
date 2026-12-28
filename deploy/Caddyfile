@@ -44,6 +44,17 @@
 		max_size 100MB
 	}
 
+	# Synapse's admin API stays inside the stack. It can deactivate any
+	# account, read any room's unencrypted history and delete media, and from
+	# the internet all that stands in front of it is an admin's access token,
+	# which is a token a browser holds. Nobody needs it from outside: an
+	# administrator reaches it with `docker compose exec matrix-backend curl
+	# http://localhost:8008/_synapse/admin/...`, and `register_new_matrix_user`
+	# goes to localhost already. Synapse's own documentation recommends this.
+	# Not 403: a 404 does not tell a scanner there is something to try.
+	@admin path /_synapse/admin /_synapse/admin/*
+	respond @admin 404
+
 	reverse_proxy matrix-backend:8008
 }
 
