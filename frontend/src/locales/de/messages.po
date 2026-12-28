@@ -11,6 +11,10 @@ msgstr ""
 msgid "{domain} could not be added to your list. Try again."
 msgstr "{domain} konnte nicht zu Ihrer Liste hinzugefügt werden. Bitte versuchen Sie es erneut."
 
+#: src/components/PreviewDomainsSettings.tsx
+msgid "{domain} could not be removed. Try again."
+msgstr "{domain} konnte nicht entfernt werden. Bitte versuchen Sie es erneut."
+
 #: src/components/MessageBubble.tsx
 msgid "{emoji}, {count, plural, one {# person} other {# people}}: {who}. React with this too"
 msgstr "{emoji}, {count, plural, one {# Person} other {# Personen}}: {who}. Ebenfalls so reagieren"
@@ -51,6 +55,10 @@ msgstr "100 % (Standard)"
 msgid "100% open source · Built for GDPR · Matrix protocol"
 msgstr "100 % Open Source · Für die DSGVO gebaut · Matrix-Protokoll"
 
+#: src/components/PreviewDomainsSettings.tsx
+msgid "A link shows a button first, and its preview is fetched only when somebody presses it."
+msgstr "Unter einem Link erscheint zuerst eine Schaltfläche, und seine Vorschau wird erst geladen, wenn jemand sie drückt."
+
 #: src/components/MessageBubble.tsx
 msgid "a message further up"
 msgstr "eine Nachricht weiter oben"
@@ -66,6 +74,10 @@ msgstr "Annehmen"
 #: src/components/ChannelSidebar.tsx
 msgid "Accept the invitation to {roomName}"
 msgstr "Einladung in {roomName} annehmen"
+
+#: src/components/PreviewDomainsSettings.tsx
+msgid "Add"
+msgstr "Hinzufügen"
 
 #: src/components/ComposerPreview.tsx
 msgid "Add a preview of {host}"
@@ -150,6 +162,7 @@ msgstr "Kanäle und Unterhaltungen"
 
 #: src/components/ChatArea.tsx
 #: src/components/DisplaySettings.tsx
+#: src/components/PrivacySettings.tsx
 msgid "Close"
 msgstr "Schließen"
 
@@ -220,6 +233,10 @@ msgstr "Anzeige"
 #: src/components/DisplaySettings.tsx
 msgid "Display settings"
 msgstr "Anzeigeeinstellungen"
+
+#: src/components/PreviewDomainsSettings.tsx
+msgid "Domain to add"
+msgstr "Hinzuzufügende Domain"
 
 #: src/components/MessageBubble.tsx
 msgid "Download"
@@ -329,6 +346,10 @@ msgstr "So sieht Trapez ab Werk aus. Der Kontrast folgt diesem Gerät."
 msgid "Image"
 msgstr "Bild"
 
+#: src/components/PreviewDomainsSettings.tsx
+msgid "In an encrypted conversation a link shows a button first, and its preview is fetched only when somebody presses it. In conversations that are not encrypted, every link shows its preview without asking. Your administrator has set it so."
+msgstr "In einer verschlüsselten Unterhaltung erscheint unter einem Link zuerst eine Schaltfläche, und seine Vorschau wird erst geladen, wenn jemand sie drückt. In Unterhaltungen, die nicht verschlüsselt sind, zeigt jeder Link seine Vorschau ohne Rückfrage. So hat es Ihre Administration eingestellt."
+
 #: src/components/MessageInput.tsx
 msgid "Inline code"
 msgstr "Code im Text"
@@ -361,6 +382,10 @@ msgstr "Verbindung wird aufgebaut…"
 msgid "Jump to the first unread message"
 msgstr "Zur ersten ungelesenen Nachricht"
 
+#: src/components/PreviewDomainsSettings.tsx
+msgid "Kept in your account, so it applies on every device you sign in on. Whoever runs the server can read it."
+msgstr "In Ihrem Konto gespeichert, gilt also auf jedem Gerät, auf dem Sie sich anmelden. Wer den Server betreibt, kann sie lesen."
+
 #: src/components/LanguageSelect.tsx
 msgid "Language"
 msgstr "Sprache"
@@ -385,9 +410,18 @@ msgstr "Kanal verlassen"
 msgid "Leave channel {name}"
 msgstr "Kanal {name} verlassen"
 
+#: src/components/PreviewDomainsSettings.tsx
+#: src/components/PrivacySettings.tsx
+msgid "Link previews"
+msgstr "Linkvorschauen"
+
 #: src/matrix/roomMode.ts
 msgid "Link previews are not fetched here unless you ask, or the domain is on your list or your administrator's: fetching one hands the link to the server."
 msgstr "Linkvorschauen werden hier nur geladen, wenn Sie darum bitten oder die Domain auf Ihrer Liste oder der Ihrer Administration steht: Wer eine Vorschau lädt, gibt den Link an den Server."
+
+#: src/components/PreviewDomainsSettings.tsx
+msgid "Links to the domains below, and to anything under them, show their preview in every conversation without asking. Your server fetches each one, so the site learns that its link was shared here. In an encrypted conversation your server also sees the link."
+msgstr "Links auf die folgenden Domains und alles darunter zeigen ihre Vorschau in jeder Unterhaltung ohne Rückfrage. Ihr Server ruft jede davon ab, und die Website erfährt so, dass ihr Link hier geteilt wurde. In einer verschlüsselten Unterhaltung sieht Ihr Server dabei auch den Link."
 
 #: src/components/ChatArea.tsx
 msgid "Load earlier messages"
@@ -486,10 +520,18 @@ msgstr "Benachrichtigungen, an"
 msgid "Notify me about every message"
 msgstr "Bei jeder Nachricht benachrichtigen"
 
+#: src/components/PrivacySettings.tsx
+msgid "Off"
+msgstr "Aus"
+
 #: src/components/ChatArea.tsx
 #: src/components/sidebar/DmItem.tsx
 msgid "Offline"
 msgstr "Offline"
+
+#: src/components/PrivacySettings.tsx
+msgid "On"
+msgstr "An"
 
 #: src/components/ChannelSidebar.tsx
 #: src/components/ChatArea.tsx
@@ -516,6 +558,14 @@ msgstr "Öffnen"
 #: src/components/MessageInput.tsx
 msgid "Ordered list"
 msgstr "Nummerierte Liste"
+
+#: src/components/PrivacySettings.tsx
+msgid "Other people can see whether you are at your desk."
+msgstr "Andere sehen, ob Sie gerade am Platz sind."
+
+#: src/components/PrivacySettings.tsx
+msgid "Other people in a channel can see that you have read their message."
+msgstr "Andere in einem Kanal sehen, dass Sie ihre Nachricht gelesen haben."
 
 #: src/views/LoginView.tsx
 msgid "Password"
@@ -553,6 +603,14 @@ msgstr "Vorschau mitgeschickt von {sender}."
 msgid "Preview sent with the message."
 msgstr "Vorschau mit der Nachricht mitgeschickt."
 
+#: src/components/PrivacySettings.tsx
+msgid "Privacy"
+msgstr "Datenschutz"
+
+#: src/components/PrivacySettings.tsx
+msgid "Privacy settings"
+msgstr "Datenschutz-Einstellungen"
+
 #: src/components/ChatArea.tsx
 #: src/components/sidebar/ChannelItem.tsx
 msgid "Private channel"
@@ -578,6 +636,14 @@ msgstr "Diese Nachricht vorlesen"
 #: src/views/LoginView.tsx
 msgid "Register"
 msgstr "Registrieren"
+
+#: src/components/PreviewDomainsSettings.tsx
+msgid "Remove"
+msgstr "Entfernen"
+
+#: src/components/PreviewDomainsSettings.tsx
+msgid "Remove {domain}"
+msgstr "{domain} entfernen"
 
 #: src/components/ComposerPreview.tsx
 msgid "Remove the preview"
@@ -644,9 +710,21 @@ msgstr "Senden"
 msgid "Send a message…"
 msgstr "Nachricht schreiben…"
 
+#: src/components/PrivacySettings.tsx
+msgid "Send read receipts"
+msgstr "Lesebestätigungen senden"
+
 #: src/views/LoginView.tsx
 msgid "Server"
 msgstr "Server"
+
+#: src/components/PreviewDomainsSettings.tsx
+msgid "Set by your administrator, for everybody here"
+msgstr "Von Ihrer Administration festgelegt, für alle hier"
+
+#: src/components/PrivacySettings.tsx
+msgid "Set by your administrator. You cannot change this here."
+msgstr "Von Ihrer Administration festgelegt. Sie können das hier nicht ändern."
 
 #: src/components/MessageInput.tsx
 msgid "Several people are typing…"
@@ -659,6 +737,10 @@ msgstr "Vorschau von {host} anzeigen"
 #: src/components/ChatArea.tsx
 msgid "Show members"
 msgstr "Mitglieder anzeigen"
+
+#: src/components/PrivacySettings.tsx
+msgid "Show when I am online"
+msgstr "Zeigen, wann ich online bin"
 
 #: src/views/LoginView.tsx
 msgid "Sign in"
@@ -721,6 +803,10 @@ msgstr "Textgröße"
 msgid "That is larger than this server accepts."
 msgstr "Das ist größer, als dieser Server annimmt."
 
+#: src/components/PreviewDomainsSettings.tsx
+msgid "That is not a domain. Write it like example.com."
+msgstr "Das ist keine Domain. Schreiben Sie sie in der Form example.com."
+
 #: src/utils/plainError.ts
 msgid "That username is taken. Try another one."
 msgstr "Dieser Benutzername ist vergeben. Bitte wählen Sie einen anderen."
@@ -745,6 +831,10 @@ msgstr "Die Datei bleibt auf dem Server, bis die Administration sie entfernt."
 msgid "The image could not be loaded."
 msgstr "Das Bild konnte nicht geladen werden."
 
+#: src/components/PreviewDomainsSettings.tsx
+msgid "The list could not be saved. Try again."
+msgstr "Die Liste konnte nicht gespeichert werden. Bitte versuchen Sie es erneut."
+
 #: src/components/ComposerPreview.tsx
 msgid "The message goes without a preview."
 msgstr "Die Nachricht wird ohne Vorschau gesendet."
@@ -752,6 +842,10 @@ msgstr "Die Nachricht wird ohne Vorschau gesendet."
 #: src/components/MessageBubble.tsx
 msgid "The recording could not be loaded."
 msgstr "Die Aufnahme konnte nicht geladen werden."
+
+#: src/components/PreviewDomainsSettings.tsx
+msgid "The same goes for a link you write: under the message box you can add its preview, and it is then sent inside your message. Your server fetches it once, and nobody else's server visits the page. A preview that came inside somebody's message says who sent it."
+msgstr "Dasselbe gilt für einen Link, den Sie schreiben: Unter dem Eingabefeld können Sie seine Vorschau anfügen, und sie wird dann in Ihrer Nachricht mitgeschickt. Ihr Server ruft sie einmal ab, und kein anderer Server besucht die Seite. Eine Vorschau, die in einer Nachricht mitkam, nennt, wer sie mitgeschickt hat."
 
 #: src/utils/plainError.ts
 msgid "The server could not find that."
@@ -789,6 +883,10 @@ msgstr "Für diesen Link gibt es keine Vorschau."
 #: src/components/sidebar/NewDmForm.tsx
 msgid "There is no such person on that server."
 msgstr "Auf diesem Server gibt es diese Person nicht."
+
+#: src/components/PrivacySettings.tsx
+msgid "These switches control this app. Another app signed in to the same account, Element for instance, has its own."
+msgstr "Diese Schalter gelten für diese App. Eine andere App, die am selben Konto angemeldet ist, etwa Element, hat ihre eigenen."
 
 #: src/utils/plainError.ts
 msgid "This account has been deactivated."
@@ -894,6 +992,10 @@ msgstr "Version {revision}"
 msgid "Version {revision} · {when}"
 msgstr "Version {revision} · {when}"
 
+#: src/components/PrivacySettings.tsx
+msgid "What this client tells the server about you."
+msgstr "Was diese App dem Server über Sie mitteilt."
+
 #: src/matrix/roomMode.ts
 msgid "Who gets in is controlled; what is said is not hidden from whoever runs the server. That is a promise about how it is run, not something the arithmetic prevents."
 msgstr "Wer hereinkommt, ist geregelt; was gesagt wird, ist vor denen, die den Server betreiben, nicht verborgen. Das ist ein Versprechen über den Betrieb, nicht etwas, das die Mathematik verhindert."
@@ -937,6 +1039,14 @@ msgstr "Sie werden nur benachrichtigt, wenn jemand Sie erwähnt."
 msgid "Your account"
 msgstr "Ihr Konto"
 
+#: src/components/PreviewDomainsSettings.tsx
+msgid "Your domains"
+msgstr "Ihre Domains"
+
+#: src/components/PreviewDomainsSettings.tsx
+msgid "Your list is empty. Add a domain here, or press <0>Always show previews</0> under a link."
+msgstr "Ihre Liste ist leer. Fügen Sie hier eine Domain hinzu, oder drücken Sie unter einem Link auf <0>Vorschauen von … immer anzeigen</0>."
+
 #: src/components/ComposerPreview.tsx
 msgid "Your server fetches it once, and it goes along with the message."
 msgstr "Ihr Server ruft sie einmal ab, und sie wird mit der Nachricht mitgeschickt."
@@ -952,6 +1062,10 @@ msgstr "Ihr Server ruft sie ab und sieht dafür den Link."
 #: src/components/UrlPreview.tsx
 msgid "Your server fetches it, so the site learns that its link was shared here."
 msgstr "Ihr Server ruft sie ab, und die Website erfährt so, dass ihr Link hier geteilt wurde."
+
+#: src/components/PrivacySettings.tsx
+msgid "Your server fetches no link previews, so a link shows none, and you cannot add one to a message you write. A preview that comes inside somebody's message was fetched by their server, and is shown with their name under it."
+msgstr "Ihr Server ruft keine Linkvorschauen ab: Ein Link zeigt keine, und Sie können Ihren Nachrichten keine anfügen. Eine Vorschau, die in der Nachricht einer anderen Person mitkommt, hat deren Server abgerufen; sie wird mit dem Namen dieser Person darunter angezeigt."
 
 #: src/utils/plainError.ts
 msgid "Your session has ended. Sign in again."
