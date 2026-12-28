@@ -46,9 +46,14 @@ export default function CallButton({ roomId }: { roomId: string }) {
   return (
     <button
       type="button"
-      onClick={() => void joinCall(roomId)}
-      disabled={callJoining}
-      className={`flex min-h-6 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors disabled:opacity-60 ${
+      // `aria-disabled` rather than `disabled` while joining. A button that
+      // is disabled loses the focus, and the keyboard user who just pressed
+      // Enter on it would find it on the page itself, back at the top.
+      onClick={() => {
+        if (!callJoining) void joinCall(roomId)
+      }}
+      aria-disabled={callJoining || undefined}
+      className={`flex min-h-6 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors aria-disabled:opacity-60 ${
         running
           ? 'bg-green-50 text-green-800 hover:bg-green-100'
           : 'text-gray-500 hover:bg-gray-100 hover:text-gray-700'

@@ -25,7 +25,7 @@ deliverable and will be written when there is something to state.
 | **Headings** | The workspace name is the `h1`; the sidebar sections, the thread panel and the channel on screen are `h2` |
 | **Skip link** | The first tab stop on the main screen jumps past both sidebars into the conversation |
 | **Live regions** | The channel timeline and the thread replies are `role="log"`, but silent (`aria-live="off"`): a log reads out everything added to it, and twenty messages arriving at once were read out twenty times. Each has a polite status line of its own instead, which says one message as *"Bob: lunch at noon?"* and a burst as one sentence: *"3 new messages from Bob and Carol"*, or *"from 4 people"*. Messages arriving within a second of each other count as one burst. Not announced: the history a room opens with, older messages loaded by scrolling up, and your own. A long message is cut at 140 characters, a file is announced by its kind and name, and a message the device cannot decrypt is announced as exactly that. `src/a11y/arrivals.ts` decides what is said. The summary says that messages came, not where they start, so the latest one is also the first entry in [quick access](keyboard.md#quick-access): **Ctrl+K**, **Enter** puts the focus on the first message it counted, and reading on from there reads them in order. In a thread, the same goes for the replies |
-| **Keyboard** | The sign-in form, the sidebars, the dialogs, the account menu and the message box's formatting row are fully operable. The account menu is an ARIA menu and the formatting row an ARIA toolbar, both on `src/a11y/useRovingFocus.ts`: one tab stop, arrow keys between the items, Escape to leave the menu. The formatting buttons used to carry `tabIndex={-1}` and could not be reached from a keyboard at all. Every key that does something beyond Tab and Enter is listed in [keyboard.md](keyboard.md), quick access on Ctrl+K included |
+| **Keyboard** | The sign-in form, the sidebars, the dialogs, the settings panels, the call controls, the account menu and the message box's formatting row are fully operable. The account menu is an ARIA menu and the formatting row an ARIA toolbar, both on `src/a11y/useRovingFocus.ts`: one tab stop, arrow keys between the items, Escape to leave the menu. The formatting buttons used to carry `tabIndex={-1}` and could not be reached from a keyboard at all. Every key that does something beyond Tab and Enter is listed in [keyboard.md](keyboard.md), quick access on Ctrl+K included |
 | **The controls on a message** | Reacting, replying, opening a thread, editing, pinning and deleting are buttons in a row on the message itself, each named for what it does rather than for the icon on it. The row is in the document at all times and appears as soon as anything in it takes the focus, so Tab reaches every one of them. It used to be `hidden group-hover:flex` — absent from the page until a pointer arrived — and a thread could not be opened without a mouse |
 | **Focus indicator** | A violet 2px `:focus-visible` outline in the base stylesheet, so it holds on the dark sidebars and the white conversation alike |
 | **Target size** | The controls in the sidebars and dialogs are at least 24×24 px (WCAG 2.5.8) |
@@ -61,6 +61,13 @@ control that only appears on hover being reachable and *visible* from the keyboa
 the message box's formatting row being reachable at all and costing one tab stop rather
 than eight, and a thread opened from the controls on a message, answered and closed
 again, with Tab arriving at *Reply in thread* and the control visible once it does.
+The settings panels are opened, a switch in each turned over with Space, and Tab
+followed past the last control to make sure it lands on something the panel does not
+cover. A call is started, muted and left, and a ringing one answered, all with the keys,
+checking after each step that the focus is somewhere rather than dropped on the page:
+a control that removes itself (*Answer*, *Leave*) and a button disabled while it works
+(*Joining…*) each sent the next Tab back to the top of the page until this suite found
+them.
 
 ### 3. Component tests — `src/a11y/Dialog.test.tsx`, `src/components/ProfileModal.test.tsx`, `src/components/MessageInput.test.tsx`
 

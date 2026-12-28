@@ -1,6 +1,7 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../../hooks/useMatrix'
 import { useIncomingCallAlert } from '../../hooks/useIncomingCallAlert'
+import { focusWhenThere } from '../../a11y/focusWhenThere'
 
 /**
  * The panel that says somebody is calling, and offers the two answers.
@@ -105,16 +106,24 @@ export default function CallInvite() {
       )}
 
       <div className="ml-auto flex items-center gap-2">
+        {/* Both take this panel away, and the focus with it. Answering puts
+            it in the call bar, declining in the conversation. */}
         <button
           type="button"
-          onClick={() => void answerCall()}
+          onClick={(event) => {
+            focusWhenThere(['call-mute', 'call-dismiss'], event.currentTarget)
+            void answerCall()
+          }}
           className="min-h-6 rounded-md bg-emerald-50 px-3 py-1 font-semibold text-emerald-900 hover:bg-white"
         >
           <Trans>Answer</Trans>
         </button>
         <button
           type="button"
-          onClick={() => void declineCall()}
+          onClick={(event) => {
+            focusWhenThere(['main-content'], event.currentTarget)
+            void declineCall()
+          }}
           className="min-h-6 rounded-md border border-emerald-500 px-3 py-1 hover:bg-emerald-700"
         >
           <Trans>Decline</Trans>

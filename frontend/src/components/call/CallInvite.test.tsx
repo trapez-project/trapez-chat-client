@@ -96,6 +96,20 @@ describe('a call ringing', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Decline' }))
     expect(declineCall).toHaveBeenCalled()
   })
+
+  it('puts the focus in the conversation on declining, as the panel and its button go', async () => {
+    const conversation = document.createElement('main')
+    conversation.id = 'main-content'
+    conversation.tabIndex = -1
+    document.body.append(conversation)
+    try {
+      renderWithMatrix(<CallInvite />, ringing)
+      await userEvent.click(screen.getByRole('button', { name: 'Decline' }))
+      expect(conversation).toHaveFocus()
+    } finally {
+      conversation.remove()
+    }
+  })
 })
 
 describe('making a call noticeable', () => {

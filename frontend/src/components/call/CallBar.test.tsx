@@ -134,14 +134,15 @@ describe('the call bar', () => {
     const toggleMute = vi.fn().mockResolvedValue(undefined)
     renderWithMatrix(<CallBar />, { ...inACall, toggleMute })
     const button = screen.getByRole('button', { name: 'Mute' })
-    expect(button).toHaveAttribute('aria-pressed', 'false')
+    // The words say the state, so there is no pressed state on top of them.
+    expect(button).not.toHaveAttribute('aria-pressed')
     await userEvent.click(button)
     expect(toggleMute).toHaveBeenCalledTimes(1)
   })
 
   it('says it is muted in a way that is not only a picture of a crossed-out microphone', () => {
     renderWithMatrix(<CallBar />, { ...inACall, callMuted: true })
-    expect(screen.getByRole('button', { name: 'Unmute' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Unmute' })).not.toHaveAttribute('aria-pressed')
   })
 
   it('offers a microphone to choose only when there is more than one', () => {
@@ -207,17 +208,14 @@ describe('the call bar', () => {
     renderWithMatrix(<CallBar />, { ...inACall, toggleCamera })
 
     const button = screen.getByRole('button', { name: 'Turn camera on' })
-    expect(button).toHaveAttribute('aria-pressed', 'false')
+    expect(button).not.toHaveAttribute('aria-pressed')
     await userEvent.click(button)
     expect(toggleCamera).toHaveBeenCalledTimes(1)
   })
 
   it('says the camera is on once it is', () => {
     renderWithMatrix(<CallBar />, { ...inACall, callCameraOn: true })
-    expect(screen.getByRole('button', { name: 'Turn camera off' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
+    expect(screen.getByRole('button', { name: 'Turn camera off' })).not.toHaveAttribute('aria-pressed')
   })
 
   it('offers a choice of camera only when there is a choice to make', async () => {
@@ -246,16 +244,13 @@ describe('the call bar', () => {
     const { unmount } = renderWithMatrix(<CallBar />, { ...inACall, toggleScreenShare })
 
     const button = screen.getByRole('button', { name: 'Share screen' })
-    expect(button).toHaveAttribute('aria-pressed', 'false')
+    expect(button).not.toHaveAttribute('aria-pressed')
     await userEvent.click(button)
     expect(toggleScreenShare).toHaveBeenCalledTimes(1)
     unmount()
 
     renderWithMatrix(<CallBar />, { ...inACall, callSharingScreen: true })
-    expect(screen.getByRole('button', { name: 'Stop sharing' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
+    expect(screen.getByRole('button', { name: 'Stop sharing' })).not.toHaveAttribute('aria-pressed')
   })
 
   it('says in words who is showing a screen', () => {
