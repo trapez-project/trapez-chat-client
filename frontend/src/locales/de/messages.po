@@ -1709,6 +1709,14 @@ msgstr "Tonhöhe"
 msgid "Pixel for pixel (1)"
 msgstr "Pixelgenau (1)"
 
+#: src/components/MessageBubble.tsx
+msgid "Play recording"
+msgstr "Aufnahme abspielen"
+
+#: src/components/MessageBubble.tsx
+msgid "Play video"
+msgstr "Video abspielen"
+
 #: src/components/ProfileModal.tsx
 msgid "Please select an image file."
 msgstr "Bitte wählen Sie eine Bilddatei aus."

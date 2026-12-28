@@ -215,6 +215,21 @@ and the copy is shown until it has arrived. Nothing is fetched twice: a picture
 that was shown whole, any picture from an encrypted room among them, is opened
 from what the page already has.
 
+## Recordings and videos
+
+A recording or a video is shown as a button that says how large the file is:
+*Play recording* or *Play video*, with its name underneath. The file is fetched
+when the button is pressed, and plays when it has arrived. Before, every one was
+fetched as soon as its message was on screen — on a phone, over mobile data, for
+every video scrolled past, watched or not.
+
+The whole file is fetched either way. Synapse sends no part of a file on request
+(it answers no range requests), and an encrypted file can only be checked, and
+opened, once all of it is there. So a long video starts once it has arrived,
+not while it is arriving. Whether a video in a room that is not encrypted can
+start sooner, played straight from the server's address, is still to be tried
+on the phones it matters for.
+
 ## The files of a conversation
 
 The folder button in the channel header (or *Files in this conversation* in

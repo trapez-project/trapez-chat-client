@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, screen, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { encryptAttachment } from '@trapez-project/matrix-core'
 import MessageBubble from './MessageBubble'
 import { aMessage, aRoom, renderWithMatrix } from '../test/matrix'
@@ -746,5 +746,56 @@ describe('a link to a message', () => {
     } finally {
       window.removeEventListener('trapez:open-message-link', listen)
     }
+  })
+})
+
+describe('recordings and videos', () => {
+  const room = { currentRoomId: '!r:example.org' }
+
+  afterEach(() => {
+    authedFetch.mockReset()
+    authedFetch.mockImplementation(async () => new Response(null, { status: 404 }))
+  })
+
+  it('fetches nothing until play is pressed, and says how big the file is', () => {
+    renderWithMatrix(
+      <MessageBubble message={theirs({
+        msgtype: 'm.video', fileName: 'demo.mp4', mimeType: 'video/mp4',
+        fileUrl: 'mxc://example.org/video', fileSize: 12 * 1024 * 1024,
+      })} />,
+      room,
+    )
+    const play = screen.getByRole('button', { name: 'Play video 12.0 MB' })
+    expect(play).toHaveAccessibleDescription('demo.mp4')
+    expect(authedFetch).not.toHaveBeenCalled()
+    expect(document.querySelector('video')).toBeNull()
+  })
+
+  it('fetches the recording on the press and shows the player', async () => {
+    authedFetch.mockImplementation(async () => new Response(new Uint8Array([1, 2, 3])))
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:recording')
+    const { user } = renderWithMatrix(
+      <MessageBubble message={theirs({
+        msgtype: 'm.audio', fileName: 'memo.ogg', mimeType: 'audio/ogg',
+        fileUrl: 'mxc://example.org/audio', fileSize: 2048,
+      })} />,
+      room,
+    )
+    await user.click(screen.getByRole('button', { name: 'Play recording 2.0 KB' }))
+    await waitFor(() => expect(document.querySelector('audio')).toHaveAttribute('src', 'blob:recording'))
+    expect(authedFetch).toHaveBeenCalledTimes(1)
+    expect(document.querySelector('audio')).toHaveAccessibleDescription('memo.ogg')
+    createObjectURL.mockRestore()
+  })
+
+  it('says so when the file cannot be had', async () => {
+    const { user } = renderWithMatrix(
+      <MessageBubble message={theirs({
+        msgtype: 'm.audio', fileName: 'memo.ogg', mimeType: 'audio/ogg', fileUrl: 'mxc://example.org/gone',
+      })} />,
+      room,
+    )
+    await user.click(screen.getByRole('button', { name: 'Play recording' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('The recording could not be loaded.')
   })
 })
