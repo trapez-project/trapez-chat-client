@@ -260,6 +260,8 @@ export interface MatrixContextValue {
   /** Says no to the call that is ringing, so the caller knows. */
   declineCall: () => Promise<void>
   leaveCall: () => Promise<void>
+  /** Puts away the reason a call could not start, once it has been read. */
+  dismissCallProblem: () => void
   toggleMute: () => Promise<void>
   selectMicrophone: (deviceId: string) => Promise<void>
   toggleCamera: () => Promise<void>

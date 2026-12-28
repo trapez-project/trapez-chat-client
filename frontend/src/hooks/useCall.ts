@@ -296,6 +296,10 @@ export function useCall(
     await hangUp()
   }, [hangUp])
 
+  const dismissCallProblem = useCallback((): void => {
+    setCallProblem(null)
+  }, [])
+
   const toggleMute = useCallback(async (): Promise<void> => {
     try {
       await media.setMuted(!media.getState().muted)
@@ -544,6 +548,9 @@ export function useCall(
     if (currentUserId === null) return
     return () => {
       void hangUp()
+      // Now that a failed call stays on screen until it is read, it would
+      // otherwise greet whoever signs in next.
+      setCallProblem(null)
     }
   }, [currentUserId, hangUp])
 
@@ -587,6 +594,7 @@ export function useCall(
     answerCall,
     declineCall,
     leaveCall,
+    dismissCallProblem,
     toggleMute,
     selectMicrophone,
     toggleCamera,

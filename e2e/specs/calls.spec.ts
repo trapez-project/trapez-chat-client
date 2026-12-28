@@ -134,6 +134,37 @@ test.describe('Calls', () => {
     }
   })
 
+  test('a call that cannot reach the media server says why, and the reason stays', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000)
+
+    const alice = await registerUser('callblocked')
+    const channel = `blocked-${Date.now().toString(36)}`
+
+    await signIn(page, alice)
+    await createChannel(page, channel)
+    await openChannel(page, channel)
+
+    // Found on the test instance: an iPhone never got a connection to the
+    // media server, the bar came up, said "Connecting…" and vanished with
+    // its reason inside it. Refusing the media server's signalling fails the
+    // same way here, only faster.
+    await page.routeWebSocket(/\/rtc/, (socket) => socket.close())
+
+    await page.getByRole('button', { name: 'Start call' }).click()
+
+    const alert = callBar(page).getByRole('alert')
+    await expect(alert).toContainText('The call could not start.', { timeout: 60_000 })
+    await expect(alert).toContainText('could not be reached')
+    // Still there a moment later: nothing but the person puts it away.
+    await page.waitForTimeout(2_000)
+    await expect(alert).toBeVisible()
+
+    await callBar(page).getByRole('button', { name: 'Dismiss' }).click()
+    await expect(callBar(page)).toBeHidden()
+  })
+
   test('the call outlives walking into another channel', async ({ page }) => {
     test.setTimeout(120_000)
 

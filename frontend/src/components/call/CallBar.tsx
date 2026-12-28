@@ -32,6 +32,7 @@ export default function CallBar() {
     getRoomMembers,
     currentUserId,
     leaveCall,
+    dismissCallProblem,
     toggleMute,
     selectMicrophone,
     toggleCamera,
@@ -41,7 +42,32 @@ export default function CallBar() {
     setCallAudioContainer,
   } = useMatrix()
 
-  if (callRoomId === null) return null
+  if (callRoomId === null) {
+    // A call that failed to start leaves nothing to show its reason in: this
+    // bar stands only while a call runs, and the failed join has already been
+    // undone by the time the reason is known. So the reason was set and never
+    // seen. The bar came up, said "Connecting…" and vanished, which reads as
+    // being thrown out of the call for nothing. Found on the test instance.
+    // It stays until it is put away, or until the next attempt replaces it.
+    if (callProblem === null) return null
+    return (
+      <section
+        aria-label="Call"
+        className="flex shrink-0 items-start gap-2 border-b border-purple-800 bg-purple-900 px-3 py-2 text-sm text-purple-50"
+      >
+        <p role="alert" className="flex-1 rounded-md bg-red-900 px-2 py-1 text-xs text-red-50">
+          The call could not start. {callProblem}
+        </p>
+        <button
+          type="button"
+          onClick={dismissCallProblem}
+          className="min-h-6 shrink-0 rounded-md px-2 py-1 font-semibold hover:bg-purple-800"
+        >
+          Dismiss
+        </button>
+      </section>
+    )
+  }
 
   const room = [...rooms, ...dmRooms].find((candidate) => candidate.roomId === callRoomId)
   const roomName = room?.name ?? 'this channel'

@@ -76,7 +76,7 @@ export function explainCallProblem(problem: CallProblem): string {
     case 'no-screen':
       return 'The screen could not be shared. Check that the browser is allowed to record the screen. The call carries on without it.'
     case 'connection':
-      return 'The media server could not be reached. The call cannot carry sound until it is.'
+      return 'The media server could not be reached from this device, so the call could not start. If it keeps failing here while others can join, tell whoever runs the server which device and which network this was.'
     case 'room-not-ready':
       return 'This channel is still loading. Try again in a moment.'
     case 'not-allowed':
