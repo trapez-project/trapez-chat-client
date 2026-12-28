@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { directRoomWith, rawEvents, registerUser } from '../fixtures/synapse'
+import { SYNAPSE, directRoomWith, rawEvents, registerUser } from '../fixtures/synapse'
 import { createChannel, sendMessage, signIn, timeline } from '../fixtures/app'
 
 /**
@@ -71,6 +71,74 @@ test.describe('Encrypted rooms', () => {
         expect(messages).toEqual([])
         expect(events.some((e) => e.type === 'm.room.encrypted')).toBe(true)
         expect(JSON.stringify(events)).not.toContain('flowerpot')
+      } finally {
+        await aliceContext.close()
+        await bobContext.close()
+      }
+    })
+
+  test('a picture reaches the other person, and the server holds only ciphertext of it too',
+    async ({ browser }) => {
+      // The room encrypts its events, but a file is uploaded before there is
+      // an event. Until this was built, the picture went up as it was and lay
+      // readable on the server, next to a message nobody else could read.
+      const [alice, bob] = await Promise.all([
+        registerUser('picfrom'),
+        registerUser('picto'),
+      ])
+
+      const aliceContext = await browser.newContext()
+      const bobContext = await browser.newContext()
+      const alicePage = await aliceContext.newPage()
+      const bobPage = await bobContext.newPage()
+
+      try {
+        await signIn(alicePage, alice)
+        await signIn(bobPage, bob)
+
+        await startConversation(alicePage, bob.username)
+        await expect(alicePage.getByRole('button', { name: 'Encryption: Encrypted' }))
+          .toBeVisible({ timeout: 30_000 })
+
+        const png = Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+          'base64',
+        )
+        const uploaded = alicePage.waitForResponse(
+          (response) => response.url().includes('/upload') && response.request().method() === 'POST',
+        )
+        await alicePage.locator('input[type="file"]').setInputFiles({
+          name: 'floor-plan.png',
+          mimeType: 'image/png',
+          buffer: png,
+        })
+        const upload = await uploaded
+
+        // Under no name: the name is part of the message, and the message is
+        // encrypted.
+        expect(upload.request().url()).not.toContain('floor-plan')
+
+        // --- The server holds ciphertext ------------------------------------
+        const { content_uri: mxc } = (await upload.json()) as { content_uri: string }
+        const stored = await fetch(
+          `${SYNAPSE}/_matrix/client/v1/media/download/${mxc.slice('mxc://'.length)}`,
+          { headers: { Authorization: `Bearer ${alice.accessToken}` } },
+        )
+        expect(stored.ok).toBe(true)
+        const bytes = Buffer.from(await stored.arrayBuffer())
+        expect(bytes).toHaveLength(png.length)
+        expect(bytes.equals(png)).toBe(false)
+        expect(bytes.subarray(1, 4).toString('latin1')).not.toBe('PNG')
+
+        // --- Both of them see the picture -----------------------------------
+        await expect(alicePage.getByRole('img', { name: 'floor-plan.png' }))
+          .toBeVisible({ timeout: 30_000 })
+        const row = bobPage.getByRole('button', { name: new RegExp(alice.username) }).first()
+        await expect(row).toBeVisible({ timeout: 30_000 })
+        await row.click()
+        await expect(bobPage.getByRole('img', { name: 'floor-plan.png' }))
+          .toBeVisible({ timeout: 60_000 })
+        await expect(bobPage.getByText('This file was stored unencrypted')).toHaveCount(0)
       } finally {
         await aliceContext.close()
         await bobContext.close()

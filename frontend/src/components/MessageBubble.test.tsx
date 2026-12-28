@@ -1,11 +1,20 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
+import { encryptAttachment } from '@trapez-project/matrix-core'
 import MessageBubble from './MessageBubble'
-import { aMessage, renderWithMatrix } from '../test/matrix'
+import { aMessage, aRoom, renderWithMatrix } from '../test/matrix'
 import { activateLanguage } from '../i18n/activate'
 import { WithReadAloud, fakeReadAloud } from '../test/readAloud'
+
+// Attachments and avatars come through the session worker. Nothing here has
+// one, so every fetch is answered by the test that needs it, or not at all.
+const authedFetch = vi.fn(async (_url: string) => new Response(null, { status: 404 }))
+vi.mock('../matrix/sessionWorker', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../matrix/sessionWorker')>()),
+  authedFetch: (url: string) => authedFetch(url),
+}))
 
 /**
  * What a person can do to a message, from the person's side.
@@ -430,5 +439,92 @@ describe('in German', () => {
     ).toBeInTheDocument()
     // Addresses nobody, so it comes from the formal catalog.
     expect(screen.getByRole('button', { name: 'Reaktion hinzufügen' })).toBeInTheDocument()
+  })
+})
+
+/**
+ * Files in encrypted rooms. The padlock speaks for the messages; for a file it
+ * is only true when the file itself was encrypted, and the bubble is the one
+ * place that can tell.
+ */
+describe('a file in an encrypted room', () => {
+  const room = aRoom({ name: 'board', encrypted: true })
+  const inRoom = { rooms: [room], currentRoomId: room.roomId }
+  const plainFile = { msgtype: 'm.file', fileUrl: 'mxc://example.org/plain', fileName: 'minutes.pdf' }
+  const stored = 'This file was stored unencrypted: the server can read it.'
+
+  it('says so when the file itself lies readable on the server', () => {
+    renderWithMatrix(<MessageBubble message={theirs(plainFile)} />, inRoom)
+    expect(screen.getByText(stored)).toBeInTheDocument()
+  })
+
+  it('says nothing when the file was encrypted too', () => {
+    const fileEncryption = {
+      url: 'mxc://example.org/ciphertext',
+      key: { kty: 'oct' as const, key_ops: ['encrypt', 'decrypt'], alg: 'A256CTR' as const, k: 'a2V5', ext: true as const },
+      iv: 'aXY',
+      hashes: { sha256: 'aGFzaA' },
+      v: 'v2',
+    }
+    renderWithMatrix(
+      <MessageBubble message={theirs({ ...plainFile, fileUrl: fileEncryption.url, fileEncryption })} />,
+      inRoom,
+    )
+    expect(screen.queryByText(stored)).toBeNull()
+  })
+
+  it('says nothing in an open channel, where nothing was promised', () => {
+    const open = aRoom({ name: 'general', encrypted: false })
+    renderWithMatrix(<MessageBubble message={theirs(plainFile)} />, { rooms: [open], currentRoomId: open.roomId })
+    expect(screen.queryByText(stored)).toBeNull()
+  })
+
+  it('opens an encrypted picture and shows it', async () => {
+    const picture = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4])
+    const { data, file } = await encryptAttachment(picture)
+    authedFetch.mockImplementation(async (url: string) =>
+      url.includes('ciphertext') ? new Response(data) : new Response(null, { status: 404 }))
+    const created: Blob[] = []
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+      created.push(blob as Blob)
+      return `blob:picture-${created.length}`
+    })
+
+    renderWithMatrix(
+      <MessageBubble message={theirs({
+        msgtype: 'm.image',
+        fileName: 'secret.png',
+        mimeType: 'image/png',
+        fileUrl: 'mxc://example.org/ciphertext',
+        fileEncryption: { ...file, url: 'mxc://example.org/ciphertext' },
+      })} />,
+      inRoom,
+    )
+
+    expect(await screen.findByRole('img', { name: 'secret.png' })).toHaveAttribute('src', 'blob:picture-1')
+    expect([...new Uint8Array(await created[0].arrayBuffer())]).toEqual([...picture])
+    expect(screen.queryByText(stored)).toBeNull()
+    createObjectURL.mockRestore()
+    authedFetch.mockReset()
+  })
+
+  it('says when a picture could not be opened, rather than loading forever', async () => {
+    const { data, file } = await encryptAttachment(new Uint8Array([1, 2, 3, 4]))
+    const altered = new Uint8Array(data)
+    altered[0] ^= 1
+    authedFetch.mockImplementation(async () => new Response(altered))
+
+    renderWithMatrix(
+      <MessageBubble message={theirs({
+        msgtype: 'm.image',
+        fileName: 'secret.png',
+        fileUrl: 'mxc://example.org/ciphertext',
+        fileEncryption: { ...file, url: 'mxc://example.org/ciphertext' },
+      })} />,
+      inRoom,
+    )
+
+    expect(await screen.findByText('The image could not be loaded.')).toBeInTheDocument()
+    authedFetch.mockReset()
   })
 })

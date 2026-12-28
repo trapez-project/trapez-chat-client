@@ -716,6 +716,14 @@ msgstr ""
 msgid "The file stays on the server until an administrator removes it."
 msgstr ""
 
+#: src/components/MessageBubble.tsx
+msgid "The image could not be loaded."
+msgstr ""
+
+#: src/components/MessageBubble.tsx
+msgid "The recording could not be loaded."
+msgstr ""
+
 #: src/utils/plainError.ts
 msgid "The server could not find that."
 msgstr ""
@@ -734,6 +742,10 @@ msgstr "Auf dem Server ist ein Fehler aufgetreten. Versuch es gleich noch einmal
 
 #: src/views/LoginView.tsx
 msgid "The username or password is wrong."
+msgstr ""
+
+#: src/components/MessageBubble.tsx
+msgid "The video could not be loaded."
 msgstr ""
 
 #: src/views/LoginView.tsx
@@ -766,6 +778,10 @@ msgstr ""
 
 #: src/components/DisplaySettings.tsx
 msgid "This device does not ask for more contrast, so it is off."
+msgstr ""
+
+#: src/components/MessageBubble.tsx
+msgid "This file was stored unencrypted: the server can read it."
 msgstr ""
 
 #: src/components/ChatArea.tsx

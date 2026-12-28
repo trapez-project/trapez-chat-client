@@ -26,7 +26,8 @@ import {
   togglePinned,
 } from './messages'
 import type { PowerLevels } from './messages'
-import { fakeClient, fakeEvent, fakeMessage, fakeThreadReply } from '@trapez-project/matrix-core/test'
+import { fakeClient, fakeEvent, fakeMessage, fakeRoom, fakeThreadReply } from '@trapez-project/matrix-core/test'
+import { decryptAttachment, encryptedFileOf } from '@trapez-project/matrix-core'
 import type { MatrixEvent } from 'matrix-js-sdk'
 
 const ROOM = '!room:example.org'
@@ -195,8 +196,12 @@ describe('msgtypeFor', () => {
 })
 
 describe('sendFile', () => {
-  it('uploads the file first and sends what came back', async () => {
-    const fake = fakeClient({ uploadUri: 'mxc://example.org/xyz' })
+  /** A client whose room is open, so files go up as they are. */
+  const openRoom = (options: Parameters<typeof fakeClient>[0] = {}) =>
+    fakeClient({ ...options, rooms: { [ROOM]: fakeRoom({ roomId: ROOM }) } })
+
+  it('uploads the file first and sends what came back, in an open room', async () => {
+    const fake = openRoom({ uploadUri: 'mxc://example.org/xyz' })
     await sendFile(fake.client, ROOM, file('photo.png', 'image/png', 4096))
 
     expect(fake.uploaded.map((f) => f.name)).toEqual(['photo.png'])
@@ -209,19 +214,19 @@ describe('sendFile', () => {
   })
 
   it('repeats the name for a generic file, which is listed rather than shown', async () => {
-    const fake = fakeClient()
+    const fake = openRoom()
     await sendFile(fake.client, ROOM, file('report.pdf', 'application/pdf'))
     expect(fake.sent[0].content.filename).toBe('report.pdf')
   })
 
   it('does not repeat it for a picture, which needs no caption', async () => {
-    const fake = fakeClient()
+    const fake = openRoom()
     await sendFile(fake.client, ROOM, file('photo.png', 'image/png'))
     expect(fake.sent[0].content.filename).toBeUndefined()
   })
 
   it('can go into a thread like any other message', async () => {
-    const fake = fakeClient()
+    const fake = openRoom()
     await sendFile(fake.client, ROOM, file('a.png', 'image/png'), {
       threadRootId: '$root',
       alsoInChannel: false,
@@ -232,6 +237,66 @@ describe('sendFile', () => {
       event_id: '$root',
     })
     expect(fake.sent[0].content['m.relates_to']).not.toHaveProperty('m.in_reply_to')
+  })
+
+  describe('in an encrypted room', () => {
+    const picture = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4, 5, 6, 7, 8])
+    const encryptedRoom = () => {
+      const fake = fakeClient({
+        uploadUri: 'mxc://example.org/ciphertext',
+        rooms: { [ROOM]: fakeRoom({ roomId: ROOM, encrypted: true }) },
+      })
+      const uploads: Array<{ body: Blob; options: unknown }> = []
+      fake.client.uploadContent = (async (body: Blob, options: unknown) => {
+        uploads.push({ body, options })
+        return { content_uri: 'mxc://example.org/ciphertext' }
+      }) as never
+      return { fake, uploads }
+    }
+
+    it('uploads ciphertext under no name, and puts the key into the event instead of an address', async () => {
+      const { fake, uploads } = encryptedRoom()
+      await sendFile(fake.client, ROOM, new File([picture], 'secret.png', { type: 'image/png' }))
+
+      expect(uploads).toHaveLength(1)
+      const uploaded = new Uint8Array(await uploads[0].body.arrayBuffer())
+      expect(uploaded).toHaveLength(picture.length)
+      expect([...uploaded.subarray(0, 8)]).not.toEqual([...picture.subarray(0, 8)])
+      expect(uploads[0].options).toEqual({ type: 'application/octet-stream', includeFilename: false })
+
+      const content = fake.sent[0].content
+      expect(content).not.toHaveProperty('url')
+      expect(content).toMatchObject({
+        msgtype: 'm.image',
+        body: 'secret.png',
+        info: { mimetype: 'image/png', size: picture.length },
+        file: { url: 'mxc://example.org/ciphertext', v: 'v2', key: { alg: 'A256CTR' } },
+      })
+    })
+
+    it('sends what opens again into the file that was chosen', async () => {
+      const { fake, uploads } = encryptedRoom()
+      await sendFile(fake.client, ROOM, new File([picture], 'secret.png', { type: 'image/png' }))
+
+      const file = encryptedFileOf(fake.sent[0].content)
+      expect(file).toBeDefined()
+      const opened = await decryptAttachment(await uploads[0].body.arrayBuffer(), file!)
+      expect([...opened]).toEqual([...picture])
+    })
+
+    it('encrypts when it cannot tell what kind of room this is', async () => {
+      const fake = fakeClient()
+      const uploads: Blob[] = []
+      fake.client.uploadContent = (async (body: Blob) => {
+        uploads.push(body)
+        return { content_uri: 'mxc://example.org/ciphertext' }
+      }) as never
+
+      await sendFile(fake.client, '!unknown:example.org', new File([picture], 'a.png', { type: 'image/png' }))
+
+      expect(fake.sent[0].content).toHaveProperty('file')
+      expect(fake.sent[0].content).not.toHaveProperty('url')
+    })
   })
 })
 

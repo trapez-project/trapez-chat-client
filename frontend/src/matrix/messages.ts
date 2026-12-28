@@ -1,4 +1,5 @@
 import type { MatrixClient, MatrixEvent } from 'matrix-js-sdk'
+import { encryptAttachment, isRoomEncrypted } from '@trapez-project/matrix-core'
 import type { MatrixMessage, UrlPreviewResult } from '../types/matrix'
 import { toHtml } from '../utils/markdown'
 
@@ -111,22 +112,48 @@ export function msgtypeFor(mimeType: string): string {
   return 'm.file'
 }
 
-/** Uploads a file and sends it as a message. */
+/**
+ * Uploads a file and sends it as a message.
+ *
+ * In an encrypted room the file is encrypted before it leaves the browser.
+ * The room encrypts the event, but the file is uploaded before there is an
+ * event, to a media repository that serves it to anyone the server lets in —
+ * including every server in the federation that fetches it for one of its
+ * users. So it goes up as ciphertext, under no name, and the key travels in
+ * the event, where the room's encryption covers it. Until this was done, a
+ * picture sent to an encrypted conversation lay readable on the server next
+ * to a message nobody else could read.
+ *
+ * A room this client cannot find counts as encrypted: a file encrypted for an
+ * open room costs nothing but a server-side thumbnail, and the other mistake
+ * cannot be taken back.
+ */
 export async function sendFile(
   client: MatrixClient,
   roomId: string,
   file: File,
   { threadRootId, alsoInChannel = true }: ThreadOptions = {},
 ): Promise<void> {
-  const { content_uri: mxcUrl } = (await client.uploadContent(file)) as {
-    content_uri: string
-  }
+  const room = client.getRoom(roomId)
+  const encrypt = !room || isRoomEncrypted(room)
   const msgtype = msgtypeFor(file.type)
   const content: Record<string, unknown> = {
     msgtype,
     body: file.name,
-    url: mxcUrl,
     info: { mimetype: file.type, size: file.size },
+  }
+  if (encrypt) {
+    const { data, file: keys } = await encryptAttachment(await file.arrayBuffer())
+    const { content_uri: mxcUrl } = (await client.uploadContent(
+      new Blob([data], { type: 'application/octet-stream' }),
+      { type: 'application/octet-stream', includeFilename: false },
+    )) as { content_uri: string }
+    content.file = { ...keys, url: mxcUrl }
+  } else {
+    const { content_uri: mxcUrl } = (await client.uploadContent(file)) as {
+      content_uri: string
+    }
+    content.url = mxcUrl
   }
   // Only a generic file needs its name repeated: an image, a video or a sound
   // is shown rather than listed, and the body already holds the name.

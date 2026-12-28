@@ -716,6 +716,14 @@ msgstr "Die Unterhaltung konnte nicht begonnen werden."
 msgid "The file stays on the server until an administrator removes it."
 msgstr "Die Datei bleibt auf dem Server, bis die Administration sie entfernt."
 
+#: src/components/MessageBubble.tsx
+msgid "The image could not be loaded."
+msgstr "Das Bild konnte nicht geladen werden."
+
+#: src/components/MessageBubble.tsx
+msgid "The recording could not be loaded."
+msgstr "Die Aufnahme konnte nicht geladen werden."
+
 #: src/utils/plainError.ts
 msgid "The server could not find that."
 msgstr "Der Server hat das nicht gefunden."
@@ -735,6 +743,10 @@ msgstr "Auf dem Server ist ein Fehler aufgetreten. Bitte versuchen Sie es gleich
 #: src/views/LoginView.tsx
 msgid "The username or password is wrong."
 msgstr "Benutzername oder Passwort ist falsch."
+
+#: src/components/MessageBubble.tsx
+msgid "The video could not be loaded."
+msgstr "Das Video konnte nicht geladen werden."
 
 #: src/views/LoginView.tsx
 msgid "There is no chat server at this address."
@@ -767,6 +779,10 @@ msgstr "Dieses Gerät verlangt mehr Kontrast, deshalb ist er an."
 #: src/components/DisplaySettings.tsx
 msgid "This device does not ask for more contrast, so it is off."
 msgstr "Dieses Gerät verlangt keinen höheren Kontrast, deshalb ist er aus."
+
+#: src/components/MessageBubble.tsx
+msgid "This file was stored unencrypted: the server can read it."
+msgstr "Diese Datei wurde unverschlüsselt gespeichert: Der Server kann sie lesen."
 
 #: src/components/ChatArea.tsx
 msgid "This is the beginning of the conversation."

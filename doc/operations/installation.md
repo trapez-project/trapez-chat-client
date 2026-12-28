@@ -699,7 +699,7 @@ Four things. Miss any one and the restore does not work:
 |---|---|---|
 | The database | the `postgres_data` volume | every message, room and account |
 | The signing key | `data/synapse/*.signing.key` | the server's identity; cannot be regenerated |
-| The media store | `data/synapse/media_store/` | every file and avatar anyone uploaded |
+| The media store | `data/synapse/media_store/` | every file and avatar anyone uploaded. Files from encrypted rooms are ciphertext whose keys are in the encrypted messages, so neither you nor the backup can open them, only the people in the room ([why](../encryption.md#files)) |
 | `.env` and `data/synapse/*.yaml` | the host | the stack does not start without them |
 
 Dump the database rather than copying the volume while it runs:

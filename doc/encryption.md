@@ -2,7 +2,8 @@
 
 > **What exists today:** conversations and private channels are end-to-end
 > encrypted, every room says which mode it is in, and a device that lacks the
-> keys says so and asks for them. Open channels are not encrypted, on purpose.
+> keys says so and asks for them. Files sent there are encrypted before they are
+> uploaded. Open channels are not encrypted, on purpose.
 > Link previews in an encrypted room are fetched only when somebody presses for
 > one, or by themselves for the domains on a list. What is not built: the
 > recording member of mode B. See [ROADMAP.md](../ROADMAP.md).
@@ -225,8 +226,47 @@ change it, rather than offering a control that the server would refuse.
 |---|---|
 | Search | The homeserver cannot index what it cannot read. A search that skipped a room says so rather than reporting no results. |
 | Link previews | Not fetched by themselves, here or anywhere else, and here not even when the administrator lets open rooms preview by themselves. The homeserver fetches previews so that nobody's address reaches the far site — and asking it for one hands it a link out of a conversation it cannot read. So under a link there is a button, *Show a preview of example.org*, with the line *Your server fetches it, and sees the link to do so*, and the homeserver is asked only when somebody presses it: their decision, about that one link. Domains on a list load without the question: the administrator's (`urlPreview.domains` in `config.json`, for the company's own intranet and tools) and each person's own, kept in their account and filled with *Always show previews from example.org* under a link. The Privacy panel shows both. See [admin-configuration.md](admin-configuration.md#domains-that-preview-without-asking). |
+| Files | Encrypted in the browser before the upload, so the server stores ciphertext and cannot make a thumbnail of it: a picture is fetched whole and opened on the device. See [Files](#files). |
 | History for latecomers | Asked when somebody is invited, and the answer is carried out by handing over the keys or not. See [What a newcomer may read](#what-a-newcomer-may-read). |
 | Notifications | Unaffected. Trapez builds them from the synced timeline, which this device has already decrypted, rather than from the push payload. |
+
+## Files
+
+A room encrypts its events, and a file is not an event. It is uploaded to the
+server's media store first, and the message only points at it. Uploaded as it
+is, the file lies readable on the server, and on every server in the
+federation that fetches it for one of its own users, next to a message that
+nobody outside the room can read.
+
+So in an encrypted room Trapez encrypts the file in the browser before the
+upload, with a key made for that one file, and uploads the ciphertext under no
+name. The key, the file's name and its type go into the message, which the
+room's encryption covers. The scheme is the one the Matrix specification
+defines (AES-256 in counter mode, with a SHA-256 hash of the ciphertext), so
+the files of other clients that do the same, Element among them, open here as
+well. A file whose ciphertext does not match its hash is not opened: counter
+mode would turn altered bytes into altered content without a word, and the
+hash is what notices.
+
+What that costs:
+
+- **No thumbnails from the server.** It cannot scale a picture it cannot read,
+  so a picture is fetched whole and opened on the device. On a slow line a
+  large photo takes as long as the photo.
+- **Nothing for the server to scan.** A virus scanner or a data-loss filter on
+  the media store sees ciphertext.
+
+Files sent to an encrypted room before Trapez did this stay as they were:
+readable on the server. Nothing re-encrypts them, because nothing could take
+the readable copy back from the servers that already fetched it. Such a file,
+and any file another client uploads that way, says so under it: *This file was
+stored unencrypted: the server can read it.* The client is the only place that
+can tell. An encrypted file points at its address next to its key, a readable
+one points at its address alone.
+
+An export of the conversation lists a file with its address and marks it
+`encrypted`, but carries no key. The export is about what was said, and a key
+in a file on somebody's disk would outlive the conversation's protection.
 
 ## What the engine does already
 
