@@ -53,9 +53,11 @@ test.describe('Link previews in an encrypted room', () => {
     })
 
     await signIn(page, user)
-    // A private channel, encrypted by default.
-    await createChannel(page, 'vault')
-    await sendMessage(page, 'vault', 'The figures are at https://example.org/report')
+    // A private channel, encrypted by default. Named apart, because a second
+    // run of this test would otherwise meet the first run's channel name.
+    const vault = uniqueName('vault')
+    await createChannel(page, vault)
+    await sendMessage(page, vault, 'The figures are at https://example.org/report')
 
     const button = page.getByRole('button', { name: 'Show a preview of example.org' })
     await expect(button).toBeVisible()
@@ -66,6 +68,38 @@ test.describe('Link previews in an encrypted room', () => {
     expect(asked).toHaveLength(1)
     expect(asked[0]).toContain('https://example.org/report')
     await expect(page.getByText('There is no preview for this link.')).toBeVisible()
+  })
+
+  test('a link already looked up in an open channel still asks in an encrypted one', async ({ page }) => {
+    // Found on the test instance. The preview from the open channel was kept
+    // in memory, and the encrypted channel drew it without asking — fetching
+    // its picture from the homeserver, which had made that picture for this
+    // very link. Here the homeserver has previews off, so what memory holds
+    // is "no preview", and before the fix the encrypted channel showed
+    // nothing at all where the question belongs.
+    const user = await registerUser('previewmemory')
+    const open = uniqueName('open')
+    const vault = uniqueName('vault')
+    const link = 'https://example.org/remembered'
+    const asked: string[] = []
+    page.on('request', (request) => {
+      if (request.url().includes('preview_url')) asked.push(decodeURIComponent(request.url()))
+    })
+
+    await signIn(page, user)
+    await createChannel(page, open, { encrypted: false })
+    await sendMessage(page, open, `First here: ${link}`)
+    await expect.poll(() => asked.length).toBe(1)
+
+    await createChannel(page, vault)
+    await sendMessage(page, vault, `And again: ${link}`)
+    const button = page.getByRole('button', { name: 'Show a preview of example.org' })
+    await expect(button).toBeVisible()
+
+    // The press is answered from memory: the server is not asked twice.
+    await button.click()
+    await expect(page.getByText('There is no preview for this link.')).toBeVisible()
+    expect(asked).toHaveLength(1)
   })
 
   test("a domain on the person's own list previews without asking, until it comes off", async ({ page }) => {
@@ -100,9 +134,13 @@ test.describe('Link previews in an encrypted room', () => {
     await expect.poll(() => accountDomains(user)).toEqual({ domains: [] })
     await page.keyboard.press('Escape')
 
-    // And the question is back for a new link.
+    // And the question is back: for a new link, and for the two the list had
+    // let through. Their previews are still in memory, but drawing one would
+    // fetch its picture from the server again, and the list that allowed
+    // that is gone.
     await sendMessage(page, channel, 'Last https://example.org/three')
-    await expect(page.getByRole('button', { name: 'Show a preview of example.org' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Show a preview of example.org' })).toHaveCount(2)
+    await expect(page.getByRole('button', { name: 'Show a preview of docs.example.org' })).toHaveCount(1)
     expect(asked.some((url) => url.includes('/three'))).toBe(false)
   })
 

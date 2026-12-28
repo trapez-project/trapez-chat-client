@@ -69,7 +69,13 @@ describe('the link preview', () => {
     expect(await screen.findByText('There is no preview for this link.')).toBeInTheDocument()
   })
 
-  it('shows a preview already in memory in an encrypted room, because showing it asks nobody', async () => {
+  it('asks first in an encrypted room even when the preview is already in memory', async () => {
+    // Found on the test instance: a link posted in an open channel and then
+    // in an encrypted one previewed in both, because the second read it from
+    // memory. The text came from memory; the picture did not. It is fetched
+    // from the homeserver whenever it is drawn, and the homeserver made it
+    // for this very link — so drawing it told the server what the encrypted
+    // message linked to.
     const url = 'https://example.org/known'
     const open = renderWithMatrix(<UrlPreview url={url} />, {
       rooms: [room],
@@ -84,9 +90,48 @@ describe('the link preview', () => {
       rooms: [secret],
       currentRoomId: secret.roomId,
     })
+    await encrypted.user.click(await screen.findByRole('button', { name: /Show a preview/ }))
+
+    // After the press, memory still spares the server the second question.
     expect(await screen.findByText('Known page')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Show a preview/ })).not.toBeInTheDocument()
     expect(encrypted.matrix.fetchUrlPreview).not.toHaveBeenCalled()
+  })
+
+  it('does not ask again about a link already pressed for in the same room', async () => {
+    const url = 'https://example.org/pressed-once'
+    const secret = aRoom({ name: 'secret', encrypted: true })
+    const options = {
+      rooms: [secret],
+      currentRoomId: secret.roomId,
+      fetchUrlPreview: vi.fn().mockResolvedValue({ title: 'Pressed once' }),
+    }
+    const first = renderWithMatrix(<UrlPreview url={url} />, options)
+    await first.user.click(await screen.findByRole('button', { name: /Show a preview/ }))
+    expect(await screen.findByText('Pressed once')).toBeInTheDocument()
+    first.unmount()
+
+    // Walking out of the channel and back draws the bubble afresh.
+    renderWithMatrix(<UrlPreview url={url} />, options)
+    expect(await screen.findByText('Pressed once')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Show a preview/ })).not.toBeInTheDocument()
+  })
+
+  it('asks again in another encrypted room, because the press was about one conversation', async () => {
+    const url = 'https://example.org/elsewhere'
+    const one = aRoom({ name: 'one', encrypted: true })
+    const first = renderWithMatrix(<UrlPreview url={url} />, {
+      rooms: [one],
+      currentRoomId: one.roomId,
+      fetchUrlPreview: vi.fn().mockResolvedValue({ title: 'Elsewhere' }),
+    })
+    await first.user.click(await screen.findByRole('button', { name: /Show a preview/ }))
+    expect(await screen.findByText('Elsewhere')).toBeInTheDocument()
+    first.unmount()
+
+    const other = aRoom({ name: 'other', encrypted: true })
+    renderWithMatrix(<UrlPreview url={url} />, { rooms: [other], currentRoomId: other.roomId })
+    expect(await screen.findByRole('button', { name: /Show a preview/ })).toBeInTheDocument()
+    expect(screen.queryByText('Elsewhere')).not.toBeInTheDocument()
   })
 
   it('offers nothing when the administrator turned previews off', async () => {
