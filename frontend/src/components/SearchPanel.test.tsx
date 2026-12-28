@@ -66,6 +66,17 @@ describe('SearchPanel', () => {
     expect(await screen.findByText('the quarterly report is late')).toBeInTheDocument()
   })
 
+  it('searches at once for what quick access handed over', async () => {
+    // Ctrl+K, a word, Enter: that was asking for a search, so it runs.
+    const searchMessages = vi.fn().mockResolvedValue(outcome({ hits: [aHit()], count: 1 }))
+    renderWithMatrix(<SearchPanel onClose={vi.fn()} initialTerm="quarterly" />, { searchMessages })
+
+    expect(screen.getByLabelText('Search messages')).toHaveValue('quarterly')
+    expect(await screen.findByText('the quarterly report is late')).toBeInTheDocument()
+    expect(searchMessages).toHaveBeenCalledTimes(1)
+    expect(searchMessages).toHaveBeenCalledWith({ term: 'quarterly', roomIds: undefined, senders: undefined })
+  })
+
   it('passes the room and the sender on as filters', async () => {
     const searchMessages = vi.fn().mockResolvedValue(outcome())
     const { user } = open({ searchMessages })

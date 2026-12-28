@@ -168,6 +168,7 @@ msgid "{replyCount, plural, one {# reply} other {# replies}}"
 msgstr "{replyCount, plural, one {# reply} other {# replies}}"
 
 #: src/components/ChatArea.tsx
+#: src/components/CommandPalette.tsx
 msgid "{unread, plural, one {# new message} other {# new messages}}"
 msgstr "{unread, plural, one {# new message} other {# new messages}}"
 
@@ -273,6 +274,10 @@ msgstr "Accept the invitation to {roomName}"
 msgid "action"
 msgstr "action"
 
+#: src/components/CommandPalette.tsx
+msgid "Actions"
+msgstr "Actions"
+
 #: src/components/PreviewDomainsSettings.tsx
 msgid "Add"
 msgstr "Add"
@@ -362,6 +367,10 @@ msgstr "anyone"
 msgid "Anyone on this server can join"
 msgstr "Anyone on this server can join"
 
+#: src/components/CommandPalette.tsx
+msgid "Arrow keys to choose, Enter to open, Escape to close."
+msgstr "Arrow keys to choose, Enter to open, Escape to close."
+
 #: src/components/EventSourceDialog.tsx
 msgid "As the server holds it"
 msgstr "As the server holds it"
@@ -403,6 +412,7 @@ msgstr "Bold (Ctrl+B)"
 msgid "Browse Channels"
 msgstr "Browse Channels"
 
+#: src/components/ChannelSidebar.tsx
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "Browse or create a channel"
 msgstr "Browse or create a channel"
@@ -465,6 +475,10 @@ msgstr "Change picture"
 #: src/utils/slashCommands.ts
 msgid "Change the topic of this channel"
 msgstr "Change the topic of this channel"
+
+#: src/components/CommandPalette.tsx
+msgid "Channel"
+msgstr "Channel"
 
 #: src/components/modals/ConvertGroupDmModal.tsx
 #: src/components/modals/JoinOrCreateModal.tsx
@@ -543,6 +557,14 @@ msgstr "Connecting…"
 #: src/components/DisplaySettings.tsx
 msgid "Contrast"
 msgstr "Contrast"
+
+#: src/components/ChannelSidebar.tsx
+msgid "conversation person write"
+msgstr "conversation person write"
+
+#: src/components/CommandPalette.tsx
+msgid "Conversations"
+msgstr "Conversations"
 
 #: src/components/modals/ConvertGroupDmModal.tsx
 msgid "Convert to a named channel"
@@ -653,6 +675,10 @@ msgstr "Desktop notifications"
 msgid "Device verification"
 msgstr "Device verification"
 
+#: src/components/CommandPalette.tsx
+msgid "Direct message"
+msgstr "Direct message"
+
 #: src/components/ChannelSidebar.tsx
 msgid "Direct messages"
 msgstr "Direct messages"
@@ -689,6 +715,10 @@ msgstr "Done:"
 #: src/components/MessageBubble.tsx
 msgid "Download"
 msgstr "Download"
+
+#: src/components/ExportHistory.tsx
+msgid "download save file"
+msgstr "download save file"
 
 #: src/matrix/inviteHistory.ts
 msgid "Earlier messages stay unreadable to them."
@@ -811,6 +841,14 @@ msgstr "general"
 msgid "Give this group conversation (<0>{roomName}</0>) a permanent name. It will move to your channels list."
 msgstr "Give this group conversation (<0>{roomName}</0>) a permanent name. It will move to your channels list."
 
+#: src/components/CommandPalette.tsx
+msgid "Go to a conversation or find an action"
+msgstr "Go to a conversation or find an action"
+
+#: src/components/CommandPalette.tsx
+msgid "Go to a conversation or find an action…"
+msgstr "Go to a conversation or find an action…"
+
 #: src/components/PinnedMessages.tsx
 msgid "Go to message"
 msgstr "Go to message"
@@ -834,6 +872,10 @@ msgstr "Go to the pinned message from {sender}"
 #: src/components/ComposerPreview.tsx
 msgid "Goes along with the message."
 msgstr "Goes along with the message."
+
+#: src/components/CommandPalette.tsx
+msgid "Group conversation"
+msgstr "Group conversation"
 
 #: src/components/sidebar/NewDmForm.tsx
 msgid "Group conversation with {count} people"
@@ -914,6 +956,10 @@ msgstr "In an encrypted conversation a link shows a button first, and its previe
 msgid "In this call"
 msgstr "In this call"
 
+#: src/components/CommandPalette.tsx
+msgid "In this conversation"
+msgstr "In this conversation"
+
 #: src/components/call/CallInvite.tsx
 msgid "Incoming call"
 msgstr "Incoming call"
@@ -934,6 +980,7 @@ msgstr "Invitation sent!"
 msgid "Invitations"
 msgstr "Invitations"
 
+#: src/components/ChatArea.tsx
 #: src/components/modals/InviteModal.tsx
 #: src/utils/slashCommands.ts
 msgid "Invite someone to this channel"
@@ -966,6 +1013,10 @@ msgstr "Join {roomName}"
 #: src/utils/slashCommands.ts
 msgid "Join a channel by its address"
 msgstr "Join a channel by its address"
+
+#: src/components/call/CallButton.tsx
+msgid "Join call"
+msgstr "Join call"
 
 #: src/components/call/CallButton.tsx
 msgid "Join call · {people}"
@@ -1165,6 +1216,10 @@ msgstr "Mute"
 msgid "Mute {roomName}"
 msgstr "Mute {roomName}"
 
+#: src/components/ChannelToolbar.tsx
+msgid "mute sound desktop"
+msgstr "mute sound desktop"
+
 #. Read after a name in a call: their microphone is off
 #: src/components/call/CallBar.tsx
 msgid "muted"
@@ -1180,12 +1235,20 @@ msgid "name"
 msgstr "name"
 
 #: src/components/ChannelSidebar.tsx
+msgid "name picture avatar"
+msgstr "name picture avatar"
+
+#: src/components/ChannelSidebar.tsx
 msgid "New channel"
 msgstr "New channel"
 
 #: src/components/ChannelSidebar.tsx
 msgid "New direct message"
 msgstr "New direct message"
+
+#: src/components/ChannelSidebar.tsx
+msgid "new join find"
+msgstr "new join find"
 
 #: src/matrix/inviteHistory.ts
 msgid "New members of this channel are given everything that was said before them. Changing that takes a moderator."
@@ -1239,6 +1302,10 @@ msgstr "Not encrypted"
 msgid "Not now"
 msgstr "Not now"
 
+#: src/components/CommandPalette.tsx
+msgid "Nothing fits “{typed}”."
+msgstr "Nothing fits “{typed}”."
+
 #: src/matrix/verification.ts
 msgid "Nothing is being verified."
 msgstr "Nothing is being verified."
@@ -1246,6 +1313,10 @@ msgstr "Nothing is being verified."
 #: src/components/SearchPanel.tsx
 msgid "Nothing matched."
 msgstr "Nothing matched."
+
+#: src/components/ChannelToolbar.tsx
+msgid "Notification settings"
+msgstr "Notification settings"
 
 #: src/components/NotificationMenu.tsx
 msgid "Notifications"
@@ -1350,9 +1421,17 @@ msgstr "People on other servers can be invited"
 msgid "People on this server are added straight away. Someone on another server is asked first; write their address as @name:their.server."
 msgstr "People on this server are added straight away. Someone on another server is asked first; write their address as @name:their.server."
 
+#: src/components/ChatArea.tsx
+msgid "people who"
+msgstr "people who"
+
 #: src/components/MessageInput.tsx
 msgid "People you can mention"
 msgstr "People you can mention"
+
+#: src/components/call/CallButton.tsx
+msgid "phone video talk"
+msgstr "phone video talk"
 
 #: src/components/EmojiPicker.tsx
 msgid "Pick an emoji"
@@ -1421,6 +1500,10 @@ msgstr "Profile Settings"
 msgid "Public channel"
 msgstr "Public channel"
 
+#: src/components/CommandPalette.tsx
+msgid "Quick access"
+msgstr "Quick access"
+
 #: src/components/MessageInput.tsx
 msgid "Quote"
 msgstr "Quote"
@@ -1436,6 +1519,10 @@ msgstr "Read aloud"
 #: src/components/ReadAloudSettings.tsx
 msgid "Read new messages aloud"
 msgstr "Read new messages aloud"
+
+#: src/components/PrivacySettings.tsx
+msgid "read receipts presence online link previews"
+msgstr "read receipts presence online link previews"
 
 #: src/components/MessageBubble.tsx
 msgid "Read this message aloud"
@@ -1460,6 +1547,14 @@ msgstr "Recovery is set up"
 #: src/components/RecoverySettings.tsx
 msgid "Recovery key"
 msgstr "Recovery key"
+
+#: src/components/RecoverySettings.tsx
+msgid "recovery key encryption backup"
+msgstr "recovery key encryption backup"
+
+#: src/components/RecoverySettings.tsx
+msgid "Recovery settings"
+msgstr "Recovery settings"
 
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "Refreshing…"
@@ -1513,6 +1608,10 @@ msgstr "Reply to {sender}"
 msgid "Reply to this message"
 msgstr "Reply to this message"
 
+#: src/components/CommandPalette.tsx
+msgid "Results"
+msgstr "Results"
+
 #: src/components/call/CallInvite.tsx
 msgid "Ringing silently: tap anywhere to hear it"
 msgstr "Ringing silently: tap anywhere to hear it"
@@ -1559,6 +1658,10 @@ msgstr "Search emoji"
 #: src/components/SearchPanel.tsx
 msgid "Search messages"
 msgstr "Search messages"
+
+#: src/components/ChannelToolbar.tsx
+msgid "Search messages for “{query}”"
+msgstr "Search messages for “{query}”"
 
 #: src/matrix/roomMode.ts
 msgid "Search, link previews and notifications all work here."
@@ -1662,6 +1765,10 @@ msgstr "Sign in or create an account"
 msgid "Signing in did not work. Try again."
 msgstr "Signing in did not work. Try again."
 
+#: src/views/MainView.tsx
+msgid "Skip to the conversation"
+msgstr "Skip to the conversation"
+
 #: src/components/ChannelToolbar.tsx
 msgid "Some channels are muted"
 msgstr "Some channels are muted"
@@ -1678,6 +1785,10 @@ msgstr "Somebody who joins later reads what was said before they arrived only if
 #: src/components/call/CallBar.tsx
 msgid "speaking"
 msgstr "speaking"
+
+#: src/components/ReadAloudSettings.tsx
+msgid "speech voice speak"
+msgstr "speech voice speak"
 
 #: src/components/ReadAloudSettings.tsx
 msgid "Speed"
@@ -1917,6 +2028,10 @@ msgstr "The username or password is wrong."
 #: src/components/MessageBubble.tsx
 msgid "The video could not be loaded."
 msgstr "The video could not be loaded."
+
+#: src/components/DisplaySettings.tsx
+msgid "theme contrast text size dark light"
+msgstr "theme contrast text size dark light"
 
 #: src/hooks/useSlashCommands.ts
 msgid "There is no channel at {address}."

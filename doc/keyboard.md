@@ -1,0 +1,93 @@
+# Keyboard
+
+Everything in Trapez can be reached with the keyboard. Tab and Shift+Tab move between
+controls, and Enter or Space presses one, as on any web page. This page lists the keys
+that do something beyond that.
+
+**Cmd** replaces **Ctrl** on a Mac in every shortcut below.
+
+---
+
+## Quick access
+
+**Ctrl+K** opens quick access, from anywhere. Type a few letters and choose with the
+arrow keys and Enter:
+
+- **A conversation:** a channel, a direct message or a group conversation. With
+  nothing typed, the ones with new messages come first. `#` in front of a channel's
+  name is optional, and accents don't matter, so `mul` finds *Müller*.
+- **An action in the open conversation:** inviting someone, the members, the pinned
+  messages, starting or joining the call, exporting the history.
+- **An action anywhere:** creating or finding a channel, a new direct message, the
+  profile, notifications, and the Display, Read aloud, Privacy and Recovery panels.
+  Some are found by other words too: *contrast* finds the Display settings.
+- **A search:** whatever was typed is always offered as *Search messages for "…"*. When
+  nothing else fits, it is the only entry, so **Ctrl+K**, a word and **Enter** searches
+  for the word. That is what Ctrl+K did before quick access existed.
+
+A panel opened from quick access gets the focus, as it would after a click. **Escape**
+closes quick access and puts the focus back where it was. **Ctrl+K** closes it too.
+
+Quick access only offers what is on the screen right now. For example, *Pinned messages*
+only appears in a conversation that has some.
+
+---
+
+## Key map
+
+### Anywhere
+
+| Keys | What they do |
+|---|---|
+| **Ctrl+K** | Quick access, above |
+| **Tab**, first press on a page | *Skip to the conversation*, past the sidebars |
+| **Escape** | Closes the dialog, panel or menu that is open, and puts the focus back on the control that opened it |
+
+Inside a dialog, Tab and Shift+Tab stay inside it until it is closed.
+
+### The message box
+
+| Keys | What they do |
+|---|---|
+| **Enter** | Sends the message |
+| **Shift+Enter** | A new line in the same message |
+| **Ctrl+B** / **Ctrl+I** | Bold / italic, around the selection or as a placeholder to type over |
+| **@** | Offers the people in the room ([mentions](search-and-notifications.md#mentions)) |
+| **/** at the start | Offers the commands ([commands](formatting-messages.md#commands)) |
+
+While one of those two lists is open, it owns these keys:
+
+| Keys | What they do |
+|---|---|
+| **↑** / **↓** | Move through the list |
+| **Enter** or **Tab** | Take the highlighted entry. For a command already typed out in full, Enter sends it |
+| **Escape** | Closes the list and leaves the text as it is |
+
+### Editing a message
+
+| Keys | What they do |
+|---|---|
+| **Enter** | Saves the edit |
+| **Shift+Enter** | A new line |
+| **Escape** | Cancels, and the message stays as it was |
+
+### Rows of buttons
+
+The formatting buttons above the message box and the account menu are one Tab stop each.
+Inside them:
+
+| Keys | What they do |
+|---|---|
+| **←** / **→** (formatting) or **↑** / **↓** (account menu) | Move to the next or previous button |
+| **Home** / **End** | Move to the first or last button |
+| **Escape** | Closes the account menu |
+
+---
+
+## How this is tested
+
+`e2e/specs/keyboard.spec.ts` covers signing in, the skip link, dialog focus, controls
+that only appear on hover, the formatting row, and a thread opened, answered and closed
+from the keyboard. `e2e/specs/quick-access.spec.ts` covers going to a conversation and
+opening a panel with the focus in it. The component tests cover each list's keys one by
+one. The method behind it all is described in [accessibility.md](accessibility.md).

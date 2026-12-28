@@ -21,6 +21,7 @@ import DeviceVerification from './DeviceVerification'
 import RoomModeBadge from './RoomModeBadge'
 import { useCurrentRoom } from '../hooks/useCurrentRoom'
 import { useSlashCommands } from '../hooks/useSlashCommands'
+import { usePaletteAction } from '../palette/paletteContext'
 import UnreadDivider from './UnreadDivider'
 import InviteModal from './modals/InviteModal'
 import LiveAnnouncement from '../a11y/LiveAnnouncement'
@@ -349,6 +350,25 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
   const roomName = room ? room.name : null
   const memberCount = members.length
 
+  usePaletteAction(room ? {
+    id: 'invite',
+    label: t`Invite someone to this channel`,
+    scope: 'conversation',
+    run: () => { setInviteName(''); setShowInvite(true) },
+  } : null)
+  usePaletteAction(room ? {
+    id: 'members',
+    label: t`Show members`,
+    keywords: t`people who`,
+    scope: 'conversation',
+    run: () => {
+      // The list is a panel by its button, which does not take the focus
+      // itself; from the keyboard, the focus has to be where the panel is.
+      memberPanelRef.current?.querySelector('button')?.focus()
+      setShowMembers(true)
+    },
+  } : null)
+
   /**
    * Who else is typing, under the name the room knows them by.
    *
@@ -367,7 +387,10 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
       if (!memberPanelRef.current?.contains(e.target as Node)) setShowMembers(false)
     }
     function handleKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setShowMembers(false)
+      if (e.key !== 'Escape') return
+      setShowMembers(false)
+      // Back to the button, rather than to the page as the list goes.
+      memberPanelRef.current?.querySelector('button')?.focus()
     }
     document.addEventListener('mousedown', handleMousedown)
     document.addEventListener('keydown', handleKey)

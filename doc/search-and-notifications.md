@@ -14,7 +14,9 @@ in this repository is the screen and the live connection.
 
 ## Search
 
-Press **Search messages** above the channel list, or **Ctrl+K** (**Cmd+K** on a Mac).
+Press **Search messages** above the channel list. From the keyboard: **Ctrl+K** (**Cmd+K**
+on a Mac) opens [quick access](keyboard.md#quick-access); type the words and press
+**Enter**, and when no conversation or action fits, that searches for them.
 You can narrow a search to one channel or conversation, and to one person.
 
 A result opens at the message, not at the bottom of its channel. Most of what anybody

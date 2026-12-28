@@ -168,6 +168,7 @@ msgid "{replyCount, plural, one {# reply} other {# replies}}"
 msgstr "{replyCount, plural, one {# Antwort} other {# Antworten}}"
 
 #: src/components/ChatArea.tsx
+#: src/components/CommandPalette.tsx
 msgid "{unread, plural, one {# new message} other {# new messages}}"
 msgstr "{unread, plural, one {# neue Nachricht} other {# neue Nachrichten}}"
 
@@ -273,6 +274,10 @@ msgstr "Einladung in {roomName} annehmen"
 msgid "action"
 msgstr "Handlung"
 
+#: src/components/CommandPalette.tsx
+msgid "Actions"
+msgstr "Aktionen"
+
 #: src/components/PreviewDomainsSettings.tsx
 msgid "Add"
 msgstr "Hinzufügen"
@@ -362,6 +367,10 @@ msgstr "alle"
 msgid "Anyone on this server can join"
 msgstr "Alle auf diesem Server können beitreten"
 
+#: src/components/CommandPalette.tsx
+msgid "Arrow keys to choose, Enter to open, Escape to close."
+msgstr "Pfeiltasten zum Auswählen, Eingabetaste zum Öffnen, Escape zum Schließen."
+
 #: src/components/EventSourceDialog.tsx
 msgid "As the server holds it"
 msgstr "Wie der Server sie speichert"
@@ -403,6 +412,7 @@ msgstr "Fett (Strg+B)"
 msgid "Browse Channels"
 msgstr "Kanäle durchsuchen"
 
+#: src/components/ChannelSidebar.tsx
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "Browse or create a channel"
 msgstr "Kanal suchen oder erstellen"
@@ -465,6 +475,10 @@ msgstr "Bild ändern"
 #: src/utils/slashCommands.ts
 msgid "Change the topic of this channel"
 msgstr "Das Thema dieses Kanals ändern"
+
+#: src/components/CommandPalette.tsx
+msgid "Channel"
+msgstr "Kanal"
 
 #: src/components/modals/ConvertGroupDmModal.tsx
 #: src/components/modals/JoinOrCreateModal.tsx
@@ -543,6 +557,14 @@ msgstr "Verbindung wird hergestellt…"
 #: src/components/DisplaySettings.tsx
 msgid "Contrast"
 msgstr "Kontrast"
+
+#: src/components/ChannelSidebar.tsx
+msgid "conversation person write"
+msgstr "Unterhaltung Person schreiben Nachricht"
+
+#: src/components/CommandPalette.tsx
+msgid "Conversations"
+msgstr "Unterhaltungen"
 
 #: src/components/modals/ConvertGroupDmModal.tsx
 msgid "Convert to a named channel"
@@ -653,6 +675,10 @@ msgstr "Desktop-Benachrichtigungen"
 msgid "Device verification"
 msgstr "Geräteverifizierung"
 
+#: src/components/CommandPalette.tsx
+msgid "Direct message"
+msgstr "Direktnachricht"
+
 #: src/components/ChannelSidebar.tsx
 msgid "Direct messages"
 msgstr "Direktnachrichten"
@@ -689,6 +715,10 @@ msgstr "Erledigt:"
 #: src/components/MessageBubble.tsx
 msgid "Download"
 msgstr "Herunterladen"
+
+#: src/components/ExportHistory.tsx
+msgid "download save file"
+msgstr "herunterladen speichern Datei Download"
 
 #: src/matrix/inviteHistory.ts
 msgid "Earlier messages stay unreadable to them."
@@ -811,6 +841,14 @@ msgstr "allgemein"
 msgid "Give this group conversation (<0>{roomName}</0>) a permanent name. It will move to your channels list."
 msgstr "Geben Sie dieser Gruppenunterhaltung (<0>{roomName}</0>) einen dauerhaften Namen. Sie steht dann in Ihrer Liste der Kanäle."
 
+#: src/components/CommandPalette.tsx
+msgid "Go to a conversation or find an action"
+msgstr "Zu einer Unterhaltung wechseln oder eine Aktion finden"
+
+#: src/components/CommandPalette.tsx
+msgid "Go to a conversation or find an action…"
+msgstr "Zu einer Unterhaltung wechseln oder eine Aktion finden…"
+
 #: src/components/PinnedMessages.tsx
 msgid "Go to message"
 msgstr "Zur Nachricht"
@@ -834,6 +872,10 @@ msgstr "Zur angehefteten Nachricht von {sender}"
 #: src/components/ComposerPreview.tsx
 msgid "Goes along with the message."
 msgstr "Wird mit der Nachricht mitgeschickt."
+
+#: src/components/CommandPalette.tsx
+msgid "Group conversation"
+msgstr "Gruppenunterhaltung"
 
 #: src/components/sidebar/NewDmForm.tsx
 msgid "Group conversation with {count} people"
@@ -914,6 +956,10 @@ msgstr "In einer verschlüsselten Unterhaltung erscheint unter einem Link zuerst
 msgid "In this call"
 msgstr "In diesem Anruf"
 
+#: src/components/CommandPalette.tsx
+msgid "In this conversation"
+msgstr "In dieser Unterhaltung"
+
 #: src/components/call/CallInvite.tsx
 msgid "Incoming call"
 msgstr "Eingehender Anruf"
@@ -934,6 +980,7 @@ msgstr "Einladung gesendet."
 msgid "Invitations"
 msgstr "Einladungen"
 
+#: src/components/ChatArea.tsx
 #: src/components/modals/InviteModal.tsx
 #: src/utils/slashCommands.ts
 msgid "Invite someone to this channel"
@@ -966,6 +1013,10 @@ msgstr "{roomName} beitreten"
 #: src/utils/slashCommands.ts
 msgid "Join a channel by its address"
 msgstr "Einem Kanal über seine Adresse beitreten"
+
+#: src/components/call/CallButton.tsx
+msgid "Join call"
+msgstr "Anruf beitreten"
 
 #: src/components/call/CallButton.tsx
 msgid "Join call · {people}"
@@ -1165,6 +1216,10 @@ msgstr "Stummschalten"
 msgid "Mute {roomName}"
 msgstr "{roomName} stummschalten"
 
+#: src/components/ChannelToolbar.tsx
+msgid "mute sound desktop"
+msgstr "stumm Ton Desktop Benachrichtigung"
+
 #. Read after a name in a call: their microphone is off
 #: src/components/call/CallBar.tsx
 msgid "muted"
@@ -1180,12 +1235,20 @@ msgid "name"
 msgstr "Name"
 
 #: src/components/ChannelSidebar.tsx
+msgid "name picture avatar"
+msgstr "Name Bild Profilbild Avatar"
+
+#: src/components/ChannelSidebar.tsx
 msgid "New channel"
 msgstr "Neuer Kanal"
 
 #: src/components/ChannelSidebar.tsx
 msgid "New direct message"
 msgstr "Neue Direktnachricht"
+
+#: src/components/ChannelSidebar.tsx
+msgid "new join find"
+msgstr "neu beitreten finden suchen"
 
 #: src/matrix/inviteHistory.ts
 msgid "New members of this channel are given everything that was said before them. Changing that takes a moderator."
@@ -1239,6 +1302,10 @@ msgstr "Nicht verschlüsselt"
 msgid "Not now"
 msgstr "Jetzt nicht"
 
+#: src/components/CommandPalette.tsx
+msgid "Nothing fits “{typed}”."
+msgstr "Zu „{typed}“ passt nichts."
+
 #: src/matrix/verification.ts
 msgid "Nothing is being verified."
 msgstr "Es wird gerade nichts verifiziert."
@@ -1246,6 +1313,10 @@ msgstr "Es wird gerade nichts verifiziert."
 #: src/components/SearchPanel.tsx
 msgid "Nothing matched."
 msgstr "Nichts gefunden."
+
+#: src/components/ChannelToolbar.tsx
+msgid "Notification settings"
+msgstr "Benachrichtigungseinstellungen"
 
 #: src/components/NotificationMenu.tsx
 msgid "Notifications"
@@ -1350,9 +1421,17 @@ msgstr "Personen auf anderen Servern können eingeladen werden"
 msgid "People on this server are added straight away. Someone on another server is asked first; write their address as @name:their.server."
 msgstr "Personen auf diesem Server werden sofort hinzugefügt. Wer auf einem anderen Server ist, wird zuerst gefragt; schreiben Sie die Adresse dann als @name:anderer.server."
 
+#: src/components/ChatArea.tsx
+msgid "people who"
+msgstr "Personen Mitglieder wer"
+
 #: src/components/MessageInput.tsx
 msgid "People you can mention"
 msgstr "Personen, die Sie erwähnen können"
+
+#: src/components/call/CallButton.tsx
+msgid "phone video talk"
+msgstr "Telefon Video sprechen Anruf"
 
 #: src/components/EmojiPicker.tsx
 msgid "Pick an emoji"
@@ -1421,6 +1500,10 @@ msgstr "Profileinstellungen"
 msgid "Public channel"
 msgstr "Öffentlicher Kanal"
 
+#: src/components/CommandPalette.tsx
+msgid "Quick access"
+msgstr "Schnellzugriff"
+
 #: src/components/MessageInput.tsx
 msgid "Quote"
 msgstr "Zitat"
@@ -1436,6 +1519,10 @@ msgstr "Vorlesen"
 #: src/components/ReadAloudSettings.tsx
 msgid "Read new messages aloud"
 msgstr "Neue Nachrichten vorlesen"
+
+#: src/components/PrivacySettings.tsx
+msgid "read receipts presence online link previews"
+msgstr "Lesebestätigungen Anwesenheit online Linkvorschau Vorschau"
 
 #: src/components/MessageBubble.tsx
 msgid "Read this message aloud"
@@ -1460,6 +1547,14 @@ msgstr "Wiederherstellung ist eingerichtet"
 #: src/components/RecoverySettings.tsx
 msgid "Recovery key"
 msgstr "Wiederherstellungsschlüssel"
+
+#: src/components/RecoverySettings.tsx
+msgid "recovery key encryption backup"
+msgstr "Wiederherstellungsschlüssel Verschlüsselung Sicherung Backup"
+
+#: src/components/RecoverySettings.tsx
+msgid "Recovery settings"
+msgstr "Einstellungen zur Wiederherstellung"
 
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "Refreshing…"
@@ -1513,6 +1608,10 @@ msgstr "{sender} antworten"
 msgid "Reply to this message"
 msgstr "Auf diese Nachricht antworten"
 
+#: src/components/CommandPalette.tsx
+msgid "Results"
+msgstr "Ergebnisse"
+
 #: src/components/call/CallInvite.tsx
 msgid "Ringing silently: tap anywhere to hear it"
 msgstr "Klingelt lautlos: Tippen Sie irgendwohin, um es zu hören"
@@ -1559,6 +1658,10 @@ msgstr "Emoji suchen (englische Namen)"
 #: src/components/SearchPanel.tsx
 msgid "Search messages"
 msgstr "Nachrichten durchsuchen"
+
+#: src/components/ChannelToolbar.tsx
+msgid "Search messages for “{query}”"
+msgstr "Nachrichten nach „{query}“ durchsuchen"
 
 #: src/matrix/roomMode.ts
 msgid "Search, link previews and notifications all work here."
@@ -1662,6 +1765,10 @@ msgstr "Anmelden oder Konto erstellen"
 msgid "Signing in did not work. Try again."
 msgstr "Die Anmeldung ist fehlgeschlagen. Bitte versuchen Sie es erneut."
 
+#: src/views/MainView.tsx
+msgid "Skip to the conversation"
+msgstr "Zur Unterhaltung springen"
+
 #: src/components/ChannelToolbar.tsx
 msgid "Some channels are muted"
 msgstr "Einige Kanäle sind stummgeschaltet"
@@ -1678,6 +1785,10 @@ msgstr "Wer später beitritt, liest das Vorherige nur, wenn die einladende Perso
 #: src/components/call/CallBar.tsx
 msgid "speaking"
 msgstr "spricht"
+
+#: src/components/ReadAloudSettings.tsx
+msgid "speech voice speak"
+msgstr "Sprache Stimme vorlesen sprechen"
 
 #: src/components/ReadAloudSettings.tsx
 msgid "Speed"
@@ -1917,6 +2028,10 @@ msgstr "Benutzername oder Passwort ist falsch."
 #: src/components/MessageBubble.tsx
 msgid "The video could not be loaded."
 msgstr "Das Video konnte nicht geladen werden."
+
+#: src/components/DisplaySettings.tsx
+msgid "theme contrast text size dark light"
+msgstr "Design Kontrast Schriftgröße Textgröße dunkel hell Theme"
 
 #: src/hooks/useSlashCommands.ts
 msgid "There is no channel at {address}."

@@ -120,6 +120,21 @@ describe('the emoji picker', () => {
     expect(screen.queryByRole('dialog', { name: 'Pick an emoji' })).toBeNull()
   })
 
+  it('gives the focus back to its button when it closes, by Escape or by a pick', async () => {
+    const { user } = renderWithMatrix(<MessageBubble message={mine()} />)
+    const button = screen.getByRole('button', { name: 'Add a reaction' })
+
+    await user.click(button)
+    await user.type(screen.getByRole('searchbox', { name: 'Search emoji' }), 'rocket')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Pick an emoji' })).toBeNull()
+    expect(button).toHaveFocus()
+
+    await user.click(button)
+    await user.click(screen.getByRole('button', { name: 'celebration' }))
+    expect(button).toHaveFocus()
+  })
+
   it('searches locally, with nothing fetched from anywhere', async () => {
     // The point of the whole component: `doc/admin-configuration.md` promises
     // Trapez talks to no outside service, and emoji pickers are where that

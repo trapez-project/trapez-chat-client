@@ -1,5 +1,6 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../../hooks/useMatrix'
+import { usePaletteAction } from '../../palette/paletteContext'
 
 /**
  * The one control that starts, joins or leaves a call in the open channel.
@@ -12,6 +13,19 @@ import { useMatrix } from '../../hooks/useMatrix'
 export default function CallButton({ roomId }: { roomId: string }) {
   const { roomCallPeople, inRoomCall, callJoining, joinCall, leaveCall } = useMatrix()
   const { t } = useLingui()
+
+  usePaletteAction(callJoining ? null : inRoomCall ? {
+    id: 'call',
+    label: t`Leave call`,
+    scope: 'conversation',
+    run: () => void leaveCall(),
+  } : {
+    id: 'call',
+    label: roomCallPeople > 0 ? t`Join call` : t`Start call`,
+    keywords: t`phone video talk`,
+    scope: 'conversation',
+    run: () => void joinCall(roomId),
+  })
 
   if (inRoomCall) {
     return (

@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useRef, useState } from 'react'
+import { FormEvent, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { i18n } from '@lingui/core'
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import { normalizeUserId, serverOf } from '@trapez-project/matrix-core'
@@ -6,6 +6,7 @@ import { useMatrix } from '../hooks/useMatrix'
 import type { SearchHit } from '../types/matrix'
 import { plainError } from '../utils/plainError'
 import { messageFragment } from '../utils/permalink'
+import Dialog from '../a11y/Dialog'
 
 /**
  * Finding something that was said.
@@ -34,14 +35,19 @@ function formatWhen(timestamp: number): string {
 
 type Status = 'idle' | 'searching' | 'done' | 'error'
 
-export default function SearchPanel({ onClose }: { onClose: () => void }) {
+export default function SearchPanel({ onClose, initialTerm = '' }: {
+  onClose: () => void
+  /** Search for this as soon as the panel opens: what quick access was given. */
+  initialTerm?: string
+}) {
   const { rooms, dmRooms, currentUserId, searchMessages } = useMatrix()
   const { t } = useLingui()
 
-  const [term, setTerm] = useState('')
+  const [term, setTerm] = useState(initialTerm.trim())
   const [roomId, setRoomId] = useState('')
   const [sender, setSender] = useState('')
-  const [status, setStatus] = useState<Status>('idle')
+  // Already searching when quick access handed over something to search for.
+  const [status, setStatus] = useState<Status>(initialTerm.trim() ? 'searching' : 'idle')
   const [hits, setHits] = useState<SearchHit[]>([])
   const [blindRooms, setBlindRooms] = useState<string[]>([])
   const [error, setError] = useState('')
@@ -54,14 +60,6 @@ export default function SearchPanel({ onClose }: { onClose: () => void }) {
     termRef.current?.focus()
   }, [])
 
-  useEffect(() => {
-    function onKey(e: globalThis.KeyboardEvent) {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     const wanted = term.trim()
@@ -69,6 +67,10 @@ export default function SearchPanel({ onClose }: { onClose: () => void }) {
 
     setStatus('searching')
     setError('')
+    await search(wanted)
+  }
+
+  async function search(wanted: string) {
     try {
       const outcome = await searchMessages({
         term: wanted,
@@ -98,22 +100,26 @@ export default function SearchPanel({ onClose }: { onClose: () => void }) {
     }
   }
 
+  // What quick access handed over is searched for at once: it was typed and
+  // Enter was pressed, which is what a search asks for.
+  const searchHandedOver = useEffectEvent(() => {
+    const wanted = initialTerm.trim()
+    if (wanted) void search(wanted)
+  })
+  useEffect(() => searchHandedOver(), [])
+
   function roomName(id: string): string {
     return allRooms.find((room) => room.roomId === id)?.name ?? id
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 p-4 pt-16"
-      onMouseDown={onClose}
+    // The shared shell, for the focus: kept inside while it is open and
+    // handed back to whatever opened it, which a panel of its own did not do.
+    <Dialog
+      label={t`Message search`}
+      onClose={onClose}
+      panelClassName="mt-12 flex max-h-[80vh] w-full max-w-xl flex-col self-start rounded-xl bg-gray-800 shadow-2xl ring-1 ring-gray-700"
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={t`Message search`}
-        className="flex max-h-[80vh] w-full max-w-xl flex-col rounded-xl bg-gray-800 shadow-2xl ring-1 ring-gray-700"
-        onMouseDown={(e) => e.stopPropagation()}
-      >
         <form onSubmit={handleSubmit} className="space-y-3 border-b border-gray-700 p-4">
           <div>
             <label htmlFor="search-term" className="mb-1 block text-xs font-semibold text-gray-200">
@@ -238,7 +244,6 @@ export default function SearchPanel({ onClose }: { onClose: () => void }) {
             </ul>
           )}
         </div>
-      </div>
-    </div>
+    </Dialog>
   )
 }

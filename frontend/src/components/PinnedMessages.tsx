@@ -3,6 +3,7 @@ import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../hooks/useMatrix'
 import Dialog from '../a11y/Dialog'
 import { jumpToMessage } from '../utils/jumpToMessage'
+import { usePaletteAction } from '../palette/paletteContext'
 
 /**
  * What a channel has pinned.
@@ -26,6 +27,13 @@ export default function PinnedMessages() {
   const { pinnedEventIds, messages, togglePinned, canPinMessages } = useMatrix()
   const [open, setOpen] = useState(false)
   const { t } = useLingui()
+
+  usePaletteAction(pinnedEventIds.length > 0 ? {
+    id: 'pinned',
+    label: t`Pinned messages`,
+    scope: 'conversation',
+    run: () => setOpen(true),
+  } : null)
 
   // Nothing pinned, nothing to say. Unmounting also closes the panel, which
   // is what should happen when the last pin goes.

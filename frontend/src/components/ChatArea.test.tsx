@@ -193,6 +193,19 @@ describe('ChatArea — the member list', () => {
   })
 })
 
+describe('ChatArea — the member list and the keyboard', () => {
+  it('gives the focus back to its button when Escape closes it', async () => {
+    const { user } = renderWithMatrix(<ChatArea />, inGeneral)
+    await user.click(screen.getByTitle('Show members'))
+    expect(screen.getByText(/^Members —/)).toBeInTheDocument()
+
+    await user.keyboard('{Escape}')
+    expect(screen.queryByText(/^Members —/)).not.toBeInTheDocument()
+    // Not dropped on the page as the list goes.
+    expect(screen.getByTitle('Show members')).toHaveFocus()
+  })
+})
+
 describe('ChatArea — for people who do not see the screen', () => {
   const nine = Array.from({ length: 9 }, (_, i) => ({
     userId: `@member${i}:example.org`,

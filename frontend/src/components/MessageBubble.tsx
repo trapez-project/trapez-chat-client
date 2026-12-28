@@ -218,14 +218,17 @@ function ActionButton({
   onClick,
   pressed,
   children,
+  ref,
 }: {
   label: string
   onClick: () => void
   pressed?: boolean
   children: React.ReactNode
+  ref?: React.Ref<HTMLButtonElement>
 }) {
   return (
     <button
+      ref={ref}
       type="button"
       onClick={onClick}
       aria-label={label}
@@ -419,6 +422,12 @@ export default function MessageBubble({ message, isThread = false }: Props) {
   const [editing, setEditing] = useState(false)
   const [replying, setReplying] = useState(false)
   const [picking, setPicking] = useState(false)
+  const reactButtonRef = useRef<HTMLButtonElement>(null)
+  /** Closes the picker and hands the focus back, rather than to the page. */
+  function stopPicking() {
+    setPicking(false)
+    reactButtonRef.current?.focus()
+  }
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [viewingSource, setViewingSource] = useState(false)
   const [linkCopied, setLinkCopied] = useState<'yes' | 'no' | null>(null)
@@ -715,6 +724,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
       <div className="absolute right-2 -top-3 z-10 flex items-center gap-1 rounded-md border border-gray-200 bg-white p-0.5 opacity-0 shadow-sm transition-opacity focus-within:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100">
         <div className="relative">
           <ActionButton
+            ref={reactButtonRef}
             label={t`Add a reaction`}
             pressed={picking}
             onClick={() => setPicking((open) => !open)}
@@ -724,9 +734,9 @@ export default function MessageBubble({ message, isThread = false }: Props) {
           {picking && (
             <EmojiPicker
               mine={groups.filter((g) => g.mineEventId).map((g) => g.key)}
-              onClose={() => setPicking(false)}
+              onClose={stopPicking}
               onPick={(emoji) => {
-                setPicking(false)
+                stopPicking()
                 toggleReaction(message.eventId, emoji).catch(console.error)
               }}
             />
