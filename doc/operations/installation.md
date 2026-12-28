@@ -527,6 +527,42 @@ administrator. Say yes for the first one.
 
 Now sign in at `https://chat.example.org`.
 
+### The admin API is not on the internet
+
+Synapse has an administration API under `/_synapse/admin`. With it an
+administrator's token can deactivate any account, read the history of any
+unencrypted room and delete media. The proxy in this stack answers `404` for
+that path, so the API can only be reached from inside the stack. Synapse's own
+documentation recommends exactly that. From the internet, the only thing in
+front of the API would be an access token, and access tokens live in
+browsers.
+
+To use it, run `curl` inside the homeserver's container (the image ships it
+for its own health check), with the access token of an account you made an
+administrator in step 9:
+
+```bash
+docker compose -f docker-compose.prod.yml exec matrix-backend \
+  curl -s -H "Authorization: Bearer $ADMIN_TOKEN" \
+  http://localhost:8008/_synapse/admin/v1/server_version
+```
+
+A web tool for administration, such as synapse-admin, needs the port on your
+own machine instead. Publish it on the server's loopback address only, in an
+override file of your own:
+
+```yaml
+# docker-compose.override.yml
+services:
+  matrix-backend:
+    ports:
+      - "127.0.0.1:8008:8008"
+```
+
+Then forward it over SSH (`ssh -L 8008:localhost:8008 your-server`) and point
+the tool at `http://localhost:8008`. Never publish it on `0.0.0.0`: that would
+put the API back on the internet, past the proxy.
+
 ---
 
 ## Shorter addresses (option B)
@@ -788,6 +824,7 @@ were written, not as defaults.
 | Every channel created public comes out invite-only, and the dialog says the server does not let channels be listed | the homeserver does not let anybody list channels: `room_list_publication_rules` is missing or says `deny`. Set `- action: allow` (step 5) and restart `matrix-backend`. The channels already made stay invite-only; invite people to them, or create the public channel again |
 | A public channel shows up in Browse Channels for whoever made it, and for nobody else | the homeserver does not let anybody list channels: `room_list_publication_rules` is missing, which Synapse reads as "nobody", or says `deny`. Set `- action: allow` (step 5) and restart `matrix-backend`. A channel made before that stays unlisted until somebody who moderates it presses **List** beside it in Browse Channels, where it is marked *not listed* |
 | `Permission denied` editing anything under `data/synapse` | those files belong to uid 991, the user Synapse runs as. Use `sudo` |
+| A script or tool that used `https://matrix.example.org/_synapse/admin/…` now gets `404` | intended: the proxy keeps the admin API inside the stack. Run it from inside, or over an SSH tunnel; see [The admin API is not on the internet](#the-admin-api-is-not-on-the-internet). After an upgrade the rule takes effect only once the proxy is restarted ([why](#why-that-last-line-is-there)) |
 | Other servers cannot find yours | no `.well-known` files and port 8448 closed; the federation tester says which |
 | The disk fills up | the media store. Nothing deletes anything yet: Synapse's `media_retention` settings are the lever, and monitoring is M6. Every link somebody sends with a preview adds a picture of up to 1 MB there ([why](../admin-configuration.md#adding-a-preview-to-a-message)) |
 | A call connects but nobody hears anything | 7882/udp is closed, or the published media port and the one in `deploy/rtc/livekit.yaml` are different numbers. There is no error message for either |
