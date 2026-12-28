@@ -119,6 +119,18 @@ msgstr "Vorschauen von {domain} immer anzeigen"
 msgid "Anybody on this server can join this channel and read what is said here."
 msgstr "Alle auf diesem Server können diesem Kanal beitreten und lesen, was hier gesagt wird."
 
+#: src/components/EventSourceDialog.tsx
+msgid "As the server holds it"
+msgstr "Wie der Server sie speichert"
+
+#: src/components/EventSourceDialog.tsx
+msgid "As the server holds it, encrypted"
+msgstr "Wie der Server sie speichert, verschlüsselt"
+
+#: src/components/EventSourceDialog.tsx
+msgid "As this device reads it, decrypted"
+msgstr "Wie dieses Gerät sie liest, entschlüsselt"
+
 #: src/components/MessageInput.tsx
 msgid "Attach file"
 msgstr "Datei anhängen"
@@ -162,6 +174,7 @@ msgstr "Kanäle und Unterhaltungen"
 
 #: src/components/ChatArea.tsx
 #: src/components/DisplaySettings.tsx
+#: src/components/EventSourceDialog.tsx
 #: src/components/PrivacySettings.tsx
 msgid "Close"
 msgstr "Schließen"
@@ -193,6 +206,25 @@ msgstr "In einen Kanal mit Namen umwandeln"
 #: src/components/sidebar/DmItem.tsx
 msgid "Convert to named channel — {name}"
 msgstr "{name} in einen Kanal mit Namen umwandeln"
+
+#: src/components/EventSourceDialog.tsx
+#: src/hooks/useCodeCopyButtons.ts
+msgid "Copied"
+msgstr "Kopiert"
+
+#: src/components/EventSourceDialog.tsx
+#: src/hooks/useCodeCopyButtons.ts
+msgid "Copy"
+msgstr "Kopieren"
+
+#: src/hooks/useCodeCopyButtons.ts
+msgid "Copy code"
+msgstr "Code kopieren"
+
+#: src/components/EventSourceDialog.tsx
+#: src/hooks/useCodeCopyButtons.ts
+msgid "Could not copy"
+msgstr "Kopieren nicht möglich"
 
 #: src/views/LoginView.tsx
 msgid "Create account"
@@ -463,6 +495,10 @@ msgstr "Mitglieder – {memberCount}"
 #: src/components/ChatArea.tsx
 msgid "Message #{roomName}"
 msgstr "Nachricht an #{roomName}"
+
+#: src/components/EventSourceDialog.tsx
+msgid "Message source"
+msgstr "Quelltext der Nachricht"
 
 #: src/components/ChatArea.tsx
 msgid "Messages"
@@ -831,6 +867,10 @@ msgstr "Die Datei bleibt auf dem Server, bis die Administration sie entfernt."
 msgid "The image could not be loaded."
 msgstr "Das Bild konnte nicht geladen werden."
 
+#: src/components/EventSourceDialog.tsx
+msgid "The keys to its files are left out: whoever has a key and the file can open it, and source like this gets copied into tickets."
+msgstr "Die Schlüssel zu ihren Dateien sind ausgelassen: Wer einen Schlüssel und die Datei hat, kann sie öffnen, und ein Quelltext wie dieser landet oft in Tickets."
+
 #: src/components/PreviewDomainsSettings.tsx
 msgid "The list could not be saved. Try again."
 msgstr "Die Liste konnte nicht gespeichert werden. Bitte versuchen Sie es erneut."
@@ -920,6 +960,10 @@ msgstr "Hier beginnt die Unterhaltung."
 msgid "This message cannot be read on this device — it was sent to a set of devices this one is not in."
 msgstr "Diese Nachricht kann auf diesem Gerät nicht gelesen werden – sie wurde an Geräte gesendet, zu denen dieses nicht gehört."
 
+#: src/components/EventSourceDialog.tsx
+msgid "This message is no longer loaded on this device. Scroll to it and try again."
+msgstr "Diese Nachricht ist auf diesem Gerät nicht mehr geladen. Scrollen Sie zu ihr und versuchen Sie es erneut."
+
 #: src/utils/plainError.ts
 msgid "This needs an account on the server."
 msgstr "Dafür ist ein Konto auf dem Server nötig."
@@ -991,6 +1035,10 @@ msgstr "Version {revision}"
 #: src/components/sidebar/BuildLine.tsx
 msgid "Version {revision} · {when}"
 msgstr "Version {revision} · {when}"
+
+#: src/components/MessageBubble.tsx
+msgid "View the message source"
+msgstr "Quelltext der Nachricht anzeigen"
 
 #: src/components/PrivacySettings.tsx
 msgid "What this client tells the server about you."

@@ -24,9 +24,12 @@ run in containers, so nothing is installed on the developer's machine.
 
 - **Accounts and sessions** — registration, login, and a session that survives a reload
 - **Channels, spaces, direct messages and group DMs**, including archiving a conversation
-- **Messages** with Markdown, syntax-highlighted code blocks, emoji shortcodes and task
-  lists you can tick off — ticking one rewrites the message as a Matrix edit, so it
-  stays ticked for everybody
+- **Messages** with Markdown, syntax-highlighted code blocks with a Copy button, emoji
+  shortcodes and task lists you can tick off — ticking one rewrites the message as a
+  Matrix edit, so it stays ticked for everybody. Each message can show its source, the
+  raw event; in an encrypted room both as this device decrypted it and as the server
+  holds it, with the keys to its files left out
+  ([why](doc/encryption.md#seeing-what-the-server-holds))
 - **Threads** (`m.thread`), with the option to also post a reply to the channel
 - **Reactions** (`m.reaction`) — an emoji picker that fetches nothing from anywhere,
   counts of the people behind each emoji, and your own reaction taken back by pressing

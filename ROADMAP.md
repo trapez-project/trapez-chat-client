@@ -149,7 +149,8 @@ this table is still the last row for a reason.
 | 📋 | Slash commands and a command palette |
 | 📋 | Incoming webhooks, so CI and alerting can post into a channel |
 | 📋 | Scheduled send and reminders |
-| 📋 | Message permalinks, code-block copy button, raw event view |
+| ✅ | **Code-block copy button and the message source.** Every code block, from Trapez or any other client, has a Copy button. *View the message source* shows the raw event; in an encrypted room both as this device decrypted it and as the server holds it, so anybody can see for themselves what the server has. Keys to attached files are left out of both, because source gets pasted into tickets ([doc/encryption.md](doc/encryption.md#seeing-what-the-server-holds)) |
+| 📋 | Message permalinks. Needs the client to open a room and a message from its address first, which it does not do yet |
 | 📋 | Saved messages, custom status, per-channel file browser |
 | 📋 | **Background blur and virtual backgrounds** in video calls, the thing people know from Teams and Zoom. Jitsi shows it can be done in a browser, and LiveKit has it as `@livekit/track-processors`, so the code is a small piece of work. What is not small: it runs on MediaPipe, and the library loads the WebAssembly from jsDelivr and the segmentation model from Google's storage **by default**. For Trapez that is not acceptable, so both have to be vendored and served from our own image — which brings licensing and the SBOM with it. Whether Safari and Firefox carry it is unverified, and the segmentation step blocks the main thread for tens of milliseconds a frame. Deliberately not in M2 for those reasons, not because it is hard |
 | 💭 | Topic-based threads, in the spirit of Zulip, replacing the thread sidebar |

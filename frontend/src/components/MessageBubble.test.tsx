@@ -528,3 +528,71 @@ describe('a file in an encrypted room', () => {
     authedFetch.mockReset()
   })
 })
+
+describe('code blocks', () => {
+  it('have a Copy button that copies the code and nothing else', async () => {
+    const code = 'const answer = 42\nconsole.log(answer)'
+    const html = `<p>Try this:</p><div class="hljs-wrapper"><span class="hljs-lang-label">javascript</span><pre><code class="hljs language-javascript">${code}</code></pre></div>`
+    const { user } = renderWithMatrix(<MessageBubble message={theirs({ body: code, formattedBody: html })} />)
+
+    const copy = screen.getByRole('button', { name: 'Copy code' })
+    await user.click(copy)
+
+    expect(await navigator.clipboard.readText()).toBe(code)
+    expect(screen.getByRole('button', { name: 'Copied' })).toHaveTextContent('Copied')
+  })
+
+  it('one button per block, also on a block another client sent without the wrapper', () => {
+    const html = '<pre><code>first</code></pre><p>and</p><pre><code>second</code></pre>'
+    renderWithMatrix(<MessageBubble message={theirs({ body: 'x', formattedBody: html })} />)
+    expect(screen.getAllByRole('button', { name: 'Copy code' })).toHaveLength(2)
+  })
+
+  it('a message without code has none', () => {
+    renderWithMatrix(<MessageBubble message={theirs({ formattedBody: '<p>just words</p>' })} />)
+    expect(screen.queryByRole('button', { name: 'Copy code' })).toBeNull()
+  })
+})
+
+describe('the message source', () => {
+  it('shows an encrypted message both decrypted and as the server holds it', async () => {
+    const eventSource = vi.fn().mockReturnValue({
+      shown: { type: 'm.room.message', content: { body: 'the cellar key' } },
+      stored: { type: 'm.room.encrypted', content: { ciphertext: 'AwgAEpAB' } },
+    })
+    const { user } = renderWithMatrix(<MessageBubble message={theirs()} />, { eventSource })
+
+    await user.click(screen.getByRole('button', { name: 'View the message source' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Message source' })
+    expect(eventSource).toHaveBeenCalledWith('!general:example.org', '$theirs')
+    expect(within(dialog).getByRole('region', { name: 'As this device reads it, decrypted' }))
+      .toHaveTextContent('the cellar key')
+    expect(within(dialog).getByRole('region', { name: 'As the server holds it, encrypted' }))
+      .toHaveTextContent('AwgAEpAB')
+  })
+
+  it('says when file keys were left out, and copies what it shows', async () => {
+    const eventSource = vi.fn().mockReturnValue({
+      shown: { type: 'm.room.message', content: { file: { key: { kty: 'oct', k: '(left out)' } } } },
+    })
+    const { user } = renderWithMatrix(<MessageBubble message={theirs()} />, { eventSource })
+    await user.click(screen.getByRole('button', { name: 'View the message source' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Message source' })
+    expect(within(dialog).getByText(/The keys to its files are left out/)).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Copy' }))
+    expect(JSON.parse(await navigator.clipboard.readText())).toEqual({
+      type: 'm.room.message',
+      content: { file: { key: { kty: 'oct', k: '(left out)' } } },
+    })
+  })
+
+  it('says so when the event is not loaded any more, and closes', async () => {
+    const { user } = renderWithMatrix(<MessageBubble message={theirs()} />)
+    await user.click(screen.getByRole('button', { name: 'View the message source' }))
+    expect(screen.getByText(/no longer loaded on this device/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})

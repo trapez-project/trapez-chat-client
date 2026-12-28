@@ -181,6 +181,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         toggleReaction: timeline.toggleReaction,
         deleteMessage: timeline.deleteMessage,
         togglePinned: timeline.togglePinned,
+        eventSource: timeline.eventSource,
         canLoadOlder: timeline.canLoadOlder,
         loadingOlder: timeline.loadingOlder,
         loadOlder: timeline.loadOlder,
