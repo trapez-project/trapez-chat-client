@@ -178,6 +178,43 @@ separate thing and are **planned**, not built. See
 
 ---
 
+## Pictures
+
+A picture in a message is shown whole, in its own shape, at its own size or
+smaller: at most 384 pixels wide and 320 high. Its frame is as wide as the
+picture, so a small one does not sit in an empty grey box, and it is drawn at
+its final size before the picture has arrived when the message says how large
+the picture is (`info.w` and `info.h`). Trapez sends both with every picture it
+uploads, and so do most other Matrix apps. So the conversation does not jump
+when a picture arrives.
+
+Where the picture comes from:
+
+- **Up to 1 MB, in any room**: the file itself, as it was sent. An animated GIF
+  moves. A smaller copy from the server would save little or nothing here, and
+  for a screenshot it is often larger than the file. The size in the message is
+  the sender's word, and any app can write any number there. So when the
+  server's answer says the file is larger, the body is left unread and the
+  scaled copy is fetched instead.
+- **Larger, in a room that is not encrypted**: the homeserver's scaled copy,
+  fitted into 768×768 pixels (twice the frame, for sharp screens). Synapse makes
+  these copies when the picture is uploaded; Trapez never asks for a cropped
+  one. It once did, and Synapse's largest crop is 96 pixels square, so a
+  picture was shown as a small piece of its middle.
+- **In an encrypted room**: always the file itself. The server holds
+  ciphertext and cannot make a smaller copy ([Files](encryption.md#files)).
+
+Pressing the picture opens it larger, over everything else, fitted to the
+window. *Zoom in*, *Zoom out*, *Fit* and *Actual size* do what they say. So do
+**+**, **−**, **0** and **1** on the keyboard, Ctrl with the mouse wheel, a
+touchpad's pinch and two fingers on a touch screen. A picture larger than the
+window is moved by dragging it. *Save* keeps it under its own name, and
+**Escape** closes it and puts the focus back on the picture. If the message
+showed a smaller copy, the file itself is fetched when the picture is opened,
+and the copy is shown until it has arrived. Nothing is fetched twice: a picture
+that was shown whole, any picture from an encrypted room among them, is opened
+from what the page already has.
+
 ## The files of a conversation
 
 The folder button in the channel header (or *Files in this conversation* in

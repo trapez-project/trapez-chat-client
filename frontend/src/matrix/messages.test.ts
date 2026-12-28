@@ -4,7 +4,7 @@
 // result through DOMPurify. See the note at the top of timeline.test.ts and
 // the entry in TODO.md: `utils/markdown.ts` is the one thing keeping
 // `src/matrix/` from running in plain Node.
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const authedFetch = vi.fn()
 vi.mock('./sessionWorker', async (importOriginal) => ({
@@ -314,6 +314,36 @@ describe('sendFile', () => {
   const openRoom = (options: Parameters<typeof fakeClient>[0] = {}) =>
     fakeClient({ ...options, rooms: { [ROOM]: fakeRoom({ roomId: ROOM }) } })
 
+  /**
+   * The browser reading a picture's size: jsdom loads no pictures, so this
+   * one says every picture is 640×480, or that it cannot read any.
+   */
+  let readable = true
+  class FakeImage {
+    naturalWidth = 0
+    naturalHeight = 0
+    onload: (() => void) | null = null
+    onerror: (() => void) | null = null
+    set src(_url: string) {
+      queueMicrotask(() => {
+        if (!readable) return this.onerror?.()
+        this.naturalWidth = 640
+        this.naturalHeight = 480
+        this.onload?.()
+      })
+    }
+  }
+  beforeEach(() => {
+    readable = true
+    vi.stubGlobal('Image', FakeImage)
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:picture')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
   it('uploads the file first and sends what came back, in an open room', async () => {
     const fake = openRoom({ uploadUri: 'mxc://example.org/xyz' })
     await sendFile(fake.client, ROOM, file('photo.png', 'image/png', 4096))
@@ -323,8 +353,19 @@ describe('sendFile', () => {
       msgtype: 'm.image',
       body: 'photo.png',
       url: 'mxc://example.org/xyz',
-      info: { mimetype: 'image/png', size: 4096 },
+      info: { mimetype: 'image/png', size: 4096, w: 640, h: 480 },
     })
+  })
+
+  it('sends a picture without its size when the browser cannot read it, and a file never with one', async () => {
+    readable = false
+    const fake = openRoom()
+    await sendFile(fake.client, ROOM, file('broken.png', 'image/png', 10))
+    expect(fake.sent[0].content.info).toEqual({ mimetype: 'image/png', size: 10 })
+
+    readable = true
+    await sendFile(fake.client, ROOM, file('report.pdf', 'application/pdf', 10))
+    expect(fake.sent[1].content.info).toEqual({ mimetype: 'application/pdf', size: 10 })
   })
 
   it('repeats the name for a generic file, which is listed rather than shown', async () => {

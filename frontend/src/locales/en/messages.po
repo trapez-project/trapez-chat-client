@@ -367,6 +367,10 @@ msgstr "action"
 msgid "Actions"
 msgstr "Actions"
 
+#: src/components/ImageViewer.tsx
+msgid "Actual size"
+msgstr "Actual size"
+
 #: src/components/PreviewDomainsSettings.tsx
 msgid "Add"
 msgstr "Add"
@@ -630,6 +634,7 @@ msgstr "Checking…"
 #: src/components/DisplaySettings.tsx
 #: src/components/EventSourceDialog.tsx
 #: src/components/ExportHistory.tsx
+#: src/components/ImageViewer.tsx
 #: src/components/modals/InviteModal.tsx
 #: src/components/modals/JoinOrCreateModal.tsx
 #: src/components/PermalinkOpener.tsx
@@ -639,6 +644,10 @@ msgstr "Checking…"
 #: src/components/SearchPanel.tsx
 msgid "Close"
 msgstr "Close"
+
+#: src/components/ImageViewer.tsx
+msgid "Close (Esc)"
+msgstr "Close (Esc)"
 
 #: src/components/PinnedMessages.tsx
 msgid "Close pinned messages"
@@ -965,6 +974,14 @@ msgstr "Files in {roomName}"
 msgid "Files in this conversation"
 msgstr "Files in this conversation"
 
+#: src/components/ImageViewer.tsx
+msgid "Fit"
+msgstr "Fit"
+
+#: src/components/ImageViewer.tsx
+msgid "Fit to the window (0)"
+msgstr "Fit to the window (0)"
+
 #: src/components/ExportHistory.tsx
 msgid "Format"
 msgstr "Format"
@@ -1078,6 +1095,7 @@ msgstr "How Trapez looks out of the box. Contrast follows this device."
 msgid "I have written it down"
 msgstr "I have written it down"
 
+#: src/components/ImageViewer.tsx
 #: src/components/MessageBubble.tsx
 msgid "Image"
 msgstr "Image"
@@ -1302,6 +1320,10 @@ msgstr "Loading channels…"
 #: src/components/ChatArea.tsx
 msgid "Loading earlier messages…"
 msgstr "Loading earlier messages…"
+
+#: src/components/ImageViewer.tsx
+msgid "Loading the full picture…"
+msgstr "Loading the full picture…"
 
 #: src/components/ExportHistory.tsx
 msgid "Loading the history…"
@@ -1582,8 +1604,13 @@ msgid "Open"
 msgstr "Open"
 
 #: src/components/ChannelFiles.tsx
+#: src/components/MessageBubble.tsx
 msgid "Open {name}"
 msgstr "Open {name}"
+
+#: src/components/MessageBubble.tsx
+msgid "Open larger"
+msgstr "Open larger"
 
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "Open to other servers"
@@ -1672,6 +1699,10 @@ msgstr "Pinned messages"
 #: src/components/ReadAloudSettings.tsx
 msgid "Pitch"
 msgstr "Pitch"
+
+#: src/components/ImageViewer.tsx
+msgid "Pixel for pixel (1)"
+msgstr "Pixel for pixel (1)"
 
 #: src/components/ProfileModal.tsx
 msgid "Please select an image file."
@@ -1853,6 +1884,7 @@ msgstr "Same as this device"
 msgid "Same as this device ({deviceName})"
 msgstr "Same as this device ({deviceName})"
 
+#: src/components/ImageViewer.tsx
 #: src/components/MessageBubble.tsx
 #: src/components/ProfileModal.tsx
 msgid "Save"
@@ -2193,6 +2225,10 @@ msgstr "The file could not be opened. Try again."
 #: src/components/MessageBubble.tsx
 msgid "The file stays on the server until an administrator removes it."
 msgstr "The file stays on the server until an administrator removes it."
+
+#: src/components/ImageViewer.tsx
+msgid "The full picture could not be loaded. This is the smaller copy."
+msgstr "The full picture could not be loaded. This is the smaller copy."
 
 #: src/components/ExportHistory.tsx
 msgid "The history could not be exported."
@@ -2937,3 +2973,19 @@ msgstr "Your session has ended. Sign in again."
 #: src/components/PollCard.tsx
 msgid "Your vote could not be sent. Try again."
 msgstr "Your vote could not be sent. Try again."
+
+#: src/components/ImageViewer.tsx
+msgid "Zoom in"
+msgstr "Zoom in"
+
+#: src/components/ImageViewer.tsx
+msgid "Zoom in (+)"
+msgstr "Zoom in (+)"
+
+#: src/components/ImageViewer.tsx
+msgid "Zoom out"
+msgstr "Zoom out"
+
+#: src/components/ImageViewer.tsx
+msgid "Zoom out (−)"
+msgstr "Zoom out (−)"

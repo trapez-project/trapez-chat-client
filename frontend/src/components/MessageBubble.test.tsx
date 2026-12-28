@@ -537,6 +537,53 @@ describe('a file in an encrypted room', () => {
     authedFetch.mockReset()
   })
 
+  it('opens larger when pressed, from the picture it already has, and closes again', async () => {
+    const picture = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4])
+    const { data, file } = await encryptAttachment(picture)
+    authedFetch.mockImplementation(async (url: string) =>
+      url.includes('ciphertext') ? new Response(data) : new Response(null, { status: 404 }))
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:picture')
+
+    const { user } = renderWithMatrix(
+      <MessageBubble message={theirs({
+        msgtype: 'm.image',
+        fileName: 'secret.png',
+        mimeType: 'image/png',
+        fileUrl: 'mxc://example.org/ciphertext',
+        fileEncryption: { ...file, url: 'mxc://example.org/ciphertext' },
+      })} />,
+      inRoom,
+    )
+    await user.click(await screen.findByRole('button', { name: 'Open secret.png' }))
+
+    const viewer = screen.getByRole('dialog', { name: 'secret.png' })
+    expect(within(viewer).getByRole('img', { name: 'secret.png' })).toHaveAttribute('src', 'blob:picture')
+    // Opened once, for the message; the viewer does not fetch it again.
+    expect(authedFetch).toHaveBeenCalledTimes(1)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    createObjectURL.mockRestore()
+    authedFetch.mockReset()
+  })
+
+  it('draws the frame at the picture\'s size before the picture arrives, when the message says it', () => {
+    authedFetch.mockImplementation(() => new Promise<Response>(() => {}))
+    const { container } = renderWithMatrix(
+      <MessageBubble message={theirs({
+        msgtype: 'm.image',
+        fileName: 'wide.png',
+        mimeType: 'image/png',
+        fileUrl: 'mxc://example.org/wide',
+        imageWidth: 643,
+        imageHeight: 181,
+      })} />,
+    )
+    // Wider than the frame: drawn 384 wide, in its own shape.
+    const placeholder = container.querySelector('[aria-hidden="true"][style*="aspect-ratio"]')
+    expect(placeholder).toHaveStyle({ width: '384px', aspectRatio: '384 / 108' })
+    authedFetch.mockReset()
+  })
+
   it('says when a picture could not be opened, rather than loading forever', async () => {
     const { data, file } = await encryptAttachment(new Uint8Array([1, 2, 3, 4]))
     const altered = new Uint8Array(data)

@@ -274,7 +274,9 @@ What that costs:
 
 - **No thumbnails from the server.** It cannot scale a picture it cannot read,
   so a picture is fetched whole and opened on the device. On a slow line a
-  large photo takes as long as the photo.
+  large photo takes as long as the photo. Opened larger, it is shown from what
+  the page already has, without a second download
+  ([Pictures](message-actions.md#pictures)).
 - **Nothing for the server to scan.** A virus scanner or a data-loss filter on
   the media store sees ciphertext.
 

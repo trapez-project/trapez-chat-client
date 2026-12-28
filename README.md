@@ -59,7 +59,9 @@ run in containers, so nothing is installed on the developer's machine.
 - **Pinned messages** (`m.room.pinned_events`) and the channel's list of them
 - **Files** — images, audio, video and arbitrary attachments, served through authenticated
   media endpoints. In an encrypted room the file is encrypted before it is uploaded, so
-  the server stores only ciphertext ([how](doc/encryption.md#files))
+  the server stores only ciphertext ([how](doc/encryption.md#files)). A picture is shown
+  whole, in a frame its own size, and opens larger to be zoomed
+  ([how](doc/message-actions.md#pictures))
 - **Link previews**, fetched by the Synapse server rather than by the browser, so a user's
   IP address is never exposed to the linked site
   ([how and why](doc/admin-configuration.md#every-link-asks-first)). Only when somebody

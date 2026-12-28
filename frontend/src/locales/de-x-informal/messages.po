@@ -367,6 +367,10 @@ msgstr ""
 msgid "Actions"
 msgstr ""
 
+#: src/components/ImageViewer.tsx
+msgid "Actual size"
+msgstr ""
+
 #: src/components/PreviewDomainsSettings.tsx
 msgid "Add"
 msgstr ""
@@ -630,6 +634,7 @@ msgstr ""
 #: src/components/DisplaySettings.tsx
 #: src/components/EventSourceDialog.tsx
 #: src/components/ExportHistory.tsx
+#: src/components/ImageViewer.tsx
 #: src/components/modals/InviteModal.tsx
 #: src/components/modals/JoinOrCreateModal.tsx
 #: src/components/PermalinkOpener.tsx
@@ -638,6 +643,10 @@ msgstr ""
 #: src/components/ReadAloudSettings.tsx
 #: src/components/SearchPanel.tsx
 msgid "Close"
+msgstr ""
+
+#: src/components/ImageViewer.tsx
+msgid "Close (Esc)"
 msgstr ""
 
 #: src/components/PinnedMessages.tsx
@@ -965,6 +974,14 @@ msgstr ""
 msgid "Files in this conversation"
 msgstr ""
 
+#: src/components/ImageViewer.tsx
+msgid "Fit"
+msgstr ""
+
+#: src/components/ImageViewer.tsx
+msgid "Fit to the window (0)"
+msgstr ""
+
 #: src/components/ExportHistory.tsx
 msgid "Format"
 msgstr ""
@@ -1078,6 +1095,7 @@ msgstr ""
 msgid "I have written it down"
 msgstr ""
 
+#: src/components/ImageViewer.tsx
 #: src/components/MessageBubble.tsx
 msgid "Image"
 msgstr ""
@@ -1301,6 +1319,10 @@ msgstr ""
 
 #: src/components/ChatArea.tsx
 msgid "Loading earlier messages…"
+msgstr ""
+
+#: src/components/ImageViewer.tsx
+msgid "Loading the full picture…"
 msgstr ""
 
 #: src/components/ExportHistory.tsx
@@ -1582,7 +1604,12 @@ msgid "Open"
 msgstr ""
 
 #: src/components/ChannelFiles.tsx
+#: src/components/MessageBubble.tsx
 msgid "Open {name}"
+msgstr ""
+
+#: src/components/MessageBubble.tsx
+msgid "Open larger"
 msgstr ""
 
 #: src/components/modals/JoinOrCreateModal.tsx
@@ -1671,6 +1698,10 @@ msgstr ""
 
 #: src/components/ReadAloudSettings.tsx
 msgid "Pitch"
+msgstr ""
+
+#: src/components/ImageViewer.tsx
+msgid "Pixel for pixel (1)"
 msgstr ""
 
 #: src/components/ProfileModal.tsx
@@ -1853,6 +1884,7 @@ msgstr ""
 msgid "Same as this device ({deviceName})"
 msgstr ""
 
+#: src/components/ImageViewer.tsx
 #: src/components/MessageBubble.tsx
 #: src/components/ProfileModal.tsx
 msgid "Save"
@@ -2192,6 +2224,10 @@ msgstr "Die Datei konnte nicht geöffnet werden. Versuch es noch einmal."
 
 #: src/components/MessageBubble.tsx
 msgid "The file stays on the server until an administrator removes it."
+msgstr ""
+
+#: src/components/ImageViewer.tsx
+msgid "The full picture could not be loaded. This is the smaller copy."
 msgstr ""
 
 #: src/components/ExportHistory.tsx
@@ -2937,3 +2973,19 @@ msgstr "Deine Sitzung ist abgelaufen. Melde dich erneut an."
 #: src/components/PollCard.tsx
 msgid "Your vote could not be sent. Try again."
 msgstr "Deine Stimme konnte nicht gesendet werden. Versuch es noch einmal."
+
+#: src/components/ImageViewer.tsx
+msgid "Zoom in"
+msgstr ""
+
+#: src/components/ImageViewer.tsx
+msgid "Zoom in (+)"
+msgstr ""
+
+#: src/components/ImageViewer.tsx
+msgid "Zoom out"
+msgstr ""
+
+#: src/components/ImageViewer.tsx
+msgid "Zoom out (−)"
+msgstr ""

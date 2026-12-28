@@ -9,7 +9,6 @@ import {
   getOwnProfile,
   getRoomMembers as listRoomMembers,
   loadIdentity,
-  mxcToHttp as mxcUrlToHttp,
   saveIdentity,
   signIn,
   signUp,
@@ -30,6 +29,7 @@ import {
   type RecoveryState,
 } from '../matrix/recovery'
 import { forgetStoredData, openSyncStore } from '../matrix/stores'
+import { mediaUrl, type ThumbnailMethod } from '../matrix/media'
 import {
   PLACEHOLDER_TOKEN,
   sessionWorkerMessage,
@@ -519,9 +519,9 @@ export function useSession(
   }, [clientRef])
 
   const mxcToHttp = useCallback(
-    (mxcUrl: string, width?: number, height?: number): string | null => {
+    (mxcUrl: string, width?: number, height?: number, method?: ThumbnailMethod): string | null => {
       if (!clientRef.current) return null
-      return mxcUrlToHttp(clientRef.current, mxcUrl, width, height)
+      return mediaUrl(clientRef.current, mxcUrl, width, height, method)
     },
     [clientRef],
   )

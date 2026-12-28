@@ -13,18 +13,18 @@ import type { MatrixMessage } from '../types/matrix'
  * message, which are files of the same kind.
  */
 export function useAttachmentUrl(
-  file: Pick<MatrixMessage, 'fileUrl' | 'fileEncryption' | 'mimeType'>,
+  file: Pick<MatrixMessage, 'fileUrl' | 'fileEncryption' | 'mimeType' | 'fileSize'>,
   size?: number,
 ): { url: string | null; failed: boolean } {
   const { mxcToHttp } = useMatrix()
   const [loaded, setLoaded] = useState<{ url: string } | 'failed' | null>(null)
   const ref = useRef<string | null>(null)
-  const { fileUrl, fileEncryption, mimeType } = file
+  const { fileUrl, fileEncryption, mimeType, fileSize } = file
 
   useEffect(() => {
     if (!fileUrl) return
     let cancelled = false
-    attachmentData({ fileUrl, fileEncryption, mimeType }, mxcToHttp, size)
+    attachmentData({ fileUrl, fileEncryption, mimeType, fileSize }, mxcToHttp, size)
       .then((blob) => {
         if (cancelled) return
         if (ref.current) URL.revokeObjectURL(ref.current)
@@ -34,7 +34,7 @@ export function useAttachmentUrl(
       })
       .catch(() => { if (!cancelled) setLoaded('failed') })
     return () => { cancelled = true }
-  }, [fileUrl, fileEncryption, mimeType, size, mxcToHttp])
+  }, [fileUrl, fileEncryption, mimeType, fileSize, size, mxcToHttp])
 
   useEffect(() => () => { if (ref.current) URL.revokeObjectURL(ref.current) }, [])
   return {

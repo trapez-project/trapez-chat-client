@@ -6,8 +6,8 @@ vi.mock('./sessionWorker', () => ({ authedFetch: (...args: unknown[]) => authedF
 
 const { attachmentData, typeToOpen } = await import('./attachmentData')
 
-const mxcToHttp = (mxc: string, width?: number, height?: number) =>
-  `https://matrix.example.org/media/${mxc.slice('mxc://'.length)}${width ? `?w=${width}&h=${height}` : ''}`
+const mxcToHttp = (mxc: string, width?: number, height?: number, method?: string) =>
+  `https://matrix.example.org/media/${mxc.slice('mxc://'.length)}${width ? `?w=${width}&h=${height}&m=${method}` : ''}`
 
 function answers(bytes: Uint8Array, status = 200) {
   authedFetch.mockResolvedValueOnce(new Response(status === 200 ? new Blob([bytes as BlobPart]) : null, { status }))
@@ -16,12 +16,40 @@ function answers(bytes: Uint8Array, status = 200) {
 describe('attachmentData', () => {
   afterEach(() => authedFetch.mockReset())
 
-  it('fetches a plain file through the server, as a thumbnail when asked for one', async () => {
+  it('fetches a large plain file through the server, as a scaled copy when asked for one', async () => {
     answers(new Uint8Array([1, 2, 3]))
 
-    const blob = await attachmentData({ fileUrl: 'mxc://example.org/plain', mimeType: 'image/png' }, mxcToHttp, 600)
+    const blob = await attachmentData(
+      { fileUrl: 'mxc://example.org/plain', mimeType: 'image/png', fileSize: 5_000_000 },
+      mxcToHttp,
+      600,
+    )
 
-    expect(authedFetch).toHaveBeenCalledWith('https://matrix.example.org/media/example.org/plain?w=600&h=600')
+    // Scaled, never cropped: a crop that large does not exist on Synapse,
+    // which answered with its 96-pixel square instead.
+    expect(authedFetch).toHaveBeenCalledWith('https://matrix.example.org/media/example.org/plain?w=600&h=600&m=scale')
+    expect([...new Uint8Array(await blob.arrayBuffer())]).toEqual([1, 2, 3])
+  })
+
+  it('fetches a picture of up to a megabyte as it is, and one of unknown size as a copy', async () => {
+    answers(new Uint8Array([1]))
+    await attachmentData({ fileUrl: 'mxc://example.org/small', mimeType: 'image/gif', fileSize: 79_174 }, mxcToHttp, 600)
+    expect(authedFetch).toHaveBeenLastCalledWith('https://matrix.example.org/media/example.org/small')
+
+    answers(new Uint8Array([1]))
+    await attachmentData({ fileUrl: 'mxc://example.org/unsaid', mimeType: 'image/png' }, mxcToHttp, 600)
+    expect(authedFetch).toHaveBeenLastCalledWith('https://matrix.example.org/media/example.org/unsaid?w=600&h=600&m=scale')
+  })
+
+  it('takes the server\'s word over the sender\'s about how large a picture is', async () => {
+    // The message says 500 bytes; the server is handing over five megabytes.
+    authedFetch.mockResolvedValueOnce(new Response(new Uint8Array([9]), { headers: { 'Content-Length': '5000000' } }))
+    answers(new Uint8Array([1, 2, 3]))
+
+    const blob = await attachmentData({ fileUrl: 'mxc://example.org/liar', mimeType: 'image/png', fileSize: 500 }, mxcToHttp, 600)
+
+    expect(authedFetch).toHaveBeenNthCalledWith(1, 'https://matrix.example.org/media/example.org/liar')
+    expect(authedFetch).toHaveBeenNthCalledWith(2, 'https://matrix.example.org/media/example.org/liar?w=600&h=600&m=scale')
     expect([...new Uint8Array(await blob.arrayBuffer())]).toEqual([1, 2, 3])
   })
 
