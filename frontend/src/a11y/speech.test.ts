@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { activateLanguage } from '../i18n/activate'
 import { speakableBody, spokenMessage, type Readable } from './speech'
 
 function msg(over: Partial<Readable> = {}): Readable {
@@ -66,6 +67,17 @@ describe('spokenMessage', () => {
     expect(spokenMessage(msg({ senderDisplayName: '' }))).toBe('@bob:test: hello')
   })
 
+  it('says that somebody started a call, rather than reading an empty message', () => {
+    expect(spokenMessage(msg({ msgtype: 'trapez.call', body: '', call: { video: false } }))).toBe('Bob started a call.')
+    expect(spokenMessage(msg({ msgtype: 'trapez.call', body: '', call: { video: true } }))).toBe('Bob started a video call.')
+  })
+
+  it('says that somebody started a poll, then the question and the answers', () => {
+    expect(spokenMessage(msg({ msgtype: 'trapez.poll', body: 'Lunch where?\n1. Pizza\n2. Sushi' }))).toBe(
+      'Bob started a poll: Lunch where? 1. Pizza. 2. Sushi',
+    )
+  })
+
   it('reads an emote the way it is shown', () => {
     expect(spokenMessage(msg({ msgtype: 'm.emote', body: 'waves' }))).toBe('Bob waves')
   })
@@ -79,6 +91,29 @@ describe('spokenMessage', () => {
   it('does not pretend to know what an unreadable message says', () => {
     expect(spokenMessage(msg({ body: '', unreadable: 'no-key' }))).toBe(
       'Bob sent a message this device cannot read.',
+    )
+  })
+})
+
+describe('read aloud in German', () => {
+  afterEach(async () => {
+    await activateLanguage('en')
+  })
+
+  it('says what was sent as a German sentence, with the verb where German puts it', async () => {
+    await activateLanguage('de')
+    expect(spokenMessage(msg({ msgtype: 'm.image', body: 'photo.jpg', fileName: 'photo.jpg' }))).toBe(
+      'Bob hat ein Bild gesendet, photo.jpg.',
+    )
+    expect(spokenMessage(msg({ msgtype: 'trapez.call', body: '', call: { video: true } }))).toBe(
+      'Bob hat einen Videoanruf begonnen.',
+    )
+  })
+
+  it('announces code, links and task items in German, and leaves what was written alone', async () => {
+    await activateLanguage('de')
+    expect(speakableBody('siehe https://example.org/x\n- [x] erledigt\n```\na\nb\n```')).toBe(
+      'siehe ein Link zu example.org. Erledigt: erledigt. Codeblock, 2 Zeilen.',
     )
   })
 })

@@ -24,6 +24,18 @@ describe('the recovery key panel', () => {
     expect(screen.getByRole('button', { name: /create a recovery key/i })).toBeInTheDocument()
   })
 
+  it('closes on Escape, with the focus back on its button', async () => {
+    const { user } = renderWithMatrix(<RecoverySettings />, {
+      recoveryState: 'not-set-up',
+    })
+    const button = screen.getByRole('button', { name: 'Set up recovery' })
+    await user.click(button)
+    await user.click(screen.getByRole('button', { name: /create a recovery key/i }))
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('region', { name: 'Recovery' })).toBeNull()
+    expect(button).toHaveFocus()
+  })
+
   it('asks for the password, and says why it is asking', async () => {
     const { user } = renderWithMatrix(<RecoverySettings />, {
       recoveryState: 'not-set-up',

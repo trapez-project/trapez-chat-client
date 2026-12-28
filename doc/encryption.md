@@ -113,6 +113,21 @@ request arriving mid-comparison would swap the pictures on screen, and
 somebody halfway through comparing would confirm an exchange they never
 looked at.
 
+## Seeing what the server holds
+
+Every message has *View the message source* among its controls. In an
+encrypted room it shows the event twice: as this device decrypted it, and as
+the server holds it, which is an `m.room.encrypted` event with a ciphertext and
+the routing around it — sender, room, time, the session it belongs to — and
+nothing of what was said. The claims on this page can be checked there,
+message by message, without a database or an administrator.
+
+The keys to a message's files are left out of both halves, wherever they sit:
+`file.key` on an attachment and on the picture of a preview sent with it.
+Source is what people paste into a ticket or a chat with support, and whoever
+has a file's key and the file can open it. What is left is what a fault is
+found in. The key stays on this device, where the file opens as usual.
+
 ## Which rooms are encrypted
 
 Decided when the room is made, and never afterwards. Matrix will let a room be
@@ -225,7 +240,7 @@ change it, rather than offering a control that the server would refuse.
 | Feature | In an encrypted room |
 |---|---|
 | Search | The homeserver cannot index what it cannot read. A search that skipped a room says so rather than reporting no results. |
-| Link previews | Not fetched by themselves, here or anywhere else, and here not even when the administrator lets open rooms preview by themselves. The homeserver fetches previews so that nobody's address reaches the far site — and asking it for one hands it a link out of a conversation it cannot read. So under a link there is a button, *Show a preview of example.org*, with the line *Your server fetches it, and sees the link to do so*, and the homeserver is asked only when somebody presses it: their decision, about that one link. Domains on a list load without the question: the administrator's (`urlPreview.domains` in `config.json`, for the company's own intranet and tools) and each person's own, kept in their account and filled with *Always show previews from example.org* under a link. The Privacy panel shows both. See [admin-configuration.md](admin-configuration.md#domains-that-preview-without-asking). A preview that came inside the message from its sender is encrypted with it, picture included, and shown without asking anybody's server for anything; see [Previews that come with the message](admin-configuration.md#previews-that-come-with-the-message). |
+| Link previews | Not fetched by themselves, here or anywhere else, and here not even when the administrator lets open rooms preview by themselves. The homeserver fetches previews so that nobody's address reaches the far site — and asking it for one hands it a link out of a conversation it cannot read. So under a link there is a button, *Show a preview of example.org*, with the line *Your server fetches it, and sees the link to do so*, and the homeserver is asked only when somebody presses it: their decision, about that one link. Domains on a list load without the question: the administrator's (`urlPreview.domains` in `config.json`, for the company's own intranet and tools) and each person's own, kept in their account and filled with *Always show previews from example.org* under a link. The Privacy panel shows both. See [admin-configuration.md](admin-configuration.md#domains-that-preview-without-asking). A preview that came inside the message from its sender is encrypted with it, picture included, and shown without asking anybody's server for anything; see [Previews that come with the message](admin-configuration.md#previews-that-come-with-the-message). Trapez sends one the same way: under the message box, *Add a preview of example.org* asks the sender's own server once, with the hint *It is encrypted with the message*, and the card and a copy of its picture go inside the encrypted message; see [Adding a preview to a message](admin-configuration.md#adding-a-preview-to-a-message). |
 | Files | Encrypted in the browser before the upload, so the server stores ciphertext and cannot make a thumbnail of it: a picture is fetched whole and opened on the device. See [Files](#files). |
 | History for latecomers | Asked when somebody is invited, and the answer is carried out by handing over the keys or not. See [What a newcomer may read](#what-a-newcomer-may-read). |
 | Notifications | Unaffected. Trapez builds them from the synced timeline, which this device has already decrypted, rather than from the push payload. |

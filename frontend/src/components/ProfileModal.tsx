@@ -1,4 +1,5 @@
 import { ChangeEvent, useRef, useState } from 'react'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../hooks/useMatrix'
 import AuthImg from './AuthImg'
 import Dialog from '../a11y/Dialog'
@@ -8,6 +9,7 @@ import { plainError } from '../utils/plainError'
 
 export default function ProfileModal({ onClose }: { onClose: () => void }) {
   const { displayName, avatarUrl, updateProfile, currentUserId } = useMatrix()
+  const { t } = useLingui()
 
   const [name, setName] = useState(displayName ?? '')
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
@@ -16,13 +18,14 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
 
+  const signInName = currentUserId ? localpartOf(currentUserId) : ''
   const fallbackInitials = initialsOf(displayNameFor(name, currentUserId, '?'))
 
   function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
     if (!file.type.startsWith('image/')) {
-      setError('Please select an image file.')
+      setError(t`Please select an image file.`)
       return
     }
     setAvatarFile(file)
@@ -42,8 +45,8 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
       onClose()
     } catch (err) {
       setError(
-        plainError(err, 'Your profile could not be saved.', {
-          words: { M_TOO_LARGE: 'That picture is larger than this server accepts. Try a smaller one.' },
+        plainError(err, t`Your profile could not be saved.`, {
+          words: { M_TOO_LARGE: t`That picture is larger than this server accepts. Try a smaller one.` },
         }),
       )
       setSaving(false)
@@ -58,14 +61,14 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
     >
       {/* Header */}
       <div className="flex items-center justify-between border-b border-gray-700 px-4 py-3">
-        <h2 id="profile-title" className="text-sm font-semibold text-white">Profile Settings</h2>
+        <h2 id="profile-title" className="text-sm font-semibold text-white"><Trans>Profile Settings</Trans></h2>
         <button
           onClick={onClose}
           // The visible glyph is "✕", and text content beats everything else
           // when a browser works out an accessible name: without this the
           // button is announced as "multiplication x". The 24×24 box is the
           // minimum target size of WCAG 2.5.8; the glyph alone was 10px.
-          aria-label="Close"
+          aria-label={t`Close`}
           className="flex h-6 w-6 items-center justify-center rounded-md text-lg leading-none text-gray-300 transition-colors hover:bg-gray-700 hover:text-white"
         >
           ✕
@@ -110,7 +113,7 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
                 </svg>
               </span>
             </span>
-            <span className="text-xs text-gray-400 transition-colors group-hover:text-gray-200">Change picture</span>
+            <span className="text-xs text-gray-400 transition-colors group-hover:text-gray-200"><Trans>Change picture</Trans></span>
           </button>
           <input
             ref={fileInputRef}
@@ -129,14 +132,14 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
         {/* Display name */}
         <div>
           <label htmlFor="profile-display-name" className="mb-1.5 block text-xs font-medium text-gray-300">
-            Display name
+            <Trans>Display name</Trans>
           </label>
           <input
             id="profile-display-name"
             autoFocus
             value={name}
             onChange={(e) => { setName(e.target.value); setError('') }}
-            placeholder="Your name"
+            placeholder={t`Your name`}
             disabled={saving}
             aria-describedby={currentUserId ? 'profile-login-name' : undefined}
             className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-300 outline-hidden ring-1 ring-gray-600 transition-colors focus:ring-purple-500 disabled:opacity-50"
@@ -147,10 +150,10 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
               partner on another server needs in order to invite you. */}
           {currentUserId && (
             <p id="profile-login-name" className="mt-1 text-xs text-gray-400">
-              You sign in as{' '}
-              <span className="font-mono text-gray-300">{localpartOf(currentUserId)}</span>.
-              Someone on another server invites you as{' '}
-              <span className="font-mono text-gray-300">{currentUserId}</span>.
+              <Trans>
+                You sign in as <span className="font-mono text-gray-300">{signInName}</span>. Someone on
+                another server invites you as <span className="font-mono text-gray-300">{currentUserId}</span>.
+              </Trans>
             </p>
           )}
         </div>
@@ -165,14 +168,14 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
           disabled={saving}
           className="rounded-md px-4 py-2 text-sm text-gray-400 transition-colors hover:bg-gray-700 hover:text-gray-200 disabled:opacity-50"
         >
-          Cancel
+          <Trans>Cancel</Trans>
         </button>
         <button
           onClick={handleSave}
           disabled={!name.trim() || saving}
           className="rounded-md bg-purple-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-purple-500 disabled:opacity-40"
         >
-          {saving ? 'Saving…' : 'Save'}
+          {saving ? t`Saving…` : t`Save`}
         </button>
       </div>
     </Dialog>

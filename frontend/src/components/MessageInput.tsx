@@ -7,10 +7,20 @@ import { handleOf } from '../utils/names'
 import { useRovingFocus } from '../a11y/useRovingFocus'
 import { applyInline, type FormatAction } from '../utils/formatting'
 import type { RoomMember } from '../types/matrix'
+import type { OutgoingPreview } from '../matrix/messages'
+import ComposerPreview, { type ComposerPreviewHandle } from './ComposerPreview'
+import { commandsMatching, parseCommand, type CommandName, type CommandSpec } from '../utils/slashCommands'
+import type { CommandOutcome } from '../hooks/useSlashCommands'
 
 interface Props {
   placeholder?: string
-  onSend: (body: string) => Promise<void>
+  /** Sends the message, with the link preview chosen under the box, if one was. */
+  onSend: (body: string, preview?: OutgoingPreview) => Promise<void>
+  /**
+   * Offer a preview of the first link before it is sent. Needs the
+   * application behind the box, so it is off when the box stands alone.
+   */
+  previews?: boolean
   onFile?: (file: File) => Promise<void>
   /** Who can be mentioned. Nobody, when the box is rendered on its own. */
   members?: RoomMember[]
@@ -20,6 +30,19 @@ interface Props {
   onTyping?: (typing: boolean) => void
   /** Who else is typing, by the name the room knows them under. */
   typingNames?: string[]
+  /**
+   * Carries out `/me`, `/topic` and the rest. Without it, a slash is just a
+   * character and the text is sent as typed.
+   */
+  onCommand?: (name: CommandName, args: string) => Promise<CommandOutcome>
+  /** Opens the dialog that starts a poll. No button without it. */
+  onPoll?: () => void
+}
+
+/** A line under the box about the last command: what happened, or why not. */
+interface Notice {
+  ok: boolean
+  text: string
 }
 
 interface ToolbarButton {
@@ -49,6 +72,9 @@ export default function MessageInput({
   myUserId = null,
   onTyping = () => {},
   typingNames = [],
+  previews = false,
+  onCommand,
+  onPoll,
 }: Props) {
   const { t, i18n } = useLingui()
   const placeholder = givenPlaceholder ?? t`Send a message…`
@@ -57,9 +83,13 @@ export default function MessageInput({
   const [uploading, setUploading] = useState(false)
   const [mention, setMention] = useState<{ query: string; start: number } | null>(null)
   const [highlighted, setHighlighted] = useState(0)
+  const [notice, setNotice] = useState<Notice | null>(null)
+  // Escape closes the list of commands until the text changes again.
+  const [commandsClosed, setCommandsClosed] = useState(false)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const pendingCaret = useRef<number | null>(null)
+  const previewHandle = useRef<ComposerPreviewHandle>(null)
   // One tab stop for the eight formatting buttons, with the arrow keys
   // moving between them. They used to carry `tabIndex={-1}`, which suits a
   // mouse and strands a keyboard: the row could not be reached at all.
@@ -72,6 +102,11 @@ export default function MessageInput({
     ? mentionCandidates(members, mention.query, { exclude: myUserId ?? undefined })
     : []
   const showMentions = candidates.length > 0
+  const commands = onCommand && !commandsClosed && !showMentions ? commandsMatching(text) : []
+  const showCommands = commands.length > 0
+  // The list shrinks as letters are typed, so the highlight can point past
+  // its end; it is read through this, never through `highlighted` itself.
+  const commandIndex = showCommands ? Math.min(highlighted, commands.length - 1) : 0
 
   /** Re-reads whether the cursor is inside a name being typed. */
   function refreshMention(value: string, caret: number | null) {
@@ -109,15 +144,46 @@ export default function MessageInput({
     setMention(null)
   }
 
+  /** Fills in a command from the list, ready for what goes after it. */
+  function pickCommand(command: CommandSpec) {
+    const filled = `/${command.name} `
+    pendingCaret.current = filled.length
+    setText(filled)
+    setHighlighted(0)
+  }
+
   async function submit() {
     const sent = text
-    const body = sent.trim()
-    if (!body || sending) return
+    const trimmed = sent.trim()
+    if (!trimmed || sending) return
+    const parsed = onCommand ? parseCommand(trimmed) : { kind: 'text' as const, body: trimmed }
+    // Said under the box, and the box keeps the text: a typo in a command
+    // name is fixed in a moment, and retyping it all would not be.
+    if (parsed.kind === 'unknown') {
+      const name = parsed.name
+      setNotice({ ok: false, text: t`There is no command /${name}. To send this as a message, start it with //.` })
+      return
+    }
+    if (parsed.kind === 'missing') {
+      setNotice({ ok: false, text: i18n._(parsed.hint) })
+      return
+    }
     setSending(true)
     setMention(null)
+    setNotice(null)
     onTyping(false)
     try {
-      await onSend(body)
+      if (parsed.kind === 'command' && onCommand) {
+        const outcome = await onCommand(parsed.name, parsed.args)
+        if (outcome.say) setNotice({ ok: outcome.ok, text: outcome.say })
+        if (!outcome.ok) return
+        setText((current) => (current === sent ? '' : current))
+        return
+      }
+      const body = parsed.kind === 'text' ? parsed.body : trimmed
+      const preview = previewHandle.current?.outgoing
+      await (preview ? onSend(body, preview) : onSend(body))
+      previewHandle.current?.reset()
       // Only if nothing new has been typed in the meantime. The box stays
       // usable during the send, so somebody quick can be two words into the
       // next message by the time this runs, and clearing it would throw those
@@ -151,6 +217,33 @@ export default function MessageInput({
       if (e.key === 'Escape') {
         e.preventDefault()
         setMention(null)
+        return
+      }
+    }
+
+    // The same for the list of commands, with one difference: Enter on a
+    // command already typed out in full sends it, so `/shrug` and Enter
+    // shrugs rather than asking to be confirmed a second time.
+    if (showCommands) {
+      const current = commands[commandIndex]
+      if (e.key === 'ArrowDown') {
+        e.preventDefault()
+        setHighlighted((commandIndex + 1) % commands.length)
+        return
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault()
+        setHighlighted((commandIndex - 1 + commands.length) % commands.length)
+        return
+      }
+      if (e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey && text !== `/${current.name}`)) {
+        e.preventDefault()
+        pickCommand(current)
+        return
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setCommandsClosed(true)
         return
       }
     }
@@ -235,6 +328,40 @@ export default function MessageInput({
         </ul>
       )}
 
+      {/* The commands this `/` could start. */}
+      {showCommands && (
+        <ul
+          id="command-candidates"
+          role="listbox"
+          aria-label={t`Commands`}
+          className="absolute bottom-full left-4 right-4 z-30 mb-1 max-h-60 overflow-y-auto rounded-xl bg-gray-800 py-1 shadow-2xl ring-1 ring-gray-700"
+        >
+          {commands.map((command, index) => (
+            <li
+              key={command.name}
+              id={`command-${command.name}`}
+              role="option"
+              aria-selected={index === commandIndex}
+              onMouseDown={(e) => { e.preventDefault(); pickCommand(command) }}
+              onMouseEnter={() => setHighlighted(index)}
+              className={`cursor-pointer px-3 py-1.5 text-sm ${
+                index === commandIndex ? 'bg-purple-600 text-white' : 'text-gray-100'
+              }`}
+            >
+              <span className="font-mono">/{command.name}</span>
+              {command.argument && (
+                <span className={`ml-1 ${index === commandIndex ? 'text-purple-100' : 'text-gray-300'}`}>
+                  {i18n._(command.argument)}
+                </span>
+              )}
+              <span className={`block text-xs ${index === commandIndex ? 'text-purple-100' : 'text-gray-300'}`}>
+                {i18n._(command.description)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
       {/* Formatting toolbar */}
       <div
         ref={toolbarRef}
@@ -292,12 +419,28 @@ export default function MessageInput({
             <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileChange} />
           </>
         )}
+        {onPoll && (
+          <button
+            type="button"
+            onClick={onPoll}
+            disabled={busy}
+            aria-label={t`Start a poll`}
+            title={t`Start a poll`}
+            className="shrink-0 rounded-xl p-2 text-gray-500 transition-colors hover:bg-gray-200 hover:text-gray-700 active:bg-gray-300 disabled:opacity-40"
+          >
+            <svg aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 20h16M7 16V10m5 6V5m5 11v-4" />
+            </svg>
+          </button>
+        )}
 
         <textarea
           ref={textareaRef}
           value={text}
           onChange={(e) => {
             setText(e.target.value)
+            setNotice(null)
+            setCommandsClosed(false)
             refreshMention(e.target.value, e.target.selectionStart)
             // The room hears about this at most once every few seconds —
             // `useTyping` decides, not this component.
@@ -322,10 +465,17 @@ export default function MessageInput({
           // `aria-activedescendant`, which a textbox does support, and both
           // are absent while there is no list to point at.
           aria-autocomplete="list"
-          aria-controls={showMentions ? 'mention-candidates' : undefined}
-          aria-activedescendant={
-            showMentions ? `mention-${candidates[highlighted]?.userId}` : undefined
+          aria-controls={
+            showMentions ? 'mention-candidates' : showCommands ? 'command-candidates' : undefined
           }
+          aria-activedescendant={
+            showMentions
+              ? `mention-${candidates[highlighted]?.userId}`
+              : showCommands
+                ? `command-${commands[commandIndex].name}`
+                : undefined
+          }
+          aria-describedby={notice ? 'composer-notice' : undefined}
           // Deliberately not disabled while a message is on its way. A browser
           // blurs an element it disables, so a box that locks itself for the
           // length of a round trip loses the focus and swallows whatever is
@@ -356,6 +506,18 @@ export default function MessageInput({
           )}
         </button>
       </form>
+      {/* What the last command did, or why it did not. A refusal is an
+          alert because the text is still in the box waiting to be fixed. */}
+      {notice && (
+        <p
+          id="composer-notice"
+          role={notice.ok ? 'status' : 'alert'}
+          className={`mt-1 text-xs ${notice.ok ? 'text-gray-600' : 'text-red-700'}`}
+        >
+          {notice.text}
+        </p>
+      )}
+      {previews && <ComposerPreview text={text} handle={previewHandle} />}
     </div>
   )
 }

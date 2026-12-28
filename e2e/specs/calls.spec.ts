@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { registerUser } from '../fixtures/synapse'
-import { createChannel, joinChannel, openChannel, signIn } from '../fixtures/app'
+import { createChannel, joinChannel, openChannel, signIn, timeline } from '../fixtures/app'
 
 /**
  * Voice calls, through the whole chain and nothing faked but the microphone.
@@ -581,6 +581,13 @@ test.describe('Calls', () => {
       // Alice is still in her call, alone, waiting.
       await expect(callBar(alicePage)).toBeVisible()
       await expect(participant(alicePage, bob.username)).toHaveCount(0)
+
+      // What the channel keeps of it, each from their own side.
+      await openChannel(bobPage, channel)
+      await expect(timeline(bobPage).getByText(`Call from ${alice.username}, declined`)).toBeVisible({
+        timeout: 20_000,
+      })
+      await expect(timeline(alicePage).getByText('You started a call')).toBeVisible({ timeout: 20_000 })
     } finally {
       await aliceContext.close()
       await bobContext.close()
@@ -620,6 +627,13 @@ test.describe('Calls', () => {
       await expect(callBar(alicePage)).toHaveCount(0)
 
       await expect(ring).toHaveCount(0, { timeout: 30_000 })
+
+      // And the channel says so afterwards, at once rather than when the
+      // minute a ring may last is up.
+      await openChannel(bobPage, channel)
+      await expect(timeline(bobPage).getByText(`Missed call from ${alice.username}`)).toBeVisible({
+        timeout: 20_000,
+      })
     } finally {
       await aliceContext.close()
       await bobContext.close()

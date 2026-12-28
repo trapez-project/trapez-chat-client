@@ -253,3 +253,20 @@ html, body, #root {
   background: #d1d5db;
   border-radius: 3px;
 }
+
+/* The Copy button on a code block (useCodeCopyButtons). Shown on hover and
+   on keyboard focus; always where there is no hover to show it with, and in
+   high contrast, where something that appears only under the pointer is
+   something some people never find. */
+.prose-msg .has-copy { position: relative; }
+.prose-msg .copy-code {
+  position: absolute; top: 0.25rem; right: 0.25rem;
+  min-height: 24px; min-width: 24px; padding: 0.2rem 0.5rem;
+  font-family: inherit; font-size: 0.7rem; line-height: 1.2;
+  color: #374151; background: #fff; border: 1px solid #d1d5db; border-radius: 4px;
+  opacity: 0;
+}
+.prose-msg .has-copy:hover .copy-code,
+.prose-msg .copy-code:focus-visible { opacity: 1; }
+@media (hover: none) { .prose-msg .copy-code { opacity: 1; } }
+:root[data-contrast='high'] .prose-msg .copy-code { opacity: 1; color: inherit; border-color: var(--hc-line); }

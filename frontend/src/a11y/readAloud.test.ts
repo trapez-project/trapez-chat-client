@@ -76,6 +76,17 @@ describe('pickVoice', () => {
     expect(pickVoice([anna, emma], null, 'en-US')).toBe(emma)
   })
 
+  it('prefers a voice in the page language over a device default in another', () => {
+    // What is read out is in the page's language: an English default voice
+    // reading "Bob hat ein Bild gesendet" would not be understood.
+    expect(pickVoice([david, anna], null, 'de')).toBe(anna)
+  })
+
+  it('keeps the device default when it speaks the page language', () => {
+    const helena = voice({ voiceURI: 'helena', lang: 'de-DE', default: true })
+    expect(pickVoice([anna, helena], null, 'de')).toBe(helena)
+  })
+
   it('finds nothing on a device with no local voice', () => {
     expect(pickVoice([google], null, 'en')).toBeNull()
   })

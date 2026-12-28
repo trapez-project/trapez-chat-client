@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import { plural, t } from '@lingui/core/macro'
 import { jumpToMessage } from '../utils/jumpToMessage'
@@ -6,49 +6,29 @@ import type { MatrixMessage } from '../types/matrix'
 import { useMatrix } from '../hooks/useMatrix'
 import { useCurrentRoom } from '../hooks/useCurrentRoom'
 import { useAttachmentUrl } from '../hooks/useAttachmentUrl'
+import { firstLinkIn, linksIn, webAddress } from '../utils/links'
+import { messageLink, ownLinkFragment } from '../utils/permalink'
+import { copyText } from '../utils/clipboard'
 import { useReadAloud } from '../a11y/readAloud'
 import { spokenMessage } from '../a11y/speech'
-import { attachmentData, typeToOpen } from '../matrix/attachmentData'
+import { formatSize, saveAttachment } from '../utils/saveAttachment'
+import { typeToOpen } from '../matrix/attachmentData'
 import UnreadableMessage from './UnreadableMessage'
 import { isRemoved } from '../matrix/messages'
+import { POLL_ENTRY } from '../matrix/polls'
+import PollCard from './PollCard'
 import type { ReactionGroup } from '../matrix/messages'
 import { toggleCheckbox } from '../utils/markdown'
 import AuthImg from './AuthImg'
 import EmojiPicker from './EmojiPicker'
 import UrlPreview from './UrlPreview'
+import EventSourceDialog from './EventSourceDialog'
+import { useCodeCopyButtons } from '../hooks/useCodeCopyButtons'
 import { initialsOf } from '../utils/names'
 
-const URL_RE = /https?:\/\/[^\s<>"']+/g
 
 function formatTime(ts: number) {
   return new Date(ts).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-}
-
-function formatSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
-
-/** Saves an attachment, or opens it in a tab when that is safe: see `typeToOpen`. */
-async function downloadFile(
-  message: MatrixMessage,
-  filename: string,
-  mxcToHttp: (u: string, width?: number, height?: number) => string | null,
-) {
-  const data = await attachmentData(message, mxcToHttp)
-  const openAs = typeToOpen(message.mimeType)
-  const objectUrl = URL.createObjectURL(openAs ? new Blob([data], { type: openAs }) : data)
-
-  if (openAs) {
-    window.open(objectUrl, '_blank')
-  } else {
-    const a = document.createElement('a')
-    a.href = objectUrl
-    a.download = filename
-    a.click()
-  }
-  setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000)
 }
 
 // ── File attachment renderers ────────────────────────────────────────────────
@@ -140,13 +120,14 @@ function FileAttachment({ message }: { message: MatrixMessage }) {
     if (!message.fileUrl) return
     setDownloading(true)
     try {
-      await downloadFile(message, message.fileName ?? t`file`, mxcToHttp)
+      await saveAttachment(message, message.fileName ?? t`file`, mxcToHttp)
     } finally {
       setDownloading(false)
     }
   }
 
-  const isPdf = message.mimeType === 'application/pdf'
+  // Said as it will happen: a PDF or a text file opens in a tab, anything else is saved.
+  const opens = typeToOpen(message.mimeType) !== null
 
   return (
     <button
@@ -166,7 +147,7 @@ function FileAttachment({ message }: { message: MatrixMessage }) {
         </p>
       </div>
       <span className="shrink-0 text-xs text-purple-600">
-        {downloading ? '…' : isPdf ? t`Open` : t`Download`}
+        {downloading ? '…' : opens ? t`Open` : t`Download`}
       </span>
     </button>
   )
@@ -214,14 +195,17 @@ function ActionButton({
   onClick,
   pressed,
   children,
+  ref,
 }: {
   label: string
   onClick: () => void
   pressed?: boolean
   children: React.ReactNode
+  ref?: React.Ref<HTMLButtonElement>
 }) {
   return (
     <button
+      ref={ref}
       type="button"
       onClick={onClick}
       aria-label={label}
@@ -250,8 +234,69 @@ const ICON = {
   pin: 'M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z',
   speak: 'M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14',
   stop: 'M6 6h12v12H6z',
+  source: 'M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4',
+  link: 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1',
   delete:
     'M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16',
+}
+
+/**
+ * A message's formatted text, with a Copy button on each code block. Its own
+ * component so that the buttons come back whenever the text is drawn anew,
+ * after an edit box closes as much as after an edit arrives.
+ */
+function ProseBody({ html, onClick }: { html: string; onClick: (e: React.MouseEvent<HTMLElement>) => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useCodeCopyButtons(ref, html)
+  return (
+    <div
+      ref={ref}
+      className="prose-msg text-sm text-gray-800 wrap-break-word"
+      dangerouslySetInnerHTML={{ __html: html }}
+      onClick={onClick}
+    />
+  )
+}
+
+/**
+ * A message's text as it came, without formatting — which other Matrix apps
+ * send when nothing in it is Markdown — with each web address in it a link,
+ * as it would have been with formatting.
+ */
+function PlainBody({ text, onClick }: { text: string; onClick: (e: React.MouseEvent<HTMLElement>) => void }) {
+  return (
+    <p className="prose-msg text-sm text-gray-800 wrap-break-word whitespace-pre-wrap" onClick={onClick}>
+      <LinkedText text={text} />
+    </p>
+  )
+}
+
+/**
+ * `/me waves`, from here or from another Matrix app: said as something the
+ * sender does, "Anna waves", with the name leading. Drawn from the plain
+ * text, so that the name and the action sit on one line whatever
+ * formatting came with it.
+ */
+function EmoteBody({ sender, text, onClick }: { sender: string; text: string; onClick: (e: React.MouseEvent<HTMLElement>) => void }) {
+  return (
+    <p className="prose-msg text-sm italic text-gray-800 wrap-break-word whitespace-pre-wrap" onClick={onClick}>
+      <span className="font-medium not-italic">{sender}</span> <LinkedText text={text} />
+    </p>
+  )
+}
+
+/** Text with each web address in it a link. */
+function LinkedText({ text }: { text: string }) {
+  return linksIn(text).map((part, i) => {
+    if ('text' in part) return <Fragment key={i}>{part.text}</Fragment>
+    const href = webAddress(part.url)
+    if (!href) return <Fragment key={i}>{part.url}</Fragment>
+    return (
+      <a key={i} href={href} target="_blank" rel="noopener noreferrer">
+        {part.url}
+      </a>
+    )
+  })
 }
 
 /**
@@ -354,10 +399,34 @@ export default function MessageBubble({ message, isThread = false }: Props) {
   const [editing, setEditing] = useState(false)
   const [replying, setReplying] = useState(false)
   const [picking, setPicking] = useState(false)
+  const reactButtonRef = useRef<HTMLButtonElement>(null)
+  /** Closes the picker and hands the focus back, rather than to the page. */
+  function stopPicking() {
+    setPicking(false)
+    reactButtonRef.current?.focus()
+  }
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [viewingSource, setViewingSource] = useState(false)
+  const [linkCopied, setLinkCopied] = useState<'yes' | 'no' | null>(null)
+  useEffect(() => {
+    if (linkCopied === null) return
+    const timer = window.setTimeout(() => setLinkCopied(null), 2000)
+    return () => window.clearTimeout(timer)
+  }, [linkCopied])
 
-  function handleProseClick(e: React.MouseEvent<HTMLDivElement>) {
+  function handleProseClick(e: React.MouseEvent<HTMLElement>) {
     const target = e.target as HTMLElement
+    // A link to a message on this Trapez opens here, not in a second tab of
+    // the same client signed in a second time.
+    const anchor = target.closest('a')
+    if (anchor) {
+      const fragment = ownLinkFragment(anchor.href)
+      if (fragment) {
+        e.preventDefault()
+        window.location.hash = fragment
+      }
+      return
+    }
     if (target.tagName !== 'INPUT' || (target as HTMLInputElement).type !== 'checkbox') return
     e.preventDefault()
     const container = e.currentTarget
@@ -374,9 +443,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
   const isChannelThreadReply = !isThread && !!message.threadRootEventId
 
   // Extract first URL from plain-text body for link preview (text messages only)
-  const firstUrl = message.msgtype === 'm.text'
-    ? (message.body.match(URL_RE) ?? [])[0]
-    : undefined
+  const firstUrl = message.msgtype === 'm.text' || message.msgtype === 'm.emote' ? firstLinkIn(message.body) : undefined
 
   const groups = reactions[message.eventId] ?? []
   const isPinned = pinnedEventIds.includes(message.eventId)
@@ -514,19 +581,17 @@ export default function MessageBubble({ message, isThread = false }: Props) {
             {message.unreadable && <UnreadableMessage />}
             {message.msgtype === 'm.text' && (
               message.formattedBody
-                ? (
-                  <div
-                    className="prose-msg text-sm text-gray-800 wrap-break-word"
-                    dangerouslySetInnerHTML={{ __html: message.formattedBody }}
-                    onClick={handleProseClick}
-                  />
-                )
-                : <p className="text-sm text-gray-800 wrap-break-word whitespace-pre-wrap">{message.body}</p>
+                ? <ProseBody html={message.formattedBody} onClick={handleProseClick} />
+                : <PlainBody text={message.body} onClick={handleProseClick} />
+            )}
+            {message.msgtype === 'm.emote' && (
+              <EmoteBody sender={sender} text={message.body} onClick={handleProseClick} />
             )}
             {message.msgtype === 'm.image' && <ImageAttachment message={message} />}
             {message.msgtype === 'm.video' && <VideoAttachment message={message} />}
             {message.msgtype === 'm.audio' && <AudioAttachment message={message} />}
             {message.msgtype === 'm.file' && <FileAttachment message={message} />}
+            {message.msgtype === POLL_ENTRY && message.poll && <PollCard pollId={message.eventId} poll={message.poll} />}
             <StoredReadable message={message} />
 
             {/* URL preview — first URL in text messages */}
@@ -637,6 +702,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
       <div className="absolute right-2 -top-3 z-10 flex items-center gap-1 rounded-md border border-gray-200 bg-white p-0.5 opacity-0 shadow-sm transition-opacity focus-within:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100">
         <div className="relative">
           <ActionButton
+            ref={reactButtonRef}
             label={t`Add a reaction`}
             pressed={picking}
             onClick={() => setPicking((open) => !open)}
@@ -646,9 +712,9 @@ export default function MessageBubble({ message, isThread = false }: Props) {
           {picking && (
             <EmojiPicker
               mine={groups.filter((g) => g.mineEventId).map((g) => g.key)}
-              onClose={() => setPicking(false)}
+              onClose={stopPicking}
               onPick={(emoji) => {
-                setPicking(false)
+                stopPicking()
                 toggleReaction(message.eventId, emoji).catch(console.error)
               }}
             />
@@ -684,6 +750,17 @@ export default function MessageBubble({ message, isThread = false }: Props) {
           </ActionButton>
         )}
 
+        {/* Copied on this device, and the name says when it worked: there is
+            no other sign that anything happened. */}
+        <ActionButton
+          label={linkCopied === 'yes' ? t`Link copied` : linkCopied === 'no' ? t`Could not copy the link` : t`Copy a link to this message`}
+          onClick={() =>
+            void copyText(messageLink(message.roomId, message.eventId)).then((ok) => setLinkCopied(ok ? 'yes' : 'no'))
+          }
+        >
+          <Icon d={ICON.link} />
+        </ActionButton>
+
         {mayEdit && (
           <ActionButton label={t`Edit this message`} onClick={() => setEditing((open) => !open)}>
             <Icon d={ICON.edit} />
@@ -708,7 +785,19 @@ export default function MessageBubble({ message, isThread = false }: Props) {
             <Icon d={ICON.delete} />
           </ActionButton>
         )}
+
+        <ActionButton label={t`View the message source`} onClick={() => setViewingSource(true)}>
+          <Icon d={ICON.source} />
+        </ActionButton>
       </div>
+
+      {viewingSource && (
+        <EventSourceDialog
+          roomId={message.roomId}
+          eventId={message.eventId}
+          onClose={() => setViewingSource(false)}
+        />
+      )}
     </div>
   )
 }

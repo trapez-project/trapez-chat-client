@@ -3,6 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../hooks/useMatrix'
 import type { MatrixRoom } from '../types/matrix'
 import ProfileModal from './ProfileModal'
+import { usePaletteAction } from '../palette/paletteContext'
 import SectionHeader from './sidebar/SectionHeader'
 import ChannelItem from './sidebar/ChannelItem'
 import DmItem from './sidebar/DmItem'
@@ -25,6 +26,7 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
     leaveRoom,
     displayName,
     getRoomMembers,
+    unreadCountFor,
   } = useMatrix()
   const { t } = useLingui()
 
@@ -34,6 +36,28 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
   const [addUserRoom, setAddUserRoom] = useState<MatrixRoom | null>(null)
   const [convertRoom, setConvertRoom] = useState<MatrixRoom | null>(null)
   const [roomToLeave, setRoomToLeave] = useState<MatrixRoom | null>(null)
+
+  usePaletteAction({
+    id: 'join-or-create',
+    label: t`Browse or create a channel`,
+    keywords: t`new join find`,
+    scope: 'workspace',
+    run: () => setShowJoinOrCreate(true),
+  })
+  usePaletteAction({
+    id: 'new-dm',
+    label: t`New direct message`,
+    keywords: t`conversation person write`,
+    scope: 'workspace',
+    run: () => setShowDmForm(true),
+  })
+  usePaletteAction({
+    id: 'profile',
+    label: t`Profile Settings`,
+    keywords: t`name picture avatar`,
+    scope: 'workspace',
+    run: () => setShowProfile(true),
+  })
 
   const workspaceName =
     selectedSpaceId
@@ -115,6 +139,9 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
                 key={room.roomId}
                 room={room}
                 selected={room.roomId === currentRoomId}
+                // The open conversation is being read: its count belongs to
+                // the line inside it, not to the list.
+                unread={room.roomId === currentRoomId ? 0 : unreadCountFor(room.roomId)}
                 onLeave={() => setRoomToLeave(room)}
                 onClick={() => { selectRoom(room.roomId); onRoomSelect?.() }}
               />
@@ -140,6 +167,7 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
               key={room.roomId}
               room={room}
               selected={room.roomId === currentRoomId}
+              unread={room.roomId === currentRoomId ? 0 : unreadCountFor(room.roomId)}
               presenceStatus={room.dmPeerUserId ? presence[room.dmPeerUserId] : undefined}
               onAddUser={room.isGroupDm ? () => setAddUserRoom(room) : undefined}
               onConvert={room.isGroupDm ? () => setConvertRoom(room) : undefined}

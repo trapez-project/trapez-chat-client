@@ -1,3 +1,7 @@
+import { plural, t } from '@lingui/core/macro'
+import { CALL_ENTRY } from '../matrix/timeline'
+import { POLL_ENTRY } from '../matrix/polls'
+import { attachmentSentence, unreadableSentence } from './speech'
 /**
  * What a screen reader is told when messages arrive in the open conversation.
  *
@@ -61,7 +65,10 @@ export function arrivedSince(
   openedAt: number,
   now: number,
 ): Arrival[] {
-  const fromOthers = (message: Arrival) => message.sender !== me
+  // A ring is left in the channel as a line of its own (CALL_ENTRY), with no
+  // body. It is not a message to announce: the panel that rings says who is
+  // calling, and "Anna:" followed by nothing would be all this could add.
+  const fromOthers = (message: Arrival) => message.sender !== me && message.msgtype !== CALL_ENTRY
 
   if (previous.length === 0) {
     if (now - openedAt < SETTLING_MS) return []
@@ -84,13 +91,6 @@ export function arrivedSince(
 }
 
 /** How a message that is not text is spoken of. */
-const ATTACHMENT: Record<string, string> = {
-  'm.image': 'a picture',
-  'm.video': 'a video',
-  'm.audio': 'a recording',
-  'm.file': 'a file',
-}
-
 function spokenName(message: Arrival): string {
   return message.senderDisplayName || message.sender
 }
@@ -103,10 +103,15 @@ function shortened(text: string): string {
 /** One message, said the way a person would say it. */
 function announceOne(message: Arrival): string {
   const name = spokenName(message)
-  if (message.unreadable) return `${name} sent a message this device cannot read`
-  const attachment = ATTACHMENT[message.msgtype]
-  if (attachment) return `${name} sent ${attachment}${message.fileName ? `, ${message.fileName}` : ''}`
+  if (message.unreadable) return unreadableSentence(name)
+  const attachment = attachmentSentence(name, message.msgtype, message.fileName)
+  if (attachment) return attachment
   if (message.msgtype === 'm.emote') return `${name} ${shortened(message.body)}`
+  if (message.msgtype === POLL_ENTRY) {
+    // The body is the question and then the answers; the question is enough.
+    const question = shortened(message.body.split('\n')[0])
+    return t`${name} started a poll: ${question}`
+  }
   return `${name}: ${shortened(message.body)}`
 }
 
@@ -116,11 +121,22 @@ export function summarise(arrivals: readonly Arrival[]): string | null {
   if (arrivals.length === 1) return announceOne(arrivals[0])
 
   const names = [...new Set(arrivals.map(spokenName))]
-  const from =
-    names.length === 1
-      ? names[0]
-      : names.length === 2
-        ? `${names[0]} and ${names[1]}`
-        : `${names.length} people`
-  return `${arrivals.length} new messages from ${from}`
+  const count = arrivals.length
+  // Whole sentences, so that "and" and the plural agree in every language.
+  if (names.length === 1) {
+    const name = names[0]
+    return plural(count, { one: `# new message from ${name}`, other: `# new messages from ${name}` })
+  }
+  if (names.length === 2) {
+    const [first, second] = names
+    return plural(count, {
+      one: `# new message from ${first} and ${second}`,
+      other: `# new messages from ${first} and ${second}`,
+    })
+  }
+  const people = names.length
+  return plural(count, {
+    one: `# new message from ${people} people`,
+    other: `# new messages from ${people} people`,
+  })
 }

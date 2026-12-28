@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { createRinger, primeAudioOnGesture, type Ringer } from '../utils/ringer'
 
@@ -24,6 +25,11 @@ export interface IncomingCallAlert {
   roomName: string
   /** `true` for a video call: only the wording changes. */
   video: boolean
+  /**
+   * `true` when the call comes from a conversation between just the two of
+   * you. Its name is the caller's own, so "Call in Anna" would say nothing.
+   */
+  direct?: boolean
 }
 
 interface Options {
@@ -35,12 +41,23 @@ interface Options {
   primeAudio?: () => () => void
 }
 
-/** What the notification says. Kept here so a test can pin the wording. */
+/**
+ * What the notification says. Kept here so a test can pin the wording.
+ *
+ * In the language of the page when the call rings: a notification is drawn by
+ * the system and cannot change its words afterwards.
+ */
 export function alertText(alert: IncomingCallAlert): { title: string; body: string } {
-  return {
-    title: `${alert.callerName} is calling`,
-    body: alert.video ? `Video call in ${alert.roomName}` : `Call in ${alert.roomName}`,
-  }
+  const name = alert.callerName
+  const roomName = alert.roomName
+  const body = alert.direct
+    ? alert.video
+      ? t`A video call for you`
+      : t`A call for you`
+    : alert.video
+      ? t`Video call in ${roomName}`
+      : t`Call in ${roomName}`
+  return { title: t`${name} is calling`, body }
 }
 
 function defaultNotify(title: string, body: string): (() => void) | void {

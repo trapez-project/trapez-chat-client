@@ -1,7 +1,7 @@
 # What you can do to a message
 
-Reacting, replying, editing, deleting and pinning. This page says what each one
-does on the wire, what it does **not** do, and the one place where the honest
+Reacting, replying, editing, deleting, pinning and polls, and the list of the files
+in a conversation. This page says what each one does on the wire, what it does **not** do, and the one place where the honest
 answer is uncomfortable — deleting a file.
 
 See [ROADMAP.md](../ROADMAP.md) for everything that is still missing.
@@ -175,6 +175,83 @@ beside the member count; pressing it lists them, with a way to jump to each one.
 **Channel bookmarks** — a personal list, as opposed to the channel's — are a
 separate thing and are **planned**, not built. See
 [M1](../ROADMAP.md#m1--core-chat).
+
+---
+
+## The files of a conversation
+
+The folder button in the channel header (or *Files in this conversation* in
+[quick access](keyboard.md#quick-access)) lists every file shared in the
+conversation, in the channel and in its threads, newest first. Each one says who
+shared it, when, how large it is, and whether it was in a thread. You can show
+pictures, videos, audio or other files on their own, open or save a file from the
+list, or go to the message it came with. A file from a thread opens that thread.
+
+- **It lists what is loaded.** A fresh sign-in loads the last thirty or so events of
+  a conversation, so an older file is not on the list until the history that holds
+  it is. *Look further back* fetches older history until it finds another file, the
+  start of the conversation, or ten pages of a hundred events without one. Asking
+  again goes on from there. It uses the same loading as scrolling up, so the
+  conversation on screen then holds the same history. When there is nothing older
+  to fetch, the list says that it is complete.
+- **Nothing new is sent or stored.** The list is the room's own messages, read again
+  by this device. Nobody in the room can tell that you looked.
+- **In an encrypted room** the list holds what this device can decrypt. A message it
+  cannot decrypt may be a file, so the list says how many such messages there are
+  rather than looking complete.
+- **A deleted file is not listed.** Deleting a message removes what it pointed to
+  from the message, so there is nothing left to list. See
+  [deleting a file](#deleting-a-file-does-not-delete-the-file) for what a deletion does not remove.
+- **Open or save.** A PDF or a text file opens in a new tab, as plain text in the
+  case of a text file, and anything else is saved. The button says which it will be.
+  This is the same rule as the file in the message itself.
+
+---
+
+## Polls
+
+A poll is a question with two answers or more. Start one with the poll button beside
+the message box, with *Start a poll* in [quick access](keyboard.md#quick-access), or
+by typing `/poll` with the question after it if you like. The question comes first,
+then one field per answer, up to twenty. A box decides whether the results show while
+the poll is open, or only once you end it.
+
+Everyone in the conversation votes by pressing an answer. Pressing it again takes the
+vote back, and pressing another answer moves the vote there. Whoever started the poll
+ends it with *End poll*, after a second question, because an ended poll cannot be
+reopened. So can anybody the channel allows to delete other people's messages. After
+the end, the poll shows its result, with the answer that got the most votes marked
+and your own vote beside your answer, and votes sent later do not count.
+
+- **A vote is not anonymous.** It is an event signed by the person who cast it, like
+  a message. Everybody in the conversation can see who chose what by looking at the
+  events, whatever the poll shows on screen. The dialog says so before a poll is
+  started, and every poll says it again underneath. A poll that keeps its results
+  back until the end hides the counts, not the voters.
+- **Works with Element.** Polls are [MSC3381](https://github.com/matrix-org/matrix-spec-proposals/pull/3381),
+  sent under the names Element uses (`org.matrix.msc3381.poll.start`, `.response`,
+  `.end`), so a poll started in one app is voted on in the other. The later stable
+  names are read too. A poll started in Trapez takes one answer per person, as
+  Element's do. One that allows several, started elsewhere, takes up to that many.
+- **Counted by the MSC's rules.** Each person's latest vote counts, by when it was
+  sent. A vote that names no answer of the poll cancels that person's earlier
+  ones. Votes sent after the end do not count, and neither does an end from
+  somebody who may not end the poll.
+- **In an encrypted room** the question, the answers and every vote are encrypted
+  like messages. A vote this device cannot decrypt is not counted, and the poll says
+  how many of those there are rather than showing a smaller number without a word.
+- **The export** ([history export](../ROADMAP.md#m3--security-and-compliance)) records
+  the question, the answers and the votes as they stood. A poll that keeps its
+  results back until the end is exported without its counts while it runs: an
+  export is no way round what the person who started it chose.
+- **Screen readers** hear an arriving poll as *Anna started a poll: Lunch where?*.
+  The answers are buttons that say whether they are pressed, not radio buttons: a
+  radio group moves its choice with the arrow keys, and here each choice is a vote
+  sent.
+- **In a thread** the poll button and `/poll` in the thread pane start the poll
+  there, and *Also post to* the channel works for it as it does for a reply. A poll
+  started in a thread, here or in Element, is shown in that thread and counted among
+  its replies, not in the channel.
 
 ---
 

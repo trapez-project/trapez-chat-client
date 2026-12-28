@@ -4,7 +4,13 @@
 // result through DOMPurify. See the note at the top of timeline.test.ts and
 // the entry in TODO.md: `utils/markdown.ts` is the one thing keeping
 // `src/matrix/` from running in plain Node.
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+const authedFetch = vi.fn()
+vi.mock('./sessionWorker', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./sessionWorker')>()),
+  authedFetch: (...args: unknown[]) => authedFetch(...args),
+}))
 import {
   aggregateReactions,
   canPin,
@@ -19,6 +25,7 @@ import {
   replyTargets,
   sendEdit,
   sendFile,
+  sendPollStart,
   sendReaction,
   sendReply,
   sendText,
@@ -115,6 +122,14 @@ describe('sendText', () => {
     expect(fake.sent[0].content.formatted_body).toContain('<strong>bold</strong>')
   })
 
+  it('sends an action as an emote, formatted like any message', async () => {
+    const fake = fakeClient()
+    await sendText(fake.client, ROOM, 'waves *slowly*', { emote: true })
+    expect(fake.sent[0].content.msgtype).toBe('m.emote')
+    expect(fake.sent[0].content.body).toBe('waves *slowly*')
+    expect(fake.sent[0].content.formatted_body).toContain('<em>slowly</em>')
+  })
+
   it('sends an ordinary message with no relation at all', async () => {
     const fake = fakeClient()
     await sendText(fake.client, ROOM, 'plain')
@@ -151,6 +166,105 @@ describe('sendText', () => {
 
       expect(fake.sent[0].content['m.relates_to']).not.toHaveProperty('m.in_reply_to')
     })
+  })
+})
+
+/**
+ * A preview chosen in the message box goes inside the message. Its picture is
+ * copied from the homeserver's preview cache into a file of the room —
+ * encrypted where attachments are — so that it lasts as long as the message
+ * and is as private as the room.
+ */
+describe('sendText with a preview', () => {
+  const picture = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5, 6])
+  const result = { title: 'The agenda', description: 'Tuesday', imageUrl: 'mxc://example.org/cached' }
+
+  function withUploads(fake: ReturnType<typeof fakeClient>) {
+    const uploads: Array<{ body: Blob; options: unknown }> = []
+    fake.client.uploadContent = (async (body: Blob, options: unknown) => {
+      uploads.push({ body, options })
+      return { content_uri: `mxc://example.org/upload${uploads.length}` }
+    }) as never
+    return uploads
+  }
+
+  afterEach(() => authedFetch.mockReset())
+
+  it('says "none" when the sender removed the preview, so that readers do not fetch one', async () => {
+    const fake = fakeClient({ rooms: { [ROOM]: fakeRoom({ roomId: ROOM }) } })
+    await sendText(fake.client, ROOM, 'see https://example.org/', { preview: { url: 'https://example.org/', removed: true } })
+    expect(fake.sent[0].content['com.beeper.linkpreviews']).toEqual([])
+  })
+
+  it('sends nothing about previews when none was chosen', async () => {
+    const fake = fakeClient({ rooms: { [ROOM]: fakeRoom({ roomId: ROOM }) } })
+    await sendText(fake.client, ROOM, 'see https://example.org/')
+    expect(fake.sent[0].content).not.toHaveProperty('com.beeper.linkpreviews')
+  })
+
+  it('copies the picture into a file of an open room, under no name', async () => {
+    const fake = fakeClient({ rooms: { [ROOM]: fakeRoom({ roomId: ROOM }) } })
+    const uploads = withUploads(fake)
+    authedFetch.mockResolvedValueOnce(new Response(picture, { headers: { 'Content-Type': 'image/jpeg' } }))
+
+    await sendText(fake.client, ROOM, 'https://example.org/agenda', { preview: { url: 'https://example.org/agenda', result } })
+
+    // A scaled copy from the homeserver's cache, not the full original.
+    expect(authedFetch.mock.calls[0][0]).toContain('example.org/cached')
+    expect(authedFetch.mock.calls[0][0]).toMatch(/method=scale/)
+    expect(uploads[0].options).toEqual({ type: 'image/jpeg', includeFilename: false })
+    expect(fake.sent[0].content['com.beeper.linkpreviews']).toEqual([{
+      matched_url: 'https://example.org/agenda',
+      'og:title': 'The agenda',
+      'og:description': 'Tuesday',
+      'og:image': 'mxc://example.org/upload1',
+      'og:image:type': 'image/jpeg',
+      'matrix:image:size': picture.length,
+    }])
+  })
+
+  it('encrypts the picture in an encrypted room, and the key goes in the message', async () => {
+    const fake = fakeClient({ rooms: { [ROOM]: fakeRoom({ roomId: ROOM, encrypted: true }) } })
+    const uploads = withUploads(fake)
+    authedFetch.mockResolvedValueOnce(new Response(picture, { headers: { 'Content-Type': 'image/jpeg' } }))
+
+    await sendText(fake.client, ROOM, 'https://example.org/agenda', { preview: { url: 'https://example.org/agenda', result } })
+
+    expect(uploads[0].options).toEqual({ type: 'application/octet-stream', includeFilename: false })
+    const [entry] = fake.sent[0].content['com.beeper.linkpreviews'] as Array<Record<string, unknown>>
+    expect(entry).not.toHaveProperty('og:image')
+    const file = encryptedFileOf({ file: entry['beeper:image:encryption'] })
+    expect(file?.url).toBe('mxc://example.org/upload1')
+    const opened = await decryptAttachment(await uploads[0].body.arrayBuffer(), file!)
+    expect([...opened]).toEqual([...picture])
+  })
+
+  it('sends the words without the picture when the picture cannot be had', async () => {
+    const fake = fakeClient({ rooms: { [ROOM]: fakeRoom({ roomId: ROOM }) } })
+    const uploads = withUploads(fake)
+    authedFetch.mockResolvedValueOnce(new Response(null, { status: 404 }))
+
+    await sendText(fake.client, ROOM, 'https://example.org/agenda', { preview: { url: 'https://example.org/agenda', result } })
+
+    expect(uploads).toEqual([])
+    expect(fake.sent[0].content['com.beeper.linkpreviews']).toEqual([{
+      matched_url: 'https://example.org/agenda',
+      'og:title': 'The agenda',
+      'og:description': 'Tuesday',
+    }])
+  })
+
+  it('leaves out a picture too large to send along', async () => {
+    const fake = fakeClient({ rooms: { [ROOM]: fakeRoom({ roomId: ROOM }) } })
+    const uploads = withUploads(fake)
+    authedFetch.mockResolvedValueOnce(new Response(new Uint8Array(2 * 1024 * 1024), { headers: { 'Content-Type': 'image/png' } }))
+
+    await sendText(fake.client, ROOM, 'https://example.org/agenda', { preview: { url: 'https://example.org/agenda', result } })
+
+    expect(uploads).toEqual([])
+    expect(fake.sent[0].content['com.beeper.linkpreviews']).toEqual([
+      expect.not.objectContaining({ 'og:image': expect.anything() }),
+    ])
   })
 })
 
@@ -746,5 +860,29 @@ describe('isRemoved, over a message nobody removed', () => {
 
   it('still calls a redacted message removed', () => {
     expect(isRemoved({ body: '' })).toBe(true)
+  })
+})
+
+describe('sendPollStart', () => {
+  const content = { 'org.matrix.msc3381.poll.start': { question: { 'org.matrix.msc1767.text': 'Lunch?' } } }
+
+  it('starts a poll in the channel as it was given', async () => {
+    const fake = fakeClient()
+    await sendPollStart(fake.client, ROOM, content)
+    expect(fake.sent[0].type).toBe('org.matrix.msc3381.poll.start')
+    expect(fake.sent[0].content).toEqual(content)
+  })
+
+  it('starts one in a thread as a reply there, in the channel too only when asked', async () => {
+    const fake = fakeClient()
+    await sendPollStart(fake.client, ROOM, content, { threadRootId: '$root', alsoInChannel: false })
+    await sendPollStart(fake.client, ROOM, content, { threadRootId: '$root' })
+    expect(fake.sent[0].content['m.relates_to']).toEqual({ rel_type: 'm.thread', event_id: '$root', is_falling_back: false })
+    expect(fake.sent[1].content['m.relates_to']).toEqual({
+      rel_type: 'm.thread',
+      event_id: '$root',
+      is_falling_back: false,
+      'm.in_reply_to': { event_id: '$root' },
+    })
   })
 })

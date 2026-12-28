@@ -24,9 +24,28 @@ run in containers, so nothing is installed on the developer's machine.
 
 - **Accounts and sessions** — registration, login, and a session that survives a reload
 - **Channels, spaces, direct messages and group DMs**, including archiving a conversation
-- **Messages** with Markdown, syntax-highlighted code blocks, emoji shortcodes and task
-  lists you can tick off — ticking one rewrites the message as a Matrix edit, so it
-  stays ticked for everybody
+- **Messages** with Markdown, syntax-highlighted code blocks with a Copy button, emoji
+  shortcodes and task lists you can tick off — ticking one rewrites the message as a
+  Matrix edit, so it stays ticked for everybody. Each message can show its source, the
+  raw event; in an encrypted room both as this device decrypted it and as the server
+  holds it, with the keys to its files left out
+  ([why](doc/encryption.md#seeing-what-the-server-holds)). Web addresses in a message
+  are links, also in messages other Matrix apps send without formatting
+- **Links to a message** — copied from the message, they open this Trapez at that
+  message, fetching older history if they have to and opening a thread reply in its
+  thread. The link is Trapez's own address, not matrix.to, and the room and message
+  after the `#` never reach a server
+- **Slash commands** — `/me`, `/shrug`, `/topic`, `/invite`, `/join`, `/dm`, `/call` and
+  `/poll`, offered as soon as `/` is typed, with a refusal explained under the box
+  ([list](doc/formatting-messages.md#commands))
+- **The files of a conversation in one list**: channel and threads, by kind (pictures,
+  videos, audio, other), each with a way to the message it came with; further back on
+  request ([how](doc/message-actions.md#the-files-of-a-conversation))
+- **Polls** (MSC3381, as Element sends them): one answer per person, results shown while
+  the poll runs or only at its end, ended by whoever started it. Every poll says that
+  a vote is not anonymous ([how](doc/message-actions.md#polls))
+- **Quick access** on Ctrl+K — go to a conversation or open a panel by a few letters of its
+  name, or search for what was typed ([keys](doc/keyboard.md))
 - **Threads** (`m.thread`), with the option to also post a reply to the channel
 - **Reactions** (`m.reaction`) — an emoji picker that fetches nothing from anywhere,
   counts of the people behind each emoji, and your own reaction taken back by pressing
@@ -47,12 +66,16 @@ run in containers, so nothing is installed on the developer's machine.
   presses for one, in every room, because the site learns that its link was shared — and
   in an encrypted room the server has to be told the link. By themselves for the domains
   on the administrator's list or the person's own, and in open rooms if the administrator
-  sets it so. A preview that comes inside the message, as Beeper's clients and bridges
-  send it, is shown without asking anybody's server, with the name of whoever sent it
+  sets it so. A preview added in the message box is fetched once by the sender's server
+  and goes inside the message, encrypted with it in an encrypted room, so the readers'
+  servers fetch nothing ([how](doc/admin-configuration.md#adding-a-preview-to-a-message)).
+  Such a preview, from Trapez or from Beeper's clients and bridges, is shown with the
+  name of whoever sent it
   ([why the name](doc/admin-configuration.md#previews-that-come-with-the-message))
 - **Federated invitations** — an invitation from another Matrix server asks before it
   joins you to anything, rather than silently adding you
-- **Search** — through the homeserver's own index, narrowed to a channel or a person
+- **Search** — through the homeserver's own index, narrowed to a channel or a person; a
+  result opens at the message, however far back it is
   ([what it will and will not find](doc/search-and-notifications.md))
 - **Desktop notifications**, raised by the open tab and no push gateway anywhere, with
   per-room muting that holds on every device. The browser is asked for permission when
@@ -76,7 +99,8 @@ run in containers, so nothing is installed on the developer's machine.
   written out in [the administration page](doc/admin-configuration.md)
 - **Voice and video calls, and sharing a screen** — one call per channel, started
   from the channel header. Starting one rings everybody else in the channel,
-  wherever they are looking, with Answer and Decline. Mute, a microphone and camera picker, and who is speaking,
+  wherever they are looking, with Answer and Decline, and the ring stays in the
+  channel afterwards as a line: a missed call, one you declined, one you took. Mute, a microphone and camera picker, and who is speaking,
   muted or listening. The camera is off until you turn it on, and only cameras that
   are on get a picture, so a call in sound alone looks exactly as it did before video
   existed. A shared screen takes the stage; everybody is the same size until there

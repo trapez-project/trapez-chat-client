@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { search } from 'node-emoji'
+import { Trans, useLingui } from '@lingui/react/macro'
 
 /**
  * Picking an emoji, without asking anybody for it.
@@ -54,6 +55,7 @@ interface Props {
 }
 
 export default function EmojiPicker({ onPick, onClose, mine = [] }: Props) {
+  const { t } = useLingui()
   const [term, setTerm] = useState('')
   const boxRef = useRef<HTMLDivElement>(null)
 
@@ -82,7 +84,7 @@ export default function EmojiPicker({ onPick, onClose, mine = [] }: Props) {
     <div
       ref={boxRef}
       role="dialog"
-      aria-label="Pick an emoji"
+      aria-label={t`Pick an emoji`}
       className="absolute right-0 top-7 z-30 w-64 rounded-lg border border-gray-200 bg-white p-2 shadow-lg"
     >
       <input
@@ -90,13 +92,18 @@ export default function EmojiPicker({ onPick, onClose, mine = [] }: Props) {
         type="search"
         value={term}
         onChange={(e) => setTerm(e.target.value)}
-        aria-label="Search emoji"
-        placeholder="Search emoji"
+        aria-label={t`Search emoji`}
+        placeholder={t({
+          message: 'Search emoji',
+          comment: 'The emoji names searched are English ones (from node-emoji): say so where the language is not English',
+        })}
         className="mb-2 w-full rounded-md border border-gray-300 px-2 py-1 text-sm text-gray-800 placeholder-gray-600 outline-hidden focus:border-purple-500"
       />
 
       {results.length === 0 ? (
-        <p className="px-1 py-2 text-xs text-gray-600">No emoji matches “{trimmed}”.</p>
+        <p className="px-1 py-2 text-xs text-gray-600">
+          <Trans>No emoji matches “{trimmed}”.</Trans>
+        </p>
       ) : (
         <ul className="flex max-h-48 flex-wrap gap-1 overflow-y-auto">
           {results.map(({ emoji, name }) => (

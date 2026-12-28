@@ -1,11 +1,18 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
 import { screen, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import SearchPanel from './SearchPanel'
 import { aRoom, renderWithMatrix } from '../test/matrix'
 import type { SearchHit } from '../types/matrix'
 import { matrixError } from '../test/matrixError'
+import { activateLanguage } from '../i18n/activate'
+import { parseMessageLink } from '../utils/permalink'
+
+afterEach(async () => {
+  await activateLanguage('en', document.documentElement)
+  window.history.replaceState(null, '', window.location.pathname)
+})
 
 /**
  * The search panel, against the fake Matrix context.
@@ -59,6 +66,17 @@ describe('SearchPanel', () => {
     expect(await screen.findByText('the quarterly report is late')).toBeInTheDocument()
   })
 
+  it('searches at once for what quick access handed over', async () => {
+    // Ctrl+K, a word, Enter: that was asking for a search, so it runs.
+    const searchMessages = vi.fn().mockResolvedValue(outcome({ hits: [aHit()], count: 1 }))
+    renderWithMatrix(<SearchPanel onClose={vi.fn()} initialTerm="quarterly" />, { searchMessages })
+
+    expect(screen.getByLabelText('Search messages')).toHaveValue('quarterly')
+    expect(await screen.findByText('the quarterly report is late')).toBeInTheDocument()
+    expect(searchMessages).toHaveBeenCalledTimes(1)
+    expect(searchMessages).toHaveBeenCalledWith({ term: 'quarterly', roomIds: undefined, senders: undefined })
+  })
+
   it('passes the room and the sender on as filters', async () => {
     const searchMessages = vi.fn().mockResolvedValue(outcome())
     const { user } = open({ searchMessages })
@@ -77,16 +95,22 @@ describe('SearchPanel', () => {
     })
   })
 
-  it('opens the room a result came from', async () => {
+  it('opens a result at the message, the way a link to it does', async () => {
+    // Not just the room: a hit is usually further back than the room has
+    // loaded. The link to the message has the whole way there, and the
+    // permalink opener follows it (opening the room is its first step).
     const searchMessages = vi.fn().mockResolvedValue(outcome({ hits: [aHit()], count: 1 }))
-    const { user, matrix, onClose } = open({ searchMessages })
+    const { user, onClose } = open({ searchMessages })
 
     await user.type(screen.getByLabelText('Search messages'), 'quarterly')
     await user.click(screen.getByRole('button', { name: 'Search' }))
     await user.click(await screen.findByText('the quarterly report is late'))
 
-    expect(matrix.selectRoom).toHaveBeenCalledWith('!general:example.org')
     expect(onClose).toHaveBeenCalled()
+    expect(parseMessageLink(window.location.hash)).toEqual({
+      roomId: '!general:example.org',
+      eventId: '$found:example.org',
+    })
   })
 
   it('says when the answer is incomplete rather than showing an empty list', async () => {
@@ -101,7 +125,24 @@ describe('SearchPanel', () => {
     await user.type(screen.getByLabelText('Search messages'), 'quarterly')
     await user.click(screen.getByRole('button', { name: 'Search' }))
 
-    expect(await screen.findByText(/1 encrypted conversation was not\s+searched: the server cannot read them/)).toBeInTheDocument()
+    expect(
+      await screen.findByText(/1 encrypted conversation was not searched: the server cannot read it\./),
+    ).toBeInTheDocument()
+  })
+
+  it('counts them in German, with the noun agreeing', async () => {
+    await activateLanguage('de', document.documentElement)
+    const searchMessages = vi.fn().mockResolvedValue(
+      outcome({ unsearchableRoomIds: ['!a:example.org', '!b:example.org'] }),
+    )
+    const { user } = open({ searchMessages })
+
+    await user.type(screen.getByLabelText('Nachrichten durchsuchen'), 'Quartal')
+    await user.click(screen.getByRole('button', { name: 'Suchen' }))
+
+    expect(
+      await screen.findByText(/2 verschlüsselte Unterhaltungen wurden nicht durchsucht/),
+    ).toBeInTheDocument()
   })
 
   it('reports a homeserver that will not search', async () => {

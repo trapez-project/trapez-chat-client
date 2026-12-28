@@ -84,6 +84,76 @@ describe('buildExport', () => {
     expect(data.messages[0]).toMatchObject({ unreadable: true, text: '' })
   })
 
+  it('records a call as the fact that somebody started one, not as an empty message', () => {
+    const ring = message('$ring', {
+      msgtype: 'trapez.call',
+      body: '',
+      call: { video: true, expiresAt: 0, mine: false, answered: false, declined: true },
+    })
+    const data = build([ring])
+    expect(data.messages[0]).toMatchObject({ type: 'trapez.call', text: '', call: { video: true } })
+    expect(data.messages[0]).not.toHaveProperty('call.declined')
+    expect(exportToHtml(data, UTC)).toContain('Started a video call')
+  })
+
+  it('records a poll with its answers and how the voting stood', () => {
+    const poll = message('$poll', {
+      msgtype: 'trapez.poll',
+      body: 'Lunch where?\n1. Pizza\n2. Sushi',
+      poll: {
+          question: 'Lunch where?',
+          answers: [
+            { id: 'a', text: 'Pizza', votes: 1 },
+            { id: 'b', text: 'Sushi', votes: 3 },
+          ],
+          disclosed: true,
+          maxSelections: 1,
+          voters: 4,
+          unreadableVotes: 0,
+          mine: [],
+          ended: true,
+          canEnd: false,
+        },
+    })
+    const data = build([poll])
+    expect(data.messages[0].poll).toEqual({
+      question: 'Lunch where?',
+      answers: [
+        { text: 'Pizza', votes: 1 },
+        { text: 'Sushi', votes: 3 },
+      ],
+      voters: 4,
+      ended: true,
+    })
+    const html = exportToHtml(data, UTC)
+    expect(html).toContain('Poll: Lunch where?')
+    expect(html).toContain('<li>Sushi: 3 votes</li>')
+    expect(html).toContain('Ended. 4 votes.')
+  })
+
+  it('leaves out the counts of a poll that keeps them back until it ends', () => {
+    const poll = message('$poll', {
+      msgtype: 'trapez.poll',
+      poll: {
+          question: 'Lunch where?',
+          answers: [
+            { id: 'a', text: 'Pizza', votes: 1 },
+            { id: 'b', text: 'Sushi', votes: 3 },
+          ],
+          disclosed: false,
+          maxSelections: 1,
+          voters: 4,
+          unreadableVotes: 0,
+          mine: [],
+          ended: false,
+          canEnd: false,
+        },
+    })
+    const data = build([poll])
+    expect(data.messages[0].poll?.answers).toEqual([{ text: 'Pizza' }, { text: 'Sushi' }])
+    expect(exportToHtml(data, UTC)).toContain('Still open when this export was made. 4 votes so far.')
+  })
+
   it('sanitises the formatting again on the way out', () => {
     const data = build([message('$h', { formattedBody: '<b>bold</b><img src=x onerror="alert(1)"><script>alert(2)</script>' })])
     expect(data.messages[0].html).toContain('<b>bold</b>')

@@ -1,11 +1,8 @@
 import { useEffect, useState } from 'react'
+import { Trans, useLingui } from '@lingui/react/macro'
 import type { FormEvent } from 'react'
 import type { HistoryChoice, HistoryOptions } from '../../types/matrix'
-import {
-  HISTORY_OPTION_TEXT,
-  PARTIAL_PAST_NOTE,
-  inviteHistoryView,
-} from '../../matrix/inviteHistory'
+import { historyOptionText, inviteHistoryView, partialPastNote } from '../../matrix/inviteHistory'
 import Dialog from '../../a11y/Dialog'
 import { plainError } from '../../utils/plainError'
 
@@ -18,12 +15,15 @@ import { plainError } from '../../utils/plainError'
  * is only a fact to state. Asking a question whose answer changes nothing
  * would be worse than not asking.
  */
-export default function InviteModal({ onClose, onInvite, loadHistoryOptions }: {
+export default function InviteModal({ onClose, onInvite, loadHistoryOptions, initial = '' }: {
   onClose: () => void
   onInvite: (userInput: string, history?: HistoryChoice) => Promise<void>
   loadHistoryOptions: () => Promise<HistoryOptions | null>
+  /** Who to invite, already filled in: what `/invite` was given. */
+  initial?: string
 }) {
-  const [value, setValue] = useState('')
+  const { t } = useLingui()
+  const [value, setValue] = useState(initial)
   const [status, setStatus] = useState<'idle' | 'loading' | 'ok' | 'error'>('idle')
   const [errorMsg, setErrorMsg] = useState('')
   const [options, setOptions] = useState<HistoryOptions | null>(null)
@@ -62,10 +62,10 @@ export default function InviteModal({ onClose, onInvite, loadHistoryOptions }: {
       setValue('')
     } catch (err: unknown) {
       setErrorMsg(
-        plainError(err, 'The invitation could not be sent.', {
+        plainError(err, t`The invitation could not be sent.`, {
           words: {
-            M_FORBIDDEN: 'You are not allowed to invite people to this channel.',
-            M_NOT_FOUND: 'There is no such person on that server.',
+            M_FORBIDDEN: t`You are not allowed to invite people to this channel.`,
+            M_NOT_FOUND: t`There is no such person on that server.`,
           },
         }),
       )
@@ -80,18 +80,21 @@ export default function InviteModal({ onClose, onInvite, loadHistoryOptions }: {
       panelClassName="w-96 max-w-[90vw] rounded-xl bg-gray-800 p-5 shadow-2xl ring-1 ring-gray-700"
     >
       <h2 id="invite-title" className="mb-1 text-sm font-semibold text-white">
-        Invite someone to this channel
+        <Trans>Invite someone to this channel</Trans>
       </h2>
       <p className="mb-3 text-xs text-gray-400">
-        People on this server are added straight away. Someone on another server is asked first; write their address as @name:their.server.
+        <Trans>
+          People on this server are added straight away. Someone on another server is asked first; write their
+          address as @name:their.server.
+        </Trans>
       </p>
       <form onSubmit={handleSubmit} className="space-y-3">
         <input
           autoFocus
           value={value}
           onChange={(e) => { setValue(e.target.value); setStatus('idle') }}
-          placeholder="alice  or  @alice:example.org"
-          aria-label="Who to invite"
+          placeholder={t`alice  or  @alice:example.org`}
+          aria-label={t`Who to invite`}
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
@@ -106,7 +109,7 @@ export default function InviteModal({ onClose, onInvite, loadHistoryOptions }: {
         {view?.kind === 'choice' && choice && (
           <fieldset className="space-y-2">
             <legend className="text-xs font-medium text-gray-300">
-              What may they read of this channel?
+              <Trans>What may they read of this channel?</Trans>
             </legend>
             {(['everything', 'from-join'] as const).map((option) => (
               <label
@@ -124,30 +127,30 @@ export default function InviteModal({ onClose, onInvite, loadHistoryOptions }: {
                 />
                 <span>
                   <span className="block font-medium text-gray-200">
-                    {HISTORY_OPTION_TEXT[option].label}
+                    {historyOptionText(option).label}
                   </span>
-                  <span className="block text-gray-400">{HISTORY_OPTION_TEXT[option].hint}</span>
+                  <span className="block text-gray-400">{historyOptionText(option).hint}</span>
                 </span>
               </label>
             ))}
             {view.partialPast && (
-              <p className="px-2 text-xs text-gray-400">{PARTIAL_PAST_NOTE}</p>
+              <p className="px-2 text-xs text-gray-400">{partialPastNote()}</p>
             )}
           </fieldset>
         )}
 
-        {status === 'ok' && <p className="text-xs text-green-400">Invitation sent!</p>}
+        {status === 'ok' && <p className="text-xs text-green-400"><Trans>Invitation sent!</Trans></p>}
         {status === 'error' && <p className="text-xs text-red-400">{errorMsg}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-md px-3 py-1.5 text-sm text-gray-400 hover:bg-gray-700 hover:text-gray-200 transition-colors">
-            Close
+            <Trans>Close</Trans>
           </button>
           <button
             type="submit"
             disabled={!value.trim() || status === 'loading'}
             className="rounded-md bg-purple-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-purple-500 disabled:opacity-40 transition-colors"
           >
-            {status === 'loading' ? 'Sending…' : 'Send invite'}
+            {status === 'loading' ? <Trans>Sending…</Trans> : <Trans>Send invite</Trans>}
           </button>
         </div>
       </form>

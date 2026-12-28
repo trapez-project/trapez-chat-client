@@ -2,9 +2,11 @@
 import '@testing-library/jest-dom/vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import ReadAloudSettings from './ReadAloudSettings'
 import { WithReadAloud, fakeReadAloud } from '../test/readAloud'
+import { WithI18n } from '../test/matrix'
+import { activateLanguage } from '../i18n/activate'
 import type { ReadAloud } from '../a11y/readAloud'
 
 const anna = { voiceURI: 'anna', name: 'Anna', lang: 'de-DE', localService: true, default: false } as SpeechSynthesisVoice
@@ -14,6 +16,7 @@ function setup(value: ReadAloud) {
     <WithReadAloud value={value}>
       <ReadAloudSettings />
     </WithReadAloud>,
+    { wrapper: WithI18n },
   )
   return userEvent.setup()
 }
@@ -65,5 +68,29 @@ describe('ReadAloudSettings', () => {
     const user = setup(value)
     await user.click(screen.getByRole('button', { name: 'Stop reading' }))
     expect(value.stop).toHaveBeenCalled()
+  })
+})
+
+describe('ReadAloudSettings in German', () => {
+  afterEach(async () => {
+    await activateLanguage('en', document.documentElement)
+  })
+
+  it('writes numbers the German way, on screen and for a screen reader', async () => {
+    await activateLanguage('de', document.documentElement)
+    const user = setup(fakeReadAloud({ settings: { continuous: false, voiceURI: null, rate: 1.5, pitch: 1 } }))
+    await user.click(screen.getByRole('button', { name: 'Einstellungen zum Vorlesen' }))
+    const dialog = screen.getByRole('dialog', { name: 'Einstellungen zum Vorlesen' })
+    expect(dialog).toHaveTextContent('1,5×')
+    expect(screen.getByLabelText(/Geschwindigkeit/)).toHaveAttribute('aria-valuetext', '1,5-fache Geschwindigkeit')
+  })
+
+  it('reads the sample in the language the page is in', async () => {
+    await activateLanguage('de', document.documentElement)
+    const value = fakeReadAloud()
+    const user = setup(value)
+    await user.click(screen.getByRole('button', { name: 'Einstellungen zum Vorlesen' }))
+    await user.click(screen.getByRole('button', { name: 'Ausprobieren' }))
+    expect(value.read).toHaveBeenCalledWith('sample', 'So liest Trapez Ihnen eine Nachricht vor.')
   })
 })

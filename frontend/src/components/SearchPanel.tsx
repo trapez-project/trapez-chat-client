@@ -1,8 +1,12 @@
-import { FormEvent, useEffect, useRef, useState } from 'react'
+import { FormEvent, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { i18n } from '@lingui/core'
+import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import { normalizeUserId, serverOf } from '@trapez-project/matrix-core'
 import { useMatrix } from '../hooks/useMatrix'
 import type { SearchHit } from '../types/matrix'
 import { plainError } from '../utils/plainError'
+import { messageFragment } from '../utils/permalink'
+import Dialog from '../a11y/Dialog'
 
 /**
  * Finding something that was said.
@@ -15,44 +19,46 @@ import { plainError } from '../utils/plainError'
  * The library already reports which rooms a search could not look inside, and
  * this panel says so rather than showing an empty list as if it were an
  * answer.
+ *
+ * A hit opens at the message itself, the way a link to it does.
  */
 
+/** In the page's language, like the day dividers: "27 Dec" or "27. Dez.". */
 function formatWhen(timestamp: number): string {
   const date = new Date(timestamp)
   const today = new Date()
   if (date.toDateString() === today.toDateString()) {
-    return date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+    return i18n.date(date, { hour: '2-digit', minute: '2-digit' })
   }
-  return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  return i18n.date(date, { month: 'short', day: 'numeric' })
 }
 
 type Status = 'idle' | 'searching' | 'done' | 'error'
 
-export default function SearchPanel({ onClose }: { onClose: () => void }) {
-  const { rooms, dmRooms, currentUserId, searchMessages, selectRoom } = useMatrix()
+export default function SearchPanel({ onClose, initialTerm = '' }: {
+  onClose: () => void
+  /** Search for this as soon as the panel opens: what quick access was given. */
+  initialTerm?: string
+}) {
+  const { rooms, dmRooms, currentUserId, searchMessages } = useMatrix()
+  const { t } = useLingui()
 
-  const [term, setTerm] = useState('')
+  const [term, setTerm] = useState(initialTerm.trim())
   const [roomId, setRoomId] = useState('')
   const [sender, setSender] = useState('')
-  const [status, setStatus] = useState<Status>('idle')
+  // Already searching when quick access handed over something to search for.
+  const [status, setStatus] = useState<Status>(initialTerm.trim() ? 'searching' : 'idle')
   const [hits, setHits] = useState<SearchHit[]>([])
   const [blindRooms, setBlindRooms] = useState<string[]>([])
   const [error, setError] = useState('')
 
   const termRef = useRef<HTMLInputElement>(null)
   const allRooms = [...rooms, ...dmRooms]
+  const blind = blindRooms.length
 
   useEffect(() => {
     termRef.current?.focus()
   }, [])
-
-  useEffect(() => {
-    function onKey(e: globalThis.KeyboardEvent) {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -61,6 +67,10 @@ export default function SearchPanel({ onClose }: { onClose: () => void }) {
 
     setStatus('searching')
     setError('')
+    await search(wanted)
+  }
+
+  async function search(wanted: string) {
     try {
       const outcome = await searchMessages({
         term: wanted,
@@ -79,10 +89,10 @@ export default function SearchPanel({ onClose }: { onClose: () => void }) {
       // A homeserver may have search switched off entirely, and saying so is
       // more use than an empty list.
       setError(
-        plainError(err, 'The server could not run this search.', {
+        plainError(err, t`The server could not run this search.`, {
           words: {
-            M_UNRECOGNIZED: 'This server does not offer search.',
-            M_FORBIDDEN: 'This server does not let you search here.',
+            M_UNRECOGNIZED: t`This server does not offer search.`,
+            M_FORBIDDEN: t`This server does not let you search here.`,
           },
         }),
       )
@@ -90,33 +100,37 @@ export default function SearchPanel({ onClose }: { onClose: () => void }) {
     }
   }
 
+  // What quick access handed over is searched for at once: it was typed and
+  // Enter was pressed, which is what a search asks for.
+  const searchHandedOver = useEffectEvent(() => {
+    const wanted = initialTerm.trim()
+    if (wanted) void search(wanted)
+  })
+  useEffect(() => searchHandedOver(), [])
+
   function roomName(id: string): string {
     return allRooms.find((room) => room.roomId === id)?.name ?? id
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 p-4 pt-16"
-      onMouseDown={onClose}
+    // The shared shell, for the focus: kept inside while it is open and
+    // handed back to whatever opened it, which a panel of its own did not do.
+    <Dialog
+      label={t`Message search`}
+      onClose={onClose}
+      panelClassName="mt-12 flex max-h-[80vh] w-full max-w-xl flex-col self-start rounded-xl bg-gray-800 shadow-2xl ring-1 ring-gray-700"
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Message search"
-        className="flex max-h-[80vh] w-full max-w-xl flex-col rounded-xl bg-gray-800 shadow-2xl ring-1 ring-gray-700"
-        onMouseDown={(e) => e.stopPropagation()}
-      >
         <form onSubmit={handleSubmit} className="space-y-3 border-b border-gray-700 p-4">
           <div>
             <label htmlFor="search-term" className="mb-1 block text-xs font-semibold text-gray-200">
-              Search messages
+              <Trans>Search messages</Trans>
             </label>
             <input
               id="search-term"
               ref={termRef}
               value={term}
               onChange={(e) => setTerm(e.target.value)}
-              placeholder="what was said"
+              placeholder={t`what was said`}
               className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm text-white placeholder-gray-300 outline-hidden ring-1 ring-gray-600 focus:ring-purple-400"
             />
           </div>
@@ -124,7 +138,7 @@ export default function SearchPanel({ onClose }: { onClose: () => void }) {
           <div className="flex gap-3">
             <div className="flex-1">
               <label htmlFor="search-room" className="mb-1 block text-xs font-semibold text-gray-200">
-                In
+                <Trans comment="Search filter: the channel or conversation to search in">In</Trans>
               </label>
               <select
                 id="search-room"
@@ -132,7 +146,7 @@ export default function SearchPanel({ onClose }: { onClose: () => void }) {
                 onChange={(e) => setRoomId(e.target.value)}
                 className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm text-white outline-hidden ring-1 ring-gray-600 focus:ring-purple-400"
               >
-                <option value="">Every channel and conversation</option>
+                <option value="">{t`Every channel and conversation`}</option>
                 {allRooms.map((room) => (
                   <option key={room.roomId} value={room.roomId}>
                     {room.name}
@@ -143,13 +157,13 @@ export default function SearchPanel({ onClose }: { onClose: () => void }) {
 
             <div className="flex-1">
               <label htmlFor="search-sender" className="mb-1 block text-xs font-semibold text-gray-200">
-                From
+                <Trans comment="Search filter: who wrote the message">From</Trans>
               </label>
               <input
                 id="search-sender"
                 value={sender}
                 onChange={(e) => setSender(e.target.value)}
-                placeholder="anyone"
+                placeholder={t`anyone`}
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
@@ -164,14 +178,14 @@ export default function SearchPanel({ onClose }: { onClose: () => void }) {
               onClick={onClose}
               className="rounded-md px-3 py-1.5 text-sm text-gray-200 transition-colors hover:bg-gray-700 hover:text-white"
             >
-              Close
+              <Trans>Close</Trans>
             </button>
             <button
               type="submit"
               disabled={!term.trim() || status === 'searching'}
               className="rounded-md bg-purple-600 px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-purple-500 disabled:opacity-40"
             >
-              {status === 'searching' ? 'Searching…' : 'Search'}
+              {status === 'searching' ? t`Searching…` : t`Search`}
             </button>
           </div>
         </form>
@@ -180,27 +194,38 @@ export default function SearchPanel({ onClose }: { onClose: () => void }) {
           {status === 'error' && <p className="p-3 text-sm text-red-300">{error}</p>}
 
           {status === 'done' && hits.length === 0 && (
-            <p className="p-3 text-sm text-gray-300">Nothing matched.</p>
+            <p className="p-3 text-sm text-gray-300">
+              <Trans>Nothing matched.</Trans>
+            </p>
           )}
 
           {status === 'done' && blindRooms.length > 0 && (
             <p className="m-2 rounded-md bg-gray-700 p-3 text-xs text-gray-200">
-              {blindRooms.length} encrypted{' '}
-              {blindRooms.length === 1 ? 'conversation was' : 'conversations were'} not
-              searched: the server cannot read them. See the notes on search in the
-              documentation.
+              <Plural
+                value={blind}
+                one="# encrypted conversation was not searched: the server cannot read it."
+                other="# encrypted conversations were not searched: the server cannot read them."
+              />{' '}
+              <Trans>See the notes on search in the documentation.</Trans>
             </p>
           )}
 
           {hits.length > 0 && (
             <ul className="space-y-1">
-              {hits.map((hit) => (
+              {hits.map((hit) => {
+                const hitRoom = roomName(hit.roomId)
+                return (
                 <li key={hit.eventId}>
                   <button
                     type="button"
                     onClick={() => {
-                      selectRoom(hit.roomId)
                       onClose()
+                      // Opened as a link to the message, not just its room: a hit is
+                      // usually further back than the room has loaded, and the link
+                      // has the whole way there already (PermalinkOpener). It opens
+                      // the room, fetches the message, scrolls to it or opens its
+                      // thread, and says so when it cannot.
+                      window.location.hash = messageFragment(hit.roomId, hit.eventId)
                     }}
                     className="w-full rounded-md px-3 py-2 text-left transition-colors hover:bg-gray-700"
                   >
@@ -208,17 +233,17 @@ export default function SearchPanel({ onClose }: { onClose: () => void }) {
                       <span className="font-semibold text-gray-100">
                         {hit.senderDisplayName}
                       </span>
-                      <span>in {roomName(hit.roomId)}</span>
+                      <span>{t({ message: `in ${hitRoom}`, comment: 'Where a search hit was said: in a channel or conversation' })}</span>
                       <span className="ml-auto">{formatWhen(hit.timestamp)}</span>
                     </span>
                     <span className="mt-0.5 block text-sm text-gray-100">{hit.body}</span>
                   </button>
                 </li>
-              ))}
+                )
+              })}
             </ul>
           )}
         </div>
-      </div>
-    </div>
+    </Dialog>
   )
 }

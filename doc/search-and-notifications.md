@@ -14,8 +14,18 @@ in this repository is the screen and the live connection.
 
 ## Search
 
-Press **Search messages** above the channel list, or **Ctrl+K** (**Cmd+K** on a Mac).
+Press **Search messages** above the channel list. From the keyboard: **Ctrl+K** (**Cmd+K**
+on a Mac) opens [quick access](keyboard.md#quick-access); type the words and press
+**Enter**, and when no conversation or action fits, that searches for them.
 You can narrow a search to one channel or conversation, and to one person.
+
+A result opens at the message, not at the bottom of its channel. Most of what anybody
+searches for is older than what the channel has loaded, so a result taken only to the
+channel left them scrolling up for what they had just found. Clicking one does what
+opening a link to the message does ([README](../README.md), *Links to a message*): the channel
+opens, older history is fetched until the message is there, and it is scrolled into
+view; a reply in a thread opens in its thread. If the message is further back than one
+go fetches, or no longer there, a line above the conversation says which.
 
 ### Where the searching happens
 

@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import type { HistoryChoice, HistoryOptions } from '../types/matrix'
 
 /**
@@ -19,6 +20,10 @@ import type { HistoryChoice, HistoryOptions } from '../types/matrix'
  * is worth asking.
  *
  * See `doc/encryption.md`.
+ *
+ * The words are functions rather than constants, so that they are looked up
+ * in the language the screen is in when it draws, not the one the module was
+ * loaded in.
  */
 
 /** Either a question worth asking, or a fact worth stating. */
@@ -33,15 +38,16 @@ export type InviteHistoryView =
   | { kind: 'statement'; text: string }
 
 /** The two answers, as they are put to somebody. */
-export const HISTORY_OPTION_TEXT: Record<HistoryChoice, { label: string; hint: string }> = {
-  everything: {
-    label: 'Everything that was said before them',
-    hint: 'Trapez hands over the keys to this channel\'s past. Those only reach somebody whose own device has recovery set up.',
-  },
-  'from-join': {
-    label: 'Only what is said once they are in',
-    hint: 'Earlier messages stay unreadable to them.',
-  },
+export function historyOptionText(option: HistoryChoice): { label: string; hint: string } {
+  return option === 'everything'
+    ? {
+        label: t`Everything that was said before them`,
+        hint: t`Trapez hands over the keys to this channel's past. Those only reach somebody whose own device has recovery set up.`,
+      }
+    : {
+        label: t`Only what is said once they are in`,
+        hint: t`Earlier messages stay unreadable to them.`,
+      }
 }
 
 /**
@@ -52,30 +58,33 @@ export const HISTORY_OPTION_TEXT: Record<HistoryChoice, { label: string; hint: s
  * made while the channel was closed carry no such mark — so they are not in
  * the bundle an invitation sends, whatever the channel says today.
  */
-export const PARTIAL_PAST_NOTE =
-  'Whatever was said while this channel was holding its past back stays unreadable either way: those keys were never kept to be passed on.'
-
-const NOT_ENCRYPTED =
-  'This channel is not encrypted, so anyone who joins reads everything in it. Who may read a message is settled when it is sent, not when somebody arrives, so there is nothing to decide now.'
-
-const DEVICE_NOT_VERIFIED =
-  'This device is not verified, so it cannot hand over the keys to earlier messages — whoever you invite will find them unreadable. Verify this device in Settings to be able to pass the past on.'
-
-const FIXED: Record<HistoryChoice, string> = {
-  everything:
-    'New members of this channel are given everything that was said before them. Changing that takes a moderator.',
-  'from-join':
-    'New members of this channel start from the moment they join. Changing that takes a moderator.',
+export function partialPastNote(): string {
+  return t`Whatever was said while this channel was holding its past back stays unreadable either way: those keys were never kept to be passed on.`
 }
 
 /** Works out which of the two the screen is in. `null` until the room is known. */
 export function inviteHistoryView(options: HistoryOptions | null): InviteHistoryView | null {
   if (!options) return null
-  if (options.reach === 'future-only') return { kind: 'statement', text: NOT_ENCRYPTED }
-  if (options.blocker === 'device-not-verified') {
-    return { kind: 'statement', text: DEVICE_NOT_VERIFIED }
+  if (options.reach === 'future-only') {
+    return {
+      kind: 'statement',
+      text: t`This channel is not encrypted, so anyone who joins reads everything in it. Who may read a message is settled when it is sent, not when somebody arrives, so there is nothing to decide now.`,
+    }
   }
-  if (!options.mayChange) return { kind: 'statement', text: FIXED[options.choice] }
+  if (options.blocker === 'device-not-verified') {
+    return {
+      kind: 'statement',
+      text: t`This device is not verified, so it cannot hand over the keys to earlier messages — whoever you invite will find them unreadable. Verify this device in Settings to be able to pass the past on.`,
+    }
+  }
+  if (!options.mayChange) {
+    return {
+      kind: 'statement',
+      text: options.choice === 'everything'
+        ? t`New members of this channel are given everything that was said before them. Changing that takes a moderator.`
+        : t`New members of this channel start from the moment they join. Changing that takes a moderator.`,
+    }
+  }
 
   return { kind: 'choice', choice: options.choice, partialPast: options.choice === 'from-join' }
 }
