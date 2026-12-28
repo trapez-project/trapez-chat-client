@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import { plural, t } from '@lingui/core/macro'
 import { jumpToMessage } from '../utils/jumpToMessage'
@@ -6,7 +6,7 @@ import type { MatrixMessage } from '../types/matrix'
 import { useMatrix } from '../hooks/useMatrix'
 import { useCurrentRoom } from '../hooks/useCurrentRoom'
 import { useAttachmentUrl } from '../hooks/useAttachmentUrl'
-import { firstLinkIn } from '../utils/links'
+import { firstLinkIn, linksIn, webAddress } from '../utils/links'
 import { useReadAloud } from '../a11y/readAloud'
 import { spokenMessage } from '../a11y/speech'
 import { attachmentData, typeToOpen } from '../matrix/attachmentData'
@@ -276,6 +276,28 @@ function ProseBody({ html, onClick }: { html: string; onClick: (e: React.MouseEv
 }
 
 /**
+ * A message's text as it came, without formatting — which other Matrix apps
+ * send when nothing in it is Markdown — with each web address in it a link,
+ * as it would have been with formatting.
+ */
+function PlainBody({ text }: { text: string }) {
+  return (
+    <p className="prose-msg text-sm text-gray-800 wrap-break-word whitespace-pre-wrap">
+      {linksIn(text).map((part, i) => {
+        if ('text' in part) return <Fragment key={i}>{part.text}</Fragment>
+        const href = webAddress(part.url)
+        if (!href) return <Fragment key={i}>{part.url}</Fragment>
+        return (
+          <a key={i} href={href} target="_blank" rel="noopener noreferrer">
+            {part.url}
+          </a>
+        )
+      })}
+    </p>
+  )
+}
+
+/**
  * A small box for typing, used for editing a message and for replying to one.
  *
  * Enter sends and Escape gives up, the same two keys as the main message box,
@@ -535,7 +557,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
             {message.msgtype === 'm.text' && (
               message.formattedBody
                 ? <ProseBody html={message.formattedBody} onClick={handleProseClick} />
-                : <p className="text-sm text-gray-800 wrap-break-word whitespace-pre-wrap">{message.body}</p>
+                : <PlainBody text={message.body} />
             )}
             {message.msgtype === 'm.image' && <ImageAttachment message={message} />}
             {message.msgtype === 'm.video' && <VideoAttachment message={message} />}

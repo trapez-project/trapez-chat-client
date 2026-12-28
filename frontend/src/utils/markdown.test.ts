@@ -161,6 +161,22 @@ describe('toHtml — rendering the things people actually type', () => {
     expect(toHtml('meet at 14:30')).toContain('14:30')
   })
 
+  it('makes a link of a web address typed into a message', () => {
+    // Every colon used to be a place an emoji might start, and that cut
+    // `https` off from `://`: no address anybody typed became a link.
+    expect(toHtml('see https://example.com/a#b')).toContain('<a href="https://example.com/a#b"')
+  })
+
+  it('makes a link of an address with a port and colons, next to an emoji', () => {
+    const html = toHtml(':smile: http://localhost:5173/#/room/!abc:example.org/%24def')
+    expect(html).toContain('😄')
+    expect(html).toContain('<a href="http://localhost:5173/#/room/!abc:example.org/%24def"')
+  })
+
+  it('still finds a shortcode that follows a time', () => {
+    expect(toHtml('at 10:30:smile:')).toContain('😄')
+  })
+
   it('renders tables', () => {
     const html = toHtml('| a | b |\n|---|---|\n| 1 | 2 |')
     expect(html).toContain('<table>')
