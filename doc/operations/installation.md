@@ -685,7 +685,9 @@ written it down* without doing so. Decide before anybody signs in:
   envelope in a safe, whatever your organisation already trusts;
 - what happens when somebody leaves, or when a device is lost;
 - who notices that a new starter never set recovery up at all, which is the
-  common case and the one that costs the most later.
+  common case and the one that costs the most later. Trapez offers it on the
+  first screen after signing in, with the reason, until it is done. It cannot
+  make anybody do it.
 
 Nothing enforces any of this, and nothing can. See
 [doc/encryption.md](../encryption.md).

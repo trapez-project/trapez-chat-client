@@ -28,7 +28,7 @@ test.describe('Verifying one device from another', () => {
       try {
         // --- The device that holds the keys ------------------------------
         await signIn(deviceA, user)
-        await deviceA.getByRole('button', { name: 'Set up recovery' }).click()
+        await deviceA.getByRole('button', { name: 'Set up recovery', exact: true }).click()
         await deviceA.getByLabel('Your password').fill(user.password)
         await deviceA.getByRole('button', { name: 'Create a recovery key' }).click()
         await expect(deviceA.getByRole('region', { name: 'Recovery' }).locator('code'))
@@ -37,7 +37,7 @@ test.describe('Verifying one device from another', () => {
 
         // --- A second device, which it has never met ----------------------
         await signIn(deviceB, user)
-        await expect(deviceB.getByRole('button', { name: 'Unlock this device' }))
+        await expect(deviceB.getByRole('button', { name: 'Unlock this device', exact: true }))
           .toBeVisible({ timeout: 60_000 })
 
         await deviceB.getByRole('button', { name: 'Verify this device' }).click()

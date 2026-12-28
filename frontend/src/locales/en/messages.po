@@ -310,6 +310,10 @@ msgstr "A channel “#{duplicateName}” already exists and you are a member —
 msgid "A channel called #{nameTrimmed} already exists on this server, but it is not listed, so it does not show up in Browse Channels. Ask somebody in it to invite you."
 msgstr "A channel called #{nameTrimmed} already exists on this server, but it is not listed, so it does not show up in Browse Channels. Ask somebody in it to invite you."
 
+#: src/components/Welcome.tsx
+msgid "A conversation with one person or a few. It is encrypted: only the people in it can read it."
+msgstr "A conversation with one person or a few. It is encrypted: only the people in it can read it."
+
 #: src/a11y/speech.ts
 msgid "a link"
 msgstr "a link"
@@ -523,6 +527,7 @@ msgstr "Browse Channels"
 
 #: src/components/ChannelSidebar.tsx
 #: src/components/modals/JoinOrCreateModal.tsx
+#: src/components/Welcome.tsx
 msgid "Browse or create a channel"
 msgstr "Browse or create a channel"
 
@@ -607,6 +612,10 @@ msgstr "Channels"
 #: src/components/ChannelSidebar.tsx
 msgid "Channels and conversations"
 msgstr "Channels and conversations"
+
+#: src/components/Welcome.tsx
+msgid "Channels are where a team talks. Join one that is listed, or open a new one."
+msgstr "Channels are where a team talks. Join one that is listed, or open a new one."
 
 #: src/matrix/verification.ts
 msgid "Check that both devices show the same seven pictures, in the same order."
@@ -910,6 +919,10 @@ msgstr "Every message you can read here, from the first one, saved as a file on 
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "Everybody on this server can now find it and join it."
 msgstr "Everybody on this server can now find it and join it."
+
+#: src/components/Welcome.tsx
+msgid "Everything else, from any screen: press Ctrl+K and type what you are looking for."
+msgstr "Everything else, from any screen: press Ctrl+K and type what you are looking for."
 
 #: src/matrix/inviteHistory.ts
 msgid "Everything that was said before them"
@@ -1396,6 +1409,7 @@ msgid "New channel"
 msgstr "New channel"
 
 #: src/components/ChannelSidebar.tsx
+#: src/components/Welcome.tsx
 msgid "New direct message"
 msgstr "New direct message"
 
@@ -1527,6 +1541,10 @@ msgstr "Offline"
 #: src/components/PrivacySettings.tsx
 msgid "On"
 msgstr "On"
+
+#: src/components/Welcome.tsx
+msgid "One key, shown once, that brings your encrypted messages to your next device. Until then they live only in this browser, and signing out takes them along."
+msgstr "One key, shown once, that brings your encrypted messages to your next device. Until then they live only in this browser, and signing out takes them along."
 
 #: src/components/ChannelSidebar.tsx
 #: src/components/ChatArea.tsx
@@ -1890,10 +1908,6 @@ msgstr "Searching…"
 msgid "See the notes on search in the documentation."
 msgstr "See the notes on search in the documentation."
 
-#: src/components/ChatArea.tsx
-msgid "Select a channel to start chatting"
-msgstr "Select a channel to start chatting"
-
 #: src/components/MessageInput.tsx
 msgid "Send"
 msgstr "Send"
@@ -1932,6 +1946,7 @@ msgid "Set by your administrator. You cannot change this here."
 msgstr "Set by your administrator. You cannot change this here."
 
 #: src/components/RecoverySettings.tsx
+#: src/components/Welcome.tsx
 msgid "Set up recovery"
 msgstr "Set up recovery"
 
@@ -2369,6 +2384,10 @@ msgstr "They match"
 msgid "This account has been deactivated."
 msgstr "This account has been deactivated."
 
+#: src/components/Welcome.tsx
+msgid "This browser cannot read your encrypted messages yet. Your recovery key opens them."
+msgstr "This browser cannot read your encrypted messages yet. Your recovery key opens them."
+
 #: src/components/NotificationMenu.tsx
 msgid "This browser cannot show desktop notifications."
 msgstr "This browser cannot show desktop notifications."
@@ -2605,6 +2624,7 @@ msgid "Unlock"
 msgstr "Unlock"
 
 #: src/components/RecoverySettings.tsx
+#: src/components/Welcome.tsx
 msgid "Unlock this device"
 msgstr "Unlock this device"
 
@@ -2717,6 +2737,10 @@ msgstr "What's this channel about?"
 #: src/matrix/inviteHistory.ts
 msgid "Whatever was said while this channel was holding its past back stays unreadable either way: those keys were never kept to be passed on."
 msgstr "Whatever was said while this channel was holding its past back stays unreadable either way: those keys were never kept to be passed on."
+
+#: src/components/Welcome.tsx
+msgid "Where would you like to start?"
+msgstr "Where would you like to start?"
 
 #: src/matrix/roomMode.ts
 msgid "Who gets in is controlled; what is said is not hidden from whoever runs the server. That is a promise about how it is run, not something the arithmetic prevents."
