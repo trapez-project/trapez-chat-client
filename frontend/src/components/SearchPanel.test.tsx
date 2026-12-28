@@ -1,11 +1,16 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
 import { screen, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import SearchPanel from './SearchPanel'
 import { aRoom, renderWithMatrix } from '../test/matrix'
 import type { SearchHit } from '../types/matrix'
 import { matrixError } from '../test/matrixError'
+import { activateLanguage } from '../i18n/activate'
+
+afterEach(async () => {
+  await activateLanguage('en', document.documentElement)
+})
 
 /**
  * The search panel, against the fake Matrix context.
@@ -101,7 +106,24 @@ describe('SearchPanel', () => {
     await user.type(screen.getByLabelText('Search messages'), 'quarterly')
     await user.click(screen.getByRole('button', { name: 'Search' }))
 
-    expect(await screen.findByText(/1 encrypted conversation was not\s+searched: the server cannot read them/)).toBeInTheDocument()
+    expect(
+      await screen.findByText(/1 encrypted conversation was not searched: the server cannot read it\./),
+    ).toBeInTheDocument()
+  })
+
+  it('counts them in German, with the noun agreeing', async () => {
+    await activateLanguage('de', document.documentElement)
+    const searchMessages = vi.fn().mockResolvedValue(
+      outcome({ unsearchableRoomIds: ['!a:example.org', '!b:example.org'] }),
+    )
+    const { user } = open({ searchMessages })
+
+    await user.type(screen.getByLabelText('Nachrichten durchsuchen'), 'Quartal')
+    await user.click(screen.getByRole('button', { name: 'Suchen' }))
+
+    expect(
+      await screen.findByText(/2 verschlüsselte Unterhaltungen wurden nicht durchsucht/),
+    ).toBeInTheDocument()
   })
 
   it('reports a homeserver that will not search', async () => {

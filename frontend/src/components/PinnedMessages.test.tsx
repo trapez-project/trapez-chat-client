@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import PinnedMessages from './PinnedMessages'
 import { aMessage, renderWithMatrix } from '../test/matrix'
+import { activateLanguage } from '../i18n/activate'
 
 /**
  * The list of what a channel has pinned.
@@ -112,5 +113,25 @@ describe('the list itself', () => {
     await user.click(screen.getByRole('button', { name: 'Unpin the message from Bob' }))
 
     expect(matrix.togglePinned).toHaveBeenCalledWith('$pinned')
+  })
+})
+
+describe('the pinned strip in German', () => {
+  afterEach(async () => {
+    await activateLanguage('en', document.documentElement)
+  })
+
+  it('counts in German, and names whose message a button goes to', async () => {
+    await activateLanguage('de', document.documentElement)
+    const { user } = renderWithMatrix(<PinnedMessages />, {
+      pinnedEventIds: ['$pinned', '$gone'],
+      messages: [pinned],
+    })
+    await user.click(screen.getByRole('button', { name: /2 angeheftete Nachrichten/ }))
+    const list = screen.getByRole('dialog', { name: 'Angeheftete Nachrichten' })
+    expect(
+      within(list).getByRole('button', { name: `Zur angehefteten Nachricht von ${pinned.senderDisplayName}` }),
+    ).toBeInTheDocument()
+    expect(within(list).getByText('Diese Nachricht liegt nicht im geladenen Teil der Unterhaltung.')).toBeInTheDocument()
   })
 })

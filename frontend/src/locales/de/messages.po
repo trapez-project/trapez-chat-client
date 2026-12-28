@@ -25,6 +25,10 @@ msgstr "(Sie)"
 msgid "{0, plural, one {# member} other {# members}}"
 msgstr "{0, plural, one {# Mitglied} other {# Mitglieder}}"
 
+#: src/components/SearchPanel.tsx
+msgid "{blind, plural, one {# encrypted conversation was not searched: the server cannot read it.} other {# encrypted conversations were not searched: the server cannot read them.}}"
+msgstr "{blind, plural, one {# verschlüsselte Unterhaltung wurde nicht durchsucht: Der Server kann sie nicht lesen.} other {# verschlüsselte Unterhaltungen wurden nicht durchsucht: Der Server kann sie nicht lesen.}}"
+
 #: src/components/call/CallInvite.tsx
 msgid "{caller} is starting a call in {roomName}"
 msgstr "{caller} beginnt einen Anruf in {roomName}"
@@ -40,6 +44,10 @@ msgstr "{caller} beginnt einen Videoanruf in {roomName}"
 #: src/components/call/CallInvite.tsx
 msgid "{caller} is starting a video call with you"
 msgstr "{caller} beginnt einen Videoanruf mit Ihnen"
+
+#: src/components/PinnedMessages.tsx
+msgid "{count, plural, one {# pinned message} other {# pinned messages}}"
+msgstr "{count, plural, one {# angeheftete Nachricht} other {# angeheftete Nachrichten}}"
 
 #: src/components/UrlPreview.tsx
 msgid "{domain} could not be added to your list. Try again."
@@ -212,9 +220,21 @@ msgstr "alice  oder  alice, karl"
 msgid "All channels"
 msgstr "Alle Kanäle"
 
+#: src/components/ThreadSidebar.tsx
+msgid "Also post to #{roomName}"
+msgstr "Auch in #{roomName} senden"
+
+#: src/components/ThreadSidebar.tsx
+msgid "Also post to the channel"
+msgstr "Auch im Kanal senden"
+
 #: src/components/UrlPreview.tsx
 msgid "Always show previews from {domain}"
 msgstr "Vorschauen von {domain} immer anzeigen"
+
+#: src/components/PinnedMessages.tsx
+msgid "An attachment"
+msgstr "Ein Anhang"
 
 #: src/components/call/CallInvite.tsx
 msgid "Answer"
@@ -223,6 +243,10 @@ msgstr "Annehmen"
 #: src/matrix/roomMode.ts
 msgid "Anybody on this server can join this channel and read what is said here."
 msgstr "Alle auf diesem Server können diesem Kanal beitreten und lesen, was hier gesagt wird."
+
+#: src/components/SearchPanel.tsx
+msgid "anyone"
+msgstr "alle"
 
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "Anyone on this server can join"
@@ -343,8 +367,17 @@ msgstr "Kanäle und Unterhaltungen"
 #: src/components/modals/JoinOrCreateModal.tsx
 #: src/components/PermalinkOpener.tsx
 #: src/components/PrivacySettings.tsx
+#: src/components/SearchPanel.tsx
 msgid "Close"
 msgstr "Schließen"
+
+#: src/components/PinnedMessages.tsx
+msgid "Close pinned messages"
+msgstr "Angeheftete Nachrichten schließen"
+
+#: src/components/ThreadSidebar.tsx
+msgid "Close thread"
+msgstr "Thread schließen"
 
 #: src/components/MessageInput.tsx
 msgid "Code block"
@@ -536,6 +569,10 @@ msgstr "Ende-zu-Ende-verschlüsselt"
 msgid "Enter sends, Escape cancels"
 msgstr "Enter sendet, Esc bricht ab"
 
+#: src/components/SearchPanel.tsx
+msgid "Every channel and conversation"
+msgstr "Alle Kanäle und Unterhaltungen"
+
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "Everybody on this server can now find it and join it."
 msgstr "Alle auf diesem Server können ihn jetzt finden und ihm beitreten."
@@ -560,6 +597,11 @@ msgstr "Datei"
 msgid "Formatting"
 msgstr "Formatierung"
 
+#. Search filter: who wrote the message
+#: src/components/SearchPanel.tsx
+msgid "From"
+msgstr "Von"
+
 #: src/components/ChannelSidebar.tsx
 msgid "from {inviter}"
 msgstr "von {inviter}"
@@ -572,6 +614,10 @@ msgstr "allgemein"
 msgid "Give this group conversation (<0>{roomName}</0>) a permanent name. It will move to your channels list."
 msgstr "Geben Sie dieser Gruppenunterhaltung (<0>{roomName}</0>) einen dauerhaften Namen. Sie steht dann in Ihrer Liste der Kanäle."
 
+#: src/components/PinnedMessages.tsx
+msgid "Go to message"
+msgstr "Zur Nachricht"
+
 #: src/components/ChatArea.tsx
 msgid "Go to the beginning"
 msgstr "Zum Anfang"
@@ -583,6 +629,10 @@ msgstr "Zur Nachricht von {repliedSender}, auf die hier geantwortet wird"
 #: src/components/MessageBubble.tsx
 msgid "Go to the message this replies to"
 msgstr "Zur Nachricht, auf die hier geantwortet wird"
+
+#: src/components/PinnedMessages.tsx
+msgid "Go to the pinned message from {sender}"
+msgstr "Zur angehefteten Nachricht von {sender}"
 
 #: src/components/ComposerPreview.tsx
 msgid "Goes along with the message."
@@ -639,6 +689,21 @@ msgstr "So sieht Trapez ab Werk aus. Der Kontrast folgt diesem Gerät."
 #: src/components/MessageBubble.tsx
 msgid "Image"
 msgstr "Bild"
+
+#. Search filter: the channel or conversation to search in
+#: src/components/SearchPanel.tsx
+msgid "In"
+msgstr "In"
+
+#. Where a search hit was said: in a channel or conversation
+#: src/components/SearchPanel.tsx
+msgid "in {hitRoom}"
+msgstr "in {hitRoom}"
+
+#. Beside the heading of a thread: the channel it belongs to
+#: src/components/ThreadSidebar.tsx
+msgid "in #{roomName}"
+msgstr "in #{roomName}"
 
 #: src/components/PreviewDomainsSettings.tsx
 msgid "In an encrypted conversation a link shows a button first, and its preview is fetched only when somebody presses it. In conversations that are not encrypted, every link shows its preview without asking. Your administrator has set it so."
@@ -841,6 +906,10 @@ msgstr "Mitglieder – {memberCount}"
 msgid "Message #{roomName}"
 msgstr "Nachricht an #{roomName}"
 
+#: src/components/SearchPanel.tsx
+msgid "Message search"
+msgstr "Nachrichtensuche"
+
 #: src/components/EventSourceDialog.tsx
 msgid "Message source"
 msgstr "Quelltext der Nachricht"
@@ -906,6 +975,10 @@ msgstr "Es war keine Kamera verfügbar. Prüfen Sie, ob der Browser eine verwend
 msgid "No channels yet"
 msgstr "Noch keine Kanäle"
 
+#: src/components/EmojiPicker.tsx
+msgid "No emoji matches “{trimmed}”."
+msgstr "Kein Emoji passt zu „{trimmed}“. Gesucht wird nach den englischen Namen."
+
 #: src/components/ChatArea.tsx
 msgid "No messages yet"
 msgstr "Noch keine Nachrichten"
@@ -918,6 +991,10 @@ msgstr "Es war kein Mikrofon verfügbar. Prüfen Sie, ob der Browser eines verwe
 msgid "No public channels found."
 msgstr "Keine öffentlichen Kanäle gefunden."
 
+#: src/components/ThreadSidebar.tsx
+msgid "No replies yet"
+msgstr "Noch keine Antworten"
+
 #: src/matrix/roomMode.ts
 msgid "Nobody can switch this off. A conversation is encrypted from the moment it is made, or never."
 msgstr "Niemand kann das ausschalten. Eine Unterhaltung ist vom ersten Moment an verschlüsselt – oder nie."
@@ -929,6 +1006,10 @@ msgstr "Nicht verbunden"
 #: src/matrix/roomMode.ts
 msgid "Not encrypted"
 msgstr "Nicht verschlüsselt"
+
+#: src/components/SearchPanel.tsx
+msgid "Nothing matched."
+msgstr "Nichts gefunden."
 
 #: src/components/NotificationMenu.tsx
 msgid "Notifications"
@@ -1029,6 +1110,10 @@ msgstr "Personen auf diesem Server werden sofort hinzugefügt. Wer auf einem and
 msgid "People you can mention"
 msgstr "Personen, die Sie erwähnen können"
 
+#: src/components/EmojiPicker.tsx
+msgid "Pick an emoji"
+msgstr "Emoji auswählen"
+
 #: src/components/MessageBubble.tsx
 msgid "Pin this message"
 msgstr "Diese Nachricht anheften"
@@ -1036,6 +1121,10 @@ msgstr "Diese Nachricht anheften"
 #: src/components/MessageBubble.tsx
 msgid "Pinned"
 msgstr "Angeheftet"
+
+#: src/components/PinnedMessages.tsx
+msgid "Pinned messages"
+msgstr "Angeheftete Nachrichten"
 
 #: src/views/LoginView.tsx
 msgid "Please wait…"
@@ -1119,6 +1208,10 @@ msgstr "Antworten"
 msgid "Reply in thread"
 msgstr "Im Thread antworten"
 
+#: src/components/ThreadSidebar.tsx
+msgid "Reply in thread…"
+msgstr "Im Thread antworten…"
+
 #: src/components/MessageBubble.tsx
 msgid "Reply to {sender}"
 msgstr "{sender} antworten"
@@ -1147,11 +1240,21 @@ msgstr "Speichern"
 msgid "Saved to your account, so every device you sign in on looks the same."
 msgstr "In Ihrem Konto gespeichert, damit jedes Gerät, auf dem Sie sich anmelden, gleich aussieht."
 
+#: src/components/SearchPanel.tsx
+msgid "Search"
+msgstr "Suchen"
+
 #: src/components/ChannelToolbar.tsx
 msgid "Search and notifications"
 msgstr "Suche und Benachrichtigungen"
 
+#. The emoji names searched are English ones (from node-emoji): say so where the language is not English
+#: src/components/EmojiPicker.tsx
+msgid "Search emoji"
+msgstr "Emoji suchen (englische Namen)"
+
 #: src/components/ChannelToolbar.tsx
+#: src/components/SearchPanel.tsx
 msgid "Search messages"
 msgstr "Nachrichten durchsuchen"
 
@@ -1162,6 +1265,14 @@ msgstr "Suche, Linkvorschauen und Benachrichtigungen funktionieren hier."
 #: src/matrix/roomMode.ts
 msgid "Searching does not reach these messages — the server has nothing to look through. A search that skipped this conversation says so."
 msgstr "Die Suche erreicht diese Nachrichten nicht – der Server hat nichts, was er durchsuchen könnte. Eine Suche, die diese Unterhaltung auslässt, sagt das dazu."
+
+#: src/components/SearchPanel.tsx
+msgid "Searching…"
+msgstr "Suche läuft…"
+
+#: src/components/SearchPanel.tsx
+msgid "See the notes on search in the documentation."
+msgstr "Mehr dazu steht in den Hinweisen zur Suche in der Dokumentation."
 
 #: src/components/ChatArea.tsx
 msgid "Select a channel to start chatting"
@@ -1274,6 +1385,10 @@ msgstr "Gruppenunterhaltung beginnen"
 #: src/components/modals/AddUserToGroupDmModal.tsx
 msgid "Start new conversation"
 msgstr "Neue Unterhaltung beginnen"
+
+#: src/components/ThreadSidebar.tsx
+msgid "Start the discussion below"
+msgstr "Antworten Sie unten, um die Diskussion zu beginnen."
 
 #: src/components/MessageBubble.tsx
 msgid "Stop reading aloud"
@@ -1399,6 +1514,10 @@ msgstr "Der Server kann diesen Kanal nicht lesen – und auch nicht durchsuchen"
 msgid "The server could not find that."
 msgstr "Der Server hat das nicht gefunden."
 
+#: src/components/SearchPanel.tsx
+msgid "The server could not run this search."
+msgstr "Der Server konnte diese Suche nicht ausführen."
+
 #: src/utils/plainError.ts
 msgid "The server did not allow that."
 msgstr "Der Server hat das nicht erlaubt."
@@ -1514,6 +1633,10 @@ msgstr "Diese Nachricht kann auf diesem Gerät nicht gelesen werden – sie wurd
 msgid "This message is no longer loaded on this device. Scroll to it and try again."
 msgstr "Diese Nachricht ist auf diesem Gerät nicht mehr geladen. Scrollen Sie zu ihr und versuchen Sie es erneut."
 
+#: src/components/PinnedMessages.tsx
+msgid "This message is not in the part of the conversation that is loaded."
+msgstr "Diese Nachricht liegt nicht im geladenen Teil der Unterhaltung."
+
 #: src/utils/plainError.ts
 msgid "This needs an account on the server."
 msgstr "Dafür ist ein Konto auf dem Server nötig."
@@ -1530,9 +1653,17 @@ msgstr "Dieser Server lässt keine Kanäle unter „Kanäle durchsuchen“ eintr
 msgid "This server does not let channels be listed. Your administrator can allow it."
 msgstr "Dieser Server lässt keine Kanäle eintragen. Ihre Administration kann das erlauben."
 
+#: src/components/SearchPanel.tsx
+msgid "This server does not let you search here."
+msgstr "Dieser Server lässt Sie hier nicht suchen."
+
 #: src/matrix/rtc.ts
 msgid "This server does not offer calls yet. Ask whoever runs it to turn them on."
 msgstr "Dieser Server bietet noch keine Anrufe an. Bitten Sie Ihre Administration, sie einzuschalten."
+
+#: src/components/SearchPanel.tsx
+msgid "This server does not offer search."
+msgstr "Dieser Server bietet keine Suche an."
 
 #: src/views/LoginView.tsx
 msgid "This server does not take new accounts. Ask its administrator for one."
@@ -1545,6 +1676,14 @@ msgstr "Dieser Server bietet Anrufe an, hat aber keinen Medienserver eingerichte
 #: src/utils/plainError.ts
 msgid "This server wants a stronger password. Try a longer one."
 msgstr "Dieser Server verlangt ein stärkeres Passwort. Bitte wählen Sie ein längeres."
+
+#: src/components/ThreadSidebar.tsx
+msgid "Thread"
+msgstr "Thread"
+
+#: src/components/ThreadSidebar.tsx
+msgid "Thread replies"
+msgstr "Antworten im Thread"
 
 #: src/components/MessageBubble.tsx
 msgid "thread reply"
@@ -1614,7 +1753,16 @@ msgstr "Stummschaltung aufheben"
 msgid "Unordered list"
 msgstr "Aufzählung"
 
+#: src/components/PinnedMessages.tsx
+msgid "Unpin"
+msgstr "Nicht mehr anheften"
+
+#: src/components/PinnedMessages.tsx
+msgid "Unpin the message from {sender}"
+msgstr "Die Nachricht von {sender} nicht mehr anheften"
+
 #: src/components/MessageBubble.tsx
+#: src/components/PinnedMessages.tsx
 msgid "Unpin this message"
 msgstr "Diese Nachricht nicht mehr anheften"
 
@@ -1661,6 +1809,10 @@ msgstr "Was darf die Person von diesem Kanal lesen?"
 #: src/components/PrivacySettings.tsx
 msgid "What this client tells the server about you."
 msgstr "Was diese App dem Server über Sie mitteilt."
+
+#: src/components/SearchPanel.tsx
+msgid "what was said"
+msgstr "was gesagt wurde"
 
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "What's this channel about?"
