@@ -4,6 +4,7 @@ import { useMatrix } from '../../hooks/useMatrix'
 import CallStage from './CallStage'
 import { explainCallProblem, type CallParticipant } from '../../matrix/rtc'
 import { handleOf } from '../../utils/names'
+import { focusWhenThere } from '../../a11y/focusWhenThere'
 
 /**
  * The bar that stands above everything while a call is running.
@@ -63,8 +64,13 @@ export default function CallBar() {
           <Trans>The call could not start. {reason}</Trans>
         </p>
         <button
+          id="call-dismiss"
           type="button"
-          onClick={dismissCallProblem}
+          onClick={(event) => {
+            // The bar goes with the reason; the focus goes to the conversation.
+            focusWhenThere(['main-content'], event.currentTarget)
+            dismissCallProblem()
+          }}
           className="min-h-6 shrink-0 rounded-md px-2 py-1 font-semibold hover:bg-purple-800"
         >
           <Trans>Dismiss</Trans>
@@ -176,7 +182,6 @@ export default function CallBar() {
         <button
           type="button"
           onClick={() => void toggleCamera()}
-          aria-pressed={callCameraOn}
           className="flex min-h-6 items-center gap-1 rounded-md bg-purple-800 px-2 py-1 text-xs font-medium transition-colors hover:bg-purple-700"
         >
           <span aria-hidden="true">{callCameraOn ? '📹' : '📷'}</span>
@@ -186,17 +191,23 @@ export default function CallBar() {
         <button
           type="button"
           onClick={() => void toggleScreenShare()}
-          aria-pressed={callSharingScreen}
           className="flex min-h-6 items-center gap-1 rounded-md bg-purple-800 px-2 py-1 text-xs font-medium transition-colors hover:bg-purple-700"
         >
           <span aria-hidden="true">🖥️</span>
           {callSharingScreen ? t`Stop sharing` : t`Share screen`}
         </button>
 
+        {/*
+          The three buttons above say what they will do, and the words change
+          with the state: "Mute", then "Unmute". No `aria-pressed` with them,
+          or a screen reader says "Unmute, toggle button, pressed", which
+          reads as both at once. A label that changes or a pressed state that
+          changes, never both.
+        */}
         <button
+          id="call-mute"
           type="button"
           onClick={() => void toggleMute()}
-          aria-pressed={callMuted}
           className="flex min-h-6 items-center gap-1 rounded-md bg-purple-800 px-2 py-1 text-xs font-medium transition-colors hover:bg-purple-700"
         >
           <span aria-hidden="true">{callMuted ? '🔇' : '🎙️'}</span>
@@ -205,7 +216,12 @@ export default function CallBar() {
 
         <button
           type="button"
-          onClick={() => void leaveCall()}
+          onClick={(event) => {
+            // The bar goes; the focus goes to the conversation rather than
+            // to the start call button, where a second Enter would rejoin.
+            focusWhenThere(['main-content'], event.currentTarget)
+            void leaveCall()
+          }}
           className="min-h-6 rounded-md bg-red-600 px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-red-500"
         >
           <Trans>Leave</Trans>

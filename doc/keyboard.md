@@ -87,12 +87,36 @@ Inside them:
 | **Home** / **End** | Move to the first or last button |
 | **Escape** | Closes the account menu |
 
+### Calls
+
+The call bar and the panel for a ringing call come straight after *Skip to the
+conversation*, so they are a few presses of Tab from the top of the page. A ringing
+call does not take the focus from whatever you are typing.
+
+| What you press | Where the focus goes |
+|---|---|
+| **Start call** | Stays on the button, which now says *Leave call* |
+| **Answer**, on a ringing call | To *Mute* in the call bar |
+| **Decline**, on a ringing call | To the conversation |
+| **Leave**, in the call bar | To the conversation, not back to *Start call*, where a second Enter would join again |
+
+*Mute*, *Turn camera on* and *Share screen* say what they will do and change their
+words with the state: *Unmute*, *Turn camera off*, *Stop sharing*.
+
+### Settings panels
+
+*Display*, *Read aloud* and *Privacy* open a small panel with the focus in it. Tab moves
+through it and then on into the conversation, and **Escape** closes it and puts the
+focus back on its button. *Recovery* opens below its button and leaves the focus there,
+and the next Tab goes into it.
+
 ---
 
 ## How this is tested
 
 `e2e/specs/keyboard.spec.ts` covers signing in, the skip link, dialog focus, controls
-that only appear on hover, the formatting row, and a thread opened, answered and closed
-from the keyboard. `e2e/specs/quick-access.spec.ts` covers going to a conversation and
+that only appear on hover, the formatting row, a thread opened, answered and closed
+from the keyboard, each settings panel opened, changed and closed, and a call started,
+muted and left, and a ringing one answered, with the focus checked after each step. `e2e/specs/quick-access.spec.ts` covers going to a conversation and
 opening a panel with the focus in it. The component tests cover each list's keys one by
 one. The method behind it all is described in [accessibility.md](accessibility.md).

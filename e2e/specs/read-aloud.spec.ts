@@ -1,67 +1,16 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { publicRoom, registerUser, sayAs, uniqueName } from '../fixtures/synapse'
 import { openChannel, sendMessage, signIn, timeline } from '../fixtures/app'
+import { LOCAL, REMOTE, spoken, withSpeechStandIn } from '../fixtures/speech'
 
 /**
  * Reading messages aloud.
  *
- * Headless Chromium has a speech engine with nothing behind it, so each
- * browser here gets a stand-in that writes down what it was asked to say
- * instead of saying it. The voices it lists are the point of the second
- * test: Trapez must refuse a voice that speaks somewhere other than here.
+ * Each browser here gets the speech stand-in from `fixtures/speech.ts`, which
+ * writes down what it was asked to say instead of saying it. The voices it
+ * lists are the point of the second test: Trapez must refuse a voice that
+ * speaks somewhere other than here.
  */
-
-type Voice = { voiceURI: string; name: string; lang: string; localService: boolean; default: boolean }
-
-const LOCAL: Voice = { voiceURI: 'local-en', name: 'Local English', lang: 'en-US', localService: true, default: true }
-const REMOTE: Voice = {
-  voiceURI: 'Google US English',
-  name: 'Google US English',
-  lang: 'en-US',
-  localService: false,
-  default: false,
-}
-
-async function withSpeechStandIn(context: BrowserContext, voices: Voice[]) {
-  await context.addInitScript((list: Voice[]) => {
-    const spoken: string[] = []
-    ;(window as unknown as { spoken: string[] }).spoken = spoken
-    class Utterance {
-      text: string
-      voice: unknown = null
-      lang = ''
-      rate = 1
-      pitch = 1
-      onstart: (() => void) | null = null
-      onend: (() => void) | null = null
-      onerror: (() => void) | null = null
-      constructor(text: string) {
-        this.text = text
-      }
-    }
-    Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: Utterance, configurable: true })
-    Object.defineProperty(window, 'speechSynthesis', {
-      configurable: true,
-      value: {
-        getVoices: () => list,
-        speak(u: Utterance) {
-          spoken.push(u.text)
-          setTimeout(() => {
-            u.onstart?.()
-            setTimeout(() => u.onend?.(), 50)
-          }, 0)
-        },
-        cancel() {},
-        addEventListener() {},
-        removeEventListener() {},
-      },
-    })
-  }, voices)
-}
-
-function spoken(page: Page): Promise<string[]> {
-  return page.evaluate(() => (window as unknown as { spoken: string[] }).spoken)
-}
 
 test('a message is read out on request, and new ones as they arrive', async ({ browser }) => {
   const channel = uniqueName('aloud')
