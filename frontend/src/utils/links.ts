@@ -11,3 +11,23 @@ const LINK = /https?:\/\/[^\s<>"']+/
 export function firstLinkIn(text: string): string | undefined {
   return text.match(LINK)?.[0]
 }
+
+/**
+ * The address a card may point at: the link itself if it is a web address,
+ * otherwise nothing.
+ *
+ * A card's link comes from text somebody typed — in the message box, or in a
+ * message from anywhere — and an `href` runs whatever a `javascript:` address
+ * says. `firstLinkIn` only ever finds `http(s)://`, but the card should not
+ * depend on every caller having asked it.
+ */
+export function webAddress(url: string): string | undefined {
+  let parsed: URL
+  try {
+    parsed = new URL(url)
+  } catch {
+    return undefined
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return undefined
+  return parsed.href
+}
