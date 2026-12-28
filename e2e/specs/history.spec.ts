@@ -146,6 +146,15 @@ test.describe('What arrived while you were elsewhere', () => {
     await openChannel(page, elsewhere)
     await postMessage(alice, watchedId, 'something bob has not read')
 
+    // The list says so before he goes back: beside the name for the eye, in
+    // the name for a screen reader.
+    // Chrome puts a space between the row's parts, the test DOM does not:
+    // the comma, and the pause it makes, is what matters.
+    const unreadRow = page.getByRole('button', { name: new RegExp(`^${watched}\\s*, 1 unread message$`) })
+    await expect(unreadRow).toBeVisible({ timeout: 20_000 })
+    // The conversation that is open counts nothing: it is being read.
+    await expect(page.getByRole('button', { name: new RegExp(`^${elsewhere}\\s*, \\d+ unread`) })).toHaveCount(0)
+
     await openChannel(page, watched)
 
     await expect(page.getByText('1 new message')).toBeVisible({ timeout: 20_000 })
@@ -157,6 +166,10 @@ test.describe('What arrived while you were elsewhere', () => {
     // whole point of it being there.
     await page.getByRole('button', { name: 'Jump to the first unread message' }).click()
     await expect(timeline(page).getByText('something bob has not read')).toBeVisible()
+
+    // Read, and the count does not come back when he leaves again.
+    await openChannel(page, elsewhere)
+    await expect(page.getByRole('button', { name: watched, exact: true })).toBeVisible()
   })
 
   test('a channel that was read through has no line in it', async ({ page }) => {

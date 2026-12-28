@@ -124,6 +124,47 @@ export async function devicesOf(user: TestUser): Promise<string[]> {
 }
 
 /**
+ * Whether the homeserver holds encryption keys for this device of the user.
+ *
+ * Asked with the registration token, like `devicesOf`, so the answer does not
+ * depend on the browser's session.
+ */
+export async function serverHasKeysFor(user: TestUser, deviceId: string): Promise<boolean> {
+  const response = await fetch(`${SYNAPSE}/_matrix/client/v3/keys/query`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${user.accessToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ device_keys: { [user.userId]: [deviceId] } }),
+  })
+  if (!response.ok) {
+    throw new Error(`Could not query keys: ${response.status} ${await response.text()}`)
+  }
+  const body = (await response.json()) as { device_keys?: Record<string, Record<string, unknown>> }
+  return body.device_keys?.[user.userId]?.[deviceId] !== undefined
+}
+
+/**
+ * Makes the homeserver forget one device, its keys with it, the way a wipe
+ * or a restore of an older backup does, while the browser goes on believing
+ * it is that device.
+ */
+export async function serverForgetsDevice(user: TestUser, deviceId: string): Promise<void> {
+  const response = await fetch(`${SYNAPSE}/_matrix/client/v3/devices/${encodeURIComponent(deviceId)}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${user.accessToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      auth: {
+        type: 'm.login.password',
+        identifier: { type: 'm.id.user', user: user.username },
+        password: user.password,
+      },
+    }),
+  })
+  if (!response.ok) {
+    throw new Error(`Could not delete ${deviceId}: ${response.status} ${await response.text()}`)
+  }
+}
+
+/**
  * A call to the client-server API as this user, for a test that needs the
  * homeserver to do something without a browser: create a room, join one, say
  * something.
@@ -137,7 +178,8 @@ export async function matrixApi(
   const response = await fetch(`${SYNAPSE}/_matrix/client/v3${path}`, {
     method,
     headers: { Authorization: `Bearer ${user.accessToken}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    // A GET or HEAD with a body is refused by fetch itself.
+    body: method === 'GET' || method === 'HEAD' ? undefined : JSON.stringify(body),
   })
   if (!response.ok) throw new Error(`${method} ${path}: ${response.status} ${await response.text()}`)
   return (await response.json()) as Record<string, unknown>

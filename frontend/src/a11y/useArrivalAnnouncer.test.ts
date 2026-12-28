@@ -38,16 +38,16 @@ describe('useArrivalAnnouncer', () => {
   it('says nothing about the history a room opens with', () => {
     const { result } = setup({ room: '!a', messages: [msg(), msg(), msg()] })
     act(() => vi.advanceTimersByTime(2000))
-    expect(result.current).toBe('')
+    expect(result.current.text).toBe('')
   })
 
   it('announces one new message once the moment has passed', () => {
     const a = msg()
     const { result, rerender } = setup({ room: '!a', messages: [a] })
     rerender({ room: '!a', messages: [a, msg({ body: 'lunch?' })] })
-    expect(result.current).toBe('')
+    expect(result.current.text).toBe('')
     act(() => vi.advanceTimersByTime(1000))
-    expect(result.current).toBe('Bob: lunch?')
+    expect(result.current.text).toBe('Bob: lunch?')
   })
 
   it('gathers messages arriving close together into one sentence', () => {
@@ -61,7 +61,7 @@ describe('useArrivalAnnouncer', () => {
     act(() => vi.advanceTimersByTime(400))
     rerender({ room: '!a', messages: [a, b, c, msg()] })
     act(() => vi.advanceTimersByTime(1000))
-    expect(result.current).toBe('3 new messages from Bob and Carol')
+    expect(result.current.text).toBe('3 new messages from Bob and Carol')
   })
 
   it('says nothing when older history is loaded above', () => {
@@ -69,7 +69,36 @@ describe('useArrivalAnnouncer', () => {
     const { result, rerender } = setup({ room: '!a', messages: [a] })
     rerender({ room: '!a', messages: [msg(), msg(), a] })
     act(() => vi.advanceTimersByTime(2000))
-    expect(result.current).toBe('')
+    expect(result.current.text).toBe('')
+  })
+
+  it('keeps where the announced burst starts, and how many it counted', () => {
+    const a = msg()
+    const { result, rerender } = setup({ room: '!a', messages: [a] })
+    expect(result.current.burst).toBeNull()
+
+    const b = msg()
+    const c = msg({ sender: '@carol:test', senderDisplayName: 'Carol' })
+    rerender({ room: '!a', messages: [a, b, c] })
+    act(() => vi.advanceTimersByTime(1000))
+    expect(result.current.burst).toEqual({ firstEventId: b.eventId, count: 2 })
+
+    // The next burst replaces it.
+    const d = msg()
+    rerender({ room: '!a', messages: [a, b, c, d] })
+    act(() => vi.advanceTimersByTime(1000))
+    expect(result.current.burst).toEqual({ firstEventId: d.eventId, count: 1 })
+  })
+
+  it('offers no way back to the room it has left', () => {
+    const a = msg()
+    const { result, rerender } = setup({ room: '!a', messages: [a] })
+    rerender({ room: '!a', messages: [a, msg()] })
+    act(() => vi.advanceTimersByTime(1000))
+    expect(result.current.burst).not.toBeNull()
+
+    rerender({ room: '!b', messages: [msg()] })
+    expect(result.current.burst).toBeNull()
   })
 
   it('says nothing about the room it has just left', () => {
@@ -78,7 +107,7 @@ describe('useArrivalAnnouncer', () => {
     rerender({ room: '!a', messages: [a, msg()] })
     rerender({ room: '!b', messages: [msg(), msg()] })
     act(() => vi.advanceTimersByTime(2000))
-    expect(result.current).toBe('')
+    expect(result.current.text).toBe('')
   })
 
   it('says nothing about history that fills the room a moment after it opened', () => {
@@ -86,7 +115,7 @@ describe('useArrivalAnnouncer', () => {
     act(() => vi.advanceTimersByTime(100))
     rerender({ room: '!a', messages: [msg({ timestamp: Date.now() - 5_000 }), msg({ timestamp: Date.now() - 2_000 })] })
     act(() => vi.advanceTimersByTime(2000))
-    expect(result.current).toBe('')
+    expect(result.current.text).toBe('')
   })
 
   it('announces the first message in a room that was empty', () => {
@@ -94,7 +123,7 @@ describe('useArrivalAnnouncer', () => {
     act(() => vi.advanceTimersByTime(5000))
     rerender({ room: '!a', messages: [msg({ timestamp: Date.now(), body: 'first!' })] })
     act(() => vi.advanceTimersByTime(1000))
-    expect(result.current).toBe('Bob: first!')
+    expect(result.current.text).toBe('Bob: first!')
   })
 
   it('tells two identical announcements apart, so the second is read too', () => {
@@ -105,7 +134,7 @@ describe('useArrivalAnnouncer', () => {
     act(() => vi.advanceTimersByTime(1000))
     rerender({ room: '!a', messages: [a, b, msg({ body: 'ok' })] })
     act(() => vi.advanceTimersByTime(1000))
-    expect(result.current).toBe('Bob: ok ')
+    expect(result.current.text).toBe('Bob: ok ')
   })
 
   it('stays quiet about your own messages', () => {
@@ -113,6 +142,6 @@ describe('useArrivalAnnouncer', () => {
     const { result, rerender } = setup({ room: '!a', messages: [a] })
     rerender({ room: '!a', messages: [a, msg({ sender: '@me:test' })] })
     act(() => vi.advanceTimersByTime(2000))
-    expect(result.current).toBe('')
+    expect(result.current.text).toBe('')
   })
 })

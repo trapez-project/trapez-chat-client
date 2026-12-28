@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../../hooks/useMatrix'
 import { TILE_LIMIT, onCamera, screenShareIn, speakerToShow } from '../../matrix/rtc'
 import type { CallParticipant } from '../../matrix/rtc'
@@ -35,6 +36,7 @@ export default function CallStage({
   participants: CallParticipant[]
   nameOf: (userId: string) => string
 }) {
+  const { t } = useLingui()
   // Who held the stage a moment ago, so that it does not jump on every
   // "mhm". Kept in state and adjusted during the render that needs it, which
   // is React's own answer to deriving a value that has a memory.
@@ -77,7 +79,7 @@ export default function CallStage({
       )}
 
       <ul
-        aria-label={featured === undefined ? 'Cameras' : 'Other cameras'}
+        aria-label={featured === undefined ? t`Cameras` : t`Other cameras`}
         className={
           featured === undefined
             ? `grid min-h-0 gap-2 overflow-y-auto ${columnsFor(cameras.length)}`
@@ -118,6 +120,7 @@ function VideoTile({
   featured?: boolean
 }) {
   const { attachCallVideo } = useMatrix()
+  const { t } = useLingui()
   const video = useRef<HTMLVideoElement>(null)
   const identity = participant.mediaIdentity
 
@@ -131,7 +134,11 @@ function VideoTile({
 
   const speaking = participant.media?.speaking === true
   const label =
-    source === 'screen' ? `${name} is showing their screen` : name + (participant.isSelf ? ' (you)' : '')
+    source === 'screen'
+      ? t`${name} is showing their screen`
+      : participant.isSelf
+        ? t({ message: `${name} (you)`, comment: 'Your own name on your camera picture in a call' })
+        : name
 
   return (
     <div

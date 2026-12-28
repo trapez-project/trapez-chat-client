@@ -167,7 +167,7 @@ describe('forgetting what was stored', () => {
       writable: true,
     })
 
-    await expect(forgetStoredData('@alice:example.org')).resolves.toBeUndefined()
+    await expect(forgetStoredData('@alice:example.org')).resolves.toBe(true)
   })
 
   it('can forget only the keys, leaving what was synced', async () => {
@@ -177,6 +177,12 @@ describe('forgetting what was stored', () => {
 
     expect(deleteDatabase.mock.calls.flat()).toEqual(cryptoDatabasesFor('@alice:example.org'))
     expect(deleteDatabase).not.toHaveBeenCalledWith(syncDatabaseName('@alice:example.org'))
+  })
+
+  it('says so when something is still held open by another tab', async () => {
+    fakeIndexedDB('onblocked')
+
+    await expect(forgetStoredData('@alice:example.org')).resolves.toBe(false)
   })
 
   it('says so when the keys are still held open and have not gone yet', async () => {

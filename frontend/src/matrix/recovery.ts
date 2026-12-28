@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { decodeRecoveryKey } from 'matrix-js-sdk/lib/crypto-api/recovery-key'
 import type { MatrixClient } from 'matrix-js-sdk'
 import type { CrossSigningStatus, SecretStorageStatus } from 'matrix-js-sdk/lib/crypto-api'
@@ -193,22 +194,15 @@ export type RecoveryProblem = (typeof RECOVERY_PROBLEMS)[number]
 export function explainRecoveryProblem(problem: RecoveryProblem): string {
   switch (problem) {
     case 'no-crypto':
-      return (
-        'Encryption is not running on this device, so there is nothing to set up yet. ' +
-        'Open Trapez over https, or over the address localhost on this machine.'
-      )
+      return t`Encryption is not running on this device, so there is nothing to set up yet. Open Trapez over https, or over the address localhost on this machine.`
     case 'wrong-password':
-      return 'That is not your password. Setting up recovery asks for it because it changes who your account trusts.'
+      return t`That is not your password. Setting up recovery asks for it because it changes who your account trusts.`
     case 'wrong-key':
-      return 'That recovery key is not right. Check for a missing or swapped character — the key is checked as a whole, so one wrong letter fails all of it.'
+      return t`That recovery key is not right. Check for a missing or swapped character — the key is checked as a whole, so one wrong letter fails all of it.`
     case 'storage-failed':
-      return (
-        'The key store could not be created on the server. Your account may now trust ' +
-        'this device even though recovery is not set up — try again, and if it keeps ' +
-        'failing, tell whoever runs the server.'
-      )
+      return t`The key store could not be created on the server. Your account may now trust this device even though recovery is not set up — try again, and if it keeps failing, tell whoever runs the server.`
     case 'failed':
-      return 'This did not work. Try again, and if it keeps failing, tell whoever runs the server.'
+      return t`This did not work. Try again, and if it keeps failing, tell whoever runs the server.`
   }
 }
 

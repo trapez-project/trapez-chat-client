@@ -214,17 +214,22 @@ with a title and a picture is what people expect from a chat. Before you keep
 them, know what they tell others:
 
 - **The site behind a link sees your server ask for it:** your server's address,
-  and roughly when the message was first shown to somebody. A link made for one
+  and roughly when somebody first asked for the preview. A link made for one
   reader, such as a shared document with a token in it or a tracking link in a
-  newsletter, thereby tells whoever made it that the message arrived.
+  newsletter, thereby tells whoever made it that the message was read.
 - **A link that does something when it is opened can be used up by the
   preview.** One-time sign-in links, unsubscribe links, and approval links that
-  do not ask again are fetched by Synapse before the person they were meant for
-  clicks them.
+  do not ask again are fetched by Synapse, possibly before the person they were
+  meant for clicks them.
 - **Your server learns the links it previews.** It keeps each page's title and
   picture in its media store. In encrypted conversations those are only the
-  links somebody asked to preview, or whose domain is on a list; see
-  [Encrypted rooms get previews only when somebody asks](../admin-configuration.md#encrypted-rooms-get-previews-only-when-somebody-asks).
+  links somebody asked to preview, or whose domain is on a list.
+
+Trapez softens the first two by asking first: a link shows a button, and
+Synapse visits the page only when somebody presses it, unless its domain is on
+a list or you set `urlPreview.openRooms` to `"automatic"`. Other Matrix clients
+on your server need not ask. See
+[Every link asks first](../admin-configuration.md#every-link-asks-first).
 
 If any of that matters where you run Trapez, switch previews off in both
 places: here, and with `urlPreview.enabled: false` in the client's
@@ -694,7 +699,7 @@ Four things. Miss any one and the restore does not work:
 |---|---|---|
 | The database | the `postgres_data` volume | every message, room and account |
 | The signing key | `data/synapse/*.signing.key` | the server's identity; cannot be regenerated |
-| The media store | `data/synapse/media_store/` | every file and avatar anyone uploaded |
+| The media store | `data/synapse/media_store/` | every file and avatar anyone uploaded. Files from encrypted rooms are ciphertext whose keys are in the encrypted messages, so neither you nor the backup can open them, only the people in the room ([why](../encryption.md#files)) |
 | `.env` and `data/synapse/*.yaml` | the host | the stack does not start without them |
 
 Dump the database rather than copying the volume while it runs:
@@ -717,14 +722,32 @@ the server back. The browsers stay where they were. Each one still remembers
 which device it is and still holds that device's keys, and nothing on the
 server can reach in and change that.
 
-What happens next looks like a bug in Trapez, and it is not one. The browser
-signs in again as the device it remembers. The server, which has never heard
-of that device or has an older copy of it, accepts it without its keys. The
-browser believes it handed them over long ago and does not send them again.
-Encrypted messages to that device then go unreadable, and verification no
-longer matches what the server holds.
+The browser signs in again as the device it remembers. The server, which
+has never heard of that device, makes a new one under the same name, without
+keys. The browser believes it handed its keys over long ago and does not send
+them again. Encrypted messages to that device then go unreadable, and the
+rooms the browser kept from the old server stay on screen.
 
-So, in this order:
+**Trapez notices this by itself.** Each time it starts, a browser asks the
+server whether it still has this device's keys. When the server says no, the
+browser deletes what it kept for that account, both the rooms and the keys,
+before opening any of it, and starts the device afresh. The person then
+unlocks the encrypted history with the recovery key, as on any new device. A
+server that cannot be reached does not count as an answer: nothing is deleted
+on a guess.
+
+Two cases it does not cover:
+
+- **Another Trapez tab still holds the data open.** The data cannot be
+  deleted while that tab has it, so this session starts without encryption
+  and says *Encryption did not start*. Once the other tab is closed, the next
+  start is clean.
+- **The backup already had this device.** The server then has its keys, so
+  the browser keeps its own. Verifications made after the backup are gone
+  from the server and have to be made again.
+
+Signing out before a planned wipe is still the tidy way, because it also
+covers those two cases:
 
 1. **Before a planned wipe, everybody signs out**, in every browser and on
    every phone. Signing out deletes what the browser stored for that account,
@@ -733,12 +756,12 @@ So, in this order:
 3. Everybody signs in again. Each browser is a new device now, and unlocks the
    encrypted history with the recovery key, as any new device does.
 
-After a restore that nobody saw coming, there was no chance to sign out first.
-Ask everybody to sign out once and sign in again. Signing out also works when
-the server no longer knows the session: Trapez deletes the browser's data
-whether or not the server answers. Anyone who cannot sign out, because the
-sign-in page is all they get, can delete the site's data in the browser's
-settings instead.
+After a restore that nobody saw coming, signing in again is enough. If
+something still looks wrong, signing out and in again starts over by hand.
+That works even when the server no longer knows the session, because Trapez
+deletes the browser's data whether or not the server answers. Anyone who
+cannot sign out, because the sign-in page is all they get, can delete the
+site's data in the browser's settings instead.
 
 A wipe also takes everything that lives in the account, because the account
 goes with it: language, display settings, notification choices, and each
@@ -763,12 +786,13 @@ were written, not as defaults.
 | A public channel shows up in Browse Channels for whoever made it, and for nobody else | the homeserver does not let anybody list channels: `room_list_publication_rules` is missing, which Synapse reads as "nobody", or says `deny`. Set `- action: allow` (step 5) and restart `matrix-backend`. A channel made before that stays unlisted until somebody who moderates it presses **List** beside it in Browse Channels, where it is marked *not listed* |
 | `Permission denied` editing anything under `data/synapse` | those files belong to uid 991, the user Synapse runs as. Use `sudo` |
 | Other servers cannot find yours | no `.well-known` files and port 8448 closed; the federation tester says which |
-| The disk fills up | the media store. Nothing deletes anything yet: Synapse's `media_retention` settings are the lever, and monitoring is M6 |
+| The disk fills up | the media store. Nothing deletes anything yet: Synapse's `media_retention` settings are the lever, and monitoring is M6. Every link somebody sends with a preview adds a picture of up to 1 MB there ([why](../admin-configuration.md#adding-a-preview-to-a-message)) |
 | A call connects but nobody hears anything | 7882/udp is closed, or the published media port and the one in `deploy/rtc/livekit.yaml` are different numbers. There is no error message for either |
+| In a call, one person has sound and picture. The other sees their own camera, a black tile and *Connecting…*, and drops out after a few seconds. Swap who joins first and the fault swaps too | the SFU is on two Docker networks. It then has two addresses in each family: it binds its media socket to one, and the kernel sends the packets it starts itself out of the other. The host drops those unless they answer something that came in first, and the second person to join is the one the SFU has to reach first. Over IPv4, masquerade rewrites the source and hides the fault; over IPv6 it shows. Give `livekit` one network. `python3 scripts/check-rtc.py --static` refuses a second one in `docker-compose.prod.yml`, but it does not read an override file of your own. On a running stack, `docker inspect <project>-livekit-1 -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}'` must print one name. Found and fixed on our own test instance |
 | Starting a call says something went wrong | the three spellings of the SFU's address disagree, or the registration file still has a placeholder in it. `python3 scripts/check-rtc.py --static` reads the first; `docker compose -f docker-compose.prod.yml logs lk-jwt-service` says the second |
 | Synapse will not start, and the log names `matrix-rtc.yaml` | step 7 was skipped. The stack passes that file to Synapse whether or not you want calls |
 | A fix should be live, and a tab does not have it | compare the line at the foot of the channel list with the commit you rolled out. A different commit means the tab is older: it offers a reload within five minutes, or at once when you switch back to it. The same commit with a build time older than your rollout means the image was not rebuilt |
-| After a wipe or a restore, messages to some people stay unreadable, or verifying a device no longer works | their browser still remembers a device from before. The server does not have its keys any more, and the browser does not send them again. They sign out and in again, and unlock with the recovery key. See [Starting over, or going back to a backup](#starting-over-or-going-back-to-a-backup) |
+| After a wipe or a restore, messages to some people stay unreadable, or verifying a device no longer works | their browser still remembers a device from before. Trapez repairs that by itself on the next start, unless another Trapez tab held the data open at the time (the start then says *Encryption did not start*) or the backup already had that device. In either case they sign out and in again, and unlock with the recovery key. See [Starting over, or going back to a backup](#starting-over-or-going-back-to-a-backup) |
 | Creating an encrypted channel or starting a conversation says *Encryption did not start in this browser* | the page is not served over HTTPS, or a private window refuses to store anything. Older versions had a third cause: an earlier device of the same account left its keys in the browser. Trapez now clears those by itself on the next sign-in |
 | Everything starts, and the client offers no call at all | the homeserver is too old for MatrixRTC. It does not complain: a Synapse that does not know these experimental features ignores them, and `/_matrix/client/versions` then does not advertise `org.matrix.msc4143`. Needs v1.167.1 or newer |
 

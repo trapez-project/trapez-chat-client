@@ -12,10 +12,10 @@ import {
 } from 'matrix-js-sdk/lib/matrixrtc'
 import {
   CallError,
+  type CallProblem,
   RING_LIFETIME_MS,
   canJoinCalls,
   membersMayJoinCalls,
-  explainCallProblem,
   includesSelf,
   livekitUrlFrom,
   memberIdFor,
@@ -86,7 +86,7 @@ export function useCall(
   const [callRoomId, setCallRoomId] = useState<string | null>(null)
   const [callMemberships, setCallMemberships] = useState<CallMembership[]>([])
   const [roomCallMemberships, setRoomCallMemberships] = useState<CallMembership[]>([])
-  const [callProblem, setCallProblem] = useState<string | null>(null)
+  const [callProblem, setCallProblem] = useState<CallProblem | null>(null)
   const [joining, setJoining] = useState(false)
   const [rings, setRings] = useState<IncomingCall[]>([])
 
@@ -186,7 +186,7 @@ export function useCall(
         // Pressing the button the instant a channel is joined can get here:
         // the client opens the room before the room is in its store. Saying
         // so beats a button that does nothing.
-        setCallProblem(explainCallProblem('room-not-ready'))
+        setCallProblem('room-not-ready')
         return
       }
 
@@ -195,7 +195,7 @@ export function useCall(
       // who is in the call, and the whole thing fails quietly: connected, and
       // nobody there. Better to say so before any of it starts.
       if (!window.isSecureContext) {
-        setCallProblem(explainCallProblem('insecure-page'))
+        setCallProblem('insecure-page')
         return
       }
 
@@ -272,7 +272,7 @@ export function useCall(
           // No microphone is survivable: the person is in the call and can
           // listen. Anything else means there is no call to be in.
           if (error instanceof CallError && error.problem === 'no-microphone') {
-            setCallProblem(explainCallProblem('no-microphone'))
+            setCallProblem('no-microphone')
           } else {
             throw error
           }
@@ -281,8 +281,8 @@ export function useCall(
         await hangUp()
         setCallProblem(
           error instanceof CallError
-            ? explainCallProblem(error.problem)
-            : explainCallProblem('connection'),
+            ? error.problem
+            : 'connection',
         )
       } finally {
         setJoining(false)
@@ -296,12 +296,16 @@ export function useCall(
     await hangUp()
   }, [hangUp])
 
+  const dismissCallProblem = useCallback((): void => {
+    setCallProblem(null)
+  }, [])
+
   const toggleMute = useCallback(async (): Promise<void> => {
     try {
       await media.setMuted(!media.getState().muted)
     } catch (error) {
       setCallProblem(
-        error instanceof CallError ? explainCallProblem(error.problem) : explainCallProblem('no-microphone'),
+        error instanceof CallError ? error.problem : 'no-microphone',
       )
     }
   }, [media])
@@ -311,7 +315,7 @@ export function useCall(
       try {
         await media.selectMicrophone(deviceId)
       } catch {
-        setCallProblem(explainCallProblem('no-microphone'))
+        setCallProblem('no-microphone')
       }
     },
     [media],
@@ -322,7 +326,7 @@ export function useCall(
       await media.setCameraEnabled(!media.getState().cameraOn)
     } catch (error) {
       setCallProblem(
-        error instanceof CallError ? explainCallProblem(error.problem) : explainCallProblem('no-camera'),
+        error instanceof CallError ? error.problem : 'no-camera',
       )
     }
   }, [media])
@@ -332,7 +336,7 @@ export function useCall(
       try {
         await media.selectCamera(deviceId)
       } catch {
-        setCallProblem(explainCallProblem('no-camera'))
+        setCallProblem('no-camera')
       }
     },
     [media],
@@ -516,7 +520,7 @@ export function useCall(
       await media.setScreenShareEnabled(!media.getState().sharingScreen)
     } catch (error) {
       setCallProblem(
-        error instanceof CallError ? explainCallProblem(error.problem) : explainCallProblem('no-screen'),
+        error instanceof CallError ? error.problem : 'no-screen',
       )
     }
   }, [media])
@@ -544,6 +548,9 @@ export function useCall(
     if (currentUserId === null) return
     return () => {
       void hangUp()
+      // Now that a failed call stays on screen until it is read, it would
+      // otherwise greet whoever signs in next.
+      setCallProblem(null)
     }
   }, [currentUserId, hangUp])
 
@@ -587,6 +594,7 @@ export function useCall(
     answerCall,
     declineCall,
     leaveCall,
+    dismissCallProblem,
     toggleMute,
     selectMicrophone,
     toggleCamera,

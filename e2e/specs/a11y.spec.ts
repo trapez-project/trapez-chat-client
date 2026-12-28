@@ -61,6 +61,8 @@ type A11yScreen =
   | 'exportHistory'
   | 'encryptedLink'
   | 'privacySettings'
+  | 'codeBlock'
+  | 'messageSource'
 
 /** Asserts on one screen: no violation of any kind. */
 async function check(page: Page, screen: A11yScreen) {
@@ -151,6 +153,25 @@ test.describe('Accessibility', () => {
     await check(page, 'leaveChannel')
   })
 
+  test('a code block with its Copy button, and the message source', async ({ page }) => {
+    const channel = uniqueName('a11ycode')
+    const user = await registerUser('a11ycode')
+
+    await signIn(page, user)
+    await createChannel(page, channel)
+    await sendMessage(page, channel, '```js\nconst answer = 42\n```')
+
+    const block = timeline(page).locator('pre').first()
+    await expect(block).toContainText('const answer = 42', { timeout: 30_000 })
+    // Hovered, so that the button is drawn and its contrast measured.
+    await block.hover()
+    await check(page, 'codeBlock')
+
+    await timeline(page).getByRole('button', { name: 'View the message source' }).first().click()
+    await expect(page.getByRole('dialog', { name: 'Message source' })).toBeVisible()
+    await check(page, 'messageSource')
+  })
+
   test('an open thread', async ({ page }) => {
     const channel = uniqueName('a11ythread')
     const user = await registerUser('a11ythread')
@@ -210,7 +231,7 @@ test.describe('Accessibility', () => {
     await page.route('**/config.json', async (route) => {
       const response = await route.fetch()
       const config = await response.json()
-      config.urlPreview = { ...config.urlPreview, encryptedRoomDomains: ['example.net'] }
+      config.urlPreview = { ...config.urlPreview, domains: ['example.net'] }
       await route.fulfill({ response, json: config })
     })
     const channel = uniqueName('a11ypreview')

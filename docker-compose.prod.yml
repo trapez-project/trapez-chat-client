@@ -122,6 +122,13 @@ services:
     image: "livekit/livekit-server:${LIVEKIT_VERSION:-v1.14.1}"
     restart: unless-stopped
     command: ["--config", "/config/livekit.yaml"]
+    # One network, the stack's default, and never a second. On two networks
+    # the SFU has two addresses in each family: it binds its media socket to
+    # one, and the kernel sends the packets it starts itself out of the other.
+    # The host drops those unless they answer something that came in first,
+    # so whoever joins a call second gets no media at all. IPv4 masquerade
+    # hides the mistake; IPv6 does not. Found on our own test instance.
+    # `scripts/check-rtc.py --static` refuses a second network here.
     volumes:
       - ./deploy/rtc/livekit.yaml:/config/livekit.yaml:ro
       # The secret the SFU and the token service share. 0600, owned by root:

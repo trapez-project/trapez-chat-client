@@ -2,7 +2,8 @@
 
 > **What exists today:** conversations and private channels are end-to-end
 > encrypted, every room says which mode it is in, and a device that lacks the
-> keys says so and asks for them. Open channels are not encrypted, on purpose.
+> keys says so and asks for them. Files sent there are encrypted before they are
+> uploaded. Open channels are not encrypted, on purpose.
 > Link previews in an encrypted room are fetched only when somebody presses for
 > one, or by themselves for the domains on a list. What is not built: the
 > recording member of mode B. See [ROADMAP.md](../ROADMAP.md).
@@ -111,6 +112,21 @@ and the account trusts both. Only one verification runs at a time — a second
 request arriving mid-comparison would swap the pictures on screen, and
 somebody halfway through comparing would confirm an exchange they never
 looked at.
+
+## Seeing what the server holds
+
+Every message has *View the message source* among its controls. In an
+encrypted room it shows the event twice: as this device decrypted it, and as
+the server holds it, which is an `m.room.encrypted` event with a ciphertext and
+the routing around it — sender, room, time, the session it belongs to — and
+nothing of what was said. The claims on this page can be checked there,
+message by message, without a database or an administrator.
+
+The keys to a message's files are left out of both halves, wherever they sit:
+`file.key` on an attachment and on the picture of a preview sent with it.
+Source is what people paste into a ticket or a chat with support, and whoever
+has a file's key and the file can open it. What is left is what a fault is
+found in. The key stays on this device, where the file opens as usual.
 
 ## Which rooms are encrypted
 
@@ -224,9 +240,48 @@ change it, rather than offering a control that the server would refuse.
 | Feature | In an encrypted room |
 |---|---|
 | Search | The homeserver cannot index what it cannot read. A search that skipped a room says so rather than reporting no results. |
-| Link previews | Not fetched by themselves. The homeserver fetches previews so that nobody's address reaches the far site — and asking it for one hands it a link out of a conversation it cannot read. So under a link there is a button, *Show a preview of example.org*, with the line *Your server fetches it, and sees the link to do so*, and the homeserver is asked only when somebody presses it: their decision, about that one link. Domains on a list load without the question: the administrator's (`urlPreview.encryptedRoomDomains` in `config.json`, for the company's own intranet and tools) and each person's own, kept in their account and filled with *Always show previews from example.org* under a link. The Privacy panel shows both. See [admin-configuration.md](admin-configuration.md#domains-that-preview-without-asking). |
+| Link previews | Not fetched by themselves, here or anywhere else, and here not even when the administrator lets open rooms preview by themselves. The homeserver fetches previews so that nobody's address reaches the far site — and asking it for one hands it a link out of a conversation it cannot read. So under a link there is a button, *Show a preview of example.org*, with the line *Your server fetches it, and sees the link to do so*, and the homeserver is asked only when somebody presses it: their decision, about that one link. Domains on a list load without the question: the administrator's (`urlPreview.domains` in `config.json`, for the company's own intranet and tools) and each person's own, kept in their account and filled with *Always show previews from example.org* under a link. The Privacy panel shows both. See [admin-configuration.md](admin-configuration.md#domains-that-preview-without-asking). A preview that came inside the message from its sender is encrypted with it, picture included, and shown without asking anybody's server for anything; see [Previews that come with the message](admin-configuration.md#previews-that-come-with-the-message). Trapez sends one the same way: under the message box, *Add a preview of example.org* asks the sender's own server once, with the hint *It is encrypted with the message*, and the card and a copy of its picture go inside the encrypted message; see [Adding a preview to a message](admin-configuration.md#adding-a-preview-to-a-message). |
+| Files | Encrypted in the browser before the upload, so the server stores ciphertext and cannot make a thumbnail of it: a picture is fetched whole and opened on the device. See [Files](#files). |
 | History for latecomers | Asked when somebody is invited, and the answer is carried out by handing over the keys or not. See [What a newcomer may read](#what-a-newcomer-may-read). |
 | Notifications | Unaffected. Trapez builds them from the synced timeline, which this device has already decrypted, rather than from the push payload. |
+
+## Files
+
+A room encrypts its events, and a file is not an event. It is uploaded to the
+server's media store first, and the message only points at it. Uploaded as it
+is, the file lies readable on the server, and on every server in the
+federation that fetches it for one of its own users, next to a message that
+nobody outside the room can read.
+
+So in an encrypted room Trapez encrypts the file in the browser before the
+upload, with a key made for that one file, and uploads the ciphertext under no
+name. The key, the file's name and its type go into the message, which the
+room's encryption covers. The scheme is the one the Matrix specification
+defines (AES-256 in counter mode, with a SHA-256 hash of the ciphertext), so
+the files of other clients that do the same, Element among them, open here as
+well. A file whose ciphertext does not match its hash is not opened: counter
+mode would turn altered bytes into altered content without a word, and the
+hash is what notices.
+
+What that costs:
+
+- **No thumbnails from the server.** It cannot scale a picture it cannot read,
+  so a picture is fetched whole and opened on the device. On a slow line a
+  large photo takes as long as the photo.
+- **Nothing for the server to scan.** A virus scanner or a data-loss filter on
+  the media store sees ciphertext.
+
+Files sent to an encrypted room before Trapez did this stay as they were:
+readable on the server. Nothing re-encrypts them, because nothing could take
+the readable copy back from the servers that already fetched it. Such a file,
+and any file another client uploads that way, says so under it: *This file was
+stored unencrypted: the server can read it.* The client is the only place that
+can tell. An encrypted file points at its address next to its key, a readable
+one points at its address alone.
+
+An export of the conversation lists a file with its address and marks it
+`encrypted`, but carries no key. The export is about what was said, and a key
+in a file on somebody's disk would outlive the conversation's protection.
 
 ## What the engine does already
 
@@ -261,6 +316,16 @@ back through recovery, as it does on any new device. Only that one refusal
 leads to deleting anything. When the engine fails for any other reason, the
 keys stay.
 
+The opposite case comes from the server's side. After a wipe, or a restore of
+a backup older than the device, the server has forgotten a device that the
+browser still remembers. The browser signs in as it, the server makes a new
+device under the same name without keys, and the engine, which believes its
+keys were handed over long ago, never sends them again. So before it opens
+anything, the browser asks the server for this device's keys. When the server
+has none, it deletes what it kept for the account, rooms and keys alike, and
+starts the device afresh; the history comes back through recovery. A server
+that cannot be asked is no answer, and nothing is deleted then.
+
 ## A message this device cannot read
 
 The SDK decrypts in place, so a message it could read looks like any other by
@@ -273,6 +338,19 @@ from a broken client. They are shown now, with the actual reason: either that
 encryption never started here, which the person can do something about, or that
 the message was sent to a set of devices this one is not in, which is
 end-to-end encryption working exactly as intended.
+
+Not everything encrypted in a room is a message, and encryption hides which
+is which. A call is the case that showed it: every join and every leave is an
+event in the room, encrypted like everything else, so a device without the
+keys drew a morning of calls as a dozen messages it could not read. On the test
+instance, twelve of fifteen were the call's own signalling.
+
+Two things stay readable on every encrypted event, because the server needs
+them: whether it is a *sticky* event (MSC4354, which is what a call membership
+is), and what other event it relates to. An unreadable event that is sticky,
+or that refers to, annotates or edits another event, is left out. Read, none
+of those would be a message of its own either. What remains is shown as
+before: a message, or a reply, this device cannot open.
 
 ## No spare key
 

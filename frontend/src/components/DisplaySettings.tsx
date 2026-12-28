@@ -11,6 +11,7 @@ import {
 } from '../a11y/display'
 import Toggle from './ui/Toggle'
 import { HEADER_PANEL } from './ui/headerPanel'
+import { usePaletteAction } from '../palette/paletteContext'
 
 /**
  * How Trapez looks and which language it speaks: contrast, the size of the
@@ -32,6 +33,14 @@ export default function DisplaySettings() {
   const [open, setOpen] = useState(false)
   const dialogRef = useRef<HTMLDivElement>(null)
   const openerRef = useRef<HTMLButtonElement>(null)
+  // Opening moves the focus into the panel, as a click does.
+  usePaletteAction({
+    id: 'display',
+    label: t`Display settings`,
+    keywords: t`theme contrast text size dark light`,
+    scope: 'workspace',
+    run: () => setOpen(true),
+  })
   const ids = useId()
   const preset = matchingPreset(display)
 

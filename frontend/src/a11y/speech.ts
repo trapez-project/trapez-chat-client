@@ -1,3 +1,5 @@
+import { plural, t } from '@lingui/core/macro'
+import { POLL_ENTRY } from '../matrix/polls'
 /**
  * What the read-aloud function says for a message.
  *
@@ -19,18 +21,39 @@ export interface Readable {
   msgtype: string
   fileName?: string
   unreadable?: 'no-key'
+  call?: { video: boolean }
 }
 
-const ATTACHMENT: Record<string, string> = {
-  'm.image': 'a picture',
-  'm.video': 'a video',
-  'm.audio': 'a recording',
-  'm.file': 'a file',
+/**
+ * "Anna sent a picture", as a whole sentence for each kind, without the full
+ * stop: German wraps the verb around the object ("Anna hat ein Bild
+ * gesendet"), so the sentence cannot be built from "sent" and "a picture".
+ * Shared with the screen reader's line about new messages (`arrivals.ts`).
+ * `null` for a message that is not an attachment.
+ */
+export function attachmentSentence(name: string, msgtype: string, fileName?: string): string | null {
+  switch (msgtype) {
+    case 'm.image':
+      return fileName ? t`${name} sent a picture, ${fileName}` : t`${name} sent a picture`
+    case 'm.video':
+      return fileName ? t`${name} sent a video, ${fileName}` : t`${name} sent a video`
+    case 'm.audio':
+      return fileName ? t`${name} sent a recording, ${fileName}` : t`${name} sent a recording`
+    case 'm.file':
+      return fileName ? t`${name} sent a file, ${fileName}` : t`${name} sent a file`
+    default:
+      return null
+  }
 }
 
-function lineCount(code: string): string {
+/** Said for a message this device has no key for, without the full stop. */
+export function unreadableSentence(name: string): string {
+  return t`${name} sent a message this device cannot read`
+}
+
+function codeBlock(code: string): string {
   const lines = code.replace(/\n$/, '').split('\n').length
-  return lines === 1 ? 'one line' : `${lines} lines`
+  return plural(lines, { one: 'Code block, one line', other: 'Code block, # lines' })
 }
 
 function hostOf(url: string): string | null {
@@ -53,19 +76,19 @@ export function speakableBody(body: string): string {
   let text = body
 
   // Fenced code first, before anything else can look inside it.
-  text = text.replace(/```[^\n]*\n?([\s\S]*?)```/g, (_, code: string) => ` Code block, ${lineCount(code)}. `)
+  text = text.replace(/```[^\n]*\n?([\s\S]*?)```/g, (_, code: string) => ` ${codeBlock(code)}. `)
 
   // A link written as [text](url) keeps its text; a bare address is named
   // by the site it points to.
   text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '$1')
   text = text.replace(/https?:\/\/[^\s<>()]+/g, (url) => {
     const host = hostOf(url)
-    return host ? `a link to ${host}` : 'a link'
+    return host ? t`a link to ${host}` : t`a link`
   })
 
   text = text
-    .replace(/^\s*[-*+] \[[xX]\]\s+/gm, 'Done: ')
-    .replace(/^\s*[-*+] \[ \]\s+/gm, 'To do: ')
+    .replace(/^\s*[-*+] \[[xX]\]\s+/gm, () => `${t({ message: 'Done:', comment: 'Read aloud before a ticked item of a task list' })} `)
+    .replace(/^\s*[-*+] \[ \]\s+/gm, () => `${t({ message: 'To do:', comment: 'Read aloud before an unticked item of a task list' })} `)
     .replace(/^\s{0,3}#{1,6}\s+/gm, '')
     .replace(/^\s*>\s?/gm, '')
     .replace(/^\s*[-*+]\s+/gm, '')
@@ -85,10 +108,16 @@ export function speakableBody(body: string): string {
 /** One message, as the read-aloud function says it. */
 export function spokenMessage(message: Readable): string {
   const name = message.senderDisplayName || message.sender
-  if (message.unreadable) return `${name} sent a message this device cannot read.`
-  const attachment = ATTACHMENT[message.msgtype]
-  if (attachment) return `${name} sent ${attachment}${message.fileName ? `, ${message.fileName}` : ''}.`
+  if (message.unreadable) return `${unreadableSentence(name)}.`
+  if (message.call) return message.call.video ? t`${name} started a video call.` : t`${name} started a call.`
+  const attachment = attachmentSentence(name, message.msgtype, message.fileName)
+  if (attachment) return `${attachment}.`
   const body = speakableBody(message.body)
   if (message.msgtype === 'm.emote') return `${name} ${body}`
+  if (message.msgtype === POLL_ENTRY) {
+    // The question, then the answers, each as a sentence of its own.
+    const question = body
+    return t`${name} started a poll: ${question}`
+  }
   return `${name}: ${body}`
 }

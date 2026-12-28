@@ -94,17 +94,42 @@ describe('getAppConfig', () => {
   })
 
   it("reads the administrator's preview domains, and drops what is not one", async () => {
-    respondWith({ urlPreview: { encryptedRoomDomains: ['Intranet.Example.com', 'not a domain', 7, '*.git.example.com'] } })
+    respondWith({ urlPreview: { domains: ['Intranet.Example.com', 'not a domain', 7, '*.git.example.com'] } })
 
     const config = await getAppConfig()
 
-    expect(config.urlPreview).toEqual({ enabled: true, encryptedRoomDomains: ['git.example.com', 'intranet.example.com'] })
+    expect(config.urlPreview).toEqual({
+      enabled: true,
+      openRooms: 'ask',
+      domains: ['git.example.com', 'intranet.example.com'],
+    })
+  })
+
+  it('still reads the list under its old name, so that a file written for it keeps working', async () => {
+    respondWith({ urlPreview: { encryptedRoomDomains: ['intranet.example.com'], domains: ['git.example.com'] } })
+
+    expect((await getAppConfig()).urlPreview.domains).toEqual(['git.example.com', 'intranet.example.com'])
   })
 
   it('has no preview domains unless the file lists them', async () => {
-    respondWith({ urlPreview: { enabled: true, encryptedRoomDomains: 'intranet.example.com' } })
+    respondWith({ urlPreview: { enabled: true, domains: 'intranet.example.com' } })
 
-    expect((await getAppConfig()).urlPreview.encryptedRoomDomains).toEqual([])
+    expect((await getAppConfig()).urlPreview.domains).toEqual([])
+  })
+
+  it('asks before previewing in open rooms unless the file says automatic', async () => {
+    respondWith({ urlPreview: { enabled: true } })
+    expect((await getAppConfig()).urlPreview.openRooms).toBe('ask')
+
+    resetAppConfigForTests()
+    respondWith({ urlPreview: { openRooms: 'automatic' } })
+    expect((await getAppConfig()).urlPreview.openRooms).toBe('automatic')
+  })
+
+  it('asks when the open-room setting is misspelt: the mistake costs a press, not a link', async () => {
+    respondWith({ urlPreview: { openRooms: 'automatically' } })
+
+    expect((await getAppConfig()).urlPreview.openRooms).toBe('ask')
   })
 })
 

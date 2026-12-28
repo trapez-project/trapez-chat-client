@@ -1,99 +1,77 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
+import { Plural, Trans, useLingui } from '@lingui/react/macro'
+import { plural, t } from '@lingui/core/macro'
 import { jumpToMessage } from '../utils/jumpToMessage'
 import type { MatrixMessage } from '../types/matrix'
 import { useMatrix } from '../hooks/useMatrix'
+import { useCurrentRoom } from '../hooks/useCurrentRoom'
+import { useAttachmentUrl } from '../hooks/useAttachmentUrl'
+import { firstLinkIn, linksIn, webAddress } from '../utils/links'
+import { messageLink, ownLinkFragment } from '../utils/permalink'
+import { copyText } from '../utils/clipboard'
 import { useReadAloud } from '../a11y/readAloud'
 import { spokenMessage } from '../a11y/speech'
-import { authedFetch } from '../matrix/sessionWorker'
+import { formatSize, saveAttachment } from '../utils/saveAttachment'
+import { typeToOpen } from '../matrix/attachmentData'
 import UnreadableMessage from './UnreadableMessage'
 import { isRemoved } from '../matrix/messages'
+import { POLL_ENTRY } from '../matrix/polls'
+import PollCard from './PollCard'
 import type { ReactionGroup } from '../matrix/messages'
 import { toggleCheckbox } from '../utils/markdown'
 import AuthImg from './AuthImg'
 import EmojiPicker from './EmojiPicker'
 import UrlPreview from './UrlPreview'
+import EventSourceDialog from './EventSourceDialog'
+import { useCodeCopyButtons } from '../hooks/useCodeCopyButtons'
 import { initialsOf } from '../utils/names'
 
-const URL_RE = /https?:\/\/[^\s<>"']+/g
 
 function formatTime(ts: number) {
   return new Date(ts).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
 }
 
-function formatSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
-
-// Fetches a file with auth headers and returns a blob URL — used for video/audio
-function useAuthUrl(mxcUrl: string | undefined) {
-  const { mxcToHttp } = useMatrix()
-  const [blobUrl, setBlobUrl] = useState<string | null>(null)
-  const ref = useRef<string | null>(null)
-
-  useEffect(() => {
-    if (!mxcUrl) return
-    const httpUrl = mxcToHttp(mxcUrl)
-    if (!httpUrl) return
-    let cancelled = false
-    authedFetch(httpUrl)
-      .then((r) => { if (!r.ok) throw new Error(`${r.status}`); return r.blob() })
-      .then((blob) => {
-        if (cancelled) return
-        if (ref.current) URL.revokeObjectURL(ref.current)
-        const u = URL.createObjectURL(blob)
-        ref.current = u
-        setBlobUrl(u)
-      })
-      .catch(() => {})
-    return () => { cancelled = true }
-  }, [mxcUrl, mxcToHttp])
-
-  useEffect(() => () => { if (ref.current) URL.revokeObjectURL(ref.current) }, [])
-  return blobUrl
-}
-
-// Download a file with auth headers and trigger a browser save dialog
-async function downloadFile(
-  mxcUrl: string,
-  filename: string,
-  mimeType: string | undefined,
-  mxcToHttp: (u: string) => string | null,
-) {
-  const url = mxcToHttp(mxcUrl)
-  if (!url) return
-  const r = await authedFetch(url)
-  const blob = await r.blob()
-  const objectUrl = URL.createObjectURL(blob)
-
-  // PDFs: open in new tab so the browser PDF viewer handles it
-  if (mimeType === 'application/pdf' || mimeType?.startsWith('text/')) {
-    window.open(objectUrl, '_blank')
-  } else {
-    const a = document.createElement('a')
-    a.href = objectUrl
-    a.download = filename
-    a.click()
-  }
-  setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000)
-}
-
 // ── File attachment renderers ────────────────────────────────────────────────
 
+/**
+ * Says so under a file that lies readable on the server although its room is
+ * encrypted.
+ *
+ * Trapez itself sent files like that before it encrypted them, and any client
+ * may still do it. Such a file stays readable to the server, and to every
+ * server that fetched it, whatever the room's padlock says — and the only one
+ * who can tell is the client, which sees `url` where an encrypted file has
+ * `file`. Saying nothing would let the padlock speak for it.
+ */
+function StoredReadable({ message }: { message: MatrixMessage }) {
+  const room = useCurrentRoom()
+  if (room?.encrypted !== true || !message.fileUrl || message.fileEncryption) return null
+  return (
+    <p className="mt-1 text-xs text-amber-800">
+      <Trans>This file was stored unencrypted: the server can read it.</Trans>
+    </p>
+  )
+}
+
 function ImageAttachment({ message }: { message: MatrixMessage }) {
+  const { t } = useLingui()
+  const image = useAttachmentUrl(message, 600)
   return (
     <div className="mt-1.5 max-w-sm overflow-hidden rounded-lg border border-gray-200">
       <div
         className="relative bg-gray-100"
         style={{ maxHeight: 320 }}
       >
-        <AuthImg
-          mxcUrl={message.fileUrl}
-          size={600}
-          className="block max-h-80 w-auto max-w-full object-contain"
-          alt={message.fileName ?? 'image'}
-        />
+        {image.url && (
+          <img
+            src={image.url}
+            className="block max-h-80 w-auto max-w-full object-contain"
+            alt={message.fileName ?? t`Image`}
+          />
+        )}
+        {image.failed && (
+          <p className="px-3 py-6 text-xs text-gray-600"><Trans>The image could not be loaded.</Trans></p>
+        )}
       </div>
       <div className="flex items-center justify-between px-2 py-1 text-xs text-gray-500">
         <span className="truncate">{message.fileName}</span>
@@ -104,12 +82,14 @@ function ImageAttachment({ message }: { message: MatrixMessage }) {
 }
 
 function VideoAttachment({ message }: { message: MatrixMessage }) {
-  const blobUrl = useAuthUrl(message.fileUrl)
+  const video = useAttachmentUrl(message)
   return (
     <div className="mt-1.5 max-w-sm overflow-hidden rounded-lg border border-gray-200 bg-black">
-      {blobUrl
-        ? <video controls src={blobUrl} className="max-h-64 w-full" preload="metadata" />
-        : <div className="flex h-24 items-center justify-center text-xs text-gray-400">Loading video…</div>
+      {video.url
+        ? <video controls src={video.url} className="max-h-64 w-full" preload="metadata" />
+        : <div className="flex h-24 items-center justify-center text-xs text-gray-400">
+            {video.failed ? <Trans>The video could not be loaded.</Trans> : <Trans>Loading video…</Trans>}
+          </div>
       }
       <div className="px-2 py-1 text-xs text-gray-500">{message.fileName}</div>
     </div>
@@ -117,12 +97,14 @@ function VideoAttachment({ message }: { message: MatrixMessage }) {
 }
 
 function AudioAttachment({ message }: { message: MatrixMessage }) {
-  const blobUrl = useAuthUrl(message.fileUrl)
+  const audio = useAttachmentUrl(message)
   return (
     <div className="mt-1.5 max-w-sm rounded-lg border border-gray-200 bg-gray-50 p-2">
-      {blobUrl
-        ? <audio controls src={blobUrl} className="w-full" />
-        : <p className="text-xs text-gray-400">Loading audio…</p>
+      {audio.url
+        ? <audio controls src={audio.url} className="w-full" />
+        : <p className="text-xs text-gray-600">
+            {audio.failed ? <Trans>The recording could not be loaded.</Trans> : <Trans>Loading audio…</Trans>}
+          </p>
       }
       <p className="mt-1 truncate text-xs text-gray-500">{message.fileName}</p>
     </div>
@@ -131,19 +113,21 @@ function AudioAttachment({ message }: { message: MatrixMessage }) {
 
 function FileAttachment({ message }: { message: MatrixMessage }) {
   const { mxcToHttp } = useMatrix()
+  const { t } = useLingui()
   const [downloading, setDownloading] = useState(false)
 
   async function handleDownload() {
     if (!message.fileUrl) return
     setDownloading(true)
     try {
-      await downloadFile(message.fileUrl, message.fileName ?? 'file', message.mimeType, mxcToHttp)
+      await saveAttachment(message, message.fileName ?? t`file`, mxcToHttp)
     } finally {
       setDownloading(false)
     }
   }
 
-  const isPdf = message.mimeType === 'application/pdf'
+  // Said as it will happen: a PDF or a text file opens in a tab, anything else is saved.
+  const opens = typeToOpen(message.mimeType) !== null
 
   return (
     <button
@@ -158,12 +142,12 @@ function FileAttachment({ message }: { message: MatrixMessage }) {
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-gray-800">{message.fileName}</p>
         <p className="text-xs text-gray-400">
-          {message.mimeType ?? 'File'}
+          {message.mimeType ?? t`File`}
           {message.fileSize != null && ` · ${formatSize(message.fileSize)}`}
         </p>
       </div>
       <span className="shrink-0 text-xs text-purple-600">
-        {downloading ? '…' : isPdf ? 'Open' : 'Download'}
+        {downloading ? '…' : opens ? t`Open` : t`Download`}
       </span>
     </button>
   )
@@ -184,11 +168,19 @@ function nameFor(userId: string, messages: MatrixMessage[]): string {
  * is, how many people sent it, who they were, and what pressing it does.
  */
 function reactionLabel(group: ReactionGroup, people: string[]): string {
-  const who = people.length <= 3
-    ? people.join(', ')
-    : `${people.slice(0, 3).join(', ')} and ${people.length - 3} more`
-  const action = group.mineEventId ? 'Remove your reaction' : 'React with this too'
-  return `${group.key}, ${group.count} ${group.count === 1 ? 'person' : 'people'}: ${who}. ${action}`
+  const firstThree = people.slice(0, 3).join(', ')
+  const others = people.length - 3
+  const who = others <= 0
+    ? firstThree
+    : t`${firstThree} and ${plural(others, { one: '# more', other: '# more' })}`
+  const emoji = group.key
+  const count = group.count
+  // Two whole sentences rather than one with the action pasted in: the part
+  // that addresses the reader is the part German says differently to "Sie"
+  // and to "du".
+  return group.mineEventId
+    ? t`${emoji}, ${plural(count, { one: '# person', other: '# people' })}: ${who}. Remove your reaction`
+    : t`${emoji}, ${plural(count, { one: '# person', other: '# people' })}: ${who}. React with this too`
 }
 
 /**
@@ -203,14 +195,17 @@ function ActionButton({
   onClick,
   pressed,
   children,
+  ref,
 }: {
   label: string
   onClick: () => void
   pressed?: boolean
   children: React.ReactNode
+  ref?: React.Ref<HTMLButtonElement>
 }) {
   return (
     <button
+      ref={ref}
       type="button"
       onClick={onClick}
       aria-label={label}
@@ -239,8 +234,69 @@ const ICON = {
   pin: 'M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z',
   speak: 'M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14',
   stop: 'M6 6h12v12H6z',
+  source: 'M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4',
+  link: 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1',
   delete:
     'M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16',
+}
+
+/**
+ * A message's formatted text, with a Copy button on each code block. Its own
+ * component so that the buttons come back whenever the text is drawn anew,
+ * after an edit box closes as much as after an edit arrives.
+ */
+function ProseBody({ html, onClick }: { html: string; onClick: (e: React.MouseEvent<HTMLElement>) => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useCodeCopyButtons(ref, html)
+  return (
+    <div
+      ref={ref}
+      className="prose-msg text-sm text-gray-800 wrap-break-word"
+      dangerouslySetInnerHTML={{ __html: html }}
+      onClick={onClick}
+    />
+  )
+}
+
+/**
+ * A message's text as it came, without formatting — which other Matrix apps
+ * send when nothing in it is Markdown — with each web address in it a link,
+ * as it would have been with formatting.
+ */
+function PlainBody({ text, onClick }: { text: string; onClick: (e: React.MouseEvent<HTMLElement>) => void }) {
+  return (
+    <p className="prose-msg text-sm text-gray-800 wrap-break-word whitespace-pre-wrap" onClick={onClick}>
+      <LinkedText text={text} />
+    </p>
+  )
+}
+
+/**
+ * `/me waves`, from here or from another Matrix app: said as something the
+ * sender does, "Anna waves", with the name leading. Drawn from the plain
+ * text, so that the name and the action sit on one line whatever
+ * formatting came with it.
+ */
+function EmoteBody({ sender, text, onClick }: { sender: string; text: string; onClick: (e: React.MouseEvent<HTMLElement>) => void }) {
+  return (
+    <p className="prose-msg text-sm italic text-gray-800 wrap-break-word whitespace-pre-wrap" onClick={onClick}>
+      <span className="font-medium not-italic">{sender}</span> <LinkedText text={text} />
+    </p>
+  )
+}
+
+/** Text with each web address in it a link. */
+function LinkedText({ text }: { text: string }) {
+  return linksIn(text).map((part, i) => {
+    if ('text' in part) return <Fragment key={i}>{part.text}</Fragment>
+    const href = webAddress(part.url)
+    if (!href) return <Fragment key={i}>{part.url}</Fragment>
+    return (
+      <a key={i} href={href} target="_blank" rel="noopener noreferrer">
+        {part.url}
+      </a>
+    )
+  })
 }
 
 /**
@@ -303,9 +359,9 @@ function Composer({
           onClick={onCancel}
           className="rounded-md px-3 py-1 text-xs text-gray-600 hover:bg-gray-100 hover:text-gray-900"
         >
-          Cancel
+          <Trans>Cancel</Trans>
         </button>
-        <span className="text-xs text-gray-600">Enter sends, Escape cancels</span>
+        <span className="text-xs text-gray-600"><Trans>Enter sends, Escape cancels</Trans></span>
       </div>
     </form>
   )
@@ -334,16 +390,43 @@ export default function MessageBubble({ message, isThread = false }: Props) {
     canPinMessages,
     currentUserId,
   } = useMatrix()
+  const { t } = useLingui()
   const readAloud = useReadAloud()
   const readingThis = readAloud.speaking === message.eventId
+  // Named, so that a translator sees `{sender}` rather than `{0}`.
+  const sender = message.senderDisplayName
 
   const [editing, setEditing] = useState(false)
   const [replying, setReplying] = useState(false)
   const [picking, setPicking] = useState(false)
+  const reactButtonRef = useRef<HTMLButtonElement>(null)
+  /** Closes the picker and hands the focus back, rather than to the page. */
+  function stopPicking() {
+    setPicking(false)
+    reactButtonRef.current?.focus()
+  }
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [viewingSource, setViewingSource] = useState(false)
+  const [linkCopied, setLinkCopied] = useState<'yes' | 'no' | null>(null)
+  useEffect(() => {
+    if (linkCopied === null) return
+    const timer = window.setTimeout(() => setLinkCopied(null), 2000)
+    return () => window.clearTimeout(timer)
+  }, [linkCopied])
 
-  function handleProseClick(e: React.MouseEvent<HTMLDivElement>) {
+  function handleProseClick(e: React.MouseEvent<HTMLElement>) {
     const target = e.target as HTMLElement
+    // A link to a message on this Trapez opens here, not in a second tab of
+    // the same client signed in a second time.
+    const anchor = target.closest('a')
+    if (anchor) {
+      const fragment = ownLinkFragment(anchor.href)
+      if (fragment) {
+        e.preventDefault()
+        window.location.hash = fragment
+      }
+      return
+    }
     if (target.tagName !== 'INPUT' || (target as HTMLInputElement).type !== 'checkbox') return
     e.preventDefault()
     const container = e.currentTarget
@@ -360,9 +443,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
   const isChannelThreadReply = !isThread && !!message.threadRootEventId
 
   // Extract first URL from plain-text body for link preview (text messages only)
-  const firstUrl = message.msgtype === 'm.text'
-    ? (message.body.match(URL_RE) ?? [])[0]
-    : undefined
+  const firstUrl = message.msgtype === 'm.text' || message.msgtype === 'm.emote' ? firstLinkIn(message.body) : undefined
 
   const groups = reactions[message.eventId] ?? []
   const isPinned = pinnedEventIds.includes(message.eventId)
@@ -379,6 +460,8 @@ export default function MessageBubble({ message, isThread = false }: Props) {
   const repliedTo = repliedToId
     ? messages.find((m) => m.eventId === repliedToId)
     : undefined
+  const repliedSender = repliedTo?.senderDisplayName
+  const replyCount = message.replyCount
 
   /**
    * A message whose content a redaction took away.
@@ -392,10 +475,9 @@ export default function MessageBubble({ message, isThread = false }: Props) {
       <div id={`message-${message.eventId}`} className="flex gap-3 px-4 py-1.5">
         <div className="mt-0.5 h-9 w-9 shrink-0 rounded-full bg-gray-200" aria-hidden="true" />
         <p className="text-sm italic text-gray-600">
-          <span className="not-italic font-medium text-gray-700">
-            {message.senderDisplayName}
-          </span>
-          {' — message deleted'}
+          <Trans>
+            <span className="not-italic font-medium text-gray-700">{sender}</span> — message deleted
+          </Trans>
         </p>
       </div>
     )
@@ -437,7 +519,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
                   </span>
                 </>
               ) : (
-                <span className="italic">thread reply</span>
+                <span className="italic"><Trans>thread reply</Trans></span>
               )}
             </span>
           </button>
@@ -449,9 +531,9 @@ export default function MessageBubble({ message, isThread = false }: Props) {
             type="button"
             onClick={() => jumpToMessage(repliedToId)}
             aria-label={
-              repliedTo
-                ? `Go to the message from ${repliedTo.senderDisplayName} that this replies to`
-                : 'Go to the message this replies to'
+              repliedSender !== undefined
+                ? t`Go to the message from ${repliedSender} that this replies to`
+                : t`Go to the message this replies to`
             }
             className="mb-1 flex w-full items-center gap-1.5 rounded-sm text-left hover:underline"
           >
@@ -466,7 +548,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
                   </span>
                 </>
               ) : (
-                <span className="italic">a message further up</span>
+                <span className="italic"><Trans>a message further up</Trans></span>
               )}
             </span>
           </button>
@@ -477,7 +559,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
           <span className="text-xs text-gray-500">{formatTime(message.timestamp)}</span>
           {isPinned && (
             <span className="text-xs text-gray-600">
-              <span aria-hidden="true">📌</span> Pinned
+              <span aria-hidden="true">📌</span> <Trans>Pinned</Trans>
             </span>
           )}
         </div>
@@ -485,9 +567,9 @@ export default function MessageBubble({ message, isThread = false }: Props) {
         {/* Message body — text, file, image, video, audio */}
         {editing ? (
           <Composer
-            label="Edit message"
+            label={t`Edit message`}
             initial={message.body}
-            submitLabel="Save"
+            submitLabel={t`Save`}
             onCancel={() => setEditing(false)}
             onSubmit={(text) => {
               setEditing(false)
@@ -499,31 +581,32 @@ export default function MessageBubble({ message, isThread = false }: Props) {
             {message.unreadable && <UnreadableMessage />}
             {message.msgtype === 'm.text' && (
               message.formattedBody
-                ? (
-                  <div
-                    className="prose-msg text-sm text-gray-800 wrap-break-word"
-                    dangerouslySetInnerHTML={{ __html: message.formattedBody }}
-                    onClick={handleProseClick}
-                  />
-                )
-                : <p className="text-sm text-gray-800 wrap-break-word whitespace-pre-wrap">{message.body}</p>
+                ? <ProseBody html={message.formattedBody} onClick={handleProseClick} />
+                : <PlainBody text={message.body} onClick={handleProseClick} />
+            )}
+            {message.msgtype === 'm.emote' && (
+              <EmoteBody sender={sender} text={message.body} onClick={handleProseClick} />
             )}
             {message.msgtype === 'm.image' && <ImageAttachment message={message} />}
             {message.msgtype === 'm.video' && <VideoAttachment message={message} />}
             {message.msgtype === 'm.audio' && <AudioAttachment message={message} />}
             {message.msgtype === 'm.file' && <FileAttachment message={message} />}
+            {message.msgtype === POLL_ENTRY && message.poll && <PollCard pollId={message.eventId} poll={message.poll} />}
+            <StoredReadable message={message} />
 
             {/* URL preview — first URL in text messages */}
-            {firstUrl && <UrlPreview url={firstUrl} />}
+            {firstUrl && (
+              <UrlPreview url={firstUrl} carried={message.linkPreviews} sender={message.senderDisplayName} />
+            )}
           </>
         )}
 
         {/* Reactions */}
         {groups.length > 0 && (
-          <ul className="mt-1 flex flex-wrap gap-1" aria-label="Reactions">
+          <ul className="mt-1 flex flex-wrap gap-1" aria-label={t`Reactions`}>
             {groups.map((group) => {
               const people = group.senders.map((id) =>
-                id === currentUserId ? 'you' : nameFor(id, messages))
+                id === currentUserId ? t`you` : nameFor(id, messages))
               return (
                 <li key={group.key}>
                   <button
@@ -550,9 +633,9 @@ export default function MessageBubble({ message, isThread = false }: Props) {
         {/* Replying to this message */}
         {replying && (
           <Composer
-            label={`Reply to ${message.senderDisplayName}`}
+            label={t`Reply to ${sender}`}
             initial=""
-            submitLabel="Reply"
+            submitLabel={t`Reply`}
             onCancel={() => setReplying(false)}
             onSubmit={(text) => {
               setReplying(false)
@@ -565,8 +648,13 @@ export default function MessageBubble({ message, isThread = false }: Props) {
         {confirmingDelete && (
           <div className="mt-1 flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-2 py-1.5">
             <p className="text-xs text-red-800">
-              Delete this message for everyone?
-              {message.fileUrl && ' The file stays on the server until an administrator removes it.'}
+              <Trans>Delete this message for everyone?</Trans>
+              {message.fileUrl && (
+                <>
+                  {' '}
+                  <Trans>The file stays on the server until an administrator removes it.</Trans>
+                </>
+              )}
             </p>
             <button
               type="button"
@@ -576,14 +664,14 @@ export default function MessageBubble({ message, isThread = false }: Props) {
               }}
               className="ml-auto shrink-0 rounded-md bg-red-600 px-3 py-1 text-xs font-medium text-white hover:bg-red-500"
             >
-              Delete
+              <Trans>Delete</Trans>
             </button>
             <button
               type="button"
               onClick={() => setConfirmingDelete(false)}
               className="shrink-0 rounded-md px-3 py-1 text-xs text-gray-700 hover:bg-gray-100"
             >
-              Cancel
+              <Trans>Cancel</Trans>
             </button>
           </div>
         )}
@@ -597,7 +685,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
             <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M7 8h10M7 12h6m-6 4h10M5 20l-2 2V6a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H7l-2 2z" />
             </svg>
-            {message.replyCount} {message.replyCount === 1 ? 'reply' : 'replies'}
+            <Plural value={replyCount} one="# reply" other="# replies" />
           </button>
         )}
       </div>
@@ -614,7 +702,8 @@ export default function MessageBubble({ message, isThread = false }: Props) {
       <div className="absolute right-2 -top-3 z-10 flex items-center gap-1 rounded-md border border-gray-200 bg-white p-0.5 opacity-0 shadow-sm transition-opacity focus-within:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100">
         <div className="relative">
           <ActionButton
-            label="Add a reaction"
+            ref={reactButtonRef}
+            label={t`Add a reaction`}
             pressed={picking}
             onClick={() => setPicking((open) => !open)}
           >
@@ -623,9 +712,9 @@ export default function MessageBubble({ message, isThread = false }: Props) {
           {picking && (
             <EmojiPicker
               mine={groups.filter((g) => g.mineEventId).map((g) => g.key)}
-              onClose={() => setPicking(false)}
+              onClose={stopPicking}
               onPick={(emoji) => {
-                setPicking(false)
+                stopPicking()
                 toggleReaction(message.eventId, emoji).catch(console.error)
               }}
             />
@@ -636,13 +725,13 @@ export default function MessageBubble({ message, isThread = false }: Props) {
             Offering a reply from inside a thread would send it to the channel,
             which is the confusion the thread sidebar exists to prevent. */}
         {!isThread && (
-          <ActionButton label="Reply to this message" onClick={() => setReplying((open) => !open)}>
+          <ActionButton label={t`Reply to this message`} onClick={() => setReplying((open) => !open)}>
             <Icon d={ICON.reply} />
           </ActionButton>
         )}
 
         {!isThread && !isChannelThreadReply && (
-          <ActionButton label="Reply in thread" onClick={() => openThread(message.eventId)}>
+          <ActionButton label={t`Reply in thread`} onClick={() => openThread(message.eventId)}>
             <Icon d={ICON.thread} />
           </ActionButton>
         )}
@@ -652,7 +741,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
             // The name changes and `aria-pressed` stays off: a toggle whose
             // name also changes is read as "Stop reading aloud, pressed",
             // which says the opposite of what pressing it does.
-            label={readingThis ? 'Stop reading aloud' : 'Read this message aloud'}
+            label={readingThis ? t`Stop reading aloud` : t`Read this message aloud`}
             onClick={() =>
               readingThis ? readAloud.stop() : readAloud.read(message.eventId, spokenMessage(message))
             }
@@ -661,15 +750,26 @@ export default function MessageBubble({ message, isThread = false }: Props) {
           </ActionButton>
         )}
 
+        {/* Copied on this device, and the name says when it worked: there is
+            no other sign that anything happened. */}
+        <ActionButton
+          label={linkCopied === 'yes' ? t`Link copied` : linkCopied === 'no' ? t`Could not copy the link` : t`Copy a link to this message`}
+          onClick={() =>
+            void copyText(messageLink(message.roomId, message.eventId)).then((ok) => setLinkCopied(ok ? 'yes' : 'no'))
+          }
+        >
+          <Icon d={ICON.link} />
+        </ActionButton>
+
         {mayEdit && (
-          <ActionButton label="Edit this message" onClick={() => setEditing((open) => !open)}>
+          <ActionButton label={t`Edit this message`} onClick={() => setEditing((open) => !open)}>
             <Icon d={ICON.edit} />
           </ActionButton>
         )}
 
         {canPinMessages && (
           <ActionButton
-            label={isPinned ? 'Unpin this message' : 'Pin this message'}
+            label={isPinned ? t`Unpin this message` : t`Pin this message`}
             pressed={isPinned}
             onClick={() => togglePinned(message.eventId).catch(console.error)}
           >
@@ -679,13 +779,25 @@ export default function MessageBubble({ message, isThread = false }: Props) {
 
         {mayDelete && (
           <ActionButton
-            label="Delete this message"
+            label={t`Delete this message`}
             onClick={() => setConfirmingDelete((open) => !open)}
           >
             <Icon d={ICON.delete} />
           </ActionButton>
         )}
+
+        <ActionButton label={t`View the message source`} onClick={() => setViewingSource(true)}>
+          <Icon d={ICON.source} />
+        </ActionButton>
       </div>
+
+      {viewingSource && (
+        <EventSourceDialog
+          roomId={message.roomId}
+          eventId={message.eventId}
+          onClose={() => setViewingSource(false)}
+        />
+      )}
     </div>
   )
 }

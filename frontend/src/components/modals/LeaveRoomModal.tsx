@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Trans, useLingui } from '@lingui/react/macro'
 import type { MatrixRoom } from '../../types/matrix'
 import Dialog from '../../a11y/Dialog'
 
@@ -14,6 +15,7 @@ export default function LeaveRoomModal({ room, memberCount, onClose, onConfirm }
   onClose: () => void
   onConfirm: () => Promise<void>
 }) {
+  const { t } = useLingui()
   const [loading, setLoading] = useState(false)
 
   async function handleLeave() {
@@ -26,17 +28,24 @@ export default function LeaveRoomModal({ room, memberCount, onClose, onConfirm }
   const isDm = !!room.dmPeerUserId && !isGroupDm
   const isAnyDm = isDm || isGroupDm
 
+  // Whole sentences for each case, not "Leave" + "private channel" + "?":
+  // another language puts the verb elsewhere, or inflects the noun.
+  let title: string
   let hint: string
   if (isGroupDm) {
-    hint = 'This conversation is hidden from your sidebar — history is preserved. Starting a new group chat with the same people will bring it straight back.'
+    title = t`Hide conversation?`
+    hint = t`This conversation is hidden from your sidebar — history is preserved. Starting a new group chat with the same people will bring it straight back.`
   } else if (isDm) {
-    hint = 'This conversation is hidden from your sidebar — history is preserved. Starting a new direct message with this person will bring it straight back.'
+    title = t`Hide direct message?`
+    hint = t`This conversation is hidden from your sidebar — history is preserved. Starting a new direct message with this person will bring it straight back.`
   } else if (room.isPrivate) {
+    title = t`Leave private channel?`
     hint = isLastMember
-      ? 'You are the last member. The channel will become inaccessible — nobody will be able to invite others back without server admin access.'
-      : 'You\'ll need to be re-invited by a channel member to return.'
+      ? t`You are the last member. The channel will become inaccessible — nobody will be able to invite others back without server admin access.`
+      : t`You will need to be invited again by a channel member to return.`
   } else {
-    hint = 'You can rejoin anytime from Browse Channels.'
+    title = t`Leave channel?`
+    hint = t`You can rejoin anytime from Browse Channels.`
   }
 
   return (
@@ -46,7 +55,7 @@ export default function LeaveRoomModal({ room, memberCount, onClose, onConfirm }
       panelClassName="w-80 rounded-xl bg-gray-800 p-5 shadow-2xl ring-1 ring-gray-700"
     >
       <h2 id="leave-room-title" className="mb-1 text-sm font-semibold text-white">
-        {isAnyDm ? 'Hide' : 'Leave'} {isGroupDm ? 'conversation' : isDm ? 'direct message' : room.isPrivate ? 'private channel' : 'channel'}?
+        {title}
       </h2>
       <p className="mb-1 text-sm text-gray-300 font-medium truncate">
         {isGroupDm ? room.name : `#${room.name}`}
@@ -54,7 +63,7 @@ export default function LeaveRoomModal({ room, memberCount, onClose, onConfirm }
       <p className="mb-4 text-xs text-gray-400">{hint}</p>
       {isLastMember && room.isPrivate && !isAnyDm && (
         <p className="mb-3 rounded-md bg-red-900/40 px-3 py-2 text-xs text-red-300">
-          Warning: this action cannot be undone without server admin access.
+          <Trans>Warning: this action cannot be undone without server admin access.</Trans>
         </p>
       )}
       <div className="flex justify-end gap-2">
@@ -63,14 +72,16 @@ export default function LeaveRoomModal({ room, memberCount, onClose, onConfirm }
           disabled={loading}
           className="rounded-md px-3 py-1.5 text-sm text-gray-400 hover:bg-gray-700 hover:text-gray-200 transition-colors disabled:opacity-50"
         >
-          Cancel
+          <Trans>Cancel</Trans>
         </button>
         <button
           onClick={handleLeave}
           disabled={loading}
           className="rounded-md bg-red-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-red-500 disabled:opacity-40 transition-colors"
         >
-          {loading ? (isAnyDm ? 'Hiding…' : 'Leaving…') : (isAnyDm ? 'Hide' : 'Leave')}
+          {loading
+            ? (isAnyDm ? <Trans>Hiding…</Trans> : <Trans>Leaving…</Trans>)
+            : (isAnyDm ? <Trans>Hide</Trans> : <Trans>Leave</Trans>)}
         </button>
       </div>
     </Dialog>

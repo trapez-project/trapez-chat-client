@@ -63,9 +63,95 @@ describe('buildExport', () => {
     expect(data.messages[0].file).toEqual({ name: 'plan.png', mimeType: 'image/png', size: 2048, url: 'mxc://example.org/abc' })
   })
 
+  it('marks an encrypted file as encrypted, and leaves its key in the conversation', () => {
+    const fileEncryption = {
+      url: 'mxc://example.org/ciphertext',
+      key: { kty: 'oct' as const, key_ops: ['encrypt', 'decrypt'], alg: 'A256CTR' as const, k: 'c2VjcmV0LWtleQ', ext: true as const },
+      iv: 'aXY',
+      hashes: { sha256: 'aGFzaA' },
+      v: 'v2',
+    }
+    const data = build([
+      message('$e', { msgtype: 'm.image', body: 'plan.png', fileName: 'plan.png', fileUrl: fileEncryption.url, fileEncryption }),
+    ])
+
+    expect(data.messages[0].file).toEqual({ name: 'plan.png', url: 'mxc://example.org/ciphertext', encrypted: true })
+    expect(JSON.stringify(data)).not.toContain('c2VjcmV0LWtleQ')
+  })
+
   it('records a message this device could not read, with no text pretending otherwise', () => {
     const data = build([message('$x', { unreadable: 'no-key', body: '** Unable to decrypt **' })])
     expect(data.messages[0]).toMatchObject({ unreadable: true, text: '' })
+  })
+
+  it('records a call as the fact that somebody started one, not as an empty message', () => {
+    const ring = message('$ring', {
+      msgtype: 'trapez.call',
+      body: '',
+      call: { video: true, expiresAt: 0, mine: false, answered: false, declined: true },
+    })
+    const data = build([ring])
+    expect(data.messages[0]).toMatchObject({ type: 'trapez.call', text: '', call: { video: true } })
+    expect(data.messages[0]).not.toHaveProperty('call.declined')
+    expect(exportToHtml(data, UTC)).toContain('Started a video call')
+  })
+
+  it('records a poll with its answers and how the voting stood', () => {
+    const poll = message('$poll', {
+      msgtype: 'trapez.poll',
+      body: 'Lunch where?\n1. Pizza\n2. Sushi',
+      poll: {
+          question: 'Lunch where?',
+          answers: [
+            { id: 'a', text: 'Pizza', votes: 1 },
+            { id: 'b', text: 'Sushi', votes: 3 },
+          ],
+          disclosed: true,
+          maxSelections: 1,
+          voters: 4,
+          unreadableVotes: 0,
+          mine: [],
+          ended: true,
+          canEnd: false,
+        },
+    })
+    const data = build([poll])
+    expect(data.messages[0].poll).toEqual({
+      question: 'Lunch where?',
+      answers: [
+        { text: 'Pizza', votes: 1 },
+        { text: 'Sushi', votes: 3 },
+      ],
+      voters: 4,
+      ended: true,
+    })
+    const html = exportToHtml(data, UTC)
+    expect(html).toContain('Poll: Lunch where?')
+    expect(html).toContain('<li>Sushi: 3 votes</li>')
+    expect(html).toContain('Ended. 4 votes.')
+  })
+
+  it('leaves out the counts of a poll that keeps them back until it ends', () => {
+    const poll = message('$poll', {
+      msgtype: 'trapez.poll',
+      poll: {
+          question: 'Lunch where?',
+          answers: [
+            { id: 'a', text: 'Pizza', votes: 1 },
+            { id: 'b', text: 'Sushi', votes: 3 },
+          ],
+          disclosed: false,
+          maxSelections: 1,
+          voters: 4,
+          unreadableVotes: 0,
+          mine: [],
+          ended: false,
+          canEnd: false,
+        },
+    })
+    const data = build([poll])
+    expect(data.messages[0].poll?.answers).toEqual([{ text: 'Pizza' }, { text: 'Sushi' }])
+    expect(exportToHtml(data, UTC)).toContain('Still open when this export was made. 4 votes so far.')
   })
 
   it('sanitises the formatting again on the way out', () => {

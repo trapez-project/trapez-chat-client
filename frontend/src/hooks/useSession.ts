@@ -18,7 +18,8 @@ import {
 } from '@trapez-project/matrix-core'
 import type { PendingInvite, SessionIdentity } from '@trapez-project/matrix-core'
 import { fetchUrlPreview as fetchPreview } from '../matrix/messages'
-import { startCrypto, type CryptoProblem } from '../matrix/crypto'
+import { pageCanEncrypt, startCrypto, type CryptoProblem } from '../matrix/crypto'
+import { serverHasDeviceKeys } from '../matrix/forgottenDevice'
 import {
   makeKeyHolder,
   recoveryState as readRecoveryState,
@@ -97,12 +98,48 @@ export interface SessionCallbacks {
  * sign-in starts, and it has to be told which server the sign-in is to, so
  * that it recognises the answer that comes back.
  */
+/**
+ * Changes to a room that the SDK makes without a timeline event, and that
+ * would otherwise stay off the screen until something else happened there.
+ *
+ * - **A redaction.** The SDK applies one you sent yourself through
+ *   `addPendingEvent`, which marks the target redacted and emits
+ *   `RoomEvent.Redaction` instead of adding anything to the timeline. Found by
+ *   a browser test: deleting a message left it on screen, and taking a
+ *   reaction back left the count where it was.
+ * - **Your own message reaching the server.** Until then it carries an id the
+ *   SDK made up (`~!room:txn`). The server's id replaces it in place and the
+ *   SDK says so with `LocalEchoUpdated`, which is not a timeline event either.
+ *   The screen kept the made-up id, so whatever pointed at the message from
+ *   there — a vote on a poll you had just started, a reaction, a reply —
+ *   pointed at an event the server has never heard of. Found by a browser
+ *   test: a vote on your own new poll was never counted.
+ *
+ * This belongs beside the other handlers in `startSession`, in
+ * `@trapez-project/matrix-core`. It is here until that lands.
+ */
+export function redrawOnQuietChanges(
+  client: Pick<MatrixClient, 'on'>,
+  redraw: (roomId: string) => void,
+): void {
+  client.on(RoomEvent.Redaction, (_event, room) => {
+    if (room) redraw(room.roomId)
+  })
+  client.on(RoomEvent.LocalEchoUpdated, (_event, room) => {
+    if (room) redraw(room.roomId)
+  })
+}
+
 export function useSession(
   clientRef: RefObject<MatrixClient | null>,
   callbacks: SessionCallbacks,
 ) {
 
   const [loginState, setLoginState] = useState<LoginState>('loading')
+  // Signed in is not the same as knowing your rooms: a session restored from
+  // the browser is signed in before the first sync has said where it is a
+  // member. A link to a room waits for this before saying it is not yours.
+  const [synced, setSynced] = useState(false)
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
   // Which device this is. Needed wherever a person can be signed in twice
   // at once and the two have to be told apart — a call is the first such
@@ -151,10 +188,26 @@ export function useSession(
       const session = ++sessionRef.current
       const current = () => sessionRef.current === session
 
+      // A device the server has forgotten — wiped, restored from an older
+      // backup, or signed out from elsewhere — but this browser has not. What
+      // it kept belongs to the server that was: rooms that no longer exist,
+      // and keys the new device record has never seen and the engine will not
+      // upload again. Both go before anything opens them. See
+      // `matrix/forgottenDevice.ts`. Not asked on a page that cannot encrypt,
+      // where no device ever has keys and the question means nothing.
+      //
+      // Still held open by another tab, a database is not gone yet, and
+      // opening it would wait behind its own deletion. This session then runs
+      // without either, and the next one starts clean.
+      let stillClosing = false
+      if (pageCanEncrypt() && (await serverHasDeviceKeys(homeserver, userId, deviceId)) === false) {
+        stillClosing = !(await forgetStoredData(userId))
+      }
+
       // Opened before the client is built, because a browser that refuses to
       // persist answers with `undefined` and the session starts anyway —
       // syncing from scratch, which is what every session did until now.
-      const store = await openSyncStore(userId)
+      const store = stillClosing ? undefined : await openSyncStore(userId)
 
       const client = await startSession(
         { homeserver, userId, accessToken, deviceId },
@@ -162,6 +215,7 @@ export function useSession(
           synced: () => {
             if (!current()) return
             callbacksRef.current.onSynced()
+            setSynced(true)
             setLoginState('logged_in')
           },
           presence: (who, state) => {
@@ -194,7 +248,7 @@ export function useSession(
             },
           },
           beforeSync: async (fresh) => {
-            setCryptoProblem(await startCrypto(fresh, userId))
+            setCryptoProblem(stillClosing ? 'failed' : await startCrypto(fresh, userId))
           },
         },
       )
@@ -205,23 +259,7 @@ export function useSession(
       }
       clientRef.current = client
 
-      // A redaction never reaches `RoomEvent.Timeline`, so without this the
-      // screen does not change when a message is deleted or a reaction taken
-      // back. The SDK applies a redaction you sent yourself through
-      // `addPendingEvent`, which marks the target redacted and emits
-      // `RoomEvent.Redaction` instead of adding anything to the timeline; when
-      // the server's copy comes back it is matched to that local echo and
-      // emits `LocalEchoUpdated`, which is not a timeline event either. So the
-      // room went quiet exactly where something had just changed.
-      //
-      // Found by a browser test: deleting a message left it on screen, and
-      // taking a reaction back left the count where it was.
-      //
-      // This belongs beside the other handlers in `startSession`, in
-      // `@trapez-project/matrix-core`. It is here until that lands.
-      client.on(RoomEvent.Redaction, (_event, room) => {
-        if (room) callbacksRef.current.onRoomActivity(room.roomId)
-      })
+      redrawOnQuietChanges(client, (roomId) => callbacksRef.current.onRoomActivity(roomId))
 
       setCurrentUserId(userId)
       setCurrentDeviceId(client.getDeviceId())
@@ -251,6 +289,7 @@ export function useSession(
     client?.stopClient()
 
     setLoginState('logged_out')
+    setSynced(false)
     setCurrentUserId(null)
     setCurrentDeviceId(null)
     setPresence({})
@@ -497,6 +536,7 @@ export function useSession(
 
   return {
     loginState,
+    synced,
     currentUserId,
     currentDeviceId,
     presence,

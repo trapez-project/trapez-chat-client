@@ -1,5 +1,5 @@
 import { i18n } from '@lingui/core'
-import { t as tNow } from '@lingui/core/macro'
+import { plural, t as tNow } from '@lingui/core/macro'
 import { Plural, Trans, useLingui } from '@lingui/react/macro'
 import Dialog from '../a11y/Dialog'
 import {
@@ -14,14 +14,18 @@ import { useMatrix } from '../hooks/useMatrix'
 import MessageBubble from './MessageBubble'
 import MessageInput from './MessageInput'
 import PinnedMessages from './PinnedMessages'
+import ChannelFiles from './ChannelFiles'
 import CallButton from './call/CallButton'
 import PrivacySettings from './PrivacySettings'
 import RecoverySettings from './RecoverySettings'
 import DeviceVerification from './DeviceVerification'
 import RoomModeBadge from './RoomModeBadge'
 import { useCurrentRoom } from '../hooks/useCurrentRoom'
+import { useSlashCommands } from '../hooks/useSlashCommands'
+import { usePaletteAction } from '../palette/paletteContext'
 import UnreadDivider from './UnreadDivider'
 import InviteModal from './modals/InviteModal'
+import PollModal from './modals/PollModal'
 import LiveAnnouncement from '../a11y/LiveAnnouncement'
 import { useArrivalAnnouncer } from '../a11y/useArrivalAnnouncer'
 import { useArrivals } from '../a11y/useArrivals'
@@ -30,9 +34,11 @@ import { spokenMessage } from '../a11y/speech'
 import ReadAloudSettings from './ReadAloudSettings'
 import DisplaySettings from './DisplaySettings'
 import ExportHistory from './ExportHistory'
-import { firstUnreadIndex, unreadCount } from '../matrix/timeline'
+import { CALL_ENTRY, firstUnreadIndex, unreadCount } from '../matrix/timeline'
+import CallEntry from './CallEntry'
 import { anchoredScrollTop, isAtBottom, isNearTop } from '../utils/scroll'
 import { handleOf } from '../utils/names'
+import { jumpToMessage } from '../utils/jumpToMessage'
 import type { PresenceStatus, RoomMember } from '../types/matrix'
 
 /** How far from the bottom still counts as being at it — about a line. */
@@ -269,6 +275,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
     getRoomMembers,
     currentUserId,
     inviteToRoom,
+    startPoll,
     roomHistoryOptions,
     canLoadOlder,
     loadingOlder,
@@ -278,6 +285,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
     markRoomRead,
     setTyping,
     typingUserIds,
+    jumpRequest,
   } = useMatrix()
   const { t } = useLingui()
 
@@ -299,6 +307,15 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
   const dividerRef = useRef<HTMLDivElement>(null)
   const memberPanelRef = useRef<HTMLDivElement>(null)
   const [showMembers, setShowMembers] = useState(false)
+  // `/invite anna` opens the same dialog as the button, with the name filled
+  // in, so the question of how much of the past to hand over is still asked.
+  const [inviteName, setInviteName] = useState('')
+  // `/poll Lunch?` opens the poll dialog with the question filled in.
+  const [pollQuestion, setPollQuestion] = useState('')
+  const runCommand = useSlashCommands({
+    openInvite: (name) => { setInviteName(name); setShowInvite(true) },
+    openPoll: (question) => { setPollQuestion(question); setShowPoll(true) },
+  })
   // Switching rooms closes the member list, and coming back finds it closed.
   // Followed while rendering rather than in an effect, which would draw the
   // old list over the new room once first.
@@ -308,6 +325,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
     setShowMembers(false)
   }
   const [showInvite, setShowInvite] = useState(false)
+  const [showPoll, setShowPoll] = useState(false)
 
   /**
    * Whether the newest message is on screen.
@@ -339,6 +357,49 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
   const roomName = room ? room.name : null
   const memberCount = members.length
 
+  // "3 new messages from Bob" says that they came, not where they start:
+  // Ctrl+K and Enter goes to the first of them, with the focus on it.
+  const burst = arrivals.burst
+  // Named, so that a translator sees `{newCount}` rather than `{0}`.
+  const newCount = burst?.count ?? 0
+  usePaletteAction(burst ? {
+    id: 'arrivals',
+    label: plural(newCount, {
+      one: 'Go to the new message',
+      other: 'Go to the first of the # new messages',
+    }),
+    keywords: t`unread latest arrived`,
+    scope: 'conversation',
+    prominent: true,
+    run: () => { jumpToMessage(burst.firstEventId, 'smooth', { focus: true }) },
+  } : null)
+
+  usePaletteAction(room ? {
+    id: 'invite',
+    label: t`Invite someone to this channel`,
+    scope: 'conversation',
+    run: () => { setInviteName(''); setShowInvite(true) },
+  } : null)
+  usePaletteAction(room ? {
+    id: 'poll',
+    label: t`Start a poll`,
+    keywords: t`vote survey question`,
+    scope: 'conversation',
+    run: () => { setPollQuestion(''); setShowPoll(true) },
+  } : null)
+  usePaletteAction(room ? {
+    id: 'members',
+    label: t`Show members`,
+    keywords: t`people who`,
+    scope: 'conversation',
+    run: () => {
+      // The list is a panel by its button, which does not take the focus
+      // itself; from the keyboard, the focus has to be where the panel is.
+      memberPanelRef.current?.querySelector('button')?.focus()
+      setShowMembers(true)
+    },
+  } : null)
+
   /**
    * Who else is typing, under the name the room knows them by.
    *
@@ -357,7 +418,10 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
       if (!memberPanelRef.current?.contains(e.target as Node)) setShowMembers(false)
     }
     function handleKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setShowMembers(false)
+      if (e.key !== 'Escape') return
+      setShowMembers(false)
+      // Back to the button, rather than to the page as the list goes.
+      memberPanelRef.current?.querySelector('button')?.focus()
     }
     document.addEventListener('mousedown', handleMousedown)
     document.addEventListener('keydown', handleKey)
@@ -400,6 +464,25 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
 
     if (stickToBottom.current) el.scrollTop = el.scrollHeight
   }, [messages])
+
+  /**
+   * A message a link pointed at, once it is drawn.
+   *
+   * Here, after the effect above, rather than wherever the link was opened:
+   * the conversation follows its newest message until somebody scrolls, and
+   * a jump from outside was undone by the next change to the list — the
+   * history the link itself had fetched among them. Letting go of the bottom
+   * first is what the button for the first unread message does too.
+   */
+  const jumped = useRef<{ eventId: string } | null>(null)
+  useLayoutEffect(() => {
+    if (!jumpRequest || jumped.current === jumpRequest) return
+    if (!document.getElementById(`message-${jumpRequest.eventId}`)) return
+    jumped.current = jumpRequest
+    stickToBottom.current = false
+    anchor.current = null
+    jumpToMessage(jumpRequest.eventId, 'instant')
+  }, [jumpRequest, messages])
 
   const fetchOlder = useCallback(
     async (toTheStart: boolean) => {
@@ -447,7 +530,11 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
         </div>,
       )
     }
-    renderedMessages.push(<MessageBubble key={msg.eventId} message={msg} />)
+    renderedMessages.push(
+      msg.msgtype === CALL_ENTRY
+        ? <CallEntry key={msg.eventId} message={msg} />
+        : <MessageBubble key={msg.eventId} message={msg} />,
+    )
   })
 
   const sortedMembers = sortMembers(members, presence)
@@ -518,12 +605,15 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
             {/* Starting, joining or leaving the call in this channel. */}
             {currentRoomId && <CallButton roomId={currentRoomId} />}
 
+            {/* Every file shared here, in one list. */}
+            <ChannelFiles room={room} />
+
             {/* Saving the conversation as a file. */}
             <ExportHistory room={room} />
 
             {/* Invite user button */}
             <button
-              onClick={() => setShowInvite(true)}
+              onClick={() => { setInviteName(''); setShowInvite(true) }}
               aria-label={t`Invite user to channel`}
               title={t`Invite user to channel`}
               className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
@@ -609,7 +699,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
       )}
 
       {/* Messages */}
-      <LiveAnnouncement text={readingNew ? '' : arrivals} />
+      <LiveAnnouncement text={readingNew ? '' : arrivals.text} />
       <div
         ref={scrollRef}
         onScroll={handleScroll}
@@ -644,12 +734,15 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
         <div className="shrink-0 border-t border-gray-200">
           <MessageInput
             placeholder={roomName !== null ? t`Message #${roomName}` : t`Send a message…`}
-            onSend={(body) => sendMessage(body)}
+            onSend={(body, preview) => preview ? sendMessage(body, undefined, undefined, preview) : sendMessage(body)}
+            previews
             onFile={(file) => sendFile(file)}
             members={members}
             myUserId={currentUserId}
             onTyping={setTyping}
             typingNames={typingNames}
+            onCommand={runCommand}
+            onPoll={() => { setPollQuestion(''); setShowPoll(true) }}
           />
         </div>
       )}
@@ -664,11 +757,16 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
         />
       )}
 
+      {showPoll && currentRoomId && (
+        <PollModal onClose={() => setShowPoll(false)} onStart={startPoll} initialQuestion={pollQuestion} />
+      )}
+
       {showInvite && currentRoomId && (
         <InviteModal
           onClose={() => setShowInvite(false)}
           onInvite={(input, history) => inviteToRoom(currentRoomId, input, history)}
           loadHistoryOptions={() => roomHistoryOptions(currentRoomId)}
+          initial={inviteName}
         />
       )}
     </div>

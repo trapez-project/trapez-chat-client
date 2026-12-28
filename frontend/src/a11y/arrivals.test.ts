@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { activateLanguage } from '../i18n/activate'
 import { arrivedSince, summarise, type Arrival } from './arrivals'
 
 const OPENED = 1_000_000_000
@@ -24,6 +25,13 @@ describe('arrivedSince', () => {
     const b = msg()
     const c = msg()
     expect(arrivedSince([a], [a, b, c], '@me:test', OPENED, LATER)).toEqual([b, c])
+  })
+
+  it('leaves out a ring, which the ringing panel announces and which has no words', () => {
+    const a = msg()
+    const ring = msg({ msgtype: 'trapez.call', body: '' })
+    const b = msg()
+    expect(arrivedSince([a], [a, ring, b], '@me:test', OPENED, LATER)).toEqual([b])
   })
 
   it('ignores older history fetched above what was there', () => {
@@ -103,6 +111,12 @@ describe('summarise', () => {
     expect(summarise([msg({ senderDisplayName: '', body: 'hi' })])).toBe('@bob:test: hi')
   })
 
+  it('says that a poll was started, and its question, without the answers', () => {
+    expect(summarise([msg({ msgtype: 'trapez.poll', body: 'Lunch where?\n1. Pizza\n2. Sushi' })])).toBe(
+      'Bob started a poll: Lunch where?',
+    )
+  })
+
   it('cuts a long message short', () => {
     const said = summarise([msg({ body: 'x'.repeat(500) })])!
     expect(said.length).toBeLessThan(160)
@@ -145,5 +159,21 @@ describe('summarise', () => {
         msg(),
       ]),
     ).toBe('4 new messages from 3 people')
+  })
+})
+
+describe('the line about new messages, in German', () => {
+  afterEach(async () => {
+    await activateLanguage('en')
+  })
+
+  it('says it as German sentences, the plural and the "und" included', async () => {
+    await activateLanguage('de')
+    expect(summarise([msg({ msgtype: 'm.file', body: 'a.pdf', fileName: 'a.pdf' })])).toBe(
+      'Bob hat eine Datei gesendet, a.pdf',
+    )
+    expect(summarise([msg(), msg({ sender: '@ann:test', senderDisplayName: 'Ann' })])).toBe(
+      '2 neue Nachrichten von Bob und Ann',
+    )
   })
 })

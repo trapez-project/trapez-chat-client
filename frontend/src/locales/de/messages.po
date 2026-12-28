@@ -7,9 +7,268 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: de\n"
 
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "· not listed, so others cannot find it here"
+msgstr "· nicht eingetragen, daher finden andere ihn hier nicht"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "· private"
+msgstr "· privat"
+
+#: src/components/PollCard.tsx
+msgid "(most votes)"
+msgstr "(meiste Stimmen)"
+
+#. After your own name in the list of people in a call
+#: src/components/call/CallBar.tsx
+msgid "(you)"
+msgstr "(Sie)"
+
+#: src/components/PollCard.tsx
+msgid "(your vote)"
+msgstr "(Ihre Stimme)"
+
+#. placeholder {0}: room.memberCount
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "{0, plural, one {# member} other {# members}}"
+msgstr "{0, plural, one {# Mitglied} other {# Mitglieder}}"
+
+#: src/components/PollCard.tsx
+msgid "{allowed, plural, one {Choose # answer.} other {Choose up to # answers.}}"
+msgstr "{allowed, plural, one {Wählen Sie # Antwort.} other {Wählen Sie bis zu # Antworten.}}"
+
+#: src/components/SearchPanel.tsx
+msgid "{blind, plural, one {# encrypted conversation was not searched: the server cannot read it.} other {# encrypted conversations were not searched: the server cannot read them.}}"
+msgstr "{blind, plural, one {# verschlüsselte Unterhaltung wurde nicht durchsucht: Der Server kann sie nicht lesen.} other {# verschlüsselte Unterhaltungen wurden nicht durchsucht: Der Server kann sie nicht lesen.}}"
+
+#: src/components/call/CallInvite.tsx
+msgid "{caller} is starting a call in {roomName}"
+msgstr "{caller} beginnt einen Anruf in {roomName}"
+
+#: src/components/call/CallInvite.tsx
+msgid "{caller} is starting a call with you"
+msgstr "{caller} beginnt einen Anruf mit Ihnen"
+
+#: src/components/call/CallInvite.tsx
+msgid "{caller} is starting a video call in {roomName}"
+msgstr "{caller} beginnt einen Videoanruf in {roomName}"
+
+#: src/components/call/CallInvite.tsx
+msgid "{caller} is starting a video call with you"
+msgstr "{caller} beginnt einen Videoanruf mit Ihnen"
+
+#: src/a11y/arrivals.ts
+msgid "{count, plural, one {# new message from {first} and {second}} other {# new messages from {first} and {second}}}"
+msgstr "{count, plural, one {# neue Nachricht von {first} und {second}} other {# neue Nachrichten von {first} und {second}}}"
+
+#: src/a11y/arrivals.ts
+msgid "{count, plural, one {# new message from {name}} other {# new messages from {name}}}"
+msgstr "{count, plural, one {# neue Nachricht von {name}} other {# neue Nachrichten von {name}}}"
+
+#: src/a11y/arrivals.ts
+msgid "{count, plural, one {# new message from {people} people} other {# new messages from {people} people}}"
+msgstr "{count, plural, one {# neue Nachricht von {people} Personen} other {# neue Nachrichten von {people} Personen}}"
+
+#: src/components/PinnedMessages.tsx
+msgid "{count, plural, one {# pinned message} other {# pinned messages}}"
+msgstr "{count, plural, one {# angeheftete Nachricht} other {# angeheftete Nachrichten}}"
+
+#: src/components/sidebar/UnreadBadge.tsx
+msgid "{count, plural, one {# unread message} other {# unread messages}}"
+msgstr "{count, plural, one {# ungelesene Nachricht} other {# ungelesene Nachrichten}}"
+
+#: src/components/UrlPreview.tsx
+msgid "{domain} could not be added to your list. Try again."
+msgstr "{domain} konnte nicht zu Ihrer Liste hinzugefügt werden. Bitte versuchen Sie es erneut."
+
+#: src/components/PreviewDomainsSettings.tsx
+msgid "{domain} could not be removed. Try again."
+msgstr "{domain} konnte nicht entfernt werden. Bitte versuchen Sie es erneut."
+
+#: src/components/MessageBubble.tsx
+msgid "{emoji}, {count, plural, one {# person} other {# people}}: {who}. React with this too"
+msgstr "{emoji}, {count, plural, one {# Person} other {# Personen}}: {who}. Ebenfalls so reagieren"
+
+#: src/components/MessageBubble.tsx
+msgid "{emoji}, {count, plural, one {# person} other {# people}}: {who}. Remove your reaction"
+msgstr "{emoji}, {count, plural, one {# Person} other {# Personen}}: {who}. Ihre Reaktion entfernen"
+
+#: src/components/MessageBubble.tsx
+msgid "{firstThree} and {others, plural, one {# more} other {# more}}"
+msgstr "{firstThree} und {others, plural, one {# weitere Person} other {# weitere Personen}}"
+
+#: src/components/MessageInput.tsx
+msgid "{firstTyping} and {secondTyping} are typing…"
+msgstr "{firstTyping} und {secondTyping} schreiben…"
+
+#: src/components/MessageInput.tsx
+msgid "{firstTyping} is typing…"
+msgstr "{firstTyping} schreibt…"
+
+#: src/a11y/speech.ts
+msgid "{lines, plural, one {Code block, one line} other {Code block, # lines}}"
+msgstr "{lines, plural, one {Codeblock, eine Zeile} other {Codeblock, # Zeilen}}"
+
+#: src/components/ExportHistory.tsx
+msgid "{loaded, plural, one {Loading the history… # message so far} other {Loading the history… # messages so far}}"
+msgstr "{loaded, plural, one {Der Verlauf wird geladen… bisher # Nachricht} other {Der Verlauf wird geladen… bisher # Nachrichten}}"
+
+#: src/components/ExportHistory.tsx
+msgid "{messages, plural, one {Saved # message as {fileName}.} other {Saved # messages as {fileName}.}}"
+msgstr "{messages, plural, one {# Nachricht als {fileName} gespeichert.} other {# Nachrichten als {fileName} gespeichert.}}"
+
+#: src/components/ChannelFiles.tsx
+msgid "{more, plural, one {# more file found.} other {# more files found.}}"
+msgstr "{more, plural, one {# weitere Datei gefunden.} other {# weitere Dateien gefunden.}}"
+
+#. Your own name on your camera picture in a call
+#: src/components/call/CallStage.tsx
+msgid "{name} (you)"
+msgstr "{name} (Sie)"
+
+#: src/components/CallEntry.tsx
+#: src/hooks/useIncomingCallAlert.ts
+msgid "{name} is calling"
+msgstr "{name} ruft an"
+
+#: src/components/call/CallStage.tsx
+msgid "{name} is showing their screen"
+msgstr "{name} zeigt den Bildschirm"
+
+#: src/a11y/speech.ts
+msgid "{name} sent a file"
+msgstr "{name} hat eine Datei gesendet"
+
+#: src/a11y/speech.ts
+msgid "{name} sent a file, {fileName}"
+msgstr "{name} hat eine Datei gesendet, {fileName}"
+
+#: src/a11y/speech.ts
+msgid "{name} sent a message this device cannot read"
+msgstr "{name} hat eine Nachricht gesendet, die dieses Gerät nicht lesen kann"
+
+#: src/a11y/speech.ts
+msgid "{name} sent a picture"
+msgstr "{name} hat ein Bild gesendet"
+
+#: src/a11y/speech.ts
+msgid "{name} sent a picture, {fileName}"
+msgstr "{name} hat ein Bild gesendet, {fileName}"
+
+#: src/a11y/speech.ts
+msgid "{name} sent a recording"
+msgstr "{name} hat eine Aufnahme gesendet"
+
+#: src/a11y/speech.ts
+msgid "{name} sent a recording, {fileName}"
+msgstr "{name} hat eine Aufnahme gesendet, {fileName}"
+
+#: src/a11y/speech.ts
+msgid "{name} sent a video"
+msgstr "{name} hat ein Video gesendet"
+
+#: src/a11y/speech.ts
+msgid "{name} sent a video, {fileName}"
+msgstr "{name} hat ein Video gesendet, {fileName}"
+
+#: src/a11y/speech.ts
+msgid "{name} started a call."
+msgstr "{name} hat einen Anruf begonnen."
+
+#: src/a11y/arrivals.ts
+#: src/a11y/speech.ts
+msgid "{name} started a poll: {question}"
+msgstr "{name} hat eine Umfrage gestartet: {question}"
+
+#: src/a11y/speech.ts
+msgid "{name} started a video call."
+msgstr "{name} hat einen Videoanruf begonnen."
+
 #: src/components/ChatArea.tsx
+msgid "{newCount, plural, one {Go to the new message} other {Go to the first of the # new messages}}"
+msgstr "{newCount, plural, one {Zur neuen Nachricht} other {Zur ersten der # neuen Nachrichten}}"
+
+#: src/components/ThreadSidebar.tsx
+msgid "{newCount, plural, one {Go to the new reply in the thread} other {Go to the first of the # new replies in the thread}}"
+msgstr "{newCount, plural, one {Zur neuen Antwort im Thread} other {Zur ersten der # neuen Antworten im Thread}}"
+
+#: src/components/ReadAloudSettings.tsx
+msgid "{rate} times normal speed"
+msgstr "{rate}-fache Geschwindigkeit"
+
+#: src/components/MessageBubble.tsx
+msgid "{replyCount, plural, one {# reply} other {# replies}}"
+msgstr "{replyCount, plural, one {# Antwort} other {# Antworten}}"
+
+#: src/components/ChannelFiles.tsx
+msgid "{sender}, {when}"
+msgstr "{sender}, {when}"
+
+#: src/components/ChannelFiles.tsx
+msgid "{sender}, {when}, in a thread"
+msgstr "{sender}, {when}, in einem Thread"
+
+#: src/components/ChatArea.tsx
+#: src/components/CommandPalette.tsx
 msgid "{unread, plural, one {# new message} other {# new messages}}"
 msgstr "{unread, plural, one {# neue Nachricht} other {# neue Nachrichten}}"
+
+#: src/components/ChannelFiles.tsx
+msgid "{unreadable, plural, one {# message here could not be decrypted on this device. If it is a file, it is not listed.} other {# messages here could not be decrypted on this device. Files among them are not listed.}}"
+msgstr "{unreadable, plural, one {# Nachricht hier konnte auf diesem Gerät nicht entschlüsselt werden. Falls es eine Datei ist, fehlt sie in der Liste.} other {# Nachrichten hier konnten auf diesem Gerät nicht entschlüsselt werden. Dateien darunter fehlen in der Liste.}}"
+
+#: src/components/PollCard.tsx
+msgid "{unreadable, plural, one {# vote could not be read on this device and is not counted.} other {# votes could not be read on this device and are not counted.}}"
+msgstr "{unreadable, plural, one {# Stimme konnte auf diesem Gerät nicht gelesen werden und ist nicht mitgezählt.} other {# Stimmen konnten auf diesem Gerät nicht gelesen werden und sind nicht mitgezählt.}}"
+
+#: src/components/PollCard.tsx
+msgid "{voters, plural, one {# vote so far. The results are shown when the poll ends.} other {# votes so far. The results are shown when the poll ends.}}"
+msgstr "{voters, plural, one {Bisher # Stimme. Das Ergebnis wird gezeigt, wenn die Umfrage endet.} other {Bisher # Stimmen. Das Ergebnis wird gezeigt, wenn die Umfrage endet.}}"
+
+#: src/components/PollCard.tsx
+msgid "{voters, plural, one {# vote so far.} other {# votes so far.}}"
+msgstr "{voters, plural, one {Bisher # Stimme.} other {Bisher # Stimmen.}}"
+
+#: src/components/PollCard.tsx
+msgid "{voters, plural, one {Ended. # vote.} other {Ended. # votes.}}"
+msgstr "{voters, plural, one {Beendet. # Stimme.} other {Beendet. # Stimmen.}}"
+
+#: src/components/PollCard.tsx
+msgid "{votes, plural, one {# vote} other {# votes}}"
+msgstr "{votes, plural, one {# Stimme} other {# Stimmen}}"
+
+#: src/hooks/useSlashCommands.ts
+msgid "/call takes nothing after it. To send this as a message, begin it with //."
+msgstr "/call braucht nichts dahinter. Um dies als Nachricht zu senden, beginnen Sie sie mit //."
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "#{name} is invite-only"
+msgstr "#{name} ist nur auf Einladung zugänglich"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "#{name} is listed in Browse Channels"
+msgstr "#{name} ist unter „Kanäle durchsuchen“ eingetragen"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "#{name} is ready, but it is not listed"
+msgstr "#{name} ist eingerichtet, aber nicht eingetragen"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "#{name} is ready, but it is not listed yet"
+msgstr "#{name} ist eingerichtet, aber noch nicht eingetragen"
+
+#. After /join in the list of commands: a channel address
+#: src/utils/slashCommands.ts
+msgid "#channel"
+msgstr "#kanal"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "↻ Refresh"
+msgstr "↻ Aktualisieren"
+
+#: src/components/MessageBubble.tsx
+msgid "<0>{sender}</0> — message deleted"
+msgstr "<0>{sender}</0> – Nachricht gelöscht"
 
 #: src/components/DisplaySettings.tsx
 msgid "100% (standard)"
@@ -19,9 +278,57 @@ msgstr "100 % (Standard)"
 msgid "100% open source · Built for GDPR · Matrix protocol"
 msgstr "100 % Open Source · Für die DSGVO gebaut · Matrix-Protokoll"
 
+#: src/hooks/useIncomingCallAlert.ts
+msgid "A call for you"
+msgstr "Ein Anruf für Sie"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "A channel “#{duplicateName}” already exists — use Browse Channels to join it."
+msgstr "Einen Kanal „#{duplicateName}“ gibt es schon – treten Sie ihm über „Kanäle durchsuchen“ bei."
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "A channel “#{duplicateName}” already exists and you are a member — switch to it in the sidebar."
+msgstr "Einen Kanal „#{duplicateName}“ gibt es schon, und Sie sind Mitglied – wechseln Sie in der Seitenleiste dorthin."
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "A channel called #{nameTrimmed} already exists on this server, but it is not listed, so it does not show up in Browse Channels. Ask somebody in it to invite you."
+msgstr "Auf diesem Server gibt es schon einen Kanal namens #{nameTrimmed}, aber er ist nicht eingetragen und erscheint deshalb nicht unter „Kanäle durchsuchen“. Bitten Sie jemanden darin, Sie einzuladen."
+
+#: src/a11y/speech.ts
+msgid "a link"
+msgstr "ein Link"
+
+#: src/components/PreviewDomainsSettings.tsx
+msgid "A link shows a button first, and its preview is fetched only when somebody presses it."
+msgstr "Unter einem Link erscheint zuerst eine Schaltfläche, und seine Vorschau wird erst geladen, wenn jemand sie drückt."
+
+#: src/a11y/speech.ts
+msgid "a link to {host}"
+msgstr "ein Link zu {host}"
+
+#: src/components/MessageBubble.tsx
+msgid "a message further up"
+msgstr "eine Nachricht weiter oben"
+
+#: src/components/NewVersionNotice.tsx
+msgid "A new version of Trapez is available."
+msgstr "Eine neue Version von Trapez ist verfügbar."
+
+#: src/components/ExportHistory.tsx
+msgid "A page to read"
+msgstr "Eine Seite zum Lesen"
+
+#: src/components/RecoverySettings.tsx
+msgid "A recovery key keeps your encrypted messages readable on your next device. The server stores it locked and cannot open it."
+msgstr "Ein Wiederherstellungsschlüssel hält Ihre verschlüsselten Nachrichten auf Ihrem nächsten Gerät lesbar. Der Server speichert ihn verschlossen und kann ihn nicht öffnen."
+
 #: src/utils/plainError.ts
 msgid "A username can only use lower-case letters, digits and the characters . _ = - /"
 msgstr "Ein Benutzername darf nur Kleinbuchstaben, Ziffern und die Zeichen . _ = - / enthalten."
+
+#: src/hooks/useIncomingCallAlert.ts
+msgid "A video call for you"
+msgstr "Ein Videoanruf für Sie"
 
 #: src/components/ChannelSidebar.tsx
 msgid "Accept"
@@ -30,6 +337,39 @@ msgstr "Annehmen"
 #: src/components/ChannelSidebar.tsx
 msgid "Accept the invitation to {roomName}"
 msgstr "Einladung in {roomName} annehmen"
+
+#. After /me in the list of commands: what you do
+#: src/utils/slashCommands.ts
+msgid "action"
+msgstr "Handlung"
+
+#: src/components/CommandPalette.tsx
+msgid "Actions"
+msgstr "Aktionen"
+
+#: src/components/PreviewDomainsSettings.tsx
+msgid "Add"
+msgstr "Hinzufügen"
+
+#: src/components/ComposerPreview.tsx
+msgid "Add a preview of {host}"
+msgstr "Vorschau von {host} anfügen"
+
+#: src/components/MessageBubble.tsx
+msgid "Add a reaction"
+msgstr "Reaktion hinzufügen"
+
+#: src/components/modals/PollModal.tsx
+msgid "Add an answer"
+msgstr "Antwort hinzufügen"
+
+#: src/components/ComposerPreview.tsx
+msgid "Add it again"
+msgstr "Wieder anfügen"
+
+#: src/components/modals/AddUserToGroupDmModal.tsx
+msgid "Add someone to this conversation"
+msgstr "Jemanden zu dieser Unterhaltung hinzufügen"
 
 #: src/components/sidebar/DmItem.tsx
 msgid "Add user (creates a new conversation to preserve history)"
@@ -43,17 +383,106 @@ msgstr "Person zu {name} hinzufügen (legt eine neue Unterhaltung an, damit der 
 msgid "Add workspace (coming soon)"
 msgstr "Arbeitsbereich hinzufügen (folgt später)"
 
+#: src/components/modals/AddUserToGroupDmModal.tsx
+msgid "Adding somebody creates a <0>new conversation</0> with everyone. The original conversation with <1>{roomName}</1> stays as it is, so nobody loses access to past messages."
+msgstr "Durch das Hinzufügen entsteht eine <0>neue Unterhaltung</0> mit allen. Die bisherige Unterhaltung mit <1>{roomName}</1> bleibt, wie sie ist, sodass niemand den Zugang zu früheren Nachrichten verliert."
+
+#: src/components/modals/AddUserToGroupDmModal.tsx
+#: src/components/modals/InviteModal.tsx
+msgid "alice  or  @alice:example.org"
+msgstr "alice  oder  @alice:example.org"
+
 #: src/components/sidebar/NewDmForm.tsx
 msgid "alice  or  alice, karl"
 msgstr "alice  oder  alice, karl"
+
+#: src/components/ChannelFiles.tsx
+msgid "All"
+msgstr "Alle"
 
 #: src/components/WorkspaceSidebar.tsx
 msgid "All channels"
 msgstr "Alle Kanäle"
 
+#: src/components/ThreadSidebar.tsx
+msgid "Also post to #{roomName}"
+msgstr "Auch in #{roomName} senden"
+
+#: src/components/ThreadSidebar.tsx
+msgid "Also post to the channel"
+msgstr "Auch im Kanal senden"
+
+#: src/components/UrlPreview.tsx
+msgid "Always show previews from {domain}"
+msgstr "Vorschauen von {domain} immer anzeigen"
+
+#: src/components/PinnedMessages.tsx
+msgid "An attachment"
+msgstr "Ein Anhang"
+
+#: src/matrix/verification.ts
+msgid "Another of your devices wants to be verified."
+msgstr "Ein anderes Ihrer Geräte möchte verifiziert werden."
+
+#: src/components/call/CallInvite.tsx
+msgid "Answer"
+msgstr "Annehmen"
+
+#: src/components/modals/PollModal.tsx
+msgid "Answer {number}"
+msgstr "Antwort {number}"
+
+#: src/components/modals/PollModal.tsx
+msgid "Answers"
+msgstr "Antworten"
+
+#: src/components/ReadAloudSettings.tsx
+msgid "Any message can be read out from its own row of buttons. Your browser does the speaking, on this device."
+msgstr "Jede Nachricht lässt sich über ihre eigene Knopfleiste vorlesen. Das Sprechen übernimmt Ihr Browser, auf diesem Gerät."
+
 #: src/matrix/roomMode.ts
 msgid "Anybody on this server can join this channel and read what is said here."
 msgstr "Alle auf diesem Server können diesem Kanal beitreten und lesen, was hier gesagt wird."
+
+#: src/components/SearchPanel.tsx
+msgid "anyone"
+msgstr "alle"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Anyone on this server can join"
+msgstr "Alle auf diesem Server können beitreten"
+
+#: src/components/CommandPalette.tsx
+msgid "Arrow keys to choose, Enter to open, Escape to close."
+msgstr "Pfeiltasten zum Auswählen, Eingabetaste zum Öffnen, Escape zum Schließen."
+
+#: src/components/EventSourceDialog.tsx
+msgid "As the server holds it"
+msgstr "Wie der Server sie speichert"
+
+#: src/components/EventSourceDialog.tsx
+msgid "As the server holds it, encrypted"
+msgstr "Wie der Server sie speichert, verschlüsselt"
+
+#: src/components/EventSourceDialog.tsx
+msgid "As this device reads it, decrypted"
+msgstr "Wie dieses Gerät sie liest, entschlüsselt"
+
+#: src/components/RecoverySettings.tsx
+msgid "Asked for because this changes which devices your account trusts."
+msgstr "Wird abgefragt, weil sich dadurch ändert, welchen Geräten Ihr Konto vertraut."
+
+#: src/components/MessageInput.tsx
+msgid "Attach file"
+msgstr "Datei anhängen"
+
+#: src/components/ChannelFiles.tsx
+msgid "attachments pictures documents downloads"
+msgstr "Anhänge Bilder Dokumente Downloads Dateien"
+
+#: src/components/ChannelFiles.tsx
+msgid "Audio"
+msgstr "Audio"
 
 #: src/components/ChatArea.tsx
 #: src/components/sidebar/DmItem.tsx
@@ -68,6 +497,19 @@ msgstr "Zurück zu den Kanälen"
 msgid "Be the first to say something!"
 msgstr "Schreiben Sie die erste Nachricht."
 
+#: src/components/MessageInput.tsx
+msgid "Bold (Ctrl+B)"
+msgstr "Fett (Strg+B)"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Browse Channels"
+msgstr "Kanäle durchsuchen"
+
+#: src/components/ChannelSidebar.tsx
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Browse or create a channel"
+msgstr "Kanal suchen oder erstellen"
+
 #: src/components/sidebar/BuildLine.tsx
 msgid "Built {fullTime}"
 msgstr "Gebaut am {fullTime}"
@@ -76,7 +518,73 @@ msgstr "Gebaut am {fullTime}"
 msgid "Built {when}"
 msgstr "Gebaut am {when}"
 
+#: src/components/call/CallBar.tsx
+msgid "Call"
+msgstr "Anruf"
+
+#: src/components/CallEntry.tsx
+msgid "Call from {name}"
+msgstr "Anruf von {name}"
+
+#: src/components/CallEntry.tsx
+msgid "Call from {name}, declined"
+msgstr "Anruf von {name}, abgelehnt"
+
+#: src/hooks/useIncomingCallAlert.ts
+msgid "Call in {roomName}"
+msgstr "Anruf in {roomName}"
+
+#: src/matrix/rtc.ts
+msgid "Calls need a secure connection. Open Trapez over https, or over the address localhost on this machine — over a plain address a browser gives out neither a microphone nor the means to identify who is in the call."
+msgstr "Anrufe brauchen eine sichere Verbindung. Öffnen Sie Trapez über https oder auf diesem Rechner über die Adresse localhost – über eine einfache Adresse gibt ein Browser weder ein Mikrofon heraus noch die Mittel, festzustellen, wer am Anruf teilnimmt."
+
+#: src/components/call/CallBar.tsx
+msgid "Camera"
+msgstr "Kamera"
+
+#. Read after a name in a call
+#: src/components/call/CallBar.tsx
+msgid "camera on"
+msgstr "Kamera an"
+
+#: src/components/call/CallStage.tsx
+msgid "Cameras"
+msgstr "Kameras"
+
+#: src/components/ExportHistory.tsx
+#: src/components/MessageBubble.tsx
+#: src/components/modals/AddUserToGroupDmModal.tsx
+#: src/components/modals/ConvertGroupDmModal.tsx
+#: src/components/modals/JoinOrCreateModal.tsx
+#: src/components/modals/LeaveRoomModal.tsx
+#: src/components/modals/PollModal.tsx
+#: src/components/ProfileModal.tsx
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: src/components/ProfileModal.tsx
+msgid "Change picture"
+msgstr "Bild ändern"
+
+#: src/utils/slashCommands.ts
+msgid "Change the topic of this channel"
+msgstr "Das Thema dieses Kanals ändern"
+
+#: src/components/CommandPalette.tsx
+msgid "Channel"
+msgstr "Kanal"
+
+#: src/components/modals/ConvertGroupDmModal.tsx
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Channel name"
+msgstr "Kanalname"
+
+#: src/components/modals/ConvertGroupDmModal.tsx
+msgid "channel-name"
+msgstr "kanal-name"
+
 #: src/components/ChannelSidebar.tsx
+#: src/components/modals/JoinOrCreateModal.tsx
 msgid "Channels"
 msgstr "Kanäle"
 
@@ -84,10 +592,48 @@ msgstr "Kanäle"
 msgid "Channels and conversations"
 msgstr "Kanäle und Unterhaltungen"
 
+#: src/matrix/verification.ts
+msgid "Check that both devices show the same seven pictures, in the same order."
+msgstr "Prüfen Sie, ob beide Geräte dieselben sieben Bilder in derselben Reihenfolge zeigen."
+
+#: src/components/RecoverySettings.tsx
+msgid "Checking…"
+msgstr "Wird geprüft…"
+
 #: src/components/ChatArea.tsx
+#: src/components/DeviceVerification.tsx
 #: src/components/DisplaySettings.tsx
+#: src/components/EventSourceDialog.tsx
+#: src/components/ExportHistory.tsx
+#: src/components/modals/InviteModal.tsx
+#: src/components/modals/JoinOrCreateModal.tsx
+#: src/components/PermalinkOpener.tsx
+#: src/components/PrivacySettings.tsx
+#: src/components/ProfileModal.tsx
+#: src/components/ReadAloudSettings.tsx
+#: src/components/SearchPanel.tsx
 msgid "Close"
 msgstr "Schließen"
+
+#: src/components/PinnedMessages.tsx
+msgid "Close pinned messages"
+msgstr "Angeheftete Nachrichten schließen"
+
+#: src/components/ChannelFiles.tsx
+msgid "Close the files"
+msgstr "Dateien schließen"
+
+#: src/components/ThreadSidebar.tsx
+msgid "Close thread"
+msgstr "Thread schließen"
+
+#: src/components/MessageInput.tsx
+msgid "Code block"
+msgstr "Codeblock"
+
+#: src/components/MessageInput.tsx
+msgid "Commands"
+msgstr "Befehle"
 
 #: src/components/sidebar/BuildLine.tsx
 msgid "Commit {commit}"
@@ -97,13 +643,30 @@ msgstr "Commit {commit}"
 msgid "Confirm password"
 msgstr "Passwort bestätigen"
 
+#: src/components/call/CallBar.tsx
+msgid "Connected"
+msgstr "Verbunden"
+
 #: src/App.tsx
+#: src/components/call/CallBar.tsx
 msgid "Connecting…"
 msgstr "Verbindung wird hergestellt…"
 
 #: src/components/DisplaySettings.tsx
 msgid "Contrast"
 msgstr "Kontrast"
+
+#: src/components/ChannelSidebar.tsx
+msgid "conversation person write"
+msgstr "Unterhaltung Person schreiben Nachricht"
+
+#: src/components/CommandPalette.tsx
+msgid "Conversations"
+msgstr "Unterhaltungen"
+
+#: src/components/modals/ConvertGroupDmModal.tsx
+msgid "Convert to a named channel"
+msgstr "In einen Kanal mit Namen umwandeln"
 
 #: src/components/sidebar/DmItem.tsx
 msgid "Convert to named channel"
@@ -113,10 +676,67 @@ msgstr "In einen Kanal mit Namen umwandeln"
 msgid "Convert to named channel — {name}"
 msgstr "{name} in einen Kanal mit Namen umwandeln"
 
+#: src/components/modals/ConvertGroupDmModal.tsx
+msgid "Converting…"
+msgstr "Wird umgewandelt…"
+
+#: src/components/EventSourceDialog.tsx
+#: src/hooks/useCodeCopyButtons.ts
+msgid "Copied"
+msgstr "Kopiert"
+
+#: src/components/EventSourceDialog.tsx
+#: src/hooks/useCodeCopyButtons.ts
+msgid "Copy"
+msgstr "Kopieren"
+
+#: src/components/MessageBubble.tsx
+msgid "Copy a link to this message"
+msgstr "Link zu dieser Nachricht kopieren"
+
+#: src/hooks/useCodeCopyButtons.ts
+msgid "Copy code"
+msgstr "Code kopieren"
+
+#: src/components/EventSourceDialog.tsx
+#: src/hooks/useCodeCopyButtons.ts
+msgid "Could not copy"
+msgstr "Kopieren nicht möglich"
+
+#: src/components/MessageBubble.tsx
+msgid "Could not copy the link"
+msgstr "Link konnte nicht kopiert werden"
+
+#: src/components/RecoverySettings.tsx
+msgid "Create a recovery key"
+msgstr "Wiederherstellungsschlüssel erstellen"
+
 #: src/views/LoginView.tsx
 msgid "Create account"
 msgstr "Konto erstellen"
 
+#: src/components/modals/ConvertGroupDmModal.tsx
+msgid "Create channel"
+msgstr "Kanal erstellen"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Create Channel"
+msgstr "Kanal erstellen"
+
+#: src/components/modals/AddUserToGroupDmModal.tsx
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Creating…"
+msgstr "Wird erstellt…"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Currently private — invite-only"
+msgstr "Derzeit privat – nur auf Einladung"
+
+#: src/components/ExportHistory.tsx
+msgid "Data for other programs"
+msgstr "Daten für andere Programme"
+
+#: src/components/call/CallInvite.tsx
 #: src/components/ChannelSidebar.tsx
 msgid "Decline"
 msgstr "Ablehnen"
@@ -125,21 +745,95 @@ msgstr "Ablehnen"
 msgid "Decline the invitation to {roomName}"
 msgstr "Einladung in {roomName} ablehnen"
 
+#: src/components/call/CallBar.tsx
+msgid "Default camera"
+msgstr "Standardkamera"
+
+#: src/components/call/CallBar.tsx
+msgid "Default microphone"
+msgstr "Standardmikrofon"
+
+#: src/components/MessageBubble.tsx
+msgid "Delete"
+msgstr "Löschen"
+
+#: src/components/MessageBubble.tsx
+msgid "Delete this message"
+msgstr "Diese Nachricht löschen"
+
+#: src/components/MessageBubble.tsx
+msgid "Delete this message for everyone?"
+msgstr "Diese Nachricht für alle löschen?"
+
 #: src/components/NotificationMenu.tsx
 msgid "Desktop notifications"
 msgstr "Desktop-Benachrichtigungen"
+
+#: src/components/DeviceVerification.tsx
+msgid "Device verification"
+msgstr "Geräteverifizierung"
+
+#: src/components/CommandPalette.tsx
+msgid "Direct message"
+msgstr "Direktnachricht"
 
 #: src/components/ChannelSidebar.tsx
 msgid "Direct messages"
 msgstr "Direktnachrichten"
 
+#: src/components/call/CallBar.tsx
+msgid "Dismiss"
+msgstr "Schließen"
+
 #: src/components/DisplaySettings.tsx
 msgid "Display"
 msgstr "Anzeige"
 
+#: src/components/ProfileModal.tsx
+msgid "Display name"
+msgstr "Anzeigename"
+
 #: src/components/DisplaySettings.tsx
 msgid "Display settings"
 msgstr "Anzeigeeinstellungen"
+
+#: src/components/PreviewDomainsSettings.tsx
+msgid "Domain to add"
+msgstr "Hinzuzufügende Domain"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Done"
+msgstr "Fertig"
+
+#. Read aloud before a ticked item of a task list
+#: src/a11y/speech.ts
+msgid "Done:"
+msgstr "Erledigt:"
+
+#: src/components/ChannelFiles.tsx
+#: src/components/MessageBubble.tsx
+msgid "Download"
+msgstr "Herunterladen"
+
+#: src/components/ChannelFiles.tsx
+msgid "Download {name}"
+msgstr "{name} herunterladen"
+
+#: src/components/ExportHistory.tsx
+msgid "download save file"
+msgstr "herunterladen speichern Datei Download"
+
+#: src/matrix/inviteHistory.ts
+msgid "Earlier messages stay unreadable to them."
+msgstr "Frühere Nachrichten bleiben für die Person unlesbar."
+
+#: src/components/MessageBubble.tsx
+msgid "Edit message"
+msgstr "Nachricht bearbeiten"
+
+#: src/components/MessageBubble.tsx
+msgid "Edit this message"
+msgstr "Diese Nachricht bearbeiten"
 
 #: src/matrix/roomMode.ts
 msgid "Encrypted"
@@ -157,25 +851,159 @@ msgstr "Die Verschlüsselung ist in diesem Browser nicht gestartet. Deshalb läs
 msgid "Encryption did not start in this browser. Turn encryption off to make this channel anyway."
 msgstr "Die Verschlüsselung ist in diesem Browser nicht gestartet. Schalten Sie die Verschlüsselung aus, um den Kanal trotzdem anzulegen."
 
+#: src/matrix/recovery.ts
+msgid "Encryption is not running on this device, so there is nothing to set up yet. Open Trapez over https, or over the address localhost on this machine."
+msgstr "Auf diesem Gerät läuft keine Verschlüsselung, deshalb gibt es noch nichts einzurichten. Öffnen Sie Trapez über https oder auf diesem Rechner über die Adresse localhost."
+
+#: src/matrix/verification.ts
+msgid "Encryption is not running on this device, so there is nothing to verify."
+msgstr "Auf diesem Gerät läuft keine Verschlüsselung, deshalb gibt es nichts zu verifizieren."
+
 #: src/components/RoomModeBadge.tsx
 msgid "Encryption: {label}"
 msgstr "Verschlüsselung: {label}"
+
+#: src/components/PollCard.tsx
+msgid "End poll"
+msgstr "Umfrage beenden"
+
+#: src/components/PollCard.tsx
+msgid "End the poll now? Nobody can vote after that."
+msgstr "Die Umfrage jetzt beenden? Danach kann niemand mehr abstimmen."
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "End-to-end encrypted"
+msgstr "Ende-zu-Ende-verschlüsselt"
+
+#: src/components/MessageBubble.tsx
+msgid "Enter sends, Escape cancels"
+msgstr "Enter sendet, Esc bricht ab"
+
+#: src/components/SearchPanel.tsx
+msgid "Every channel and conversation"
+msgstr "Alle Kanäle und Unterhaltungen"
+
+#: src/components/ExportHistory.tsx
+msgid "Every message with its sender, time and thread (JSON)"
+msgstr "Jede Nachricht mit Absender, Zeit und Thread (JSON)"
+
+#: src/components/ExportHistory.tsx
+msgid "Every message you can read here, from the first one, saved as a file on this device. Pictures and files are listed by name, not included."
+msgstr "Jede Nachricht, die Sie hier lesen können, von der ersten an, als Datei auf diesem Gerät gespeichert. Bilder und Dateien werden mit Namen aufgeführt, aber nicht mitgespeichert."
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Everybody on this server can now find it and join it."
+msgstr "Alle auf diesem Server können ihn jetzt finden und ihm beitreten."
+
+#: src/matrix/inviteHistory.ts
+msgid "Everything that was said before them"
+msgstr "Alles, was vor dem Beitritt gesagt wurde"
+
+#: src/components/ExportHistory.tsx
+msgid "Export"
+msgstr "Exportieren"
+
+#: src/components/ExportHistory.tsx
+msgid "Export history"
+msgstr "Verlauf exportieren"
+
+#: src/components/ExportHistory.tsx
+msgid "Export the history of {roomName}"
+msgstr "Verlauf von {roomName} exportieren"
+
+#: src/components/ExportHistory.tsx
+msgid "Exporting…"
+msgstr "Wird exportiert…"
 
 #: src/views/LoginView.tsx
 msgid "Federated enterprise chat — self-hosted"
 msgstr "Föderierter Unternehmens-Chat – selbst betrieben"
 
+#: src/components/ChannelFiles.tsx
+#: src/components/MessageBubble.tsx
+msgid "file"
+msgstr "Datei"
+
+#: src/components/MessageBubble.tsx
+msgid "File"
+msgstr "Datei"
+
+#: src/components/ChannelFiles.tsx
+msgid "Files in {roomName}"
+msgstr "Dateien in {roomName}"
+
+#: src/components/ChannelFiles.tsx
+msgid "Files in this conversation"
+msgstr "Dateien in dieser Unterhaltung"
+
+#: src/components/ExportHistory.tsx
+msgid "Format"
+msgstr "Format"
+
+#: src/components/MessageInput.tsx
+msgid "Formatting"
+msgstr "Formatierung"
+
+#. Search filter: who wrote the message
+#: src/components/SearchPanel.tsx
+msgid "From"
+msgstr "Von"
+
 #: src/components/ChannelSidebar.tsx
 msgid "from {inviter}"
 msgstr "von {inviter}"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "general"
+msgstr "allgemein"
+
+#: src/components/modals/ConvertGroupDmModal.tsx
+msgid "Give this group conversation (<0>{roomName}</0>) a permanent name. It will move to your channels list."
+msgstr "Geben Sie dieser Gruppenunterhaltung (<0>{roomName}</0>) einen dauerhaften Namen. Sie steht dann in Ihrer Liste der Kanäle."
+
+#: src/components/CommandPalette.tsx
+msgid "Go to a conversation or find an action"
+msgstr "Zu einer Unterhaltung wechseln oder eine Aktion finden"
+
+#: src/components/CommandPalette.tsx
+msgid "Go to a conversation or find an action…"
+msgstr "Zu einer Unterhaltung wechseln oder eine Aktion finden…"
+
+#: src/components/PinnedMessages.tsx
+msgid "Go to message"
+msgstr "Zur Nachricht"
 
 #: src/components/ChatArea.tsx
 msgid "Go to the beginning"
 msgstr "Zum Anfang"
 
+#: src/components/MessageBubble.tsx
+msgid "Go to the message from {repliedSender} that this replies to"
+msgstr "Zur Nachricht von {repliedSender}, auf die hier geantwortet wird"
+
+#: src/components/MessageBubble.tsx
+msgid "Go to the message this replies to"
+msgstr "Zur Nachricht, auf die hier geantwortet wird"
+
+#: src/components/PinnedMessages.tsx
+msgid "Go to the pinned message from {sender}"
+msgstr "Zur angehefteten Nachricht von {sender}"
+
+#: src/components/ComposerPreview.tsx
+msgid "Goes along with the message."
+msgstr "Wird mit der Nachricht mitgeschickt."
+
+#: src/components/CommandPalette.tsx
+msgid "Group conversation"
+msgstr "Gruppenunterhaltung"
+
 #: src/components/sidebar/NewDmForm.tsx
 msgid "Group conversation with {count} people"
 msgstr "Gruppenunterhaltung mit {count} Personen"
+
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "Hide"
+msgstr "Ausblenden"
 
 #: src/components/sidebar/DmItem.tsx
 msgid "Hide conversation"
@@ -184,6 +1012,18 @@ msgstr "Unterhaltung ausblenden"
 #: src/components/sidebar/DmItem.tsx
 msgid "Hide conversation {name}"
 msgstr "Unterhaltung {name} ausblenden"
+
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "Hide conversation?"
+msgstr "Unterhaltung ausblenden?"
+
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "Hide direct message?"
+msgstr "Direktnachricht ausblenden?"
+
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "Hiding…"
+msgstr "Wird ausgeblendet…"
 
 #: src/components/DisplaySettings.tsx
 msgid "High"
@@ -205,21 +1045,111 @@ msgstr "Hoher Kontrast, große Schrift"
 msgid "How Trapez looks out of the box. Contrast follows this device."
 msgstr "So sieht Trapez ab Werk aus. Der Kontrast folgt diesem Gerät."
 
+#: src/components/RecoverySettings.tsx
+msgid "I have written it down"
+msgstr "Ich habe ihn notiert"
+
+#: src/components/MessageBubble.tsx
+msgid "Image"
+msgstr "Bild"
+
+#. Search filter: the channel or conversation to search in
+#: src/components/SearchPanel.tsx
+msgid "In"
+msgstr "In"
+
+#. Where a search hit was said: in a channel or conversation
+#: src/components/SearchPanel.tsx
+msgid "in {hitRoom}"
+msgstr "in {hitRoom}"
+
+#. Beside the heading of a thread: the channel it belongs to
+#: src/components/ThreadSidebar.tsx
+msgid "in #{roomName}"
+msgstr "in #{roomName}"
+
+#: src/components/PreviewDomainsSettings.tsx
+msgid "In an encrypted conversation a link shows a button first, and its preview is fetched only when somebody presses it. In conversations that are not encrypted, every link shows its preview without asking. Your administrator has set it so."
+msgstr "In einer verschlüsselten Unterhaltung erscheint unter einem Link zuerst eine Schaltfläche, und seine Vorschau wird erst geladen, wenn jemand sie drückt. In Unterhaltungen, die nicht verschlüsselt sind, zeigt jeder Link seine Vorschau ohne Rückfrage. So hat es Ihre Administration eingestellt."
+
+#: src/components/call/CallBar.tsx
+msgid "In this call"
+msgstr "In diesem Anruf"
+
+#: src/components/CommandPalette.tsx
+msgid "In this conversation"
+msgstr "In dieser Unterhaltung"
+
+#: src/components/call/CallInvite.tsx
+msgid "Incoming call"
+msgstr "Eingehender Anruf"
+
+#: src/components/MessageInput.tsx
+msgid "Inline code"
+msgstr "Code im Text"
+
 #: src/matrix/roomMode.ts
 msgid "Invitation only — but the server can read what is said here."
 msgstr "Nur auf Einladung – aber der Server kann lesen, was hier gesagt wird."
+
+#: src/components/modals/InviteModal.tsx
+msgid "Invitation sent!"
+msgstr "Einladung gesendet."
 
 #: src/components/ChannelSidebar.tsx
 msgid "Invitations"
 msgstr "Einladungen"
 
 #: src/components/ChatArea.tsx
+#: src/components/modals/InviteModal.tsx
+#: src/utils/slashCommands.ts
+msgid "Invite someone to this channel"
+msgstr "Jemanden in diesen Kanal einladen"
+
+#: src/components/ChatArea.tsx
 msgid "Invite user to channel"
 msgstr "Person in den Kanal einladen"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "It could not be listed in Browse Channels just now, so others cannot find it there yet."
+msgstr "Er konnte gerade nicht unter „Kanäle durchsuchen“ eingetragen werden, deshalb finden andere ihn dort noch nicht."
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "It could not be listed just now. Try again in a moment."
+msgstr "Er konnte gerade nicht eingetragen werden. Bitte versuchen Sie es gleich noch einmal."
+
+#: src/components/MessageInput.tsx
+msgid "Italic (Ctrl+I)"
+msgstr "Kursiv (Strg+I)"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Join"
+msgstr "Beitreten"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Join {roomName}"
+msgstr "{roomName} beitreten"
+
+#: src/utils/slashCommands.ts
+msgid "Join a channel by its address"
+msgstr "Einem Kanal über seine Adresse beitreten"
+
+#: src/components/call/CallButton.tsx
+msgid "Join call"
+msgstr "Anruf beitreten"
 
 #: src/components/call/CallButton.tsx
 msgid "Join call · {people}"
 msgstr "Anruf beitreten · {people}"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Joined"
+msgstr "Beigetreten"
+
+#. Read after a name in a call: they are still joining
+#: src/components/call/CallBar.tsx
+msgid "joining"
+msgstr "tritt bei"
 
 #: src/components/call/CallButton.tsx
 msgid "Joining…"
@@ -228,6 +1158,18 @@ msgstr "Verbindung wird aufgebaut…"
 #: src/components/ChatArea.tsx
 msgid "Jump to the first unread message"
 msgstr "Zur ersten ungelesenen Nachricht"
+
+#: src/components/CommandPalette.tsx
+msgid "Just arrived"
+msgstr "Gerade eingetroffen"
+
+#: src/components/PollCard.tsx
+msgid "Keep it open"
+msgstr "Offen lassen"
+
+#: src/components/PreviewDomainsSettings.tsx
+msgid "Kept in your account, so it applies on every device you sign in on. Whoever runs the server can read it."
+msgstr "In Ihrem Konto gespeichert, gilt also auf jedem Gerät, auf dem Sie sich anmelden. Wer den Server betreibt, kann sie lesen."
 
 #: src/components/LanguageSelect.tsx
 msgid "Language"
@@ -241,6 +1183,15 @@ msgstr "Große Bedienelemente"
 msgid "Large text"
 msgstr "Große Schrift"
 
+#: src/components/NewVersionNotice.tsx
+msgid "Later"
+msgstr "Später"
+
+#: src/components/call/CallBar.tsx
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "Leave"
+msgstr "Verlassen"
+
 #: src/components/call/CallButton.tsx
 msgid "Leave call"
 msgstr "Anruf verlassen"
@@ -253,45 +1204,176 @@ msgstr "Kanal verlassen"
 msgid "Leave channel {name}"
 msgstr "Kanal {name} verlassen"
 
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "Leave channel?"
+msgstr "Kanal verlassen?"
+
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "Leave private channel?"
+msgstr "Privaten Kanal verlassen?"
+
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "Leaving…"
+msgstr "Wird verlassen…"
+
+#: src/components/call/CallBar.tsx
+msgid "Let the sound through"
+msgstr "Ton durchlassen"
+
+#: src/components/MessageBubble.tsx
+msgid "Link copied"
+msgstr "Link kopiert"
+
+#: src/components/PreviewDomainsSettings.tsx
+#: src/components/PrivacySettings.tsx
+msgid "Link previews"
+msgstr "Linkvorschauen"
+
 #: src/matrix/roomMode.ts
 msgid "Link previews are not fetched here unless you ask, or the domain is on your list or your administrator's: fetching one hands the link to the server."
 msgstr "Linkvorschauen werden hier nur geladen, wenn Sie darum bitten oder die Domain auf Ihrer Liste oder der Ihrer Administration steht: Wer eine Vorschau lädt, gibt den Link an den Server."
+
+#: src/components/PreviewDomainsSettings.tsx
+msgid "Links to the domains below, and to anything under them, show their preview in every conversation without asking. Your server fetches each one, so the site learns that its link was shared here. In an encrypted conversation your server also sees the link."
+msgstr "Links auf die folgenden Domains und alles darunter zeigen ihre Vorschau in jeder Unterhaltung ohne Rückfrage. Ihr Server ruft jede davon ab, und die Website erfährt so, dass ihr Link hier geteilt wurde. In einer verschlüsselten Unterhaltung sieht Ihr Server dabei auch den Link."
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "List"
+msgstr "Eintragen"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "List {roomName} in Browse Channels"
+msgstr "{roomName} unter „Kanäle durchsuchen“ eintragen"
+
+#. Read after a name in a call: in it, microphone on, quiet
+#: src/components/call/CallBar.tsx
+msgid "listening"
+msgstr "hört zu"
 
 #: src/components/ChatArea.tsx
 msgid "Load earlier messages"
 msgstr "Ältere Nachrichten laden"
 
+#: src/components/UrlPreview.tsx
+msgid "Loaded at {time}. The site was not asked again."
+msgstr "Um {time} geladen. Die Website wurde nicht erneut gefragt."
+
+#: src/components/UrlPreview.tsx
+msgid "Loaded on {dateTime}. The site was not asked again."
+msgstr "Am {dateTime} geladen. Die Website wurde nicht erneut gefragt."
+
+#: src/components/MessageBubble.tsx
+msgid "Loading audio…"
+msgstr "Audio wird geladen…"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Loading channels…"
+msgstr "Kanäle werden geladen…"
+
 #: src/components/ChatArea.tsx
 msgid "Loading earlier messages…"
 msgstr "Ältere Nachrichten werden geladen…"
+
+#: src/components/ExportHistory.tsx
+msgid "Loading the history…"
+msgstr "Der Verlauf wird geladen…"
+
+#: src/components/ComposerPreview.tsx
+#: src/components/UrlPreview.tsx
+msgid "Loading the preview…"
+msgstr "Vorschau wird geladen…"
+
+#: src/components/MessageBubble.tsx
+msgid "Loading video…"
+msgstr "Video wird geladen…"
 
 #: src/components/WorkspaceSidebar.tsx
 msgid "Log out"
 msgstr "Abmelden"
 
+#: src/components/ChannelFiles.tsx
+msgid "Look further back"
+msgstr "Weiter zurück suchen"
+
+#: src/components/ChannelFiles.tsx
+msgid "Looking further back…"
+msgstr "Suche weiter zurück…"
+
 #: src/components/ChatArea.tsx
 msgid "Members — {memberCount}"
 msgstr "Mitglieder – {memberCount}"
+
+#. After /shrug in the list of commands, optional
+#: src/utils/slashCommands.ts
+msgid "message"
+msgstr "Nachricht"
 
 #: src/components/ChatArea.tsx
 msgid "Message #{roomName}"
 msgstr "Nachricht an #{roomName}"
 
+#: src/components/SearchPanel.tsx
+msgid "Message search"
+msgstr "Nachrichtensuche"
+
+#: src/components/EventSourceDialog.tsx
+msgid "Message source"
+msgstr "Quelltext der Nachricht"
+
 #: src/components/ChatArea.tsx
 msgid "Messages"
 msgstr "Nachrichten"
+
+#: src/components/ReadAloudSettings.tsx
+msgid "Messages arriving in the channel you have open are read out, one after the other. Your own are not."
+msgstr "Nachrichten, die im geöffneten Kanal eintreffen, werden nacheinander vorgelesen. Ihre eigenen nicht."
+
+#: src/components/call/CallBar.tsx
+msgid "Microphone"
+msgstr "Mikrofon"
+
+#: src/components/CallEntry.tsx
+msgid "Missed call from {name}"
+msgstr "Verpasster Anruf von {name}"
+
+#: src/components/CallEntry.tsx
+msgid "Missed video call from {name}"
+msgstr "Verpasster Videoanruf von {name}"
 
 #: src/components/DisplaySettings.tsx
 msgid "More room in and around every button and field."
 msgstr "Mehr Platz in und um jede Schaltfläche und jedes Feld."
 
+#: src/components/call/CallBar.tsx
+msgid "Mute"
+msgstr "Stummschalten"
+
 #: src/components/NotificationMenu.tsx
 msgid "Mute {roomName}"
 msgstr "{roomName} stummschalten"
 
+#: src/components/ChannelToolbar.tsx
+msgid "mute sound desktop"
+msgstr "stumm Ton Desktop Benachrichtigung"
+
+#. Read after a name in a call: their microphone is off
+#: src/components/call/CallBar.tsx
+msgid "muted"
+msgstr "stummgeschaltet"
+
 #: src/components/NotificationMenu.tsx
 msgid "Muting is kept in your account, so it holds on every device you sign in from."
 msgstr "Die Stummschaltung wird in Ihrem Konto gespeichert und gilt auf jedem Gerät, auf dem Sie sich anmelden."
+
+#. After /dm in the list of commands: who to write to
+#. After /invite in the list of commands: who to invite
+#: src/utils/slashCommands.ts
+msgid "name"
+msgstr "Name"
+
+#: src/components/ChannelSidebar.tsx
+msgid "name picture avatar"
+msgstr "Name Bild Profilbild Avatar"
 
 #: src/components/ChannelSidebar.tsx
 msgid "New channel"
@@ -302,20 +1384,100 @@ msgid "New direct message"
 msgstr "Neue Direktnachricht"
 
 #: src/components/ChannelSidebar.tsx
+msgid "new join find"
+msgstr "neu beitreten finden suchen"
+
+#: src/matrix/inviteHistory.ts
+msgid "New members of this channel are given everything that was said before them. Changing that takes a moderator."
+msgstr "Neue Mitglieder dieses Kanals bekommen alles, was vor ihrem Beitritt gesagt wurde. Ändern kann das nur die Moderation."
+
+#: src/matrix/inviteHistory.ts
+msgid "New members of this channel start from the moment they join. Changing that takes a moderator."
+msgstr "Neue Mitglieder dieses Kanals lesen ab ihrem Beitritt mit. Ändern kann das nur die Moderation."
+
+#: src/matrix/rtc.ts
+msgid "No camera was available. Check that the browser is allowed to use one, and that nothing else has it. The call carries on in sound only."
+msgstr "Es war keine Kamera verfügbar. Prüfen Sie, ob der Browser eine verwenden darf und ob kein anderes Programm sie belegt. Der Anruf läuft nur mit Ton weiter."
+
+#: src/components/ChannelSidebar.tsx
 msgid "No channels yet"
 msgstr "Noch keine Kanäle"
+
+#: src/components/EmojiPicker.tsx
+msgid "No emoji matches “{trimmed}”."
+msgstr "Kein Emoji passt zu „{trimmed}“. Gesucht wird nach den englischen Namen."
+
+#: src/components/ChannelFiles.tsx
+msgid "No files in that stretch. There is more before it."
+msgstr "In diesem Abschnitt keine Dateien. Davor gibt es noch mehr."
 
 #: src/components/ChatArea.tsx
 msgid "No messages yet"
 msgstr "Noch keine Nachrichten"
 
+#: src/matrix/rtc.ts
+msgid "No microphone was available. Check that the browser is allowed to use one, and that nothing else has it."
+msgstr "Es war kein Mikrofon verfügbar. Prüfen Sie, ob der Browser eines verwenden darf und ob kein anderes Programm es belegt."
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "No public channels found."
+msgstr "Keine öffentlichen Kanäle gefunden."
+
+#: src/components/ThreadSidebar.tsx
+msgid "No replies yet"
+msgstr "Noch keine Antworten"
+
 #: src/matrix/roomMode.ts
 msgid "Nobody can switch this off. A conversation is encrypted from the moment it is made, or never."
 msgstr "Niemand kann das ausschalten. Eine Unterhaltung ist vom ersten Moment an verschlüsselt – oder nie."
 
+#: src/components/ChannelFiles.tsx
+msgid "Nobody has shared a file here."
+msgstr "Hier hat noch niemand eine Datei geteilt."
+
+#: src/components/ChannelFiles.tsx
+msgid "None of the files found so far are of this kind."
+msgstr "Keine der bisher gefundenen Dateien ist von dieser Art."
+
+#: src/components/PollCard.tsx
+msgid "Not anonymous: everyone in this conversation can see who chose what."
+msgstr "Nicht anonym: Alle in dieser Unterhaltung können sehen, wer was gewählt hat."
+
+#: src/components/modals/PollModal.tsx
+msgid "Not anonymous: everyone in this conversation will see who chose what."
+msgstr "Nicht anonym: Alle in dieser Unterhaltung werden sehen, wer was gewählt hat."
+
+#: src/components/call/CallBar.tsx
+msgid "Not connected"
+msgstr "Nicht verbunden"
+
 #: src/matrix/roomMode.ts
 msgid "Not encrypted"
 msgstr "Nicht verschlüsselt"
+
+#: src/components/DeviceVerification.tsx
+msgid "Not now"
+msgstr "Jetzt nicht"
+
+#: src/components/CommandPalette.tsx
+msgid "Nothing fits “{typed}”."
+msgstr "Zu „{typed}“ passt nichts."
+
+#: src/matrix/verification.ts
+msgid "Nothing is being verified."
+msgstr "Es wird gerade nichts verifiziert."
+
+#: src/components/SearchPanel.tsx
+msgid "Nothing matched."
+msgstr "Nichts gefunden."
+
+#: src/components/ChannelFiles.tsx
+msgid "Nothing older could be loaded just now. Try again."
+msgstr "Gerade ließ sich nichts Älteres laden. Versuchen Sie es noch einmal."
+
+#: src/components/ChannelToolbar.tsx
+msgid "Notification settings"
+msgstr "Benachrichtigungseinstellungen"
 
 #: src/components/NotificationMenu.tsx
 msgid "Notifications"
@@ -333,10 +1495,18 @@ msgstr "Benachrichtigungen, an"
 msgid "Notify me about every message"
 msgstr "Bei jeder Nachricht benachrichtigen"
 
+#: src/components/PrivacySettings.tsx
+msgid "Off"
+msgstr "Aus"
+
 #: src/components/ChatArea.tsx
 #: src/components/sidebar/DmItem.tsx
 msgid "Offline"
 msgstr "Offline"
+
+#: src/components/PrivacySettings.tsx
+msgid "On"
+msgstr "An"
 
 #: src/components/ChannelSidebar.tsx
 #: src/components/ChatArea.tsx
@@ -348,13 +1518,66 @@ msgstr "Online"
 msgid "Online (you)"
 msgstr "Online (Sie)"
 
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Only people on this server, and that cannot be changed later"
+msgstr "Nur Personen auf diesem Server, und das lässt sich später nicht ändern"
+
 #: src/matrix/roomMode.ts
 msgid "Only the people in this conversation can read it. The server holds what it cannot open."
 msgstr "Nur die Personen in dieser Unterhaltung können sie lesen. Der Server verwahrt, was er nicht öffnen kann."
 
+#: src/components/ReadAloudSettings.tsx
+msgid "Only voices installed on this device are offered. Voices that would send the text to a speech service on the internet are left out."
+msgstr "Angeboten werden nur Stimmen, die auf diesem Gerät installiert sind. Stimmen, die den Text an einen Sprachdienst im Internet schicken würden, sind ausgelassen."
+
+#: src/matrix/inviteHistory.ts
+msgid "Only what is said once they are in"
+msgstr "Nur, was nach dem Beitritt gesagt wird"
+
 #: src/components/NotificationMenu.tsx
 msgid "Only when I am mentioned"
 msgstr "Nur wenn ich erwähnt werde"
+
+#: src/components/ChannelFiles.tsx
+#: src/components/MessageBubble.tsx
+msgid "Open"
+msgstr "Öffnen"
+
+#: src/components/ChannelFiles.tsx
+msgid "Open {name}"
+msgstr "{name} öffnen"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Open to other servers"
+msgstr "Offen für andere Server"
+
+#: src/components/ExportHistory.tsx
+msgid "Opens in any browser, also without Trapez (HTML)"
+msgstr "Öffnet sich in jedem Browser, auch ohne Trapez (HTML)"
+
+#: src/components/MessageInput.tsx
+msgid "Ordered list"
+msgstr "Nummerierte Liste"
+
+#: src/components/call/CallStage.tsx
+msgid "Other cameras"
+msgstr "Weitere Kameras"
+
+#: src/components/ChannelFiles.tsx
+msgid "Other files"
+msgstr "Andere Dateien"
+
+#: src/components/PrivacySettings.tsx
+msgid "Other people can see whether you are at your desk."
+msgstr "Andere sehen, ob Sie gerade am Platz sind."
+
+#: src/components/PrivacySettings.tsx
+msgid "Other people in a channel can see that you have read their message."
+msgstr "Andere in einem Kanal sehen, dass Sie ihre Nachricht gelesen haben."
+
+#: src/components/modals/PollModal.tsx
+msgid "Otherwise they are shown once you end it."
+msgstr "Sonst wird es gezeigt, sobald Sie die Umfrage beenden."
 
 #: src/views/LoginView.tsx
 msgid "Password"
@@ -364,6 +1587,58 @@ msgstr "Passwort"
 msgid "Passwords do not match."
 msgstr "Die Passwörter stimmen nicht überein."
 
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "People on other servers can be invited"
+msgstr "Personen auf anderen Servern können eingeladen werden"
+
+#: src/components/modals/InviteModal.tsx
+msgid "People on this server are added straight away. Someone on another server is asked first; write their address as @name:their.server."
+msgstr "Personen auf diesem Server werden sofort hinzugefügt. Wer auf einem anderen Server ist, wird zuerst gefragt; schreiben Sie die Adresse dann als @name:anderer.server."
+
+#: src/components/ChatArea.tsx
+msgid "people who"
+msgstr "Personen Mitglieder wer"
+
+#: src/components/MessageInput.tsx
+msgid "People you can mention"
+msgstr "Personen, die Sie erwähnen können"
+
+#: src/components/call/CallButton.tsx
+msgid "phone video talk"
+msgstr "Telefon Video sprechen Anruf"
+
+#: src/components/EmojiPicker.tsx
+msgid "Pick an emoji"
+msgstr "Emoji auswählen"
+
+#: src/components/ChannelFiles.tsx
+msgid "Pictures"
+msgstr "Bilder"
+
+#: src/components/DeviceVerification.tsx
+msgid "Pictures to compare"
+msgstr "Zu vergleichende Bilder"
+
+#: src/components/MessageBubble.tsx
+msgid "Pin this message"
+msgstr "Diese Nachricht anheften"
+
+#: src/components/MessageBubble.tsx
+msgid "Pinned"
+msgstr "Angeheftet"
+
+#: src/components/PinnedMessages.tsx
+msgid "Pinned messages"
+msgstr "Angeheftete Nachrichten"
+
+#: src/components/ReadAloudSettings.tsx
+msgid "Pitch"
+msgstr "Tonhöhe"
+
+#: src/components/ProfileModal.tsx
+msgid "Please select an image file."
+msgstr "Bitte wählen Sie eine Bilddatei aus."
+
 #: src/views/LoginView.tsx
 msgid "Please wait…"
 msgstr "Bitte warten…"
@@ -372,19 +1647,165 @@ msgstr "Bitte warten…"
 msgid "Presets"
 msgstr "Voreinstellungen"
 
+#: src/components/UrlPreview.tsx
+msgid "Preview sent by {sender}."
+msgstr "Vorschau mitgeschickt von {sender}."
+
+#: src/components/UrlPreview.tsx
+msgid "Preview sent with the message."
+msgstr "Vorschau mit der Nachricht mitgeschickt."
+
+#: src/components/PrivacySettings.tsx
+msgid "Privacy"
+msgstr "Datenschutz"
+
+#: src/components/PrivacySettings.tsx
+msgid "Privacy settings"
+msgstr "Datenschutz-Einstellungen"
+
 #: src/components/ChatArea.tsx
 #: src/components/sidebar/ChannelItem.tsx
 msgid "Private channel"
 msgstr "Privater Kanal"
 
 #: src/components/ChannelSidebar.tsx
+#: src/components/ProfileModal.tsx
 #: src/components/WorkspaceSidebar.tsx
 msgid "Profile Settings"
 msgstr "Profileinstellungen"
 
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Public channel"
+msgstr "Öffentlicher Kanal"
+
+#. After /poll in the list of commands, optional: the question to ask
+#: src/utils/slashCommands.ts
+msgid "question"
+msgstr "Frage"
+
+#: src/components/modals/PollModal.tsx
+msgid "Question"
+msgstr "Frage"
+
+#: src/components/CommandPalette.tsx
+msgid "Quick access"
+msgstr "Schnellzugriff"
+
+#: src/components/MessageInput.tsx
+msgid "Quote"
+msgstr "Zitat"
+
+#: src/components/MessageBubble.tsx
+msgid "Reactions"
+msgstr "Reaktionen"
+
+#: src/components/ReadAloudSettings.tsx
+msgid "Read aloud"
+msgstr "Vorlesen"
+
+#: src/components/ReadAloudSettings.tsx
+msgid "Read new messages aloud"
+msgstr "Neue Nachrichten vorlesen"
+
+#: src/components/PrivacySettings.tsx
+msgid "read receipts presence online link previews"
+msgstr "Lesebestätigungen Anwesenheit online Linkvorschau Vorschau"
+
+#: src/components/MessageBubble.tsx
+msgid "Read this message aloud"
+msgstr "Diese Nachricht vorlesen"
+
+#: src/components/ReadAloudSettings.tsx
+msgid "Read-aloud settings"
+msgstr "Einstellungen zum Vorlesen"
+
+#: src/components/call/CallBar.tsx
+msgid "Reconnecting…"
+msgstr "Verbindung wird wiederhergestellt…"
+
+#: src/components/RecoverySettings.tsx
+msgid "Recovery"
+msgstr "Wiederherstellung"
+
+#: src/components/RecoverySettings.tsx
+msgid "Recovery is set up"
+msgstr "Wiederherstellung ist eingerichtet"
+
+#: src/components/RecoverySettings.tsx
+msgid "Recovery key"
+msgstr "Wiederherstellungsschlüssel"
+
+#: src/components/RecoverySettings.tsx
+msgid "recovery key encryption backup"
+msgstr "Wiederherstellungsschlüssel Verschlüsselung Sicherung Backup"
+
+#: src/components/RecoverySettings.tsx
+msgid "Recovery settings"
+msgstr "Einstellungen zur Wiederherstellung"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Refreshing…"
+msgstr "Wird aktualisiert…"
+
 #: src/views/LoginView.tsx
 msgid "Register"
 msgstr "Registrieren"
+
+#: src/components/NewVersionNotice.tsx
+msgid "Reload"
+msgstr "Neu laden"
+
+#: src/components/NewVersionNotice.tsx
+msgid "Reloading ends your call."
+msgstr "Neu laden beendet Ihren Anruf."
+
+#: src/components/NewVersionNotice.tsx
+msgid "Reloading signs you out, because this version changes how Trapez holds your sign-in."
+msgstr "Neu laden meldet Sie ab, weil diese Version ändert, wie Trapez Ihre Anmeldung aufbewahrt."
+
+#: src/components/PreviewDomainsSettings.tsx
+msgid "Remove"
+msgstr "Entfernen"
+
+#: src/components/PreviewDomainsSettings.tsx
+msgid "Remove {domain}"
+msgstr "{domain} entfernen"
+
+#: src/components/modals/PollModal.tsx
+msgid "Remove answer {number}"
+msgstr "Antwort {number} entfernen"
+
+#: src/components/ComposerPreview.tsx
+msgid "Remove the preview"
+msgstr "Vorschau entfernen"
+
+#: src/components/MessageBubble.tsx
+msgid "Reply"
+msgstr "Antworten"
+
+#: src/components/MessageBubble.tsx
+msgid "Reply in thread"
+msgstr "Im Thread antworten"
+
+#: src/components/ThreadSidebar.tsx
+msgid "Reply in thread…"
+msgstr "Im Thread antworten…"
+
+#: src/components/MessageBubble.tsx
+msgid "Reply to {sender}"
+msgstr "{sender} antworten"
+
+#: src/components/MessageBubble.tsx
+msgid "Reply to this message"
+msgstr "Auf diese Nachricht antworten"
+
+#: src/components/CommandPalette.tsx
+msgid "Results"
+msgstr "Ergebnisse"
+
+#: src/components/call/CallInvite.tsx
+msgid "Ringing silently: tap anywhere to hear it"
+msgstr "Klingelt lautlos: Tippen Sie irgendwohin, um es zu hören"
 
 #: src/components/DisplaySettings.tsx
 msgid "Same as this device"
@@ -394,17 +1815,44 @@ msgstr "Wie dieses Gerät"
 msgid "Same as this device ({deviceName})"
 msgstr "Wie dieses Gerät ({deviceName})"
 
+#: src/components/MessageBubble.tsx
+#: src/components/ProfileModal.tsx
+msgid "Save"
+msgstr "Speichern"
+
 #: src/components/DisplaySettings.tsx
 msgid "Saved to your account, so every device you sign in on looks the same."
 msgstr "In Ihrem Konto gespeichert, damit jedes Gerät, auf dem Sie sich anmelden, gleich aussieht."
+
+#: src/components/ProfileModal.tsx
+msgid "Saving…"
+msgstr "Wird gespeichert…"
+
+#: src/utils/slashCommands.ts
+msgid "Say it as something you do: “Anna waves”"
+msgstr "Als eigene Handlung senden: „Anna winkt“"
+
+#: src/components/SearchPanel.tsx
+msgid "Search"
+msgstr "Suchen"
 
 #: src/components/ChannelToolbar.tsx
 msgid "Search and notifications"
 msgstr "Suche und Benachrichtigungen"
 
+#. The emoji names searched are English ones (from node-emoji): say so where the language is not English
+#: src/components/EmojiPicker.tsx
+msgid "Search emoji"
+msgstr "Emoji suchen (englische Namen)"
+
 #: src/components/ChannelToolbar.tsx
+#: src/components/SearchPanel.tsx
 msgid "Search messages"
 msgstr "Nachrichten durchsuchen"
+
+#: src/components/ChannelToolbar.tsx
+msgid "Search messages for “{query}”"
+msgstr "Nachrichten nach „{query}“ durchsuchen"
 
 #: src/matrix/roomMode.ts
 msgid "Search, link previews and notifications all work here."
@@ -414,21 +1862,111 @@ msgstr "Suche, Linkvorschauen und Benachrichtigungen funktionieren hier."
 msgid "Searching does not reach these messages — the server has nothing to look through. A search that skipped this conversation says so."
 msgstr "Die Suche erreicht diese Nachrichten nicht – der Server hat nichts, was er durchsuchen könnte. Eine Suche, die diese Unterhaltung auslässt, sagt das dazu."
 
+#: src/components/SearchPanel.tsx
+msgid "Searching…"
+msgstr "Suche läuft…"
+
+#: src/components/SearchPanel.tsx
+msgid "See the notes on search in the documentation."
+msgstr "Mehr dazu steht in den Hinweisen zur Suche in der Dokumentation."
+
 #: src/components/ChatArea.tsx
 msgid "Select a channel to start chatting"
 msgstr "Wählen Sie einen Kanal, um zu schreiben."
 
+#: src/components/MessageInput.tsx
+msgid "Send"
+msgstr "Senden"
+
+#: src/utils/slashCommands.ts
+msgid "Send a message with a shrug at the end"
+msgstr "Eine Nachricht mit einem Schulterzucken am Ende senden"
+
 #: src/components/ChatArea.tsx
+#: src/components/MessageInput.tsx
 msgid "Send a message…"
 msgstr "Nachricht schreiben…"
+
+#: src/components/modals/InviteModal.tsx
+msgid "Send invite"
+msgstr "Einladung senden"
+
+#: src/components/PrivacySettings.tsx
+msgid "Send read receipts"
+msgstr "Lesebestätigungen senden"
+
+#: src/components/modals/InviteModal.tsx
+msgid "Sending…"
+msgstr "Wird gesendet…"
 
 #: src/views/LoginView.tsx
 msgid "Server"
 msgstr "Server"
 
+#: src/components/PreviewDomainsSettings.tsx
+msgid "Set by your administrator, for everybody here"
+msgstr "Von Ihrer Administration festgelegt, für alle hier"
+
+#: src/components/PrivacySettings.tsx
+msgid "Set by your administrator. You cannot change this here."
+msgstr "Von Ihrer Administration festgelegt. Sie können das hier nicht ändern."
+
+#: src/components/RecoverySettings.tsx
+msgid "Set up recovery"
+msgstr "Wiederherstellung einrichten"
+
+#: src/components/RecoverySettings.tsx
+msgid "Setting up…"
+msgstr "Wird eingerichtet…"
+
+#: src/components/MessageInput.tsx
+msgid "Several people are typing…"
+msgstr "Mehrere Personen schreiben…"
+
+#: src/components/call/CallBar.tsx
+msgid "Share screen"
+msgstr "Bildschirm freigeben"
+
+#: src/components/ChannelFiles.tsx
+msgid "Show"
+msgstr "Anzeigen"
+
+#: src/components/UrlPreview.tsx
+msgid "Show a preview of {host}"
+msgstr "Vorschau von {host} anzeigen"
+
+#: src/components/ChannelFiles.tsx
+msgid "Show in the conversation"
+msgstr "In der Unterhaltung zeigen"
+
+#: src/components/ChannelFiles.tsx
+msgid "Show in the conversation: {name}"
+msgstr "In der Unterhaltung zeigen: {name}"
+
+#: src/components/ChannelFiles.tsx
+msgid "Show in the thread"
+msgstr "Im Thread zeigen"
+
+#: src/components/ChannelFiles.tsx
+msgid "Show in the thread: {name}"
+msgstr "Im Thread zeigen: {name}"
+
 #: src/components/ChatArea.tsx
 msgid "Show members"
 msgstr "Mitglieder anzeigen"
+
+#: src/components/modals/PollModal.tsx
+msgid "Show the results while the poll is open"
+msgstr "Das Ergebnis zeigen, solange die Umfrage läuft"
+
+#: src/components/PrivacySettings.tsx
+msgid "Show when I am online"
+msgstr "Zeigen, wann ich online bin"
+
+#. Read after a name in a call
+#: src/components/call/CallBar.tsx
+msgid "showing their screen"
+msgstr "zeigt den Bildschirm"
 
 #: src/views/LoginView.tsx
 msgid "Sign in"
@@ -442,6 +1980,10 @@ msgstr "Anmelden oder Konto erstellen"
 msgid "Signing in did not work. Try again."
 msgstr "Die Anmeldung ist fehlgeschlagen. Bitte versuchen Sie es erneut."
 
+#: src/views/MainView.tsx
+msgid "Skip to the conversation"
+msgstr "Zur Unterhaltung springen"
+
 #: src/components/ChannelToolbar.tsx
 msgid "Some channels are muted"
 msgstr "Einige Kanäle sind stummgeschaltet"
@@ -454,10 +1996,30 @@ msgstr "Wer später beitritt, kann lesen, was vorher gesagt wurde."
 msgid "Somebody who joins later reads what was said before they arrived only if the person inviting them passes it on."
 msgstr "Wer später beitritt, liest das Vorherige nur, wenn die einladende Person es weitergibt."
 
+#. Read after a name in a call: they are talking now
+#: src/components/call/CallBar.tsx
+msgid "speaking"
+msgstr "spricht"
+
+#: src/components/ReadAloudSettings.tsx
+msgid "speech voice speak"
+msgstr "Sprache Stimme vorlesen sprechen"
+
+#: src/components/ReadAloudSettings.tsx
+msgid "Speed"
+msgstr "Geschwindigkeit"
+
 #: src/a11y/display.ts
 #: src/components/DisplaySettings.tsx
 msgid "Standard"
 msgstr "Standard"
+
+#: src/components/ChatArea.tsx
+#: src/components/MessageInput.tsx
+#: src/components/modals/PollModal.tsx
+#: src/utils/slashCommands.ts
+msgid "Start a poll"
+msgstr "Umfrage starten"
 
 #: src/components/call/CallButton.tsx
 msgid "Start call"
@@ -471,6 +2033,47 @@ msgstr "Unterhaltung beginnen"
 msgid "Start group conversation"
 msgstr "Gruppenunterhaltung beginnen"
 
+#: src/components/modals/AddUserToGroupDmModal.tsx
+msgid "Start new conversation"
+msgstr "Neue Unterhaltung beginnen"
+
+#: src/components/modals/PollModal.tsx
+msgid "Start poll"
+msgstr "Umfrage starten"
+
+#: src/utils/slashCommands.ts
+msgid "Start the call here, or join it"
+msgstr "Den Anruf hier starten oder ihm beitreten"
+
+#: src/components/ThreadSidebar.tsx
+msgid "Start the discussion below"
+msgstr "Antworten Sie unten, um die Diskussion zu beginnen."
+
+#: src/components/modals/PollModal.tsx
+msgid "Starting…"
+msgstr "Wird gestartet…"
+
+#. Stops a device verification that is under way
+#: src/components/DeviceVerification.tsx
+msgid "Stop"
+msgstr "Abbrechen"
+
+#: src/components/ReadAloudSettings.tsx
+msgid "Stop reading"
+msgstr "Vorlesen beenden"
+
+#: src/components/MessageBubble.tsx
+msgid "Stop reading aloud"
+msgstr "Vorlesen beenden"
+
+#: src/components/call/CallBar.tsx
+msgid "Stop sharing"
+msgstr "Freigabe beenden"
+
+#: src/components/MessageInput.tsx
+msgid "Strikethrough"
+msgstr "Durchgestrichen"
+
 #: src/a11y/display.ts
 msgid "Text at 150%. Contrast follows this device."
 msgstr "Text in 150 %. Der Kontrast folgt diesem Gerät."
@@ -479,9 +2082,37 @@ msgstr "Text in 150 %. Der Kontrast folgt diesem Gerät."
 msgid "Text size"
 msgstr "Textgröße"
 
+#: src/components/ChannelFiles.tsx
+msgid "That is every file you can see here, back to the start."
+msgstr "Das sind alle Dateien, die Sie hier sehen können, bis zum Anfang."
+
 #: src/utils/plainError.ts
 msgid "That is larger than this server accepts."
 msgstr "Das ist größer, als dieser Server annimmt."
+
+#: src/components/PreviewDomainsSettings.tsx
+msgid "That is not a domain. Write it like example.com."
+msgstr "Das ist keine Domain. Schreiben Sie sie in der Form example.com."
+
+#: src/matrix/recovery.ts
+msgid "That is not your password. Setting up recovery asks for it because it changes who your account trusts."
+msgstr "Das ist nicht Ihr Passwort. Die Wiederherstellung fragt danach, weil sie ändert, wem Ihr Konto vertraut."
+
+#: src/components/ChannelFiles.tsx
+msgid "That message is further back than could be loaded just now. Try again."
+msgstr "Diese Nachricht liegt weiter zurück, als sich gerade laden ließ. Versuchen Sie es noch einmal."
+
+#: src/components/ChannelFiles.tsx
+msgid "That message is no longer there."
+msgstr "Diese Nachricht gibt es nicht mehr."
+
+#: src/components/ProfileModal.tsx
+msgid "That picture is larger than this server accepts. Try a smaller one."
+msgstr "Das Bild ist größer, als dieser Server annimmt. Bitte versuchen Sie es mit einem kleineren."
+
+#: src/matrix/recovery.ts
+msgid "That recovery key is not right. Check for a missing or swapped character — the key is checked as a whole, so one wrong letter fails all of it."
+msgstr "Dieser Wiederherstellungsschlüssel stimmt nicht. Prüfen Sie, ob ein Zeichen fehlt oder vertauscht ist – der Schlüssel wird als Ganzes geprüft, ein falscher Buchstabe macht ihn ungültig."
 
 #: src/utils/plainError.ts
 msgid "That username is taken. Try another one."
@@ -495,17 +2126,152 @@ msgstr "Das Konto konnte nicht erstellt werden. Bitte versuchen Sie es erneut."
 msgid "The browser is blocking notifications for this site. Allow them in the address bar, then try again."
 msgstr "Der Browser blockiert Benachrichtigungen für diese Seite. Bitte erlauben Sie sie in der Adressleiste und versuchen Sie es dann erneut."
 
+#: src/components/call/CallBar.tsx
+msgid "The call could not start. {reason}"
+msgstr "Der Anruf konnte nicht beginnen. {reason}"
+
+#: src/hooks/useSlashCommands.ts
+msgid "The call could not start. Try again."
+msgstr "Der Anruf konnte nicht beginnen. Versuchen Sie es noch einmal."
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "The channel could not be created."
+msgstr "Der Kanal konnte nicht erstellt werden."
+
 #: src/components/sidebar/NewDmForm.tsx
+#: src/hooks/useSlashCommands.ts
 msgid "The conversation could not be started."
 msgstr "Die Unterhaltung konnte nicht begonnen werden."
+
+#: src/components/modals/ConvertGroupDmModal.tsx
+msgid "The conversation could not be turned into a channel."
+msgstr "Die Unterhaltung konnte nicht in einen Kanal umgewandelt werden."
+
+#: src/components/ReadAloudSettings.tsx
+msgid "The device's default"
+msgstr "Standard des Geräts"
+
+#: src/components/ChannelFiles.tsx
+msgid "The file could not be opened. Try again."
+msgstr "Die Datei konnte nicht geöffnet werden. Versuchen Sie es noch einmal."
+
+#: src/components/MessageBubble.tsx
+msgid "The file stays on the server until an administrator removes it."
+msgstr "Die Datei bleibt auf dem Server, bis die Administration sie entfernt."
+
+#: src/components/ExportHistory.tsx
+msgid "The history could not be exported."
+msgstr "Der Verlauf konnte nicht exportiert werden."
+
+#: src/components/MessageBubble.tsx
+msgid "The image could not be loaded."
+msgstr "Das Bild konnte nicht geladen werden."
+
+#: src/components/modals/InviteModal.tsx
+#: src/hooks/useSlashCommands.ts
+msgid "The invitation could not be sent."
+msgstr "Die Einladung konnte nicht gesendet werden."
+
+#: src/matrix/recovery.ts
+msgid "The key store could not be created on the server. Your account may now trust this device even though recovery is not set up — try again, and if it keeps failing, tell whoever runs the server."
+msgstr "Der Schlüsselspeicher konnte auf dem Server nicht angelegt werden. Ihr Konto vertraut diesem Gerät jetzt möglicherweise, obwohl die Wiederherstellung nicht eingerichtet ist. Bitte versuchen Sie es erneut, und wenn es weiter scheitert, wenden Sie sich an Ihre Administration."
+
+#: src/components/RecoverySettings.tsx
+msgid "The key works, but the backup of your message history could not be created. Messages you can read here will not follow you to your next device until that is fixed."
+msgstr "Der Schlüssel funktioniert, aber die Sicherung Ihres Nachrichtenverlaufs konnte nicht angelegt werden. Nachrichten, die Sie hier lesen können, kommen erst auf Ihr nächstes Gerät mit, wenn das behoben ist."
+
+#: src/components/EventSourceDialog.tsx
+msgid "The keys to its files are left out: whoever has a key and the file can open it, and source like this gets copied into tickets."
+msgstr "Die Schlüssel zu ihren Dateien sind ausgelassen: Wer einen Schlüssel und die Datei hat, kann sie öffnen, und ein Quelltext wie dieser landet oft in Tickets."
+
+#: src/components/PreviewDomainsSettings.tsx
+msgid "The list could not be saved. Try again."
+msgstr "Die Liste konnte nicht gespeichert werden. Bitte versuchen Sie es erneut."
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "The list of channels could not be loaded."
+msgstr "Die Liste der Kanäle konnte nicht geladen werden."
+
+#: src/matrix/rtc.ts
+msgid "The media server could not be reached from this device, so the call could not start. If it keeps failing here while others can join, tell whoever runs the server which device and which network this was."
+msgstr "Der Medienserver war von diesem Gerät aus nicht erreichbar, deshalb konnte der Anruf nicht beginnen. Wenn es hier immer wieder scheitert, während andere beitreten können, nennen Sie Ihrer Administration das Gerät und das Netz, in dem es war."
+
+#: src/hooks/useSlashCommands.ts
+msgid "The message could not be sent. Try again."
+msgstr "Die Nachricht konnte nicht gesendet werden. Bitte versuchen Sie es erneut."
+
+#: src/components/ComposerPreview.tsx
+msgid "The message goes without a preview."
+msgstr "Die Nachricht wird ohne Vorschau gesendet."
+
+#: src/components/PermalinkOpener.tsx
+msgid "The message this link points to is further back than this app loads in one go. Scroll up to load older messages."
+msgstr "Die Nachricht, auf die dieser Link zeigt, liegt weiter zurück, als diese App auf einmal lädt. Scrollen Sie nach oben, um ältere Nachrichten zu laden."
+
+#: src/components/PermalinkOpener.tsx
+msgid "The message this link points to is not there to see: it was deleted, or it is from before you could read this conversation."
+msgstr "Die Nachricht, auf die dieser Link zeigt, ist nicht zu sehen: Sie wurde gelöscht, oder sie stammt aus der Zeit, bevor Sie diese Unterhaltung lesen konnten."
+
+#: src/components/modals/AddUserToGroupDmModal.tsx
+msgid "The person could not be added."
+msgstr "Die Person konnte nicht hinzugefügt werden."
+
+#: src/components/PollCard.tsx
+msgid "The poll could not be ended. Try again."
+msgstr "Die Umfrage konnte nicht beendet werden. Versuchen Sie es noch einmal."
+
+#: src/components/modals/PollModal.tsx
+#: src/hooks/useSlashCommands.ts
+msgid "The poll could not be started. Try again."
+msgstr "Die Umfrage konnte nicht gestartet werden. Versuchen Sie es noch einmal."
+
+#: src/components/PollCard.tsx
+msgid "The poll has ended. Nobody voted."
+msgstr "Die Umfrage ist beendet. Niemand hat abgestimmt."
+
+#: src/components/PollCard.tsx
+msgid "The poll has ended. Top answer: {result}"
+msgstr "Die Umfrage ist beendet. Meiste Stimmen: {result}"
+
+#: src/components/MessageBubble.tsx
+msgid "The recording could not be loaded."
+msgstr "Die Aufnahme konnte nicht geladen werden."
+
+#: src/matrix/verification.ts
+msgid "The request could not be sent. Try again, and if it keeps failing, tell whoever runs the server."
+msgstr "Die Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut, und wenn es weiter scheitert, wenden Sie sich an Ihre Administration."
+
+#: src/components/PreviewDomainsSettings.tsx
+msgid "The same goes for a link you write: under the message box you can add its preview, and it is then sent inside your message. Your server fetches it once, and nobody else's server visits the page. A preview that came inside somebody's message says who sent it."
+msgstr "Dasselbe gilt für einen Link, den Sie schreiben: Unter dem Eingabefeld können Sie seine Vorschau anfügen, und sie wird dann in Ihrer Nachricht mitgeschickt. Ihr Server ruft sie einmal ab, und kein anderer Server besucht die Seite. Eine Vorschau, die in einer Nachricht mitkam, nennt, wer sie mitgeschickt hat."
+
+#: src/matrix/rtc.ts
+msgid "The screen could not be shared. Check that the browser is allowed to record the screen. The call carries on without it."
+msgstr "Der Bildschirm konnte nicht freigegeben werden. Prüfen Sie, ob der Browser den Bildschirm aufnehmen darf. Der Anruf läuft ohne Freigabe weiter."
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "The server can read this channel, so searching it works"
+msgstr "Der Server kann diesen Kanal lesen, deshalb funktioniert die Suche darin"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "The server cannot read this channel — and cannot search it either"
+msgstr "Der Server kann diesen Kanal nicht lesen – und auch nicht durchsuchen"
 
 #: src/utils/plainError.ts
 msgid "The server could not find that."
 msgstr "Der Server hat das nicht gefunden."
 
+#: src/components/SearchPanel.tsx
+msgid "The server could not run this search."
+msgstr "Der Server konnte diese Suche nicht ausführen."
+
 #: src/utils/plainError.ts
 msgid "The server did not allow that."
 msgstr "Der Server hat das nicht erlaubt."
+
+#: src/components/ExportHistory.tsx
+msgid "The server gave no older messages, so the file starts later than the conversation."
+msgstr "Der Server hat keine älteren Nachrichten geliefert, deshalb beginnt die Datei später als die Unterhaltung."
 
 #: src/utils/plainError.ts
 msgid "The server has reached a limit its administrator set. Ask them to look at it."
@@ -515,17 +2281,69 @@ msgstr "Der Server hat eine Grenze erreicht, die seine Administration festgelegt
 msgid "The server ran into a problem. Try again in a moment."
 msgstr "Auf dem Server ist ein Fehler aufgetreten. Bitte versuchen Sie es gleich noch einmal."
 
+#: src/matrix/rtc.ts
+msgid "The server would not let you into this call. You may no longer be a member of this channel."
+msgstr "Der Server hat Sie nicht in diesen Anruf gelassen. Vielleicht sind Sie kein Mitglied dieses Kanals mehr."
+
+#: src/hooks/useSlashCommands.ts
+msgid "The topic could not be changed."
+msgstr "Das Thema konnte nicht geändert werden."
+
+#: src/hooks/useSlashCommands.ts
+msgid "The topic is now “{topic}”."
+msgstr "Das Thema lautet jetzt „{topic}“."
+
 #: src/views/LoginView.tsx
 msgid "The username or password is wrong."
 msgstr "Benutzername oder Passwort ist falsch."
+
+#: src/components/MessageBubble.tsx
+msgid "The video could not be loaded."
+msgstr "Das Video konnte nicht geladen werden."
+
+#: src/components/DisplaySettings.tsx
+msgid "theme contrast text size dark light"
+msgstr "Design Kontrast Schriftgröße Textgröße dunkel hell Theme"
+
+#: src/components/ChannelFiles.tsx
+msgid "There are no files in the part of the conversation that is loaded."
+msgstr "Im geladenen Teil der Unterhaltung gibt es keine Dateien."
+
+#: src/hooks/useSlashCommands.ts
+msgid "There is no channel at {address}."
+msgstr "Unter {address} gibt es keinen Kanal."
 
 #: src/views/LoginView.tsx
 msgid "There is no chat server at this address."
 msgstr "Unter dieser Adresse gibt es keinen Chat-Server."
 
+#: src/components/MessageInput.tsx
+msgid "There is no command /{name}. To send this as a message, start it with //."
+msgstr "Den Befehl /{name} gibt es nicht. Wenn Sie das als Nachricht senden möchten, schreiben Sie // an den Anfang."
+
+#: src/components/ComposerPreview.tsx
+#: src/components/UrlPreview.tsx
+msgid "There is no preview for this link."
+msgstr "Für diesen Link gibt es keine Vorschau."
+
+#: src/components/modals/AddUserToGroupDmModal.tsx
+#: src/components/modals/InviteModal.tsx
 #: src/components/sidebar/NewDmForm.tsx
+#: src/hooks/useSlashCommands.ts
 msgid "There is no such person on that server."
 msgstr "Auf diesem Server gibt es diese Person nicht."
+
+#: src/components/PrivacySettings.tsx
+msgid "These switches control this app. Another app signed in to the same account, Element for instance, has its own."
+msgstr "Diese Schalter gelten für diese App. Eine andere App, die am selben Konto angemeldet ist, etwa Element, hat ihre eigenen."
+
+#: src/components/DeviceVerification.tsx
+msgid "They do not match"
+msgstr "Sie stimmen nicht überein"
+
+#: src/components/DeviceVerification.tsx
+msgid "They match"
+msgstr "Sie stimmen überein"
 
 #: src/utils/plainError.ts
 msgid "This account has been deactivated."
@@ -539,29 +2357,163 @@ msgstr "Dieser Browser kann keine Desktop-Benachrichtigungen anzeigen."
 msgid "This browser would not start the part of Trapez that holds your sign-in. Reload the page; if this message comes back, signing in is not possible in this browser."
 msgstr "Dieser Browser hat den Teil von Trapez nicht gestartet, der Ihre Anmeldung verwahrt. Bitte laden Sie die Seite neu. Erscheint diese Meldung wieder, ist eine Anmeldung in diesem Browser nicht möglich."
 
+#: src/components/call/CallBar.tsx
+msgid "this channel"
+msgstr "dieser Kanal"
+
+#: src/matrix/rtc.ts
+msgid "This channel does not allow calls yet, and you are not allowed to change that. Ask somebody who can manage the channel to start a call once."
+msgstr "In diesem Kanal sind Anrufe noch nicht erlaubt, und Sie dürfen das nicht ändern. Bitten Sie jemanden mit Verwaltungsrechten für den Kanal, einmal einen Anruf zu beginnen."
+
+#: src/matrix/inviteHistory.ts
+msgid "This channel is not encrypted, so anyone who joins reads everything in it. Who may read a message is settled when it is sent, not when somebody arrives, so there is nothing to decide now."
+msgstr "Dieser Kanal ist nicht verschlüsselt: Wer beitritt, kann alles darin lesen. Wer eine Nachricht lesen darf, wird beim Senden festgelegt, nicht beim Beitritt – hier gibt es also nichts zu entscheiden."
+
+#: src/matrix/rtc.ts
+msgid "This channel is still loading. Try again in a moment."
+msgstr "Dieser Kanal lädt noch. Bitte versuchen Sie es gleich noch einmal."
+
+#: src/components/modals/JoinOrCreateModal.tsx
+#: src/hooks/useSlashCommands.ts
+msgid "This channel takes members by invitation only."
+msgstr "Dieser Kanal nimmt Mitglieder nur auf Einladung auf."
+
+#: src/components/ExportHistory.tsx
+msgid "This conversation is encrypted. The file holds it in plain text: keep it as carefully as the conversation itself."
+msgstr "Diese Unterhaltung ist verschlüsselt. Die Datei enthält sie im Klartext: Bewahren Sie sie so sorgfältig auf wie die Unterhaltung selbst."
+
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "This conversation is hidden from your sidebar — history is preserved. Starting a new direct message with this person will bring it straight back."
+msgstr "Die Unterhaltung verschwindet aus Ihrer Seitenleiste, der Verlauf bleibt erhalten. Eine neue Direktnachricht an diese Person holt sie sofort zurück."
+
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "This conversation is hidden from your sidebar — history is preserved. Starting a new group chat with the same people will bring it straight back."
+msgstr "Die Unterhaltung verschwindet aus Ihrer Seitenleiste, der Verlauf bleibt erhalten. Eine neue Gruppenunterhaltung mit denselben Personen holt sie sofort zurück."
+
 #: src/components/DisplaySettings.tsx
 msgid "This device asks for more contrast, so it is on."
 msgstr "Dieses Gerät verlangt mehr Kontrast, deshalb ist er an."
+
+#: src/components/RecoverySettings.tsx
+msgid "This device can read the stored keys. Messages encrypted here stay readable on your next device, as long as you still have your recovery key."
+msgstr "Dieses Gerät kann die gespeicherten Schlüssel lesen. Hier verschlüsselte Nachrichten bleiben auf Ihrem nächsten Gerät lesbar, solange Sie Ihren Wiederherstellungsschlüssel noch haben."
 
 #: src/components/DisplaySettings.tsx
 msgid "This device does not ask for more contrast, so it is off."
 msgstr "Dieses Gerät verlangt keinen höheren Kontrast, deshalb ist er aus."
 
+#: src/components/RecoverySettings.tsx
+msgid "This device does not have the stored keys yet. Type your recovery key to let it in."
+msgstr "Dieses Gerät hat die gespeicherten Schlüssel noch nicht. Geben Sie Ihren Wiederherstellungsschlüssel ein, um es freizuschalten."
+
+#: src/matrix/inviteHistory.ts
+msgid "This device is not verified, so it cannot hand over the keys to earlier messages — whoever you invite will find them unreadable. Verify this device in Settings to be able to pass the past on."
+msgstr "Dieses Gerät ist nicht verifiziert und kann deshalb die Schlüssel zu früheren Nachrichten nicht weitergeben – wer eingeladen wird, kann sie nicht lesen. Verifizieren Sie dieses Gerät in den Einstellungen, um den Verlauf weitergeben zu können."
+
+#: src/matrix/recovery.ts
+msgid "This did not work. Try again, and if it keeps failing, tell whoever runs the server."
+msgstr "Das hat nicht funktioniert. Bitte versuchen Sie es erneut, und wenn es weiter scheitert, wenden Sie sich an Ihre Administration."
+
+#: src/components/MessageBubble.tsx
+msgid "This file was stored unencrypted: the server can read it."
+msgstr "Diese Datei wurde unverschlüsselt gespeichert: Der Server kann sie lesen."
+
+#: src/components/ReadAloudSettings.tsx
+msgid "This is how Trapez reads a message to you."
+msgstr "So liest Trapez Ihnen eine Nachricht vor."
+
 #: src/components/ChatArea.tsx
 msgid "This is the beginning of the conversation."
 msgstr "Hier beginnt die Unterhaltung."
+
+#: src/components/RecoverySettings.tsx
+msgid "This is the only copy. Nobody can fetch it again, not even whoever runs the server. Without it, a new device cannot read anything that was encrypted."
+msgstr "Das ist die einzige Kopie. Niemand kann sie erneut abrufen, auch nicht die Administration des Servers. Ohne sie kann ein neues Gerät nichts lesen, was verschlüsselt wurde."
+
+#: src/components/PermalinkOpener.tsx
+msgid "This link is to a conversation you are not in. Somebody in it can invite you."
+msgstr "Dieser Link führt zu einer Unterhaltung, in der Sie nicht sind. Jemand darin kann Sie einladen."
+
+#: src/components/UnreadableMessage.tsx
+msgid "This message cannot be read on this device — it was sent to a set of devices this one is not in."
+msgstr "Diese Nachricht kann auf diesem Gerät nicht gelesen werden – sie wurde an Geräte gesendet, zu denen dieses nicht gehört."
+
+#: src/components/EventSourceDialog.tsx
+msgid "This message is no longer loaded on this device. Scroll to it and try again."
+msgstr "Diese Nachricht ist auf diesem Gerät nicht mehr geladen. Scrollen Sie zu ihr und versuchen Sie es erneut."
+
+#: src/components/PinnedMessages.tsx
+msgid "This message is not in the part of the conversation that is loaded."
+msgstr "Diese Nachricht liegt nicht im geladenen Teil der Unterhaltung."
 
 #: src/utils/plainError.ts
 msgid "This needs an account on the server."
 msgstr "Dafür ist ein Konto auf dem Server nötig."
 
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "This server does not let channels be listed in Browse Channels, and it would not make #{name} invite-only either. Anybody who knows its address can join it, but nobody can find it. Your administrator can allow listing."
+msgstr "Dieser Server lässt keine Kanäle unter „Kanäle durchsuchen“ eintragen, und er hat #{name} auch nicht auf Einladung beschränkt. Wer die Adresse kennt, kann beitreten, aber niemand kann den Kanal finden. Ihre Administration kann das Eintragen erlauben."
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "This server does not let channels be listed in Browse Channels. A public channel that nobody can find would only be a hidden one, so #{name} now lets in only the people you invite: use the invite button in the channel header. It is not encrypted, like every channel created public, and a channel cannot be encrypted later. If it should be, create a private channel instead."
+msgstr "Dieser Server lässt keine Kanäle unter „Kanäle durchsuchen“ eintragen. Ein öffentlicher Kanal, den niemand finden kann, wäre nur ein versteckter. Deshalb lässt #{name} jetzt nur die Personen herein, die Sie einladen: über die Schaltfläche zum Einladen im Kanalkopf. Wie jeder öffentlich erstellte Kanal ist er nicht verschlüsselt, und ein Kanal lässt sich später nicht verschlüsseln. Soll er verschlüsselt sein, erstellen Sie stattdessen einen privaten Kanal."
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "This server does not let channels be listed. Your administrator can allow it."
+msgstr "Dieser Server lässt keine Kanäle eintragen. Ihre Administration kann das erlauben."
+
+#: src/components/SearchPanel.tsx
+msgid "This server does not let you search here."
+msgstr "Dieser Server lässt Sie hier nicht suchen."
+
+#: src/matrix/rtc.ts
+msgid "This server does not offer calls yet. Ask whoever runs it to turn them on."
+msgstr "Dieser Server bietet noch keine Anrufe an. Bitten Sie Ihre Administration, sie einzuschalten."
+
+#: src/components/SearchPanel.tsx
+msgid "This server does not offer search."
+msgstr "Dieser Server bietet keine Suche an."
+
 #: src/views/LoginView.tsx
 msgid "This server does not take new accounts. Ask its administrator for one."
 msgstr "Dieser Server nimmt keine neuen Konten an. Bitte fragen Sie die Administration nach einem Konto."
 
+#: src/matrix/rtc.ts
+msgid "This server offers calls but has no media server configured, so there is nowhere to call."
+msgstr "Dieser Server bietet Anrufe an, hat aber keinen Medienserver eingerichtet. Es gibt also nichts, worüber ein Anruf laufen könnte."
+
 #: src/utils/plainError.ts
 msgid "This server wants a stronger password. Try a longer one."
 msgstr "Dieser Server verlangt ein stärkeres Passwort. Bitte wählen Sie ein längeres."
+
+#: src/matrix/verification.ts
+msgid "This verification stopped. Nothing was changed; you can start again."
+msgstr "Diese Verifizierung wurde beendet. Es wurde nichts geändert; Sie können neu beginnen."
+
+#: src/components/ThreadSidebar.tsx
+msgid "Thread"
+msgstr "Thread"
+
+#: src/components/ThreadSidebar.tsx
+msgid "Thread replies"
+msgstr "Antworten im Thread"
+
+#: src/components/MessageBubble.tsx
+msgid "thread reply"
+msgstr "Antwort im Thread"
+
+#. Read aloud before an unticked item of a task list
+#: src/a11y/speech.ts
+msgid "To do:"
+msgstr "Offen:"
+
+#: src/hooks/useSlashCommands.ts
+msgid "To invite somebody, use /invite in the channel, where you can choose how much of the past they see."
+msgstr "Um jemanden einzuladen, verwenden Sie /invite im Kanal. Dort können Sie wählen, wie viel vom Verlauf die Person sieht."
+
+#: src/hooks/useSlashCommands.ts
+msgid "To start a poll, use /poll in the channel rather than in a thread."
+msgstr "Um eine Umfrage zu starten, verwenden Sie /poll im Kanal statt in einem Thread."
 
 #: src/components/ChatArea.tsx
 msgid "Today"
@@ -575,6 +2527,15 @@ msgstr "Zu viele Versuche. Bitte versuchen Sie es in {wait, plural, one {einer S
 msgid "Too many attempts. Wait a moment, then try again."
 msgstr "Zu viele Versuche. Bitte warten Sie einen Moment und versuchen Sie es dann erneut."
 
+#. After /topic in the list of commands: the new topic
+#: src/utils/slashCommands.ts
+msgid "topic"
+msgstr "Thema"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Topic <0>(optional)</0>"
+msgstr "Thema <0>(optional)</0>"
+
 #: src/utils/plainError.ts
 msgid "Trapez could not reach {server}. Check the address and your connection, then try again."
 msgstr "Trapez konnte {server} nicht erreichen. Bitte prüfen Sie die Adresse und Ihre Verbindung und versuchen Sie es dann erneut."
@@ -582,6 +2543,10 @@ msgstr "Trapez konnte {server} nicht erreichen. Bitte prüfen Sie die Adresse un
 #: src/utils/plainError.ts
 msgid "Trapez could not reach the server. Check the address and your connection, then try again."
 msgstr "Trapez konnte den Server nicht erreichen. Bitte prüfen Sie die Adresse und Ihre Verbindung und versuchen Sie es dann erneut."
+
+#: src/matrix/inviteHistory.ts
+msgid "Trapez hands over the keys to this channel's past. Those only reach somebody whose own device has recovery set up."
+msgstr "Trapez gibt die Schlüssel zum bisherigen Verlauf dieses Kanals weiter. Sie kommen nur an, wenn auf dem Gerät der eingeladenen Person die Wiederherstellung eingerichtet ist."
 
 #: src/matrix/sessionWorker.ts
 msgid "Trapez keeps your sign-in out of the page, and browsers only allow that over https. Open Trapez over https, or over localhost while developing."
@@ -591,13 +2556,83 @@ msgstr "Trapez hält Ihre Anmeldung aus der Seite heraus, und Browser erlauben d
 msgid "Trapez will ask the browser for permission when you choose one of these. Nothing is sent anywhere: the notification comes from this tab."
 msgstr "Trapez fragt den Browser um Erlaubnis, sobald Sie eine der beiden Möglichkeiten wählen. Es wird nichts verschickt: Die Benachrichtigung kommt aus diesem Tab."
 
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Try again"
+msgstr "Erneut versuchen"
+
+#: src/components/ReadAloudSettings.tsx
+msgid "Try it"
+msgstr "Ausprobieren"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "Trying…"
+msgstr "Wird versucht…"
+
+#: src/components/call/CallBar.tsx
+msgid "Turn camera off"
+msgstr "Kamera ausschalten"
+
+#: src/components/call/CallBar.tsx
+msgid "Turn camera on"
+msgstr "Kamera einschalten"
+
 #: src/components/NotificationMenu.tsx
 msgid "Turn notifications off"
 msgstr "Benachrichtigungen ausschalten"
 
+#: src/components/RecoverySettings.tsx
+msgid "Unlock"
+msgstr "Freischalten"
+
+#: src/components/RecoverySettings.tsx
+msgid "Unlock this device"
+msgstr "Dieses Gerät freischalten"
+
+#: src/components/call/CallBar.tsx
+msgid "Unmute"
+msgstr "Stummschaltung aufheben"
+
+#: src/components/MessageInput.tsx
+msgid "Unordered list"
+msgstr "Aufzählung"
+
+#: src/components/PinnedMessages.tsx
+msgid "Unpin"
+msgstr "Nicht mehr anheften"
+
+#: src/components/PinnedMessages.tsx
+msgid "Unpin the message from {sender}"
+msgstr "Die Nachricht von {sender} nicht mehr anheften"
+
+#: src/components/MessageBubble.tsx
+#: src/components/PinnedMessages.tsx
+msgid "Unpin this message"
+msgstr "Diese Nachricht nicht mehr anheften"
+
+#: src/components/ChatArea.tsx
+#: src/components/ThreadSidebar.tsx
+msgid "unread latest arrived"
+msgstr "ungelesen neu neueste eingetroffen"
+
+#: src/components/MessageInput.tsx
+msgid "Uploading…"
+msgstr "Wird hochgeladen…"
+
 #: src/views/LoginView.tsx
 msgid "Username"
 msgstr "Benutzername"
+
+#: src/matrix/verification.ts
+msgid "Verified. The two devices now vouch for each other."
+msgstr "Verifiziert. Die beiden Geräte bürgen jetzt füreinander."
+
+#: src/components/DeviceVerification.tsx
+msgid "Verify it"
+msgstr "Verifizieren"
+
+#: src/components/DeviceVerification.tsx
+msgid "Verify this device"
+msgstr "Dieses Gerät verifizieren"
 
 #: src/components/sidebar/BuildLine.tsx
 msgid "Version {revision}"
@@ -607,13 +2642,81 @@ msgstr "Version {revision}"
 msgid "Version {revision} · {when}"
 msgstr "Version {revision} · {when}"
 
+#: src/components/CallEntry.tsx
+msgid "Video call from {name}"
+msgstr "Videoanruf von {name}"
+
+#: src/components/CallEntry.tsx
+msgid "Video call from {name}, declined"
+msgstr "Videoanruf von {name}, abgelehnt"
+
+#: src/hooks/useIncomingCallAlert.ts
+msgid "Video call in {roomName}"
+msgstr "Videoanruf in {roomName}"
+
+#: src/components/ChannelFiles.tsx
+msgid "Videos"
+msgstr "Videos"
+
+#: src/components/MessageBubble.tsx
+msgid "View the message source"
+msgstr "Quelltext der Nachricht anzeigen"
+
+#: src/components/ReadAloudSettings.tsx
+msgid "Voice"
+msgstr "Stimme"
+
+#: src/components/ChatArea.tsx
+msgid "vote survey question"
+msgstr "abstimmen Abstimmung Umfrage Frage"
+
+#: src/matrix/verification.ts
+msgid "Waiting for your other device. Open Trapez there and accept."
+msgstr "Warten auf Ihr anderes Gerät. Öffnen Sie dort Trapez und nehmen Sie an."
+
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "Warning: this action cannot be undone without server admin access."
+msgstr "Achtung: Das lässt sich ohne Administrationszugang zum Server nicht rückgängig machen."
+
+#: src/components/modals/InviteModal.tsx
+msgid "What may they read of this channel?"
+msgstr "Was darf die Person von diesem Kanal lesen?"
+
+#: src/components/PrivacySettings.tsx
+msgid "What this client tells the server about you."
+msgstr "Was diese App dem Server über Sie mitteilt."
+
+#: src/components/SearchPanel.tsx
+msgid "what was said"
+msgstr "was gesagt wurde"
+
+#: src/components/modals/JoinOrCreateModal.tsx
+msgid "What's this channel about?"
+msgstr "Worum geht es in diesem Kanal?"
+
+#: src/matrix/inviteHistory.ts
+msgid "Whatever was said while this channel was holding its past back stays unreadable either way: those keys were never kept to be passed on."
+msgstr "Was gesagt wurde, während dieser Kanal seinen Verlauf zurückhielt, bleibt in jedem Fall unlesbar: Diese Schlüssel wurden nie zur Weitergabe aufbewahrt."
+
 #: src/matrix/roomMode.ts
 msgid "Who gets in is controlled; what is said is not hidden from whoever runs the server. That is a promise about how it is run, not something the arithmetic prevents."
 msgstr "Wer hereinkommt, ist geregelt; was gesagt wird, ist vor denen, die den Server betreiben, nicht verborgen. Das ist ein Versprechen über den Betrieb, nicht etwas, das die Mathematik verhindert."
 
+#: src/components/modals/AddUserToGroupDmModal.tsx
+msgid "Who to add"
+msgstr "Wen hinzufügen?"
+
+#: src/components/modals/InviteModal.tsx
+msgid "Who to invite"
+msgstr "Wen einladen?"
+
 #: src/components/sidebar/NewDmForm.tsx
 msgid "Who to message — several names, separated by commas, start a group"
 msgstr "An wen? Mehrere Namen, durch Kommas getrennt, ergeben eine Gruppe"
+
+#: src/matrix/verification.ts
+msgid "Working out the pictures to compare…"
+msgstr "Die Bilder zum Vergleichen werden ermittelt…"
 
 #: src/components/ChannelSidebar.tsx
 msgid "Workspace"
@@ -624,9 +2727,41 @@ msgstr "Arbeitsbereich"
 msgid "Workspaces"
 msgstr "Arbeitsbereiche"
 
+#: src/components/modals/PollModal.tsx
+msgid "Write a question and at least two answers."
+msgstr "Schreiben Sie eine Frage und mindestens zwei Antworten."
+
 #: src/views/LoginView.tsx
 msgid "Write the address of your server, like chat.example.com."
 msgstr "Bitte geben Sie die Adresse Ihres Servers ein, etwa chat.example.com."
+
+#: src/utils/slashCommands.ts
+msgid "Write the channel’s address after /join, as in “/join #general”."
+msgstr "Schreiben Sie die Adresse des Kanals hinter /join, etwa „/join #allgemein“."
+
+#: src/utils/slashCommands.ts
+msgid "Write the new topic after /topic."
+msgstr "Schreiben Sie das neue Thema hinter /topic."
+
+#: src/components/RecoverySettings.tsx
+msgid "Write this down now."
+msgstr "Notieren Sie ihn jetzt."
+
+#: src/utils/slashCommands.ts
+msgid "Write to someone directly"
+msgstr "Jemandem direkt schreiben"
+
+#: src/utils/slashCommands.ts
+msgid "Write what you do after /me, as in “/me waves”."
+msgstr "Schreiben Sie hinter /me, was Sie tun, etwa „/me winkt“."
+
+#: src/utils/slashCommands.ts
+msgid "Write who to invite after /invite, as in “/invite @anna:example.org”."
+msgstr "Schreiben Sie hinter /invite, wen Sie einladen möchten, etwa „/invite @anna:example.org“."
+
+#: src/utils/slashCommands.ts
+msgid "Write who you want to write to after /dm, as in “/dm @anna:example.org”."
+msgstr "Schreiben Sie hinter /dm, wem Sie schreiben möchten, etwa „/dm @anna:example.org“."
 
 #: src/components/ChatArea.tsx
 msgid "Yesterday"
@@ -634,8 +2769,37 @@ msgstr "Gestern"
 
 #: src/components/ChannelSidebar.tsx
 #: src/components/ChatArea.tsx
+#: src/components/MessageBubble.tsx
 msgid "you"
 msgstr "Sie"
+
+#: src/hooks/useSlashCommands.ts
+msgid "You are already in the call here."
+msgstr "Sie sind hier bereits im Anruf."
+
+#: src/components/modals/AddUserToGroupDmModal.tsx
+msgid "You are not allowed to add people to this conversation."
+msgstr "Sie dürfen dieser Unterhaltung keine Personen hinzufügen."
+
+#: src/hooks/useSlashCommands.ts
+msgid "You are not allowed to change the topic of this channel."
+msgstr "Sie dürfen das Thema dieses Kanals nicht ändern."
+
+#: src/components/modals/ConvertGroupDmModal.tsx
+msgid "You are not allowed to change this conversation."
+msgstr "Sie dürfen diese Unterhaltung nicht ändern."
+
+#: src/components/modals/InviteModal.tsx
+msgid "You are not allowed to invite people to this channel."
+msgstr "Sie dürfen keine Personen in diesen Kanal einladen."
+
+#: src/components/modals/PollModal.tsx
+msgid "You are not allowed to send messages here."
+msgstr "Sie dürfen hier keine Nachrichten senden."
+
+#: src/matrix/verification.ts
+msgid "You are not signed in anywhere else. Sign in on the other device first, then come back here."
+msgstr "Sie sind nirgendwo sonst angemeldet. Melden Sie sich zuerst auf dem anderen Gerät an und kommen Sie dann hierher zurück."
 
 #: src/components/NotificationMenu.tsx
 msgid "You are notified about every message."
@@ -645,10 +2809,87 @@ msgstr "Sie werden bei jeder Nachricht benachrichtigt."
 msgid "You are notified only when somebody mentions you."
 msgstr "Sie werden nur benachrichtigt, wenn jemand Sie erwähnt."
 
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "You are the last member. The channel will become inaccessible — nobody will be able to invite others back without server admin access."
+msgstr "Sie sind das letzte Mitglied. Danach ist der Kanal unzugänglich – ohne Administrationszugang zum Server kann niemand mehr jemanden einladen."
+
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "You can rejoin anytime from Browse Channels."
+msgstr "Sie können jederzeit über „Kanäle durchsuchen“ wieder beitreten."
+
+#: src/components/modals/JoinOrCreateModal.tsx
+#: src/hooks/useSlashCommands.ts
+msgid "You could not join this channel. Try again."
+msgstr "Sie konnten diesem Kanal nicht beitreten. Bitte versuchen Sie es erneut."
+
+#: src/components/ProfileModal.tsx
+msgid "You sign in as <0>{signInName}</0>. Someone on another server invites you as <1>{currentUserId}</1>."
+msgstr "Sie melden sich als <0>{signInName}</0> an. Jemand auf einem anderen Server lädt Sie als <1>{currentUserId}</1> ein."
+
+#: src/components/CallEntry.tsx
+msgid "You started a call"
+msgstr "Sie haben einen Anruf begonnen"
+
+#: src/components/CallEntry.tsx
+msgid "You started a video call"
+msgstr "Sie haben einen Videoanruf begonnen"
+
+#: src/components/modals/LeaveRoomModal.tsx
+msgid "You will need to be invited again by a channel member to return."
+msgstr "Um zurückzukehren, müssen Sie von einem Mitglied des Kanals erneut eingeladen werden."
+
 #: src/components/WorkspaceSidebar.tsx
 msgid "Your account"
 msgstr "Ihr Konto"
 
+#: src/components/call/CallBar.tsx
+msgid "Your browser is holding the sound back until you ask for it."
+msgstr "Ihr Browser hält den Ton zurück, bis Sie ihn anfordern."
+
+#: src/components/PreviewDomainsSettings.tsx
+msgid "Your domains"
+msgstr "Ihre Domains"
+
+#: src/components/PreviewDomainsSettings.tsx
+msgid "Your list is empty. Add a domain here, or press <0>Always show previews</0> under a link."
+msgstr "Ihre Liste ist leer. Fügen Sie hier eine Domain hinzu, oder drücken Sie unter einem Link auf <0>Vorschauen von … immer anzeigen</0>."
+
+#: src/components/ProfileModal.tsx
+msgid "Your name"
+msgstr "Ihr Name"
+
+#: src/components/RecoverySettings.tsx
+msgid "Your password"
+msgstr "Ihr Passwort"
+
+#: src/components/ProfileModal.tsx
+msgid "Your profile could not be saved."
+msgstr "Ihr Profil konnte nicht gespeichert werden."
+
+#: src/components/ComposerPreview.tsx
+msgid "Your server fetches it once, and it goes along with the message."
+msgstr "Ihr Server ruft sie einmal ab, und sie wird mit der Nachricht mitgeschickt."
+
+#: src/components/ComposerPreview.tsx
+msgid "Your server fetches it once, and sees the link to do so. It is encrypted with the message."
+msgstr "Ihr Server ruft sie einmal ab und sieht dafür den Link. Sie wird mit der Nachricht verschlüsselt."
+
+#: src/components/UrlPreview.tsx
+msgid "Your server fetches it, and sees the link to do so."
+msgstr "Ihr Server ruft sie ab und sieht dafür den Link."
+
+#: src/components/UrlPreview.tsx
+msgid "Your server fetches it, so the site learns that its link was shared here."
+msgstr "Ihr Server ruft sie ab, und die Website erfährt so, dass ihr Link hier geteilt wurde."
+
+#: src/components/PrivacySettings.tsx
+msgid "Your server fetches no link previews, so a link shows none, and you cannot add one to a message you write. A preview that comes inside somebody's message was fetched by their server, and is shown with their name under it."
+msgstr "Ihr Server ruft keine Linkvorschauen ab: Ein Link zeigt keine, und Sie können Ihren Nachrichten keine anfügen. Eine Vorschau, die in der Nachricht einer anderen Person mitkommt, hat deren Server abgerufen; sie wird mit dem Namen dieser Person darunter angezeigt."
+
 #: src/utils/plainError.ts
 msgid "Your session has ended. Sign in again."
 msgstr "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an."
+
+#: src/components/PollCard.tsx
+msgid "Your vote could not be sent. Try again."
+msgstr "Ihre Stimme konnte nicht gesendet werden. Versuchen Sie es noch einmal."

@@ -6,9 +6,13 @@ import {
   buildThreadMessages,
   hasOlderMessages,
   loadHistoryToStart,
+  loadHistoryUntil,
+  isLoaded,
   loadOlderMessages,
 } from '../matrix/timeline'
 import type { OlderMessages } from '../matrix/timeline'
+import { filesWithThreads, loadHistoryUntilMoreFiles, type ChannelFiles } from '../matrix/channelFiles'
+import { eventSource as sourceOf } from '../matrix/eventSource'
 import {
   aggregateReactions,
   canPin,
@@ -19,14 +23,18 @@ import {
   roomCreators,
   sendEdit as sendEditEvent,
   sendFile as sendFileEvent,
+  sendPollEnd,
+  sendPollStart,
+  sendPollVote,
   sendReaction,
   sendReply as sendReplyEvent,
   sendText,
   setPinnedEvents,
   togglePinned as togglePinnedList,
 } from '../matrix/messages'
-import type { PowerLevels, ReactionGroup } from '../matrix/messages'
+import type { OutgoingPreview, PowerLevels, ReactionGroup } from '../matrix/messages'
 import type { MatrixMessage } from '../types/matrix'
+import { pollStartContent } from '../matrix/polls'
 
 /**
  * The room that is open, what is in it, and the thread beside it.
@@ -194,6 +202,22 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
     [fetchOlder],
   )
 
+  /** The files among the open conversation's messages, and in their threads. */
+  const listFiles = useCallback((channel: readonly MatrixMessage[]): ChannelFiles => {
+    const roomId = currentRoomIdRef.current
+    const room = roomId ? clientRef.current?.getRoom(roomId) : null
+    return room ? filesWithThreads(room, channel) : { files: [], unreadable: 0 }
+  }, [clientRef])
+
+  /**
+   * Older history, until it holds another file. Through the same door as a
+   * page scrolled for, so the conversation on screen knows what is loaded.
+   */
+  const loadOlderFiles = useCallback(
+    () => fetchOlder((client, room) => loadHistoryUntilMoreFiles(client, room)),
+    [fetchOlder],
+  )
+
   const closeThread = useCallback(() => {
     setThreadEventId(null)
     setThreadMessages([])
@@ -214,12 +238,22 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
   }, [clientRef])
 
   const sendMessage = useCallback(
-    async (body: string, threadRootId?: string, alsoInChannel = true) => {
+    async (body: string, threadRootId?: string, alsoInChannel = true, preview?: OutgoingPreview) => {
       if (!clientRef.current || !currentRoomIdRef.current) return
       await sendText(clientRef.current, currentRoomIdRef.current, body, {
         threadRootId,
         alsoInChannel,
+        preview,
       })
+    },
+    [clientRef],
+  )
+
+  /** `/me waves`: the same as a message, said as something the sender does. */
+  const sendEmote = useCallback(
+    async (body: string, threadRootId?: string, alsoInChannel = true) => {
+      if (!clientRef.current || !currentRoomIdRef.current) return
+      await sendText(clientRef.current, currentRoomIdRef.current, body, { threadRootId, alsoInChannel, emote: true })
     },
     [clientRef],
   )
@@ -269,6 +303,39 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
     [clientRef, reactions],
   )
 
+  /** Starts a poll in the open room, with one answer to choose. */
+  const startPoll = useCallback(
+    async (question: string, answers: string[], disclosed: boolean, threadRootId?: string, alsoInChannel?: boolean) => {
+      const roomId = currentRoomIdRef.current
+      if (!clientRef.current || !roomId) return
+      await sendPollStart(clientRef.current, roomId, pollStartContent(question, answers, disclosed), {
+        threadRootId,
+        alsoInChannel,
+      })
+    },
+    [clientRef],
+  )
+
+  /** Votes in a poll in the open room; an empty list takes the vote back. */
+  const votePoll = useCallback(
+    async (pollId: string, answers: string[]) => {
+      const roomId = currentRoomIdRef.current
+      if (!clientRef.current || !roomId) return
+      await sendPollVote(clientRef.current, roomId, pollId, answers)
+    },
+    [clientRef],
+  )
+
+  /** Ends a poll in the open room; `text` is the result in words. */
+  const endPoll = useCallback(
+    async (pollId: string, text: string) => {
+      const roomId = currentRoomIdRef.current
+      if (!clientRef.current || !roomId) return
+      await sendPollEnd(clientRef.current, roomId, pollId, text)
+    },
+    [clientRef],
+  )
+
   const deleteMessage = useCallback(
     async (roomId: string, eventId: string) => {
       if (!clientRef.current) return
@@ -285,6 +352,90 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
       await setPinnedEvents(clientRef.current, roomId, togglePinnedList(pinned, eventId))
     },
     [clientRef, pinned],
+  )
+
+  /** A message as raw JSON, for somebody looking for a fault. */
+  const eventSource = useCallback(
+    (roomId: string, eventId: string) => (clientRef.current ? sourceOf(clientRef.current, roomId, eventId) : null),
+    [clientRef],
+  )
+
+  /**
+   * Brings a message into what is loaded, for a link to it.
+   *
+   * The room is named rather than read from the open one: a link opens its
+   * room and asks for the message in the same breath, before the open room
+   * has caught up.
+   *
+   * The server is asked first, because a thread reply is not in the
+   * channel's timeline however far back it is fetched: its thread root is,
+   * and the reply opens with the thread. The relation is readable even in an
+   * encrypted room — it sits beside the ciphertext, not inside it. The
+   * server also answers the other question that matters: whether the message
+   * exists and this person may see it. `missing` covers both no and not any
+   * more.
+   */
+  // A new object for every request, so that asking for the same message twice
+  // is two requests: the conversation compares them by identity.
+  const [jumpRequest, setJumpRequest] = useState<{ eventId: string } | null>(null)
+
+  const revealMessage = useCallback(
+    async (roomId: string, eventId: string): Promise<'channel' | 'thread' | 'missing' | 'far'> => {
+      const client = clientRef.current
+      const room = client?.getRoom(roomId)
+      if (!client || !room) return 'missing'
+
+      let threadRoot: string | undefined
+      try {
+        const raw = await client.fetchRoomEvent(roomId, eventId)
+        const relation = (raw.content as { 'm.relates_to'?: { rel_type?: unknown; event_id?: unknown } } | undefined)?.['m.relates_to']
+        if (relation?.rel_type === 'm.thread' && typeof relation.event_id === 'string') threadRoot = relation.event_id
+      } catch {
+        return 'missing'
+      }
+
+      const inChannel = threadRoot ?? eventId
+      if (!isLoaded(room, inChannel)) {
+        // A page somebody scrolled for may be on its way; it may even bring
+        // the message. Two fetches into one list at once would each set it to
+        // what they alone saw.
+        for (let waited = 0; loadingOlderRef.current && waited < 100; waited++) {
+          await new Promise((resolve) => setTimeout(resolve, 100))
+        }
+        if (loadingOlderRef.current) return 'far'
+        // The server has the message and lets this person read it, so if all
+        // of the history up to the start does not hold it, nothing will; if
+        // the fetch stopped short, it is further back, not gone.
+        let reachedStart = false
+        if (!isLoaded(room, inChannel)) {
+          loadingOlderRef.current = true
+          setLoadingOlder(true)
+          try {
+            const loaded = await loadHistoryUntil(client, room, inChannel)
+            reachedStart = loaded.reachedStart
+            if (currentRoomIdRef.current === roomId) {
+              setMessages(loaded.messages)
+              setCanLoadOlder(!loaded.reachedStart)
+              readRelations(room)
+            }
+          } catch (error) {
+            console.error('[timeline] could not load the history a link points into', error)
+          } finally {
+            loadingOlderRef.current = false
+            setLoadingOlder(false)
+          }
+        }
+        if (!isLoaded(room, inChannel)) return reachedStart ? 'missing' : 'far'
+      }
+      if (currentRoomIdRef.current !== roomId) return 'missing'
+      if (threadRoot) {
+        openThread(threadRoot)
+        return 'thread'
+      }
+      setJumpRequest({ eventId })
+      return 'channel'
+    },
+    [clientRef, openThread, readRelations],
   )
 
   /** Whether this person may delete a message that person wrote. */
@@ -311,6 +462,8 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
     loadingOlder,
     loadOlder,
     loadToStart,
+    listFiles,
+    loadOlderFiles,
     reactions,
     replyTargets,
     pinnedEventIds: pinned,
@@ -321,12 +474,19 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
     closeThread,
     refreshCurrentRoom,
     sendMessage,
+    sendEmote,
     sendFile,
     sendEdit,
     sendReply,
     toggleReaction,
+    startPoll,
+    votePoll,
+    endPoll,
     deleteMessage,
     togglePinned,
+    eventSource,
+    revealMessage,
+    jumpRequest,
     reset,
   }
 }

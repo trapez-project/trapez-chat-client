@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { registerUser } from '../fixtures/synapse'
-import { createChannel, joinChannel, openChannel, signIn } from '../fixtures/app'
+import { createChannel, joinChannel, openChannel, signIn, timeline } from '../fixtures/app'
 
 /**
  * Voice calls, through the whole chain and nothing faked but the microphone.
@@ -132,6 +132,37 @@ test.describe('Calls', () => {
       await aliceContext.close()
       await bobContext.close()
     }
+  })
+
+  test('a call that cannot reach the media server says why, and the reason stays', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000)
+
+    const alice = await registerUser('callblocked')
+    const channel = `blocked-${Date.now().toString(36)}`
+
+    await signIn(page, alice)
+    await createChannel(page, channel)
+    await openChannel(page, channel)
+
+    // Found on the test instance: an iPhone never got a connection to the
+    // media server, the bar came up, said "Connecting…" and vanished with
+    // its reason inside it. Refusing the media server's signalling fails the
+    // same way here, only faster.
+    await page.routeWebSocket(/\/rtc/, (socket) => socket.close())
+
+    await page.getByRole('button', { name: 'Start call' }).click()
+
+    const alert = callBar(page).getByRole('alert')
+    await expect(alert).toContainText('The call could not start.', { timeout: 60_000 })
+    await expect(alert).toContainText('could not be reached')
+    // Still there a moment later: nothing but the person puts it away.
+    await page.waitForTimeout(2_000)
+    await expect(alert).toBeVisible()
+
+    await callBar(page).getByRole('button', { name: 'Dismiss' }).click()
+    await expect(callBar(page)).toBeHidden()
   })
 
   test('the call outlives walking into another channel', async ({ page }) => {
@@ -550,6 +581,13 @@ test.describe('Calls', () => {
       // Alice is still in her call, alone, waiting.
       await expect(callBar(alicePage)).toBeVisible()
       await expect(participant(alicePage, bob.username)).toHaveCount(0)
+
+      // What the channel keeps of it, each from their own side.
+      await openChannel(bobPage, channel)
+      await expect(timeline(bobPage).getByText(`Call from ${alice.username}, declined`)).toBeVisible({
+        timeout: 20_000,
+      })
+      await expect(timeline(alicePage).getByText('You started a call')).toBeVisible({ timeout: 20_000 })
     } finally {
       await aliceContext.close()
       await bobContext.close()
@@ -589,6 +627,13 @@ test.describe('Calls', () => {
       await expect(callBar(alicePage)).toHaveCount(0)
 
       await expect(ring).toHaveCount(0, { timeout: 30_000 })
+
+      // And the channel says so afterwards, at once rather than when the
+      // minute a ring may last is up.
+      await openChannel(bobPage, channel)
+      await expect(timeline(bobPage).getByText(`Missed call from ${alice.username}`)).toBeVisible({
+        timeout: 20_000,
+      })
     } finally {
       await aliceContext.close()
       await bobContext.close()

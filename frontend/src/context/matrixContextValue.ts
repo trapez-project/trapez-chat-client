@@ -4,13 +4,15 @@ import type { PrivacySwitch } from '../hooks/useReadState'
 import type { DisplaySettings } from '../a11y/display'
 import type { Language, LanguageChoice } from '../i18n/language'
 import type { ExportHistory } from '../hooks/useHistoryExport'
-import type { ReactionGroup } from '../matrix/messages'
+import type { ChannelFiles } from '../matrix/channelFiles'
+import type { OutgoingPreview, ReactionGroup } from '../matrix/messages'
 import type { ReadMarker } from '../matrix/timeline'
+import type { EventSource } from '../matrix/eventSource'
 import type { CryptoProblem } from '../matrix/crypto'
 import type { SessionWorkerProblem } from '../matrix/sessionWorker'
 import type { VerificationProblem, VerificationView } from '../matrix/verification'
 import type { RecoveryProblem, RecoverySetUp, RecoveryState } from '../matrix/recovery'
-import type { CallParticipant, IncomingCall } from '../matrix/rtc'
+import type { CallParticipant, CallProblem, IncomingCall } from '../matrix/rtc'
 import type { CallStatus, DeviceChoice, VideoSource } from '../matrix/callMedia'
 import type {
   CreatedChannel,
@@ -43,6 +45,8 @@ import type {
  */
 export interface MatrixContextValue {
   loginState: LoginState
+  /** Whether the first sync has come back, so the list of rooms is complete. */
+  synced: boolean
   currentUserId: string | null
   rooms: MatrixRoom[]
   dmRooms: MatrixRoom[]
@@ -63,7 +67,14 @@ export interface MatrixContextValue {
   logout: () => void
   selectRoom: (roomId: string | null) => void
   selectSpace: (spaceId: string | null) => void
-  sendMessage: (body: string, threadRootId?: string, alsoInChannel?: boolean) => Promise<void>
+  sendMessage: (
+    body: string,
+    threadRootId?: string,
+    alsoInChannel?: boolean,
+    preview?: OutgoingPreview,
+  ) => Promise<void>
+  /** Like `sendMessage`, said as something the sender does (`m.emote`). */
+  sendEmote: (body: string, threadRootId?: string, alsoInChannel?: boolean) => Promise<void>
   sendFile: (file: File, threadRootId?: string, alsoInChannel?: boolean) => Promise<void>
   openThread: (eventId: string) => void
   closeThread: () => void
@@ -83,7 +94,10 @@ export interface MatrixContextValue {
    */
   listOrClose: (roomId: string) => Promise<ListedOrClosed>
   fetchPublicRooms: () => Promise<PublicRoom[]>
-  joinChannel: (roomId: string) => Promise<void>
+  /** By room ID or by address (`#general:example.org`). */
+  joinChannel: (roomIdOrAddress: string) => Promise<void>
+  /** Changes a channel's topic; the server refuses it without the right to. */
+  setTopic: (roomId: string, topic: string) => Promise<void>
   presence: Record<string, PresenceStatus>
   federatedInvites: FederatedInvite[]
   acceptInvite: (roomId: string) => Promise<void>
@@ -110,10 +124,34 @@ export interface MatrixContextValue {
   sendReply: (body: string, replyToEventId: string) => Promise<void>
   /** Adds your reaction to a message, or takes it back. */
   toggleReaction: (eventId: string, key: string) => Promise<void>
+  /** Starts a poll in the open room, with one answer to choose. */
+  /** Starts a poll in the open room, or in a thread of it. */
+  startPoll: (
+    question: string,
+    answers: string[],
+    disclosed: boolean,
+    threadRootId?: string,
+    alsoInChannel?: boolean,
+  ) => Promise<void>
+  /** Votes in a poll in the open room; an empty list takes the vote back. */
+  votePoll: (pollId: string, answers: string[]) => Promise<void>
+  /** Ends a poll in the open room, with the result in words for other clients. */
+  endPoll: (pollId: string, text: string) => Promise<void>
   /** Deletes a message, by redacting it. */
   deleteMessage: (roomId: string, eventId: string) => Promise<void>
   /** Pins a message in the open room, or unpins it. */
   togglePinned: (eventId: string) => Promise<void>
+  /** A message as raw JSON, file keys left out; `null` if it is not loaded. */
+  eventSource: (roomId: string, eventId: string) => EventSource | null
+  /**
+   * Brings a message of the open room into what is loaded, fetching older
+   * history if it has to, and opens its thread if it is a thread reply.
+   * `missing`: the server will not show it to this person, or the whole
+   * history does not hold it. `far`: it is further back than one go fetches.
+   */
+  revealMessage: (roomId: string, eventId: string) => Promise<'channel' | 'thread' | 'missing' | 'far'>
+  /** The message `revealMessage` last brought into the channel, for the conversation to scroll to. */
+  jumpRequest: { eventId: string } | null
   /** Whether the room would accept your deleting a message this person wrote. */
   canDeleteMessage: (senderId: string) => boolean
   /** Whether the room would accept your changing what is pinned. */
@@ -128,6 +166,10 @@ export interface MatrixContextValue {
   loadOlder: () => Promise<boolean>
   /** Fetch back to the first message in the room. */
   loadToStart: () => Promise<boolean>
+  /** The files among these messages of the open conversation, and in their threads. */
+  listFiles: (channel: readonly MatrixMessage[]) => ChannelFiles
+  /** Fetch older history until it holds another file, the start, or a stretch without. */
+  loadOlderFiles: () => Promise<boolean>
 
   /** How far the person had read when they opened this room. */
   visitMarker: ReadMarker | null
@@ -206,8 +248,11 @@ export interface MatrixContextValue {
   callCameras: readonly DeviceChoice[]
   callCameraId: string | null
   callSharingScreen: boolean
-  /** What went wrong with the call, in words a person can act on. */
-  callProblem: string | null
+  /**
+   * What went wrong with the call, as a code. `explainCallProblem` puts it in
+   * words where it is shown, so the words follow the page's language.
+   */
+  callProblem: CallProblem | null
   /** How many people are in the open room's call. Zero means none. */
   roomCallPeople: number
   /** Whether this device is already in the open room's call. */
@@ -260,6 +305,8 @@ export interface MatrixContextValue {
   /** Says no to the call that is ringing, so the caller knows. */
   declineCall: () => Promise<void>
   leaveCall: () => Promise<void>
+  /** Puts away the reason a call could not start, once it has been read. */
+  dismissCallProblem: () => void
   toggleMute: () => Promise<void>
   selectMicrophone: (deviceId: string) => Promise<void>
   toggleCamera: () => Promise<void>

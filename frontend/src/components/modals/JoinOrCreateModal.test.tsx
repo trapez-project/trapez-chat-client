@@ -1,11 +1,16 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ReactElement } from 'react'
+import { render as renderBare, screen, waitFor } from '@testing-library/react'
+import { WithI18n } from '../../test/matrix'
+import { activateLanguage } from '../../i18n/activate'
 import userEvent from '@testing-library/user-event'
 import JoinOrCreateModal from './JoinOrCreateModal'
 import type { CreatedChannel, DirectoryListing, ListedOrClosed, PublicRoom } from '../../types/matrix'
 import { matrixError } from '../../test/matrixError'
+
+const render = (ui: ReactElement) => renderBare(ui, { wrapper: WithI18n })
 
 /**
  * The one moment a channel's mode is decided.
@@ -316,3 +321,34 @@ describe('joining from the list', () => {
   })
 })
 
+
+describe('in German', () => {
+  afterEach(async () => {
+    await activateLanguage('en', document.documentElement)
+  })
+
+  it('says "Sie", and names the tabs, the count and the switches in German', async () => {
+    await activateLanguage('de', document.documentElement)
+    const { user } = openBrowseTab([general])
+    expect(await screen.findByText(/1 Mitglied/)).toHaveTextContent('nicht eingetragen, daher finden andere ihn hier nicht')
+    expect(screen.getByRole('button', { name: 'general unter „Kanäle durchsuchen“ eintragen' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: 'Kanal erstellen' }))
+    await user.type(screen.getByLabelText('Kanalname'), 'general')
+    expect(screen.getByText(
+      'Einen Kanal „#general“ gibt es schon, und Sie sind Mitglied – wechseln Sie in der Seitenleiste dorthin.',
+    )).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Ende-zu-Ende-verschlüsselt' })).toBeChecked()
+  })
+
+  it('says "du" in the informal variant', async () => {
+    await activateLanguage('de-x-informal', document.documentElement)
+    const { user } = openBrowseTab([general])
+    await screen.findByText(/1 Mitglied/)
+    await user.click(screen.getByRole('tab', { name: 'Kanal erstellen' }))
+    await user.type(screen.getByLabelText('Kanalname'), 'general')
+    expect(screen.getByText(
+      'Einen Kanal „#general“ gibt es schon, und du bist Mitglied – wechsle in der Seitenleiste dorthin.',
+    )).toBeInTheDocument()
+  })
+})

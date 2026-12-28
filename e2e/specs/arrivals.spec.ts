@@ -61,3 +61,38 @@ test('a screen reader hears one sentence for a message, and one for a burst', as
     await context.close()
   }
 })
+
+test('Ctrl+K and Enter put the focus on the first of the messages just announced', async ({ browser }) => {
+  const channel = uniqueName('arrivals-go')
+  const [alice, bob] = await Promise.all([registerUser('alice'), registerUser('bob')])
+
+  const roomId = await publicRoom(bob, channel, alice)
+  await sayAs(bob, roomId, 'from before')
+
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  try {
+    await signIn(page, alice)
+    await openChannel(page, channel)
+    await expect(timeline(page).getByText('from before')).toBeVisible({ timeout: 20_000 })
+    await page.waitForTimeout(1_500)
+
+    await sayAs(bob, roomId, 'the first of two')
+    await sayAs(bob, roomId, 'the second of two')
+    await expect(announcement(page)).toHaveText(`2 new messages from ${bob.username}`, {
+      timeout: 20_000,
+    })
+
+    // The summary says they came; this goes to where they start.
+    await page.keyboard.press('Control+k')
+    await expect(page.getByRole('option').first()).toHaveText('Go to the first of the 2 new messages')
+    await page.keyboard.press('Enter')
+
+    await expect(page.getByRole('dialog', { name: 'Quick access' })).toBeHidden()
+    const focused = page.locator(':focus')
+    await expect(focused).toHaveAttribute('id', /^message-/)
+    await expect(focused).toContainText('the first of two')
+  } finally {
+    await context.close()
+  }
+})

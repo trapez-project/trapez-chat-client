@@ -29,8 +29,15 @@ renderer.code = function (token: any) {
 const emojiExtension = {
   name: 'emoji',
   level: 'inline' as const,
+  // Where a shortcode really starts, not at any colon. Pointing at every
+  // colon told marked that something might begin inside `https://`; it cut
+  // the address off there, and no address anybody typed became a link.
   start(src: string) {
-    return src.indexOf(':')
+    for (const match of src.matchAll(/:(?=([a-z0-9_+-]+):)/g)) {
+      const char = emojiGet(match[1])
+      if (char && char !== `:${match[1]}:`) return match.index
+    }
+    return undefined
   },
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   tokenizer(src: string): any {

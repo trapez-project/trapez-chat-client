@@ -12,6 +12,7 @@
 // `sanitizeHtml` and `toHtml` go through DOMPurify. See TODO.md.
 import { describe, expect, it } from 'vitest'
 import {
+  CALL_ENTRY,
   buildMessages,
   buildThreadMessages,
   firstUnreadIndex,
@@ -19,13 +20,15 @@ import {
   lastReadIndex,
   latestEdits,
   loadHistoryToStart,
+  loadHistoryUntil,
   loadOlderMessages,
   unreadCount,
   withEdit,
 } from './timeline'
 import type { ReadMarker } from './timeline'
+import { POLL_ENTRY } from './polls'
 import { fakeEdit, fakeEvent, fakeMessage, fakeRoom, fakeThreadReply } from '@trapez-project/matrix-core/test'
-import type { MatrixClient, Room } from 'matrix-js-sdk'
+import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk'
 import type { MatrixMessage } from '../types/matrix'
 
 /**
@@ -245,6 +248,47 @@ describe('buildMessages', () => {
       imageWidth: 800,
       imageHeight: 600,
     })
+    expect(messages[0].fileEncryption).toBeUndefined()
+  })
+
+  it('carries an encrypted file\'s address and the key to open it', () => {
+    // What Element sends, and Trapez now too: the address sits inside `file`,
+    // next to the key, and there is no `url` at all.
+    const file = {
+      url: 'mxc://example.org/ciphertext',
+      key: { kty: 'oct', key_ops: ['encrypt', 'decrypt'], alg: 'A256CTR', k: 'a2V5', ext: true },
+      iv: 'aXY',
+      hashes: { sha256: 'aGFzaA' },
+      v: 'v2',
+    }
+    const messages = buildMessages(fakeRoom({
+      events: [fakeEvent({ content: {
+        msgtype: 'm.image',
+        body: 'photo.png',
+        file,
+        info: { mimetype: 'image/png', size: 1234 },
+      } })],
+    }))
+
+    expect(messages[0]).toMatchObject({ fileUrl: 'mxc://example.org/ciphertext', fileEncryption: file })
+  })
+
+  it('carries the link previews that came with a message, and says nothing when none were sent', () => {
+    const messages = buildMessages(fakeRoom({
+      events: [
+        fakeEvent({ content: {
+          msgtype: 'm.text',
+          body: 'https://example.org/',
+          'com.beeper.linkpreviews': [{ matched_url: 'https://example.org/', 'og:title': 'Example' }],
+        } }),
+        fakeEvent({ content: { msgtype: 'm.text', body: 'https://example.org/', 'com.beeper.linkpreviews': [] } }),
+        fakeEvent({ content: { msgtype: 'm.text', body: 'https://example.org/' } }),
+      ],
+    }))
+
+    expect(messages[0].linkPreviews).toEqual([{ matchedUrl: 'https://example.org/', title: 'Example' }])
+    expect(messages[1].linkPreviews).toEqual([])
+    expect(messages[2]).not.toHaveProperty('linkPreviews')
   })
 })
 
@@ -530,6 +574,34 @@ describe('firstUnreadIndex and unreadCount', () => {
   })
 })
 
+/**
+ * An event this device could not decrypt, as the SDK hands it over.
+ *
+ * What survives encryption is exactly what the server needs to see: the
+ * relation to another event, outside the ciphertext, and the lifetime of a
+ * sticky event (MSC4354). The fakes from matrix-core know nothing of either,
+ * so they are added here the way a real `MatrixEvent` answers for them.
+ */
+function sealed(options: {
+  relation?: Record<string, unknown>
+  sticky?: boolean
+  redacted?: boolean
+  id?: string
+} = {}): MatrixEvent {
+  const { relation, sticky = false, redacted = false, id } = options
+  const event = fakeEvent({
+    id,
+    type: 'm.room.encrypted',
+    content: relation ? { 'm.relates_to': relation } : {},
+    redacted,
+  })
+  return Object.assign(event, {
+    // As the SDK has it: a relation only counts with a type and a target.
+    getRelation: () => (relation?.rel_type && relation.event_id ? relation : null),
+    unstableStickyInfo: sticky ? { duration_ms: 3_600_000 } : undefined,
+  })
+}
+
 describe('an encrypted event that never became a message', () => {
   it('shows a deleted one as deleted, not as one it cannot read', () => {
     // Redaction strips the content and leaves the type alone, so by type this
@@ -537,9 +609,7 @@ describe('an encrypted event that never became a message', () => {
     // it as unreadable would tell a reader something is sitting there that
     // they cannot open; dropping it would erase the fact that anything was
     // ever said.
-    const room = fakeRoom({
-      events: [fakeEvent({ type: 'm.room.encrypted', content: {}, redacted: true })],
-    })
+    const room = fakeRoom({ events: [sealed({ redacted: true })] })
 
     const [message] = buildMessages(room)
 
@@ -548,10 +618,376 @@ describe('an encrypted event that never became a message', () => {
   })
 
   it('shows one it has no key for as exactly that', () => {
-    const room = fakeRoom({
-      events: [fakeEvent({ type: 'm.room.encrypted', content: {} })],
-    })
+    const room = fakeRoom({ events: [sealed()] })
 
     expect(buildMessages(room)[0].unreadable).toBe('no-key')
+  })
+
+  it("does not draw a call's signalling as messages it cannot read", () => {
+    // Found on the test instance. A device with no keys for an encrypted
+    // channel showed fifteen messages it could not read; three were what
+    // people had written, the other twelve were joins, leaves and rings. Each
+    // of those is a sticky event, and stickiness stays in the clear.
+    const room = fakeRoom({
+      events: [
+        sealed({ id: '$said' }),
+        sealed({ sticky: true }),
+        sealed({ sticky: true }),
+        sealed({ id: '$answered' }),
+        sealed({ sticky: true }),
+      ],
+    })
+
+    expect(buildMessages(room).map((message) => message.eventId)).toEqual(['$said', '$answered'])
+  })
+
+  it('does not draw a ring, a vote or an edit as a message of its own', () => {
+    // The ring needs this rule rather than the sticky one: the SDK sends it
+    // with a relation, and that path loses the sticky marker (doc/calls.md).
+    const room = fakeRoom({
+      events: [
+        sealed({ id: '$said' }),
+        sealed({ relation: { rel_type: 'm.reference', event_id: '$membership' } }),
+        sealed({ relation: { rel_type: 'm.annotation', event_id: '$said', key: '👍' } }),
+        sealed({ relation: { rel_type: 'm.replace', event_id: '$said' } }),
+      ],
+    })
+
+    expect(buildMessages(room).map((message) => message.eventId)).toEqual(['$said'])
+  })
+
+  it('still shows a reply it cannot read', () => {
+    // A reply is a message in its own right. Its `m.in_reply_to` has no
+    // relation type, so it is no relation at all in the sense above.
+    const room = fakeRoom({
+      events: [sealed({ id: '$reply', relation: { 'm.in_reply_to': { event_id: '$said' } } })],
+    })
+
+    expect(buildMessages(room).map((message) => message.eventId)).toEqual(['$reply'])
+  })
+
+  it('treats a thread reply it cannot read like one it can', () => {
+    const room = fakeRoom({
+      events: [
+        sealed({ id: '$threadOnly', relation: {
+          rel_type: 'm.thread', event_id: '$root', is_falling_back: true,
+          'm.in_reply_to': { event_id: '$root' },
+        } }),
+        sealed({ id: '$alsoInChannel', relation: {
+          rel_type: 'm.thread', event_id: '$root', is_falling_back: false,
+          'm.in_reply_to': { event_id: '$root' },
+        } }),
+      ],
+    })
+
+    expect(buildMessages(room).map((message) => message.eventId)).toEqual(['$alsoInChannel'])
+  })
+
+  it('does not count a call as unread messages', () => {
+    // The badge in the channel list is counted from the same timeline, so a
+    // call in a channel this device cannot read made it look busy.
+    const room = fakeRoom({ events: [sealed({ sticky: true }), sealed({ sticky: true })] })
+
+    expect(unreadCount(buildMessages(room), null, '@bob:example.org')).toBe(0)
+  })
+})
+
+describe('loadHistoryUntil', () => {
+  it('stops at the page that brings the message, not at the start of the room', async () => {
+    const { room, client, asked } = paginatingRoom({
+      pages: [[fakeMessage('page three')], [fakeMessage('the one', { id: '$wanted' })], [fakeMessage('page one')]],
+      live: [fakeMessage('now')],
+    })
+
+    const { found, reachedStart, messages } = await loadHistoryUntil(client, room, '$wanted')
+
+    expect(found).toBe(true)
+    expect(asked).toHaveLength(2)
+    expect(reachedStart).toBe(false)
+    expect(messages.map((m) => m.body)).toEqual(['the one', 'page three', 'now'])
+  })
+
+  it('fetches nothing when the message is already there', async () => {
+    const { room, client, asked } = paginatingRoom({
+      pages: [[fakeMessage('older')]],
+      live: [fakeMessage('here', { id: '$wanted' })],
+    })
+    expect((await loadHistoryUntil(client, room, '$wanted')).found).toBe(true)
+    expect(asked).toEqual([])
+  })
+
+  it('says not found at the start of the room, and on a server that answers with nothing', async () => {
+    const start = paginatingRoom({ pages: [[fakeMessage('a')], [fakeMessage('b')]] })
+    const atStart = await loadHistoryUntil(start.client, start.room, '$gone')
+    expect(atStart).toMatchObject({ found: false, reachedStart: true })
+
+    const endless = paginatingRoom({ pages: [], endless: true })
+    expect((await loadHistoryUntil(endless.client, endless.room, '$gone')).found).toBe(false)
+    expect(endless.asked).toHaveLength(1)
+  })
+})
+
+describe('a call that rang in the channel', () => {
+  // What a reader is owed afterwards: that somebody rang, and whether they
+  // picked up. Built from what the room already holds — the ring, the joins
+  // and the declines — and nothing is sent for it.
+  const ME = '@bob:example.org'
+  const CALLER = '@alice:example.org'
+  const RANG_AT = 1_700_000_000_000
+
+  const ring = ({ id = '$ring', sender = CALLER, intent = 'm.audio', lifetime = 60_000 as number | undefined } = {}) =>
+    fakeEvent({
+      id,
+      type: 'org.matrix.msc4075.rtc.notification',
+      sender,
+      ts: RANG_AT,
+      content: {
+        notification_type: 'ring',
+        sender_ts: RANG_AT,
+        ...(lifetime === undefined ? {} : { lifetime }),
+        'm.call.intent': intent,
+        'm.mentions': { user_ids: [], room: true },
+      },
+    })
+  // What the SDK sends today: the stable name, and a sticky membership that
+  // says "leave" rather than emptying itself.
+  const JOIN = { slot_id: 'm.call#ROOM', member: { id: 'x', membership: 'join' }, msc4354_sticky_key: 'x' }
+  const LEAVE = { slot_id: 'm.call#ROOM', member: { id: 'x', membership: 'leave' }, msc4354_sticky_key: 'x' }
+  const joining = (sender: string, ts: number, content: Record<string, unknown> = JOIN, type = 'm.rtc.member') =>
+    fakeEvent({ type, sender, ts, content })
+  const declining = (sender: string, ringId = '$ring') =>
+    fakeEvent({
+      type: 'org.matrix.msc4310.rtc.decline',
+      sender,
+      ts: RANG_AT + 5_000,
+      content: { 'm.relates_to': { rel_type: 'm.reference', event_id: ringId } },
+    })
+  const roomWith = (events: MatrixEvent[], sticky: MatrixEvent[] = []) =>
+    ({
+      ...fakeRoom({ events, members: { [CALLER]: 'Alice' } }),
+      myUserId: ME,
+      _unstable_getStickyEvents: () => sticky,
+    }) as unknown as Room
+  const callIn = (events: MatrixEvent[], sticky: MatrixEvent[] = []) =>
+    buildMessages(roomWith(events, sticky)).find((m) => m.msgtype === CALL_ENTRY)
+
+  it('is left in the channel, between the messages around it, and the signalling is not', () => {
+    const messages = buildMessages(roomWith([
+      fakeMessage('before', { ts: RANG_AT - 1_000 }),
+      ring(),
+      joining(CALLER, RANG_AT + 1),
+      fakeMessage('after', { ts: RANG_AT + 1_000 }),
+    ]))
+    expect(messages.map((m) => m.msgtype)).toEqual(['m.text', CALL_ENTRY, 'm.text'])
+    expect(messages[1]).toMatchObject({
+      eventId: '$ring',
+      sender: CALLER,
+      senderDisplayName: 'Alice',
+      call: { video: false, expiresAt: RANG_AT + 60_000, mine: false, answered: false, declined: false },
+    })
+  })
+
+  it('knows a video call from a voice call', () => {
+    expect(callIn([ring({ intent: 'm.video' })])?.call?.video).toBe(true)
+  })
+
+  it('counts as answered only when this account joined while it was ringing', () => {
+    expect(callIn([ring(), joining(ME, RANG_AT + 3_000)])?.call?.answered).toBe(true)
+    expect(callIn([ring(), joining(ME, RANG_AT + 120_000)])?.call?.answered).toBe(false)
+    expect(callIn([ring(), joining('@carol:example.org', RANG_AT + 3_000)])?.call?.answered).toBe(false)
+    // Leaving is not answering, whichever way it is said.
+    expect(callIn([ring(), joining(ME, RANG_AT + 3_000, LEAVE)])?.call?.answered).toBe(false)
+    expect(callIn([ring(), joining(ME, RANG_AT + 3_000, {})])?.call?.answered).toBe(false)
+    // The unstable name counts too.
+    expect(callIn([ring(), joining(ME, RANG_AT + 3_000, JOIN, 'org.matrix.msc4143.rtc.member')])?.call?.answered).toBe(true)
+  })
+
+  it('finds an answer or a decline that came only through the sticky section, after a gap in the sync', () => {
+    expect(callIn([ring()], [joining(ME, RANG_AT + 2_000)])?.call?.answered).toBe(true)
+    expect(callIn([ring()], [declining(ME)])?.call?.declined).toBe(true)
+  })
+
+  it('counts as declined only when this account said no to this ring', () => {
+    expect(callIn([ring(), declining(ME)])?.call?.declined).toBe(true)
+    expect(callIn([ring(), declining('@carol:example.org')])?.call?.declined).toBe(false)
+    expect(callIn([ring(), declining(ME, '$another')])?.call?.declined).toBe(false)
+  })
+
+  it('stops ringing when the caller gives up, as the ring on screen does', () => {
+    expect(callIn([ring(), joining(CALLER, RANG_AT + 1), joining(CALLER, RANG_AT + 8_000, LEAVE)])?.call?.expiresAt)
+      .toBe(RANG_AT + 8_000)
+    // A state membership leaves by emptying itself.
+    expect(callIn([ring(), joining(CALLER, RANG_AT + 9_000, {}, 'org.matrix.msc3401.call.member')])?.call?.expiresAt)
+      .toBe(RANG_AT + 9_000)
+    // Somebody else leaving does not end it.
+    expect(callIn([ring(), joining('@carol:example.org', RANG_AT + 8_000, LEAVE)])?.call?.expiresAt)
+      .toBe(RANG_AT + 60_000)
+  })
+
+  it('knows a call this account started', () => {
+    expect(callIn([ring({ sender: ME })])?.call?.mine).toBe(true)
+  })
+
+  it('rings for a minute when the ring does not say how long, and never past two', () => {
+    expect(callIn([ring({ lifetime: undefined })])?.call?.expiresAt).toBe(RANG_AT + 60_000)
+    expect(callIn([ring({ lifetime: 3_600_000 })])?.call?.expiresAt).toBe(RANG_AT + 120_000)
+  })
+})
+
+describe('polls in the timeline', () => {
+  const ME = '@me:example.org'
+  const ANN = '@ann:example.org'
+  const BOB = '@bob:example.org'
+  const MOD = '@mod:example.org'
+
+  /** A fake event with the relation a real one reads from its content. */
+  const withRelation = (event: MatrixEvent): MatrixEvent =>
+    Object.assign(event, {
+      getRelation: () => (event.getContent() as { 'm.relates_to'?: unknown })['m.relates_to'] ?? null,
+    })
+  const start = (sender = ANN, kind = 'org.matrix.msc3381.poll.disclosed') =>
+    withRelation(fakeEvent({
+      id: '$poll',
+      type: 'org.matrix.msc3381.poll.start',
+      sender,
+      ts: 1_000,
+      content: {
+        'org.matrix.msc3381.poll.start': {
+          question: { 'org.matrix.msc1767.text': 'Lunch where?' },
+          kind,
+          max_selections: 1,
+          answers: [
+            { id: 'a', 'org.matrix.msc1767.text': 'Pizza' },
+            { id: 'b', 'org.matrix.msc1767.text': 'Sushi' },
+          ],
+        },
+        'org.matrix.msc1767.text': 'Lunch where?\n1. Pizza\n2. Sushi',
+      },
+    }))
+  const vote = (sender: string, ts: number, answers: string[]) =>
+    withRelation(fakeEvent({
+      type: 'org.matrix.msc3381.poll.response',
+      sender,
+      ts,
+      content: {
+        'm.relates_to': { rel_type: 'm.reference', event_id: '$poll' },
+        'org.matrix.msc3381.poll.response': { answers },
+      },
+    }))
+  const ending = (sender: string, ts: number) =>
+    withRelation(fakeEvent({
+      type: 'org.matrix.msc3381.poll.end',
+      sender,
+      ts,
+      content: { 'm.relates_to': { rel_type: 'm.reference', event_id: '$poll' }, 'org.matrix.msc3381.poll.end': {} },
+    }))
+  const roomWith = (events: MatrixEvent[]) =>
+    ({
+      ...fakeRoom({ events, members: { [ANN]: 'Ann' } }),
+      myUserId: ME,
+      currentState: { maySendRedactionForEvent: (_event: MatrixEvent, userId: string) => userId === MOD },
+    }) as unknown as Room
+  const pollIn = (events: MatrixEvent[]) => buildMessages(roomWith(events)).find((m) => m.msgtype === POLL_ENTRY)
+
+  it('draws the start as one entry, and the votes and the end as part of it', () => {
+    const messages = buildMessages(roomWith([
+      withRelation(fakeMessage('before', { ts: 500 })),
+      start(),
+      vote(BOB, 2_000, ['a']),
+      ending(ANN, 3_000),
+    ]))
+    expect(messages.map((m) => m.msgtype)).toEqual(['m.text', POLL_ENTRY])
+    expect(messages[1]).toMatchObject({
+      eventId: '$poll',
+      senderDisplayName: 'Ann',
+      body: 'Lunch where?\n1. Pizza\n2. Sushi',
+    })
+  })
+
+  it('counts the votes, and knows which is mine', () => {
+    const poll = pollIn([start(), vote(BOB, 2_000, ['a']), vote(ME, 2_100, ['b']), vote(BOB, 2_200, ['b'])])?.poll
+    expect(poll).toMatchObject({
+      question: 'Lunch where?',
+      answers: [
+        { id: 'a', text: 'Pizza', votes: 0 },
+        { id: 'b', text: 'Sushi', votes: 2 },
+      ],
+      voters: 2,
+      mine: ['b'],
+      ended: false,
+      disclosed: true,
+    })
+  })
+
+  it('ends with an end from whoever started it, or from a moderator, and not from anybody else', () => {
+    expect(pollIn([start(), ending(BOB, 2_000)])?.poll?.ended).toBe(false)
+    expect(pollIn([start(), ending(ANN, 2_000)])?.poll?.ended).toBe(true)
+    expect(pollIn([start(), ending(MOD, 2_000)])?.poll?.ended).toBe(true)
+  })
+
+  it('stops counting at the end', () => {
+    const poll = pollIn([start(), vote(BOB, 2_000, ['a']), ending(ANN, 3_000), vote(BOB, 4_000, ['b'])])?.poll
+    expect(poll?.answers.map((a) => a.votes)).toEqual([1, 0])
+  })
+
+  it('may be ended by whoever started it, while it runs', () => {
+    expect(pollIn([start(ME)])?.poll?.canEnd).toBe(true)
+    expect(pollIn([start(ANN)])?.poll?.canEnd).toBe(false)
+    expect(pollIn([start(ME), ending(ME, 2_000)])?.poll?.canEnd).toBe(false)
+  })
+
+  it('says how many votes it could not read, rather than leaving them out without a word', () => {
+    const sealed = withRelation(fakeEvent({
+      type: 'm.room.encrypted',
+      sender: BOB,
+      ts: 2_000,
+      content: { 'm.relates_to': { rel_type: 'm.reference', event_id: '$poll' }, algorithm: 'm.megolm.v1.aes-sha2' },
+    }))
+    const messages = buildMessages(roomWith([start(), sealed]))
+    // Not drawn as a message it cannot read: it is a vote.
+    expect(messages).toHaveLength(1)
+    expect(messages[0].poll?.unreadableVotes).toBe(1)
+  })
+
+  it('shows a poll it cannot read as the text that came with it', () => {
+    const odd = withRelation(fakeEvent({
+      type: 'org.matrix.msc3381.poll.start',
+      content: { 'org.matrix.msc1767.text': 'A poll from the future' },
+    }))
+    expect(buildMessages(roomWith([odd]))).toMatchObject([{ msgtype: 'm.text', body: 'A poll from the future' }])
+  })
+
+  describe('in a thread', () => {
+    const root = () => withRelation(fakeMessage('Where shall we eat?', { id: '$root', ts: 500 }))
+    /** A poll started in the thread under `$root`, as Element sends one. */
+    const inThread = (fallingBack = true) => {
+      const poll = start()
+      const content = poll.getContent() as Record<string, unknown>
+      content['m.relates_to'] = {
+        rel_type: 'm.thread',
+        event_id: '$root',
+        is_falling_back: fallingBack,
+        'm.in_reply_to': { event_id: '$root' },
+      }
+      return poll
+    }
+
+    it('shows it in the thread, with its votes, and not in the channel', () => {
+      const room = roomWith([root(), inThread(), vote(BOB, 2_000, ['b'])])
+      const channel = buildMessages(room)
+      expect(channel.map((m) => m.eventId)).toEqual(['$root'])
+      expect(channel[0].replyCount).toBe(1)
+
+      const thread = buildThreadMessages(room, '$root')
+      expect(thread).toHaveLength(1)
+      expect(thread[0]).toMatchObject({ msgtype: POLL_ENTRY, threadRootEventId: '$root' })
+      expect(thread[0].poll?.answers.map((a) => a.votes)).toEqual([0, 1])
+    })
+
+    it('shows it in the channel too when it was sent there as well', () => {
+      const room = roomWith([root(), inThread(false)])
+      expect(buildMessages(room).map((m) => m.msgtype)).toEqual(['m.text', POLL_ENTRY])
+      expect(buildThreadMessages(room, '$root').map((m) => m.msgtype)).toEqual([POLL_ENTRY])
+    })
   })
 })

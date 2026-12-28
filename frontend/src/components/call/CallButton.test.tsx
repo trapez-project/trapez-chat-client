@@ -58,8 +58,16 @@ describe('the call button', () => {
     expect(leaveCall).toHaveBeenCalledTimes(1)
   })
 
-  it('cannot be pressed twice while a join is under way', () => {
-    renderWithMatrix(<CallButton roomId="!room:example.org" />, { callJoining: true })
-    expect(screen.getByRole('button', { name: 'Joining…' })).toBeDisabled()
+  it('cannot be pressed twice while a join is under way, and keeps the focus', async () => {
+    const joinCall = vi.fn().mockResolvedValue(undefined)
+    renderWithMatrix(<CallButton roomId="!room:example.org" />, { callJoining: true, joinCall })
+    const button = screen.getByRole('button', { name: 'Joining…' })
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(button)
+    expect(joinCall).not.toHaveBeenCalled()
+    // Not `disabled`: a disabled button drops the focus, and a keyboard user
+    // who pressed Enter on it would be sent back to the top of the page.
+    expect(button).not.toBeDisabled()
+    expect(button).toHaveFocus()
   })
 })

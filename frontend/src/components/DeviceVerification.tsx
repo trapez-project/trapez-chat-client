@@ -1,3 +1,4 @@
+import { Trans, useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../hooks/useMatrix'
 import { describeStage, explainVerificationProblem } from '../matrix/verification'
 import { HEADER_PANEL } from './ui/headerPanel'
@@ -25,6 +26,7 @@ export default function DeviceVerification(): React.JSX.Element | null {
     rejectEmoji,
     dismissVerification,
   } = useMatrix()
+  const { t } = useLingui()
 
   // No engine, nothing to verify. A button here would be a promise we cannot keep.
   if (cryptoProblem) return null
@@ -41,12 +43,12 @@ export default function DeviceVerification(): React.JSX.Element | null {
         aria-expanded={open}
         className="rounded-md px-2 py-1 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-800"
       >
-        Verify this device
+        <Trans>Verify this device</Trans>
       </button>
 
       {open && (
         <section
-          aria-label="Device verification"
+          aria-label={t`Device verification`}
           className={`${HEADER_PANEL} z-30 rounded-xl bg-gray-800 p-3 text-sm text-gray-100 shadow-2xl ring-1 ring-gray-700`}
         >
           {verification && (
@@ -57,7 +59,7 @@ export default function DeviceVerification(): React.JSX.Element | null {
 
           {stage === 'comparing' && (
             <>
-              <ul className="mt-3 flex flex-wrap gap-2" aria-label="Pictures to compare">
+              <ul className="mt-3 flex flex-wrap gap-2" aria-label={t`Pictures to compare`}>
                 {verification?.emoji.map(({ symbol, name }, index) => (
                   <li
                     key={`${symbol}-${String(index)}`}
@@ -76,14 +78,14 @@ export default function DeviceVerification(): React.JSX.Element | null {
                   onClick={() => void confirmEmoji()}
                   className="rounded bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white"
                 >
-                  They match
+                  <Trans>They match</Trans>
                 </button>
                 <button
                   type="button"
                   onClick={rejectEmoji}
                   className="rounded bg-red-700 px-3 py-1.5 text-xs font-medium text-white"
                 >
-                  They do not match
+                  <Trans>They do not match</Trans>
                 </button>
               </div>
             </>
@@ -96,14 +98,14 @@ export default function DeviceVerification(): React.JSX.Element | null {
                 onClick={() => void acceptVerification()}
                 className="rounded bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white"
               >
-                Verify it
+                <Trans>Verify it</Trans>
               </button>
               <button
                 type="button"
                 onClick={dismissVerification}
                 className="rounded bg-gray-700 px-3 py-1.5 text-xs font-medium text-white"
               >
-                Not now
+                <Trans>Not now</Trans>
               </button>
             </div>
           )}
@@ -114,7 +116,7 @@ export default function DeviceVerification(): React.JSX.Element | null {
               onClick={dismissVerification}
               className="mt-3 rounded bg-gray-700 px-3 py-1.5 text-xs font-medium text-white"
             >
-              Close
+              <Trans>Close</Trans>
             </button>
           )}
 
@@ -125,7 +127,7 @@ export default function DeviceVerification(): React.JSX.Element | null {
                 onClick={dismissVerification}
                 className="mt-3 block rounded bg-gray-700 px-3 py-1.5 text-xs font-medium text-white"
               >
-                Stop
+                <Trans comment="Stops a device verification that is under way">Stop</Trans>
               </button>
             )}
 

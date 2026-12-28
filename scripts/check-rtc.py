@@ -306,6 +306,21 @@ def check_production_config():
                 f"offers the browser, and a remapped one points at nothing."
             )
 
+    # 3b. One network for the SFU. On two, it has two addresses per family:
+    #     it binds its media socket to one and routes out of the other, and
+    #     the host drops the packets it starts itself. Whoever joins second
+    #     then gets no media, and over IPv4 nothing shows, because masquerade
+    #     rewrites the source. Found on the test instance; see
+    #     doc/operations/installation.md, "When it does not work".
+    sfu_networks = services.get("livekit", {}).get("networks") or []
+    if len(sfu_networks) > 1:
+        problems.append(
+            f"docker-compose.prod.yml puts the livekit service on {len(sfu_networks)} "
+            f"networks ({', '.join(sorted(sfu_networks))}). Give it one: on two, the SFU "
+            f"sends media out of one address while its socket is bound to the other, "
+            f"and the second person to join a call hears and sees nothing."
+        )
+
     # 4. The SFU's webhook has to reach the token service by the name the
     #    compose file gives it, and sign with a key that exists.
     webhook_urls = livekit_yaml.get("webhook", {}).get("urls", [])

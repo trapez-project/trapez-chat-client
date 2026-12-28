@@ -166,3 +166,43 @@ export function unreadableReason(event: MatrixEvent): UnreadableReason | null {
   if (event.isRedacted()) return null
   return arrivedEncrypted(event) ? 'no-key' : null
 }
+
+/**
+ * Relations that make an event part of another one rather than a message.
+ *
+ * A reference or an annotation points at another event and is drawn, if at
+ * all, as part of it: the ring of a call, the answer to a ring, a vote in a
+ * poll. An edit is applied to the message it replaces. None of them is a
+ * bubble of its own when it can be read.
+ */
+const PART_OF_ANOTHER_EVENT = new Set(['m.reference', 'm.annotation', 'm.replace'])
+
+/**
+ * Whether an event this device cannot open still shows, from the outside,
+ * that it is not a message of its own.
+ *
+ * Encryption hides an event's type, not everything about it. Two things stay
+ * in the clear because the server needs them: how long a sticky event lasts
+ * (MSC4354), and what the event relates to, which encrypted events carry
+ * outside the ciphertext so the server can group them.
+ *
+ * Either one is enough:
+ *
+ * - **Sticky** events are what a call is made of. Every join and every leave
+ *   of a call membership is one, and in an encrypted room it is encrypted
+ *   like everything else. Without this, a device with no keys for the room
+ *   drew a morning of calls as a dozen messages it could not read. Found on the
+ *   test instance: of fifteen encrypted events in one room, twelve were the
+ *   call's own signalling and three were what people had written.
+ * - A **relation** of the kinds above. The ring is the case that needs it:
+ *   matrix-js-sdk 45.4.0 fails to send it sticky (see doc/calls.md), so the
+ *   first test alone would let it through.
+ *
+ * Thread replies are not decided here. The timeline already has the rule for
+ * when one reaches the channel, and their relation is in the clear for it.
+ */
+export function notAMessageOfItsOwn(event: MatrixEvent): boolean {
+  if (event.unstableStickyInfo !== undefined) return true
+  const relType = event.getRelation()?.rel_type
+  return relType !== undefined && PART_OF_ANOTHER_EVENT.has(relType)
+}

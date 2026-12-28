@@ -71,6 +71,7 @@ export function aMessage(overrides: Partial<MatrixMessage> = {}): MatrixMessage 
 export function fakeMatrix(overrides: Partial<MatrixContextValue> = {}): MatrixContextValue {
   return {
     loginState: 'logged_in',
+    synced: true,
     currentUserId: '@alice:example.org',
     rooms: [],
     dmRooms: [],
@@ -98,12 +99,19 @@ export function fakeMatrix(overrides: Partial<MatrixContextValue> = {}): MatrixC
     selectRoom: vi.fn(),
     selectSpace: vi.fn(),
     sendMessage: vi.fn().mockResolvedValue(undefined),
+    sendEmote: vi.fn().mockResolvedValue(undefined),
     sendFile: vi.fn().mockResolvedValue(undefined),
     sendEdit: vi.fn().mockResolvedValue(undefined),
     sendReply: vi.fn().mockResolvedValue(undefined),
     toggleReaction: vi.fn().mockResolvedValue(undefined),
+    startPoll: vi.fn().mockResolvedValue(undefined),
+    votePoll: vi.fn().mockResolvedValue(undefined),
+    endPoll: vi.fn().mockResolvedValue(undefined),
     deleteMessage: vi.fn().mockResolvedValue(undefined),
     togglePinned: vi.fn().mockResolvedValue(undefined),
+    eventSource: vi.fn().mockReturnValue(null),
+    revealMessage: vi.fn().mockResolvedValue('channel'),
+    jumpRequest: null,
     openThread: vi.fn(),
     closeThread: vi.fn(),
     createDm: vi.fn().mockResolvedValue(undefined),
@@ -115,6 +123,7 @@ export function fakeMatrix(overrides: Partial<MatrixContextValue> = {}): MatrixC
     listOrClose: vi.fn().mockResolvedValue({ listing: 'listed', isPublic: true }),
     fetchPublicRooms: vi.fn().mockResolvedValue([]),
     joinChannel: vi.fn().mockResolvedValue(undefined),
+    setTopic: vi.fn().mockResolvedValue(undefined),
     leaveRoom: vi.fn().mockResolvedValue(undefined),
     inviteToRoom: vi.fn().mockResolvedValue(undefined),
     roomHistoryOptions: vi.fn().mockResolvedValue(null),
@@ -134,6 +143,8 @@ export function fakeMatrix(overrides: Partial<MatrixContextValue> = {}): MatrixC
     loadingOlder: false,
     loadOlder: vi.fn().mockResolvedValue(true),
     loadToStart: vi.fn().mockResolvedValue(true),
+    listFiles: vi.fn(() => ({ files: [], unreadable: 0 })),
+    loadOlderFiles: vi.fn().mockResolvedValue(true),
 
     // Read state: nothing read yet, and both privacy switches left to the
     // person — the shape `config.json` has out of the box.
@@ -221,6 +232,7 @@ export function fakeMatrix(overrides: Partial<MatrixContextValue> = {}): MatrixC
     answerCall: vi.fn().mockResolvedValue(undefined),
     declineCall: vi.fn().mockResolvedValue(undefined),
     leaveCall: vi.fn().mockResolvedValue(undefined),
+    dismissCallProblem: vi.fn(),
     toggleMute: vi.fn().mockResolvedValue(undefined),
     selectMicrophone: vi.fn().mockResolvedValue(undefined),
     toggleCamera: vi.fn().mockResolvedValue(undefined),

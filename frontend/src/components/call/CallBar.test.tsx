@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { describe, expect, it, vi } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import CallBar from './CallBar'
 import { renderWithMatrix } from '../../test/matrix'
+import { activateLanguage } from '../../i18n/activate'
 import type { CallParticipant } from '../../matrix/rtc'
 import { mediaPresence } from '../../test/fakeCallMedia'
 
@@ -50,6 +51,23 @@ describe('the call bar', () => {
   it('is not there when no call is running', () => {
     const { container } = renderWithMatrix(<CallBar />)
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it('keeps the reason a call could not start on screen, and lets it be put away', async () => {
+    // Found on the test instance: the join failed after fifteen seconds, the
+    // bar disappeared with its reason in it, and it looked like being thrown
+    // out of the call. The reason has to outlive the bar.
+    const dismissCallProblem = vi.fn()
+    renderWithMatrix(<CallBar />, {
+      callProblem: 'connection',
+      dismissCallProblem,
+    })
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'The call could not start. The media server could not be reached from this device',
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+    expect(dismissCallProblem).toHaveBeenCalledTimes(1)
   })
 
   it('names the channel the call is in', () => {
@@ -116,14 +134,15 @@ describe('the call bar', () => {
     const toggleMute = vi.fn().mockResolvedValue(undefined)
     renderWithMatrix(<CallBar />, { ...inACall, toggleMute })
     const button = screen.getByRole('button', { name: 'Mute' })
-    expect(button).toHaveAttribute('aria-pressed', 'false')
+    // The words say the state, so there is no pressed state on top of them.
+    expect(button).not.toHaveAttribute('aria-pressed')
     await userEvent.click(button)
     expect(toggleMute).toHaveBeenCalledTimes(1)
   })
 
   it('says it is muted in a way that is not only a picture of a crossed-out microphone', () => {
     renderWithMatrix(<CallBar />, { ...inACall, callMuted: true })
-    expect(screen.getByRole('button', { name: 'Unmute' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Unmute' })).not.toHaveAttribute('aria-pressed')
   })
 
   it('offers a microphone to choose only when there is more than one', () => {
@@ -166,7 +185,7 @@ describe('the call bar', () => {
   it('puts a problem where a screen reader will say it', () => {
     renderWithMatrix(<CallBar />, {
       ...inACall,
-      callProblem: 'No microphone was available.',
+      callProblem: 'no-microphone',
     })
     expect(screen.getByRole('alert')).toHaveTextContent('No microphone was available.')
   })
@@ -189,17 +208,14 @@ describe('the call bar', () => {
     renderWithMatrix(<CallBar />, { ...inACall, toggleCamera })
 
     const button = screen.getByRole('button', { name: 'Turn camera on' })
-    expect(button).toHaveAttribute('aria-pressed', 'false')
+    expect(button).not.toHaveAttribute('aria-pressed')
     await userEvent.click(button)
     expect(toggleCamera).toHaveBeenCalledTimes(1)
   })
 
   it('says the camera is on once it is', () => {
     renderWithMatrix(<CallBar />, { ...inACall, callCameraOn: true })
-    expect(screen.getByRole('button', { name: 'Turn camera off' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
+    expect(screen.getByRole('button', { name: 'Turn camera off' })).not.toHaveAttribute('aria-pressed')
   })
 
   it('offers a choice of camera only when there is a choice to make', async () => {
@@ -228,16 +244,13 @@ describe('the call bar', () => {
     const { unmount } = renderWithMatrix(<CallBar />, { ...inACall, toggleScreenShare })
 
     const button = screen.getByRole('button', { name: 'Share screen' })
-    expect(button).toHaveAttribute('aria-pressed', 'false')
+    expect(button).not.toHaveAttribute('aria-pressed')
     await userEvent.click(button)
     expect(toggleScreenShare).toHaveBeenCalledTimes(1)
     unmount()
 
     renderWithMatrix(<CallBar />, { ...inACall, callSharingScreen: true })
-    expect(screen.getByRole('button', { name: 'Stop sharing' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
+    expect(screen.getByRole('button', { name: 'Stop sharing' })).not.toHaveAttribute('aria-pressed')
   })
 
   it('says in words who is showing a screen', () => {
@@ -254,6 +267,32 @@ describe('the call bar', () => {
     })
     expect(screen.getByRole('list', { name: 'In this call' })).toHaveTextContent(
       'showing their screen',
+    )
+  })
+})
+
+describe('the call bar in German', () => {
+  afterEach(async () => {
+    await activateLanguage('en', document.documentElement)
+  })
+
+  it('names its buttons and its state in German', async () => {
+    await activateLanguage('de', document.documentElement)
+    renderWithMatrix(<CallBar />, { ...inACall, callStatus: 'connected' })
+    expect(screen.getByRole('region', { name: 'Anruf' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Stummschalten/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Verlassen/ })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Verbunden')
+  })
+
+  it('says what went wrong in the language the page is in now', async () => {
+    // The hook keeps the code, so the sentence follows a change of language
+    // made while the problem is on screen.
+    renderWithMatrix(<CallBar />, { callProblem: 'no-microphone' })
+    expect(screen.getByRole('alert')).toHaveTextContent('No microphone was available.')
+    await act(() => activateLanguage('de', document.documentElement))
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Der Anruf konnte nicht beginnen. Es war kein Mikrofon verfügbar.',
     )
   })
 })

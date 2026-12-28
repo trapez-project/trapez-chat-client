@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
 import { screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import ChannelSidebar from './ChannelSidebar'
 import { renderWithMatrix } from '../test/matrix'
 
@@ -19,5 +19,34 @@ describe('ChannelSidebar', () => {
 
     expect(screen.getByText('from bob on partner.example')).toBeInTheDocument()
     expect(screen.queryByText(/@bob:partner\.example/)).not.toBeInTheDocument()
+  })
+
+  describe('unread messages', () => {
+    const general = { roomId: '!general:example.org', name: 'general', isSpace: false, memberCount: 3 }
+    const release = { roomId: '!release:example.org', name: 'release', isSpace: false, memberCount: 3 }
+    const bob = { roomId: '!bob:example.org', name: 'Bob', isSpace: false, memberCount: 2, dmPeerUserId: '@bob:example.org' }
+    const counts: Record<string, number> = { [general.roomId]: 3, [release.roomId]: 0, [bob.roomId]: 1 }
+
+    function renderList(currentRoomId: string | null = null) {
+      renderWithMatrix(<ChannelSidebar />, {
+        rooms: [general, release],
+        dmRooms: [bob],
+        currentRoomId,
+        unreadCountFor: vi.fn((roomId: string) => counts[roomId] ?? 0),
+      })
+    }
+
+    it('counts them beside the name, and says so in words to a screen reader', () => {
+      renderList()
+      const channel = screen.getByRole('button', { name: 'general, 3 unread messages' })
+      expect(channel).toHaveTextContent('3')
+      expect(screen.getByRole('button', { name: 'Bob, Offline, 1 unread message' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'release' })).toBeInTheDocument()
+    })
+
+    it('leaves the count off the conversation that is open, which is being read', () => {
+      renderList(general.roomId)
+      expect(screen.getByRole('button', { name: 'general' })).toBeInTheDocument()
+    })
   })
 })

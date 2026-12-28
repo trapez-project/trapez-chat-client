@@ -18,7 +18,7 @@ desk after somebody closes the lid.
 | A service worker's memory | The access token | yes | **no** | **no** |
 | `localStorage` | The display settings: contrast, controls, text size | yes | yes | yes — they are about the screen, not the person, and the sign-in screen is drawn with them |
 | The account, on the homeserver | The same display settings, as account data (`chat.trapez.display`) | yes | yes | yes |
-| The account, on the homeserver | The domains whose link previews load in an encrypted room without asking, as account data (`chat.trapez.preview_domains`) | yes | yes | yes |
+| The account, on the homeserver | The domains whose link previews load without asking, as account data (`chat.trapez.preview_domains`) | yes | yes | yes |
 | `localStorage` | The language chosen, if one was: `en`, `de`, `de-x-informal` or `device` | yes | yes | yes — the sign-in screen speaks it |
 | The account, on the homeserver | The same choice, as account data (`chat.trapez.language`) | yes | yes | yes |
 
@@ -47,8 +47,9 @@ Only a choice somebody makes in Trapez is written down.
 
 ## The preview list is readable by the server
 
-In an encrypted room a link preview is fetched only when somebody asks, because
-the homeserver fetches it and has to be told the link. Each person can name
+A link preview is fetched only when somebody asks; in an encrypted room that
+matters most, because the homeserver fetches it and has to be told the link.
+Each person can name
 domains whose previews load without asking, and that list is kept in their
 account, so that it applies on every device. Account data is not encrypted, so
 whoever runs the homeserver can read which domains are on it. That was a

@@ -1,10 +1,20 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
+import { encryptAttachment } from '@trapez-project/matrix-core'
 import MessageBubble from './MessageBubble'
-import { aMessage, renderWithMatrix } from '../test/matrix'
+import { aMessage, aRoom, renderWithMatrix } from '../test/matrix'
+import { activateLanguage } from '../i18n/activate'
 import { WithReadAloud, fakeReadAloud } from '../test/readAloud'
+
+// Attachments and avatars come through the session worker. Nothing here has
+// one, so every fetch is answered by the test that needs it, or not at all.
+const authedFetch = vi.fn(async (_url: string) => new Response(null, { status: 404 }))
+vi.mock('../matrix/sessionWorker', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../matrix/sessionWorker')>()),
+  authedFetch: (url: string) => authedFetch(url),
+}))
 
 /**
  * What a person can do to a message, from the person's side.
@@ -110,6 +120,21 @@ describe('the emoji picker', () => {
     expect(screen.queryByRole('dialog', { name: 'Pick an emoji' })).toBeNull()
   })
 
+  it('gives the focus back to its button when it closes, by Escape or by a pick', async () => {
+    const { user } = renderWithMatrix(<MessageBubble message={mine()} />)
+    const button = screen.getByRole('button', { name: 'Add a reaction' })
+
+    await user.click(button)
+    await user.type(screen.getByRole('searchbox', { name: 'Search emoji' }), 'rocket')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Pick an emoji' })).toBeNull()
+    expect(button).toHaveFocus()
+
+    await user.click(button)
+    await user.click(screen.getByRole('button', { name: 'celebration' }))
+    expect(button).toHaveFocus()
+  })
+
   it('searches locally, with nothing fetched from anywhere', async () => {
     // The point of the whole component: `doc/admin-configuration.md` promises
     // Trapez talks to no outside service, and emoji pickers are where that
@@ -131,6 +156,20 @@ describe('the emoji picker', () => {
     await user.type(screen.getByRole('searchbox', { name: 'Search emoji' }), 'zzzznotanemoji')
 
     expect(screen.getByText(/No emoji matches/)).toBeInTheDocument()
+  })
+})
+
+describe('an action, sent with /me', () => {
+  it('reads as something the sender does, name first', () => {
+    // From here or from Element alike; it used to arrive as an empty bubble.
+    renderWithMatrix(<MessageBubble message={theirs({ msgtype: 'm.emote', body: 'waves at everyone' })} />)
+    const line = screen.getByText('waves at everyone', { exact: false })
+    expect(line).toHaveTextContent('Bob waves at everyone')
+  })
+
+  it('is not offered for editing, since an edit would turn it into a plain message', () => {
+    renderWithMatrix(<MessageBubble message={mine({ msgtype: 'm.emote', body: 'waves' })} />)
+    expect(screen.queryByRole('button', { name: 'Edit this message' })).toBeNull()
   })
 })
 
@@ -371,5 +410,269 @@ describe('reading aloud', () => {
     await user.click(screen.getByRole('button', { name: 'Stop reading aloud' }))
     expect(readAloud.stop).toHaveBeenCalled()
     expect(readAloud.read).not.toHaveBeenCalled()
+  })
+})
+
+/** Five people behind one emoji: three by name, and the rest counted. */
+const FIVE = ['@bob:example.org', '@carol:example.org', '@dan:example.org', '@erin:example.org', ME]
+const NAMED = [
+  theirs(),
+  aMessage({ eventId: '$c', sender: '@carol:example.org', senderDisplayName: 'Carol' }),
+  aMessage({ eventId: '$d', sender: '@dan:example.org', senderDisplayName: 'Dan' }),
+  aMessage({ eventId: '$e', sender: '@erin:example.org', senderDisplayName: 'Erin' }),
+]
+
+describe('a reaction from many people', () => {
+  it('names three and counts the rest', () => {
+    renderWithMatrix(<MessageBubble message={mine()} />, {
+      messages: [...NAMED, mine()],
+      reactions: { $mine: [{ key: '👍', count: 5, senders: FIVE }] },
+    })
+
+    expect(
+      screen.getByRole('button', { name: '👍, 5 people: Bob, Carol, Dan and 2 more. React with this too' }),
+    ).toBeInTheDocument()
+  })
+})
+
+describe('in German', () => {
+  afterEach(async () => {
+    await activateLanguage('en', document.documentElement)
+  })
+
+  it('counts and names in German, and says "Sie" to the reader', async () => {
+    await activateLanguage('de', document.documentElement)
+    renderWithMatrix(<MessageBubble message={mine({ replyCount: 1 })} />, {
+      messages: [...NAMED, mine()],
+      reactions: { $mine: [{ key: '👍', count: 5, senders: FIVE, mineEventId: '$r' }] },
+    })
+
+    expect(
+      screen.getByRole('button', {
+        name: '👍, 5 Personen: Bob, Carol, Dan und 2 weitere Personen. Ihre Reaktion entfernen',
+      }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '1 Antwort' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Diese Nachricht bearbeiten' })).toBeInTheDocument()
+  })
+
+  it('says "du" in the informal variant, and only where it speaks to the reader', async () => {
+    await activateLanguage('de-x-informal', document.documentElement)
+    renderWithMatrix(<MessageBubble message={mine()} />, {
+      messages: [theirs(), mine()],
+      reactions: { $mine: [{ key: '👍', count: 2, senders: [SOMEONE_ELSE, ME], mineEventId: '$r' }] },
+    })
+
+    expect(
+      screen.getByRole('button', { name: '👍, 2 Personen: Bob, du. Deine Reaktion entfernen' }),
+    ).toBeInTheDocument()
+    // Addresses nobody, so it comes from the formal catalog.
+    expect(screen.getByRole('button', { name: 'Reaktion hinzufügen' })).toBeInTheDocument()
+  })
+})
+
+/**
+ * Files in encrypted rooms. The padlock speaks for the messages; for a file it
+ * is only true when the file itself was encrypted, and the bubble is the one
+ * place that can tell.
+ */
+describe('a file in an encrypted room', () => {
+  const room = aRoom({ name: 'board', encrypted: true })
+  const inRoom = { rooms: [room], currentRoomId: room.roomId }
+  const plainFile = { msgtype: 'm.file', fileUrl: 'mxc://example.org/plain', fileName: 'minutes.pdf' }
+  const stored = 'This file was stored unencrypted: the server can read it.'
+
+  it('says so when the file itself lies readable on the server', () => {
+    renderWithMatrix(<MessageBubble message={theirs(plainFile)} />, inRoom)
+    expect(screen.getByText(stored)).toBeInTheDocument()
+  })
+
+  it('says nothing when the file was encrypted too', () => {
+    const fileEncryption = {
+      url: 'mxc://example.org/ciphertext',
+      key: { kty: 'oct' as const, key_ops: ['encrypt', 'decrypt'], alg: 'A256CTR' as const, k: 'a2V5', ext: true as const },
+      iv: 'aXY',
+      hashes: { sha256: 'aGFzaA' },
+      v: 'v2',
+    }
+    renderWithMatrix(
+      <MessageBubble message={theirs({ ...plainFile, fileUrl: fileEncryption.url, fileEncryption })} />,
+      inRoom,
+    )
+    expect(screen.queryByText(stored)).toBeNull()
+  })
+
+  it('says nothing in an open channel, where nothing was promised', () => {
+    const open = aRoom({ name: 'general', encrypted: false })
+    renderWithMatrix(<MessageBubble message={theirs(plainFile)} />, { rooms: [open], currentRoomId: open.roomId })
+    expect(screen.queryByText(stored)).toBeNull()
+  })
+
+  it('opens an encrypted picture and shows it', async () => {
+    const picture = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4])
+    const { data, file } = await encryptAttachment(picture)
+    authedFetch.mockImplementation(async (url: string) =>
+      url.includes('ciphertext') ? new Response(data) : new Response(null, { status: 404 }))
+    const created: Blob[] = []
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+      created.push(blob as Blob)
+      return `blob:picture-${created.length}`
+    })
+
+    renderWithMatrix(
+      <MessageBubble message={theirs({
+        msgtype: 'm.image',
+        fileName: 'secret.png',
+        mimeType: 'image/png',
+        fileUrl: 'mxc://example.org/ciphertext',
+        fileEncryption: { ...file, url: 'mxc://example.org/ciphertext' },
+      })} />,
+      inRoom,
+    )
+
+    expect(await screen.findByRole('img', { name: 'secret.png' })).toHaveAttribute('src', 'blob:picture-1')
+    expect([...new Uint8Array(await created[0].arrayBuffer())]).toEqual([...picture])
+    expect(screen.queryByText(stored)).toBeNull()
+    createObjectURL.mockRestore()
+    authedFetch.mockReset()
+  })
+
+  it('says when a picture could not be opened, rather than loading forever', async () => {
+    const { data, file } = await encryptAttachment(new Uint8Array([1, 2, 3, 4]))
+    const altered = new Uint8Array(data)
+    altered[0] ^= 1
+    authedFetch.mockImplementation(async () => new Response(altered))
+
+    renderWithMatrix(
+      <MessageBubble message={theirs({
+        msgtype: 'm.image',
+        fileName: 'secret.png',
+        fileUrl: 'mxc://example.org/ciphertext',
+        fileEncryption: { ...file, url: 'mxc://example.org/ciphertext' },
+      })} />,
+      inRoom,
+    )
+
+    expect(await screen.findByText('The image could not be loaded.')).toBeInTheDocument()
+    authedFetch.mockReset()
+  })
+})
+
+describe('a message that came without formatting', () => {
+  // Other Matrix apps send plain text when nothing in a message is Markdown.
+  it('shows its web addresses as links that open in a new tab', () => {
+    renderWithMatrix(<MessageBubble message={theirs({ body: 'Notes are at https://example.com/docs. Thanks!' })} />)
+    const link = screen.getByRole('link', { name: 'https://example.com/docs' })
+    expect(link).toHaveAttribute('href', 'https://example.com/docs')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(link.parentElement).toHaveTextContent('Notes are at https://example.com/docs. Thanks!')
+  })
+
+  it('makes nothing else a link', () => {
+    renderWithMatrix(<MessageBubble message={theirs({ body: 'javascript:alert(1) and ftp://x.org' })} />)
+    expect(screen.queryByRole('link')).toBeNull()
+  })
+})
+
+describe('code blocks', () => {
+  it('have a Copy button that copies the code and nothing else', async () => {
+    const code = 'const answer = 42\nconsole.log(answer)'
+    const html = `<p>Try this:</p><div class="hljs-wrapper"><span class="hljs-lang-label">javascript</span><pre><code class="hljs language-javascript">${code}</code></pre></div>`
+    const { user } = renderWithMatrix(<MessageBubble message={theirs({ body: code, formattedBody: html })} />)
+
+    const copy = screen.getByRole('button', { name: 'Copy code' })
+    await user.click(copy)
+
+    expect(await navigator.clipboard.readText()).toBe(code)
+    expect(screen.getByRole('button', { name: 'Copied' })).toHaveTextContent('Copied')
+  })
+
+  it('one button per block, also on a block another client sent without the wrapper', () => {
+    const html = '<pre><code>first</code></pre><p>and</p><pre><code>second</code></pre>'
+    renderWithMatrix(<MessageBubble message={theirs({ body: 'x', formattedBody: html })} />)
+    expect(screen.getAllByRole('button', { name: 'Copy code' })).toHaveLength(2)
+  })
+
+  it('a message without code has none', () => {
+    renderWithMatrix(<MessageBubble message={theirs({ formattedBody: '<p>just words</p>' })} />)
+    expect(screen.queryByRole('button', { name: 'Copy code' })).toBeNull()
+  })
+})
+
+describe('the message source', () => {
+  it('shows an encrypted message both decrypted and as the server holds it', async () => {
+    const eventSource = vi.fn().mockReturnValue({
+      shown: { type: 'm.room.message', content: { body: 'the cellar key' } },
+      stored: { type: 'm.room.encrypted', content: { ciphertext: 'AwgAEpAB' } },
+    })
+    const { user } = renderWithMatrix(<MessageBubble message={theirs()} />, { eventSource })
+
+    await user.click(screen.getByRole('button', { name: 'View the message source' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Message source' })
+    expect(eventSource).toHaveBeenCalledWith('!general:example.org', '$theirs')
+    expect(within(dialog).getByRole('region', { name: 'As this device reads it, decrypted' }))
+      .toHaveTextContent('the cellar key')
+    expect(within(dialog).getByRole('region', { name: 'As the server holds it, encrypted' }))
+      .toHaveTextContent('AwgAEpAB')
+  })
+
+  it('says when file keys were left out, and copies what it shows', async () => {
+    const eventSource = vi.fn().mockReturnValue({
+      shown: { type: 'm.room.message', content: { file: { key: { kty: 'oct', k: '(left out)' } } } },
+    })
+    const { user } = renderWithMatrix(<MessageBubble message={theirs()} />, { eventSource })
+    await user.click(screen.getByRole('button', { name: 'View the message source' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Message source' })
+    expect(within(dialog).getByText(/The keys to its files are left out/)).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Copy' }))
+    expect(JSON.parse(await navigator.clipboard.readText())).toEqual({
+      type: 'm.room.message',
+      content: { file: { key: { kty: 'oct', k: '(left out)' } } },
+    })
+  })
+
+  it('says so when the event is not loaded any more, and closes', async () => {
+    const { user } = renderWithMatrix(<MessageBubble message={theirs()} />)
+    await user.click(screen.getByRole('button', { name: 'View the message source' }))
+    expect(screen.getByText(/no longer loaded on this device/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('a link to a message', () => {
+  it('is copied from the message, and the button says it worked', async () => {
+    const { user } = renderWithMatrix(<MessageBubble message={theirs()} />)
+    await user.click(screen.getByRole('button', { name: 'Copy a link to this message' }))
+    expect(await navigator.clipboard.readText())
+      .toBe(`${location.origin}${location.pathname}#/room/!general%3Aexample.org/%24theirs`)
+    expect(screen.getByRole('button', { name: 'Link copied' })).toBeInTheDocument()
+  })
+
+  it('to a message here opens in this tab, and a link anywhere else is left alone', async () => {
+    const here = `${location.origin}${location.pathname}#/room/!general%3Aexample.org/%24other`
+    const html = `<p><a href="${here}" target="_blank">that one</a> and <a href="https://example.org/" target="_blank">elsewhere</a></p>`
+    const { user } = renderWithMatrix(<MessageBubble message={theirs({ formattedBody: html })} />)
+
+    await user.click(screen.getByRole('link', { name: 'that one' }))
+    expect(location.hash).toBe('#/room/!general%3Aexample.org/%24other')
+
+    window.history.replaceState(null, '', location.pathname)
+    const outside = screen.getByRole('link', { name: 'elsewhere' })
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+    outside.dispatchEvent(click)
+    expect(click.defaultPrevented).toBe(false)
+    expect(location.hash).toBe('')
+  })
+
+  it('to a message here opens in this tab also when another app sent it as plain text', async () => {
+    const here = `${location.origin}${location.pathname}#/room/!general%3Aexample.org/%24other`
+    const { user } = renderWithMatrix(<MessageBubble message={theirs({ body: `see ${here}` })} />)
+    await user.click(screen.getByRole('link', { name: here }))
+    expect(location.hash).toBe('#/room/!general%3Aexample.org/%24other')
+    window.history.replaceState(null, '', location.pathname)
   })
 })

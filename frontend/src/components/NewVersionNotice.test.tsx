@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import NewVersionNotice from './NewVersionNotice'
 import { renderWithMatrix } from '../test/matrix'
+import { activateLanguage } from '../i18n/activate'
 
 const state = { available: true, reloadSignsOut: false, later: vi.fn() }
 vi.mock('../hooks/useNewVersion', () => ({ useNewVersion: () => state }))
@@ -46,5 +47,20 @@ describe('NewVersionNotice', () => {
   it('does not mention a call when there is none', () => {
     renderWithMatrix(<NewVersionNotice />)
     expect(screen.getByRole('status')).not.toHaveTextContent('call')
+  })
+})
+
+describe('the notice in German', () => {
+  afterEach(async () => {
+    await activateLanguage('en', document.documentElement)
+  })
+
+  it('says each part as a sentence of its own', async () => {
+    await activateLanguage('de-x-informal', document.documentElement)
+    renderWithMatrix(<NewVersionNotice />, { callRoomId: '!call:example.org' })
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Eine neue Version von Trapez ist verfügbar. Neu laden beendet deinen Anruf.',
+    )
+    expect(screen.getByRole('button', { name: 'Neu laden' })).toBeInTheDocument()
   })
 })

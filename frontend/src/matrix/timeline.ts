@@ -1,7 +1,21 @@
+import { EventType } from 'matrix-js-sdk'
 import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk'
-import type { MatrixMessage } from '../types/matrix'
+import { getCallNotificationExpiry } from 'matrix-js-sdk/lib/matrixrtc'
+import { bundledPreviewsOf, encryptedFileOf } from '@trapez-project/matrix-core'
+import type { CallRecord, MatrixMessage, PollRecord } from '../types/matrix'
+import { CALL_MEMBERSHIP_EVENT_TYPES, RING_LIFETIME_MS } from './rtc'
 import { sanitizeHtml } from '../utils/markdown'
-import { arrivedEncrypted, unreadableReason } from './crypto'
+import { arrivedEncrypted, notAMessageOfItsOwn, unreadableReason } from './crypto'
+import {
+  POLL_END_TYPES,
+  POLL_ENTRY,
+  POLL_RESPONSE_TYPES,
+  POLL_START_TYPES,
+  readPollStart,
+  readVote,
+  tallyPoll,
+  textOf,
+} from './polls'
 
 /**
  * Turning a room's timeline into messages.
@@ -91,6 +105,8 @@ function toMessage(
   const info = content.info as
     | { mimetype?: string; size?: number; w?: number; h?: number }
     | undefined
+  const encrypted = encryptedFileOf(content)
+  const linkPreviews = bundledPreviewsOf(content)
 
   return {
     eventId: event.getId() ?? '',
@@ -111,7 +127,11 @@ function toMessage(
     timestamp: event.getTs(),
     threadRootEventId,
     replyCount,
-    fileUrl: content.url as string | undefined,
+    // An encrypted file has its address inside `file`, next to its key; the
+    // address alone is ciphertext.
+    fileUrl: (content.url as string | undefined) ?? encrypted?.url,
+    ...(encrypted ? { fileEncryption: encrypted } : {}),
+    ...(linkPreviews ? { linkPreviews } : {}),
     fileName:
       (content.filename as string | undefined) ??
       (content.body as string | undefined),
@@ -122,16 +142,187 @@ function toMessage(
   }
 }
 
+function isOneOf(types: readonly string[], event: MatrixEvent): boolean {
+  return types.includes(event.getType())
+}
+
+/**
+ * How the voting on a poll stands, from the events around it.
+ *
+ * Votes and the end are references to the start, read from the timeline
+ * the start is in, as the ring's answers are: they come after it, so a
+ * timeline that holds the start holds them. A vote this device cannot
+ * decrypt still shows that it refers to the poll, and is counted as one
+ * that could not be read rather than left out without a word.
+ *
+ * An end counts only from whoever started the poll or somebody allowed to
+ * remove other people's messages, as the MSC says; anybody else's is ignored.
+ */
+export function pollRecord(room: Room, start: MatrixEvent, events: MatrixEvent[]): PollRecord | null {
+  const poll = readPollStart(start.getContent())
+  if (!poll) return null
+  const pollId = start.getId()
+  const related = events.filter((event) => {
+    const relation = event.getRelation()
+    return relation?.rel_type === 'm.reference' && relation.event_id === pollId
+  })
+  const me = room.myUserId
+  const mayEnd = (userId: string | undefined): boolean =>
+    userId !== undefined &&
+    (userId === start.getSender() || room.currentState.maySendRedactionForEvent(start, userId))
+  const end =
+    related
+      .filter((event) => isOneOf(POLL_END_TYPES, event) && mayEnd(event.getSender()))
+      .map((event) => ({ timestamp: event.getTs() }))
+      .sort((a, b) => a.timestamp - b.timestamp)[0] ?? null
+  const votes = related
+    .filter((event) => isOneOf(POLL_RESPONSE_TYPES, event))
+    .map((event) => ({ sender: event.getSender() ?? '', timestamp: event.getTs(), answers: readVote(event.getContent()) }))
+  const tally = tallyPoll(poll, votes, end, me)
+  return {
+    question: poll.question,
+    answers: poll.answers.map((answer) => ({ ...answer, votes: tally.counts[answer.id] ?? 0 })),
+    disclosed: poll.disclosed,
+    maxSelections: poll.maxSelections,
+    voters: tally.voters,
+    unreadableVotes: related.filter((event) => arrivedEncrypted(event) && !event.isRedacted()).length,
+    mine: tally.mine,
+    ended: end !== null,
+    canEnd: end === null && mayEnd(me),
+  }
+}
+
+/**
+ * A poll's start as a message: the card, with the votes and the end the
+ * room holds. One this client cannot read as a poll still says what it says.
+ */
+function pollEntry(room: Room, start: MatrixEvent, events: MatrixEvent[], replyCount: number): MatrixMessage {
+  const rel = start.getContent()?.['m.relates_to']
+  const threadRoot = rel?.rel_type === 'm.thread' && typeof rel.event_id === 'string' ? rel.event_id : undefined
+  const base = toMessage(room, start, {}, replyCount, threadRoot)
+  const poll = pollRecord(room, start, events)
+  if (!poll) return { ...base, body: textOf(start.getContent()), msgtype: 'm.text' }
+  return { ...base, body: pollText(start, poll), msgtype: POLL_ENTRY, poll }
+}
+
+/** The poll as text, for whatever reads the body: the question, then the answers. */
+function pollText(start: MatrixEvent, poll: PollRecord): string {
+  const fallback = textOf(start.getContent()).trim()
+  if (fallback !== '') return fallback
+  return [poll.question, ...poll.answers.map((answer, i) => `${i + 1}. ${answer.text}`)].join('\n')
+}
+
 /** How many replies each message has gathered. */
 function threadReplyCounts(events: MatrixEvent[]): Record<string, number> {
   const counts: Record<string, number> = {}
   for (const e of events) {
     const rel = e.getContent()?.['m.relates_to']
-    if (e.getType() === 'm.room.message' && rel?.rel_type === 'm.thread' && rel.event_id) {
+    if ((e.getType() === 'm.room.message' || isOneOf(POLL_START_TYPES, e)) && rel?.rel_type === 'm.thread' && rel.event_id) {
       counts[rel.event_id] = (counts[rel.event_id] ?? 0) + 1
     }
   }
   return counts
+}
+
+/**
+ * Whether a thread reply is shown in the channel as well as in its thread.
+ *
+ * Only if it was sent with "also post to channel", which this client records
+ * as a real `m.in_reply_to`. Element puts an `m.in_reply_to` on every thread
+ * reply, as a fallback for clients that know nothing of threads, and marks it
+ * as one with `is_falling_back: true`. Read as a real reply, every answer
+ * written in Element showed up twice: in its thread and in the channel.
+ */
+function threadReplyInChannel(rel: { 'm.in_reply_to'?: unknown; is_falling_back?: unknown }): boolean {
+  return !!rel['m.in_reply_to'] && rel.is_falling_back !== true
+}
+
+/**
+ * The message type a call's ring is drawn under in the timeline.
+ *
+ * Not a Matrix type, and never sent: the ring itself is the event, and this
+ * only tells the interface to draw it as a line about a call rather than as
+ * somebody's message.
+ */
+export const CALL_ENTRY = 'trapez.call'
+
+/**
+ * A membership in a call, under any of its names: the stable `m.rtc.member`
+ * the SDK sends today, the unstable name its constant still carries, and the
+ * older state event.
+ */
+const MEMBERSHIP_TYPES = new Set<string>([...CALL_MEMBERSHIP_EVENT_TYPES, EventType.RTCMembership])
+
+/**
+ * Whether a membership event says somebody left. A state membership leaves
+ * by emptying itself; a sticky one (MSC4354) cannot be emptied — it says
+ * `membership: "leave"` instead.
+ */
+function leaves(event: MatrixEvent): boolean {
+  const content = (event.getContent() ?? {}) as { member?: { membership?: unknown } }
+  return Object.keys(content).length === 0 || content.member?.membership === 'leave'
+}
+
+/** When a ring stops: what it says, but never past the two minutes MSC4075 allows. */
+function ringExpiry(ring: MatrixEvent): number {
+  const content = ring.getContent() as { sender_ts?: unknown; lifetime?: unknown }
+  if (typeof content.sender_ts !== 'number' || typeof content.lifetime !== 'number') {
+    return ring.getTs() + RING_LIFETIME_MS
+  }
+  // "Now" is when it was sent, so the cap is two minutes after that, and the
+  // answer is the same whenever the timeline is drawn.
+  return getCallNotificationExpiry(
+    { sender_ts: content.sender_ts, lifetime: content.lifetime },
+    ring.getTs(),
+    ring.getTs(),
+  )
+}
+
+/**
+ * What became of a ring, for the person reading.
+ *
+ * Joins and declines are sticky events (MSC4354). They normally arrive in the
+ * timeline, but after a gap in the sync only in the room's sticky section, so
+ * both are searched: an answered call should not be drawn as a missed one
+ * because the laptop was asleep.
+ */
+function callRecord(room: Room, ring: MatrixEvent, events: MatrixEvent[]): CallRecord {
+  const me = room.myUserId
+  const rangAt = ring.getTs()
+  const sticky = typeof room._unstable_getStickyEvents === 'function' ? [...room._unstable_getStickyEvents()] : []
+  const around = [...events, ...sticky]
+  // A caller who gives up ends the ring there and then, as the ring on
+  // screen does: nobody is calling any more, and "is calling" for the rest
+  // of the minute would be a call nobody can answer.
+  const callerLeftAt = around
+    .filter((event) =>
+      MEMBERSHIP_TYPES.has(event.getType()) &&
+      event.getSender() === ring.getSender() &&
+      event.getTs() >= rangAt &&
+      leaves(event),
+    )
+    .map((event) => event.getTs())
+    .sort((a, b) => a - b)[0]
+  const expiresAt = Math.min(ringExpiry(ring), callerLeftAt ?? Infinity)
+  const answered = around.some((event) =>
+    MEMBERSHIP_TYPES.has(event.getType()) &&
+    event.getSender() === me &&
+    event.getTs() >= rangAt &&
+    event.getTs() <= expiresAt &&
+    !leaves(event),
+  )
+  const declined = around.some((event) =>
+    event.getType() === EventType.RTCDecline &&
+    event.getSender() === me &&
+    (event.getContent() as { 'm.relates_to'?: { event_id?: unknown } })['m.relates_to']?.event_id === ring.getId(),
+  )
+  return {
+    video: ring.getContent()['m.call.intent'] === 'm.video',
+    expiresAt,
+    mine: ring.getSender() === me,
+    answered,
+    declined,
+  }
 }
 
 /** The channel timeline: everything a reader of the room should see. */
@@ -147,19 +338,32 @@ export function buildMessages(room: Room): MatrixMessage[] {
       // kept rather than dropped — the first because an invitation into an
       // encrypted room would otherwise show an empty channel and no reason,
       // the second because a deleted message leaves a mark in every other
-      // room and must leave one here too.
-      if (arrivedEncrypted(e)) return true
+      // room and must leave one here too. What it is stays hidden, but where
+      // it belongs does not: a call's signalling, a ring or an edit is no
+      // more a message unread than read, and a thread reply follows the same
+      // rule as a readable one.
+      if (arrivedEncrypted(e)) {
+        if (notAMessageOfItsOwn(e)) return false
+        const relation = e.getRelation()
+        return relation?.rel_type === 'm.thread' ? threadReplyInChannel(relation) : true
+      }
+      // A call's ring: somebody rang the channel, and a reader who was not
+      // there is owed that much afterwards.
+      if (e.getType() === EventType.RTCNotification) return true
+      // A poll's start; its votes and its end are drawn as part of it. One
+      // that is neither a poll this client can read nor text is left out,
+      // unless a redaction emptied it: then it is drawn as deleted.
+      if (isOneOf(POLL_START_TYPES, e)) {
+        // One started in a thread belongs there, as a reply does.
+        const rel = e.getContent()?.['m.relates_to']
+        if (rel?.rel_type === 'm.thread' && !threadReplyInChannel(rel)) return false
+        return e.isRedacted() || readPollStart(e.getContent()) !== null || textOf(e.getContent()).trim() !== ''
+      }
       if (e.getType() !== 'm.room.message') return false
       const rel = e.getContent()?.['m.relates_to']
       if (rel?.rel_type === 'm.replace') return false // an edit, applied below
       if (!rel || rel.rel_type !== 'm.thread') return true // an ordinary message
-      // A thread reply reaches the channel only if it was sent with "also post
-      // to channel", which this client records as a real `m.in_reply_to`.
-      // Element puts an `m.in_reply_to` on every thread reply, as a fallback
-      // for clients that know nothing of threads, and marks it as one with
-      // `is_falling_back: true`. Read as a real reply, every answer written in
-      // Element showed up twice: in its thread and in the channel.
-      return !!rel['m.in_reply_to'] && rel.is_falling_back !== true
+      return threadReplyInChannel(rel)
     })
     .map((e) => {
       if (arrivedEncrypted(e)) {
@@ -174,6 +378,15 @@ export function buildMessages(room: Room): MatrixMessage[] {
           ...(unreadable ? { unreadable } : {}),
         }
       }
+      if (e.getType() === EventType.RTCNotification) {
+        return {
+          ...toMessage(room, e, {}, 0, undefined),
+          body: '',
+          msgtype: CALL_ENTRY,
+          call: callRecord(room, e, events),
+        }
+      }
+      if (isOneOf(POLL_START_TYPES, e)) return pollEntry(room, e, events, counts[e.getId() ?? ''] ?? 0)
       const original = e.getContent() ?? {}
       const rel = original['m.relates_to']
       return toMessage(
@@ -274,6 +487,38 @@ export async function loadHistoryToStart(
   return { messages: buildMessages(room), reachedStart: !hasOlderMessages(room) }
 }
 
+/** Whether an event is in the part of the room's timeline that is loaded. */
+export function isLoaded(room: Room, eventId: string): boolean {
+  return room.getLiveTimeline().getEvents().some((event) => event.getId() === eventId)
+}
+
+/**
+ * Fetch pages until one event is among them — the message a link points at.
+ *
+ * The same two guards as `loadHistoryToStart`, for the same reasons: it stops
+ * at the start of the room, on a page that brought nothing, and after
+ * `maxPages` in any case. `found` is false in all three, and the caller says
+ * so rather than leaving the person at the top of a long scroll wondering.
+ */
+export async function loadHistoryUntil(
+  client: MatrixClient,
+  room: Room,
+  eventId: string,
+  { limit = 100, maxPages = 50 }: { limit?: number; maxPages?: number } = {},
+): Promise<OlderMessages & { found: boolean }> {
+  for (let page = 0; page < maxPages && !isLoaded(room, eventId); page++) {
+    if (!hasOlderMessages(room)) break
+    const before = room.getLiveTimeline().getEvents().length
+    await client.scrollback(room, limit)
+    if (room.getLiveTimeline().getEvents().length === before) break
+  }
+  return {
+    messages: buildMessages(room),
+    reachedStart: !hasOlderMessages(room),
+    found: isLoaded(room, eventId),
+  }
+}
+
 // ---------------------------------------------------------------------------
 // What has not been read
 // ---------------------------------------------------------------------------
@@ -368,12 +613,14 @@ export function buildThreadMessages(room: Room, rootEventId: string): MatrixMess
     .filter((e) => {
       const rel = e.getContent()?.['m.relates_to']
       return (
-        e.getType() === 'm.room.message' &&
+        (e.getType() === 'm.room.message' || isOneOf(POLL_START_TYPES, e)) &&
         rel?.rel_type === 'm.thread' &&
         rel?.event_id === rootEventId
       )
     })
     .map((e) =>
-      toMessage(room, e, withEdit(e.getContent() ?? {}, edits.get(e.getId() ?? '')), 0),
+      isOneOf(POLL_START_TYPES, e)
+        ? pollEntry(room, e, events, 0)
+        : toMessage(room, e, withEdit(e.getContent() ?? {}, edits.get(e.getId() ?? '')), 0),
     )
 }

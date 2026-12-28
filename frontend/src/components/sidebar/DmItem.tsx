@@ -1,5 +1,6 @@
 import { useLingui } from '@lingui/react/macro'
 import type { MatrixRoom, PresenceStatus } from '../../types/matrix'
+import UnreadBadge from './UnreadBadge'
 
 /**
  * One conversation in the sidebar.
@@ -8,9 +9,11 @@ import type { MatrixRoom, PresenceStatus } from '../../types/matrix'
  * a `#` or a padlock — which is also how the browser tests tell the two lists
  * apart. A group conversation shows a people icon and gains two more controls.
  */
-export default function DmItem({ room, selected, presenceStatus, onAddUser, onConvert, onLeave, onClick }: {
+export default function DmItem({ room, selected, unread = 0, presenceStatus, onAddUser, onConvert, onLeave, onClick }: {
   room: MatrixRoom
   selected: boolean
+  /** Messages not yet read here; 0 shows nothing. */
+  unread?: number
   presenceStatus: PresenceStatus | undefined
   onAddUser?: () => void
   onConvert?: () => void
@@ -30,7 +33,11 @@ export default function DmItem({ room, selected, presenceStatus, onAddUser, onCo
 
   return (
     <div className={`group flex w-full items-center gap-1.5 rounded-md px-3 py-1 text-sm transition-colors ${
-      selected ? 'bg-gray-600 text-white font-medium' : 'text-gray-400 hover:bg-gray-700 hover:text-gray-200'
+      selected
+        ? 'bg-gray-600 text-white font-medium'
+        : unread > 0
+          ? 'text-white font-semibold hover:bg-gray-700'
+          : 'text-gray-400 hover:bg-gray-700 hover:text-gray-200'
     }`}>
       <button
         onClick={onClick}
@@ -48,7 +55,10 @@ export default function DmItem({ room, selected, presenceStatus, onAddUser, onCo
         {/* The coloured dot is the only thing that said whether the other
             person is there. A colour is not information on its own — WCAG
             1.4.1 — and a screen reader never saw it at all. */}
-        {!room.isGroupDm && <span className="sr-only">{dotTitle}</span>}
+        {/* After a comma: without it the name and the word ran together,
+            "BobOffline", which is how a screen reader then said it. */}
+        {!room.isGroupDm && <span className="sr-only">{`, ${dotTitle}`}</span>}
+        <UnreadBadge count={unread} />
       </button>
       {/* `focus-within` as well as `hover`: these three were invisible to
           anyone arriving by keyboard, while still taking three tab stops. */}
