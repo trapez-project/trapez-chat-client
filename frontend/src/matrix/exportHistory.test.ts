@@ -84,6 +84,18 @@ describe('buildExport', () => {
     expect(data.messages[0]).toMatchObject({ unreadable: true, text: '' })
   })
 
+  it('records a call as the fact that somebody started one, not as an empty message', () => {
+    const ring = message('$ring', {
+      msgtype: 'trapez.call',
+      body: '',
+      call: { video: true, expiresAt: 0, mine: false, answered: false, declined: true },
+    })
+    const data = build([ring])
+    expect(data.messages[0]).toMatchObject({ type: 'trapez.call', text: '', call: { video: true } })
+    expect(data.messages[0]).not.toHaveProperty('call.declined')
+    expect(exportToHtml(data, UTC)).toContain('Started a video call')
+  })
+
   it('sanitises the formatting again on the way out', () => {
     const data = build([message('$h', { formattedBody: '<b>bold</b><img src=x onerror="alert(1)"><script>alert(2)</script>' })])
     expect(data.messages[0].html).toContain('<b>bold</b>')

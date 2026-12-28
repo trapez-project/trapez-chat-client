@@ -1,6 +1,9 @@
+import { EventType } from 'matrix-js-sdk'
 import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk'
+import { getCallNotificationExpiry } from 'matrix-js-sdk/lib/matrixrtc'
 import { bundledPreviewsOf, encryptedFileOf } from '@trapez-project/matrix-core'
-import type { MatrixMessage } from '../types/matrix'
+import type { CallRecord, MatrixMessage } from '../types/matrix'
+import { CALL_MEMBERSHIP_EVENT_TYPES, RING_LIFETIME_MS } from './rtc'
 import { sanitizeHtml } from '../utils/markdown'
 import { arrivedEncrypted, notAMessageOfItsOwn, unreadableReason } from './crypto'
 
@@ -154,6 +157,94 @@ function threadReplyInChannel(rel: { 'm.in_reply_to'?: unknown; is_falling_back?
   return !!rel['m.in_reply_to'] && rel.is_falling_back !== true
 }
 
+/**
+ * The message type a call's ring is drawn under in the timeline.
+ *
+ * Not a Matrix type, and never sent: the ring itself is the event, and this
+ * only tells the interface to draw it as a line about a call rather than as
+ * somebody's message.
+ */
+export const CALL_ENTRY = 'trapez.call'
+
+/**
+ * A membership in a call, under any of its names: the stable `m.rtc.member`
+ * the SDK sends today, the unstable name its constant still carries, and the
+ * older state event.
+ */
+const MEMBERSHIP_TYPES = new Set<string>([...CALL_MEMBERSHIP_EVENT_TYPES, EventType.RTCMembership])
+
+/**
+ * Whether a membership event says somebody left. A state membership leaves
+ * by emptying itself; a sticky one (MSC4354) cannot be emptied — it says
+ * `membership: "leave"` instead.
+ */
+function leaves(event: MatrixEvent): boolean {
+  const content = (event.getContent() ?? {}) as { member?: { membership?: unknown } }
+  return Object.keys(content).length === 0 || content.member?.membership === 'leave'
+}
+
+/** When a ring stops: what it says, but never past the two minutes MSC4075 allows. */
+function ringExpiry(ring: MatrixEvent): number {
+  const content = ring.getContent() as { sender_ts?: unknown; lifetime?: unknown }
+  if (typeof content.sender_ts !== 'number' || typeof content.lifetime !== 'number') {
+    return ring.getTs() + RING_LIFETIME_MS
+  }
+  // "Now" is when it was sent, so the cap is two minutes after that, and the
+  // answer is the same whenever the timeline is drawn.
+  return getCallNotificationExpiry(
+    { sender_ts: content.sender_ts, lifetime: content.lifetime },
+    ring.getTs(),
+    ring.getTs(),
+  )
+}
+
+/**
+ * What became of a ring, for the person reading.
+ *
+ * Joins and declines are sticky events (MSC4354). They normally arrive in the
+ * timeline, but after a gap in the sync only in the room's sticky section, so
+ * both are searched: an answered call should not be drawn as a missed one
+ * because the laptop was asleep.
+ */
+function callRecord(room: Room, ring: MatrixEvent, events: MatrixEvent[]): CallRecord {
+  const me = room.myUserId
+  const rangAt = ring.getTs()
+  const sticky = typeof room._unstable_getStickyEvents === 'function' ? [...room._unstable_getStickyEvents()] : []
+  const around = [...events, ...sticky]
+  // A caller who gives up ends the ring there and then, as the ring on
+  // screen does: nobody is calling any more, and "is calling" for the rest
+  // of the minute would be a call nobody can answer.
+  const callerLeftAt = around
+    .filter((event) =>
+      MEMBERSHIP_TYPES.has(event.getType()) &&
+      event.getSender() === ring.getSender() &&
+      event.getTs() >= rangAt &&
+      leaves(event),
+    )
+    .map((event) => event.getTs())
+    .sort((a, b) => a - b)[0]
+  const expiresAt = Math.min(ringExpiry(ring), callerLeftAt ?? Infinity)
+  const answered = around.some((event) =>
+    MEMBERSHIP_TYPES.has(event.getType()) &&
+    event.getSender() === me &&
+    event.getTs() >= rangAt &&
+    event.getTs() <= expiresAt &&
+    !leaves(event),
+  )
+  const declined = around.some((event) =>
+    event.getType() === EventType.RTCDecline &&
+    event.getSender() === me &&
+    (event.getContent() as { 'm.relates_to'?: { event_id?: unknown } })['m.relates_to']?.event_id === ring.getId(),
+  )
+  return {
+    video: ring.getContent()['m.call.intent'] === 'm.video',
+    expiresAt,
+    mine: ring.getSender() === me,
+    answered,
+    declined,
+  }
+}
+
 /** The channel timeline: everything a reader of the room should see. */
 export function buildMessages(room: Room): MatrixMessage[] {
   const events = room.getLiveTimeline().getEvents()
@@ -176,6 +267,9 @@ export function buildMessages(room: Room): MatrixMessage[] {
         const relation = e.getRelation()
         return relation?.rel_type === 'm.thread' ? threadReplyInChannel(relation) : true
       }
+      // A call's ring: somebody rang the channel, and a reader who was not
+      // there is owed that much afterwards.
+      if (e.getType() === EventType.RTCNotification) return true
       if (e.getType() !== 'm.room.message') return false
       const rel = e.getContent()?.['m.relates_to']
       if (rel?.rel_type === 'm.replace') return false // an edit, applied below
@@ -193,6 +287,14 @@ export function buildMessages(room: Room): MatrixMessage[] {
           // device cannot read, it is one nobody can, and it draws as the
           // deletion it is.
           ...(unreadable ? { unreadable } : {}),
+        }
+      }
+      if (e.getType() === EventType.RTCNotification) {
+        return {
+          ...toMessage(room, e, {}, 0, undefined),
+          body: '',
+          msgtype: CALL_ENTRY,
+          call: callRecord(room, e, events),
         }
       }
       const original = e.getContent() ?? {}

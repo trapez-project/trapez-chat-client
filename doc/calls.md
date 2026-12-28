@@ -361,12 +361,45 @@ shrinking: the older membership format would have used state events, but
 ringing needs the sticky one.
 
 In an encrypted room those events are encrypted like everything else. A device
-that can read the room never shows them, because they are not messages. A
-device that cannot read them — a new one without recovery, or one that lost
+that can read the room shows none of them as messages; the ring alone becomes
+a line in the channel, described below. A device that cannot read them — a new one without recovery, or one that lost
 its keys — used to draw each of them as a message it could not open. It now
 leaves them out by what stays in the clear: the sticky marker, and the
 relation the ring carries
 ([doc/encryption.md](encryption.md#a-message-this-device-cannot-read)).
+
+### What a reader sees afterwards
+
+Each ring stays in the channel as a line between the messages, with the time:
+
+| For the person reading | The line says |
+|---|---|
+| They started the call | *You started a call* |
+| It is still ringing | *Anna is calling* |
+| They joined while it rang | *Call from Anna* |
+| They declined it | *Call from Anna, declined* |
+| None of these, and the ring is over | ***Missed call from Anna***, marked |
+
+"Video call" in place of "call" when the caller set out with the camera.
+
+Nothing is sent for it. The line is worked out from what the room holds
+already: the ring, the memberships and the declines. A ring is over when its
+lifetime runs out (a minute, never more than the two MSC4075 allows), or the
+moment the caller leaves, as the ring on screen stops then too. Joins and
+declines are sticky events, which after a gap in the sync arrive only in the
+room's sticky section, so that is searched as well. Otherwise a call answered
+on a laptop that then slept would be drawn as missed.
+
+A membership has two names and two ways to leave. The SDK sends the stable
+`m.rtc.member`, while its constant still names the unstable one, and a sticky
+membership leaves by saying `membership: "leave"`, because a sticky event
+cannot be emptied the way a state event is. Both names and both ways count.
+
+The line is not a message. It has nothing to reply to, react to, edit or
+quote, so it has no controls. It is read aloud as "Anna started a call."
+The export records it as the fact that the sender started a call, and not
+what the person exporting did with it: an export is a record of the channel,
+not of one reader.
 
 ## Who is allowed to hear a call
 

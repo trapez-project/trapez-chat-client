@@ -12,6 +12,7 @@
 // `sanitizeHtml` and `toHtml` go through DOMPurify. See TODO.md.
 import { describe, expect, it } from 'vitest'
 import {
+  CALL_ENTRY,
   buildMessages,
   buildThreadMessages,
   firstUnreadIndex,
@@ -722,5 +723,112 @@ describe('loadHistoryUntil', () => {
     const endless = paginatingRoom({ pages: [], endless: true })
     expect((await loadHistoryUntil(endless.client, endless.room, '$gone')).found).toBe(false)
     expect(endless.asked).toHaveLength(1)
+  })
+})
+
+describe('a call that rang in the channel', () => {
+  // What a reader is owed afterwards: that somebody rang, and whether they
+  // picked up. Built from what the room already holds — the ring, the joins
+  // and the declines — and nothing is sent for it.
+  const ME = '@bob:example.org'
+  const CALLER = '@alice:example.org'
+  const RANG_AT = 1_700_000_000_000
+
+  const ring = ({ id = '$ring', sender = CALLER, intent = 'm.audio', lifetime = 60_000 as number | undefined } = {}) =>
+    fakeEvent({
+      id,
+      type: 'org.matrix.msc4075.rtc.notification',
+      sender,
+      ts: RANG_AT,
+      content: {
+        notification_type: 'ring',
+        sender_ts: RANG_AT,
+        ...(lifetime === undefined ? {} : { lifetime }),
+        'm.call.intent': intent,
+        'm.mentions': { user_ids: [], room: true },
+      },
+    })
+  // What the SDK sends today: the stable name, and a sticky membership that
+  // says "leave" rather than emptying itself.
+  const JOIN = { slot_id: 'm.call#ROOM', member: { id: 'x', membership: 'join' }, msc4354_sticky_key: 'x' }
+  const LEAVE = { slot_id: 'm.call#ROOM', member: { id: 'x', membership: 'leave' }, msc4354_sticky_key: 'x' }
+  const joining = (sender: string, ts: number, content: Record<string, unknown> = JOIN, type = 'm.rtc.member') =>
+    fakeEvent({ type, sender, ts, content })
+  const declining = (sender: string, ringId = '$ring') =>
+    fakeEvent({
+      type: 'org.matrix.msc4310.rtc.decline',
+      sender,
+      ts: RANG_AT + 5_000,
+      content: { 'm.relates_to': { rel_type: 'm.reference', event_id: ringId } },
+    })
+  const roomWith = (events: MatrixEvent[], sticky: MatrixEvent[] = []) =>
+    ({
+      ...fakeRoom({ events, members: { [CALLER]: 'Alice' } }),
+      myUserId: ME,
+      _unstable_getStickyEvents: () => sticky,
+    }) as unknown as Room
+  const callIn = (events: MatrixEvent[], sticky: MatrixEvent[] = []) =>
+    buildMessages(roomWith(events, sticky)).find((m) => m.msgtype === CALL_ENTRY)
+
+  it('is left in the channel, between the messages around it, and the signalling is not', () => {
+    const messages = buildMessages(roomWith([
+      fakeMessage('before', { ts: RANG_AT - 1_000 }),
+      ring(),
+      joining(CALLER, RANG_AT + 1),
+      fakeMessage('after', { ts: RANG_AT + 1_000 }),
+    ]))
+    expect(messages.map((m) => m.msgtype)).toEqual(['m.text', CALL_ENTRY, 'm.text'])
+    expect(messages[1]).toMatchObject({
+      eventId: '$ring',
+      sender: CALLER,
+      senderDisplayName: 'Alice',
+      call: { video: false, expiresAt: RANG_AT + 60_000, mine: false, answered: false, declined: false },
+    })
+  })
+
+  it('knows a video call from a voice call', () => {
+    expect(callIn([ring({ intent: 'm.video' })])?.call?.video).toBe(true)
+  })
+
+  it('counts as answered only when this account joined while it was ringing', () => {
+    expect(callIn([ring(), joining(ME, RANG_AT + 3_000)])?.call?.answered).toBe(true)
+    expect(callIn([ring(), joining(ME, RANG_AT + 120_000)])?.call?.answered).toBe(false)
+    expect(callIn([ring(), joining('@carol:example.org', RANG_AT + 3_000)])?.call?.answered).toBe(false)
+    // Leaving is not answering, whichever way it is said.
+    expect(callIn([ring(), joining(ME, RANG_AT + 3_000, LEAVE)])?.call?.answered).toBe(false)
+    expect(callIn([ring(), joining(ME, RANG_AT + 3_000, {})])?.call?.answered).toBe(false)
+    // The unstable name counts too.
+    expect(callIn([ring(), joining(ME, RANG_AT + 3_000, JOIN, 'org.matrix.msc4143.rtc.member')])?.call?.answered).toBe(true)
+  })
+
+  it('finds an answer or a decline that came only through the sticky section, after a gap in the sync', () => {
+    expect(callIn([ring()], [joining(ME, RANG_AT + 2_000)])?.call?.answered).toBe(true)
+    expect(callIn([ring()], [declining(ME)])?.call?.declined).toBe(true)
+  })
+
+  it('counts as declined only when this account said no to this ring', () => {
+    expect(callIn([ring(), declining(ME)])?.call?.declined).toBe(true)
+    expect(callIn([ring(), declining('@carol:example.org')])?.call?.declined).toBe(false)
+    expect(callIn([ring(), declining(ME, '$another')])?.call?.declined).toBe(false)
+  })
+
+  it('stops ringing when the caller gives up, as the ring on screen does', () => {
+    expect(callIn([ring(), joining(CALLER, RANG_AT + 1), joining(CALLER, RANG_AT + 8_000, LEAVE)])?.call?.expiresAt)
+      .toBe(RANG_AT + 8_000)
+    // A state membership leaves by emptying itself.
+    expect(callIn([ring(), joining(CALLER, RANG_AT + 9_000, {}, 'org.matrix.msc3401.call.member')])?.call?.expiresAt)
+      .toBe(RANG_AT + 9_000)
+    // Somebody else leaving does not end it.
+    expect(callIn([ring(), joining('@carol:example.org', RANG_AT + 8_000, LEAVE)])?.call?.expiresAt)
+      .toBe(RANG_AT + 60_000)
+  })
+
+  it('knows a call this account started', () => {
+    expect(callIn([ring({ sender: ME })])?.call?.mine).toBe(true)
+  })
+
+  it('rings for a minute when the ring does not say how long, and never past two', () => {
+    expect(callIn([ring({ lifetime: undefined })])?.call?.expiresAt).toBe(RANG_AT + 60_000)
+    expect(callIn([ring({ lifetime: 3_600_000 })])?.call?.expiresAt).toBe(RANG_AT + 120_000)
   })
 })

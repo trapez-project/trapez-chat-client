@@ -66,6 +66,11 @@ describe('spokenMessage', () => {
     expect(spokenMessage(msg({ senderDisplayName: '' }))).toBe('@bob:test: hello')
   })
 
+  it('says that somebody started a call, rather than reading an empty message', () => {
+    expect(spokenMessage(msg({ msgtype: 'trapez.call', body: '', call: { video: false } }))).toBe('Bob started a call.')
+    expect(spokenMessage(msg({ msgtype: 'trapez.call', body: '', call: { video: true } }))).toBe('Bob started a video call.')
+  })
+
   it('reads an emote the way it is shown', () => {
     expect(spokenMessage(msg({ msgtype: 'm.emote', body: 'waves' }))).toBe('Bob waves')
   })

@@ -19,6 +19,7 @@ export interface Readable {
   msgtype: string
   fileName?: string
   unreadable?: 'no-key'
+  call?: { video: boolean }
 }
 
 const ATTACHMENT: Record<string, string> = {
@@ -86,6 +87,7 @@ export function speakableBody(body: string): string {
 export function spokenMessage(message: Readable): string {
   const name = message.senderDisplayName || message.sender
   if (message.unreadable) return `${name} sent a message this device cannot read.`
+  if (message.call) return `${name} started a ${message.call.video ? 'video call' : 'call'}.`
   const attachment = ATTACHMENT[message.msgtype]
   if (attachment) return `${name} sent ${attachment}${message.fileName ? `, ${message.fileName}` : ''}.`
   const body = speakableBody(message.body)

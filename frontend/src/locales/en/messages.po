@@ -48,6 +48,10 @@ msgstr "{firstTyping} and {secondTyping} are typing…"
 msgid "{firstTyping} is typing…"
 msgstr "{firstTyping} is typing…"
 
+#: src/components/CallEntry.tsx
+msgid "{name} is calling"
+msgstr "{name} is calling"
+
 #: src/components/MessageBubble.tsx
 msgid "{replyCount, plural, one {# reply} other {# replies}}"
 msgstr "{replyCount, plural, one {# reply} other {# replies}}"
@@ -229,6 +233,14 @@ msgstr "Built {fullTime}"
 #: src/components/sidebar/BuildLine.tsx
 msgid "Built {when}"
 msgstr "Built {when}"
+
+#: src/components/CallEntry.tsx
+msgid "Call from {name}"
+msgstr "Call from {name}"
+
+#: src/components/CallEntry.tsx
+msgid "Call from {name}, declined"
+msgstr "Call from {name}, declined"
 
 #: src/components/MessageBubble.tsx
 #: src/components/modals/AddUserToGroupDmModal.tsx
@@ -727,6 +739,14 @@ msgstr "Message source"
 #: src/components/ChatArea.tsx
 msgid "Messages"
 msgstr "Messages"
+
+#: src/components/CallEntry.tsx
+msgid "Missed call from {name}"
+msgstr "Missed call from {name}"
+
+#: src/components/CallEntry.tsx
+msgid "Missed video call from {name}"
+msgstr "Missed video call from {name}"
 
 #: src/components/DisplaySettings.tsx
 msgid "More room in and around every button and field."
@@ -1402,6 +1422,14 @@ msgstr "Version {revision}"
 msgid "Version {revision} · {when}"
 msgstr "Version {revision} · {when}"
 
+#: src/components/CallEntry.tsx
+msgid "Video call from {name}"
+msgstr "Video call from {name}"
+
+#: src/components/CallEntry.tsx
+msgid "Video call from {name}, declined"
+msgstr "Video call from {name}, declined"
+
 #: src/components/MessageBubble.tsx
 msgid "View the message source"
 msgstr "View the message source"
@@ -1496,6 +1524,14 @@ msgstr "You can rejoin anytime from Browse Channels."
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "You could not join this channel. Try again."
 msgstr "You could not join this channel. Try again."
+
+#: src/components/CallEntry.tsx
+msgid "You started a call"
+msgstr "You started a call"
+
+#: src/components/CallEntry.tsx
+msgid "You started a video call"
+msgstr "You started a video call"
 
 #: src/components/modals/LeaveRoomModal.tsx
 msgid "You will need to be invited again by a channel member to return."
