@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { registerUser, uniqueName } from '../fixtures/synapse'
 import {
   createChannel,
@@ -24,6 +24,23 @@ import {
  * is. An icon button without one could not be driven from this file at all,
  * which is the second line of defence behind the axe gate.
  */
+
+/**
+ * Waits until Synapse has accepted what a click sent.
+ *
+ * The screen is no proof: an edit, a reply or a deletion shows at once as a
+ * local echo, and a reload before the server has it throws it away. A test
+ * that waited for the screen and then reloaded failed about once in a
+ * hundred runs, when the run was busy enough.
+ */
+async function acceptedAfter(page: Page, endpoint: 'send' | 'redact', click: () => Promise<void>) {
+  const accepted = page.waitForResponse(
+    (r) => new RegExp(`/_matrix/client/v3/rooms/[^/]+/${endpoint}/`).test(r.url()) && r.ok(),
+    { timeout: 20_000 },
+  )
+  await click()
+  await accepted
+}
 
 test.describe('Reactions', () => {
   test('two people react to the same message, and one takes it back',
@@ -100,7 +117,7 @@ test.describe('Editing a message from the interface', () => {
     const box = page.getByRole('textbox', { name: 'Edit message' })
     await expect(box).toHaveValue('the meeting is at four')
     await box.fill('the meeting is at five')
-    await page.getByRole('button', { name: 'Save' }).click()
+    await acceptedAfter(page, 'send', () => page.getByRole('button', { name: 'Save' }).click())
 
     await expect(timeline(page).getByText('the meeting is at five')).toBeVisible({
       timeout: 20_000,
@@ -166,7 +183,7 @@ test.describe('Deleting a message', () => {
 
     await timeline(page).getByRole('button', { name: 'Delete this message' }).nth(1).click()
     await expect(page.getByText('Delete this message for everyone?')).toBeVisible()
-    await page.getByRole('button', { name: 'Delete', exact: true }).click()
+    await acceptedAfter(page, 'redact', () => page.getByRole('button', { name: 'Delete', exact: true }).click())
 
     await expect(timeline(page).getByText('said in haste')).toHaveCount(0, {
       timeout: 20_000,
@@ -199,7 +216,7 @@ test.describe('Replying to a message', () => {
     await timeline(page).getByRole('button', { name: 'Reply to this message' })
       .first().click()
     await page.getByRole('textbox', { name: /^Reply to / }).fill('I am')
-    await page.getByRole('button', { name: 'Reply', exact: true }).click()
+    await acceptedAfter(page, 'send', () => page.getByRole('button', { name: 'Reply', exact: true }).click())
 
     await expect(timeline(page).getByText('I am')).toBeVisible({ timeout: 20_000 })
 
