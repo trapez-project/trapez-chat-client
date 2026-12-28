@@ -25,7 +25,7 @@ import {
 } from './timeline'
 import type { ReadMarker } from './timeline'
 import { fakeEdit, fakeEvent, fakeMessage, fakeRoom, fakeThreadReply } from '@trapez-project/matrix-core/test'
-import type { MatrixClient, Room } from 'matrix-js-sdk'
+import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk'
 import type { MatrixMessage } from '../types/matrix'
 
 /**
@@ -530,6 +530,34 @@ describe('firstUnreadIndex and unreadCount', () => {
   })
 })
 
+/**
+ * An event this device could not decrypt, as the SDK hands it over.
+ *
+ * What survives encryption is exactly what the server needs to see: the
+ * relation to another event, outside the ciphertext, and the lifetime of a
+ * sticky event (MSC4354). The fakes from matrix-core know nothing of either,
+ * so they are added here the way a real `MatrixEvent` answers for them.
+ */
+function sealed(options: {
+  relation?: Record<string, unknown>
+  sticky?: boolean
+  redacted?: boolean
+  id?: string
+} = {}): MatrixEvent {
+  const { relation, sticky = false, redacted = false, id } = options
+  const event = fakeEvent({
+    id,
+    type: 'm.room.encrypted',
+    content: relation ? { 'm.relates_to': relation } : {},
+    redacted,
+  })
+  return Object.assign(event, {
+    // As the SDK has it: a relation only counts with a type and a target.
+    getRelation: () => (relation?.rel_type && relation.event_id ? relation : null),
+    unstableStickyInfo: sticky ? { duration_ms: 3_600_000 } : undefined,
+  })
+}
+
 describe('an encrypted event that never became a message', () => {
   it('shows a deleted one as deleted, not as one it cannot read', () => {
     // Redaction strips the content and leaves the type alone, so by type this
@@ -537,9 +565,7 @@ describe('an encrypted event that never became a message', () => {
     // it as unreadable would tell a reader something is sitting there that
     // they cannot open; dropping it would erase the fact that anything was
     // ever said.
-    const room = fakeRoom({
-      events: [fakeEvent({ type: 'm.room.encrypted', content: {}, redacted: true })],
-    })
+    const room = fakeRoom({ events: [sealed({ redacted: true })] })
 
     const [message] = buildMessages(room)
 
@@ -548,10 +574,76 @@ describe('an encrypted event that never became a message', () => {
   })
 
   it('shows one it has no key for as exactly that', () => {
-    const room = fakeRoom({
-      events: [fakeEvent({ type: 'm.room.encrypted', content: {} })],
-    })
+    const room = fakeRoom({ events: [sealed()] })
 
     expect(buildMessages(room)[0].unreadable).toBe('no-key')
+  })
+
+  it("does not draw a call's signalling as messages it cannot read", () => {
+    // Found on the test instance. A device with no keys for an encrypted
+    // channel showed fifteen messages it could not read; three were what
+    // people had written, the other twelve were joins, leaves and rings. Each
+    // of those is a sticky event, and stickiness stays in the clear.
+    const room = fakeRoom({
+      events: [
+        sealed({ id: '$said' }),
+        sealed({ sticky: true }),
+        sealed({ sticky: true }),
+        sealed({ id: '$answered' }),
+        sealed({ sticky: true }),
+      ],
+    })
+
+    expect(buildMessages(room).map((message) => message.eventId)).toEqual(['$said', '$answered'])
+  })
+
+  it('does not draw a ring, a vote or an edit as a message of its own', () => {
+    // The ring needs this rule rather than the sticky one: the SDK sends it
+    // with a relation, and that path loses the sticky marker (doc/calls.md).
+    const room = fakeRoom({
+      events: [
+        sealed({ id: '$said' }),
+        sealed({ relation: { rel_type: 'm.reference', event_id: '$membership' } }),
+        sealed({ relation: { rel_type: 'm.annotation', event_id: '$said', key: '👍' } }),
+        sealed({ relation: { rel_type: 'm.replace', event_id: '$said' } }),
+      ],
+    })
+
+    expect(buildMessages(room).map((message) => message.eventId)).toEqual(['$said'])
+  })
+
+  it('still shows a reply it cannot read', () => {
+    // A reply is a message in its own right. Its `m.in_reply_to` has no
+    // relation type, so it is no relation at all in the sense above.
+    const room = fakeRoom({
+      events: [sealed({ id: '$reply', relation: { 'm.in_reply_to': { event_id: '$said' } } })],
+    })
+
+    expect(buildMessages(room).map((message) => message.eventId)).toEqual(['$reply'])
+  })
+
+  it('treats a thread reply it cannot read like one it can', () => {
+    const room = fakeRoom({
+      events: [
+        sealed({ id: '$threadOnly', relation: {
+          rel_type: 'm.thread', event_id: '$root', is_falling_back: true,
+          'm.in_reply_to': { event_id: '$root' },
+        } }),
+        sealed({ id: '$alsoInChannel', relation: {
+          rel_type: 'm.thread', event_id: '$root', is_falling_back: false,
+          'm.in_reply_to': { event_id: '$root' },
+        } }),
+      ],
+    })
+
+    expect(buildMessages(room).map((message) => message.eventId)).toEqual(['$alsoInChannel'])
+  })
+
+  it('does not count a call as unread messages', () => {
+    // The badge in the channel list is counted from the same timeline, so a
+    // call in a channel this device cannot read made it look busy.
+    const room = fakeRoom({ events: [sealed({ sticky: true }), sealed({ sticky: true })] })
+
+    expect(unreadCount(buildMessages(room), null, '@bob:example.org')).toBe(0)
   })
 })

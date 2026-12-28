@@ -1,7 +1,7 @@
 import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk'
 import type { MatrixMessage } from '../types/matrix'
 import { sanitizeHtml } from '../utils/markdown'
-import { arrivedEncrypted, unreadableReason } from './crypto'
+import { arrivedEncrypted, notAMessageOfItsOwn, unreadableReason } from './crypto'
 
 /**
  * Turning a room's timeline into messages.
@@ -134,6 +134,19 @@ function threadReplyCounts(events: MatrixEvent[]): Record<string, number> {
   return counts
 }
 
+/**
+ * Whether a thread reply is shown in the channel as well as in its thread.
+ *
+ * Only if it was sent with "also post to channel", which this client records
+ * as a real `m.in_reply_to`. Element puts an `m.in_reply_to` on every thread
+ * reply, as a fallback for clients that know nothing of threads, and marks it
+ * as one with `is_falling_back: true`. Read as a real reply, every answer
+ * written in Element showed up twice: in its thread and in the channel.
+ */
+function threadReplyInChannel(rel: { 'm.in_reply_to'?: unknown; is_falling_back?: unknown }): boolean {
+  return !!rel['m.in_reply_to'] && rel.is_falling_back !== true
+}
+
 /** The channel timeline: everything a reader of the room should see. */
 export function buildMessages(room: Room): MatrixMessage[] {
   const events = room.getLiveTimeline().getEvents()
@@ -147,19 +160,20 @@ export function buildMessages(room: Room): MatrixMessage[] {
       // kept rather than dropped — the first because an invitation into an
       // encrypted room would otherwise show an empty channel and no reason,
       // the second because a deleted message leaves a mark in every other
-      // room and must leave one here too.
-      if (arrivedEncrypted(e)) return true
+      // room and must leave one here too. What it is stays hidden, but where
+      // it belongs does not: a call's signalling, a ring or an edit is no
+      // more a message unread than read, and a thread reply follows the same
+      // rule as a readable one.
+      if (arrivedEncrypted(e)) {
+        if (notAMessageOfItsOwn(e)) return false
+        const relation = e.getRelation()
+        return relation?.rel_type === 'm.thread' ? threadReplyInChannel(relation) : true
+      }
       if (e.getType() !== 'm.room.message') return false
       const rel = e.getContent()?.['m.relates_to']
       if (rel?.rel_type === 'm.replace') return false // an edit, applied below
       if (!rel || rel.rel_type !== 'm.thread') return true // an ordinary message
-      // A thread reply reaches the channel only if it was sent with "also post
-      // to channel", which this client records as a real `m.in_reply_to`.
-      // Element puts an `m.in_reply_to` on every thread reply, as a fallback
-      // for clients that know nothing of threads, and marks it as one with
-      // `is_falling_back: true`. Read as a real reply, every answer written in
-      // Element showed up twice: in its thread and in the channel.
-      return !!rel['m.in_reply_to'] && rel.is_falling_back !== true
+      return threadReplyInChannel(rel)
     })
     .map((e) => {
       if (arrivedEncrypted(e)) {

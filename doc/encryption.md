@@ -274,6 +274,19 @@ encryption never started here, which the person can do something about, or that
 the message was sent to a set of devices this one is not in, which is
 end-to-end encryption working exactly as intended.
 
+Not everything encrypted in a room is a message, and encryption hides which
+is which. A call is the case that showed it: every join and every leave is an
+event in the room, encrypted like everything else, so a device without the
+keys drew a morning of calls as a dozen messages it could not read. On the test
+instance, twelve of fifteen were the call's own signalling.
+
+Two things stay readable on every encrypted event, because the server needs
+them: whether it is a *sticky* event (MSC4354, which is what a call membership
+is), and what other event it relates to. An unreadable event that is sticky,
+or that refers to, annotates or edits another event, is left out. Read, none
+of those would be a message of its own either. What remains is shown as
+before: a message, or a reply, this device cannot open.
+
 ## No spare key
 
 Trapez does not build key escrow. Not for operators, not for administrators,
