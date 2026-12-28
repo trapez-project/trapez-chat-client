@@ -45,6 +45,18 @@ msgstr ""
 msgid "{caller} is starting a video call with you"
 msgstr "{caller} beginnt einen Videoanruf mit dir"
 
+#: src/a11y/arrivals.ts
+msgid "{count, plural, one {# new message from {first} and {second}} other {# new messages from {first} and {second}}}"
+msgstr ""
+
+#: src/a11y/arrivals.ts
+msgid "{count, plural, one {# new message from {name}} other {# new messages from {name}}}"
+msgstr ""
+
+#: src/a11y/arrivals.ts
+msgid "{count, plural, one {# new message from {people} people} other {# new messages from {people} people}}"
+msgstr ""
+
 #: src/components/PinnedMessages.tsx
 msgid "{count, plural, one {# pinned message} other {# pinned messages}}"
 msgstr ""
@@ -77,6 +89,10 @@ msgstr ""
 msgid "{firstTyping} is typing…"
 msgstr ""
 
+#: src/a11y/speech.ts
+msgid "{lines, plural, one {Code block, one line} other {Code block, # lines}}"
+msgstr ""
+
 #: src/components/ExportHistory.tsx
 msgid "{loaded, plural, one {Loading the history… # message so far} other {Loading the history… # messages so far}}"
 msgstr ""
@@ -97,6 +113,50 @@ msgstr ""
 
 #: src/components/call/CallStage.tsx
 msgid "{name} is showing their screen"
+msgstr ""
+
+#: src/a11y/speech.ts
+msgid "{name} sent a file"
+msgstr ""
+
+#: src/a11y/speech.ts
+msgid "{name} sent a file, {fileName}"
+msgstr ""
+
+#: src/a11y/speech.ts
+msgid "{name} sent a message this device cannot read"
+msgstr ""
+
+#: src/a11y/speech.ts
+msgid "{name} sent a picture"
+msgstr ""
+
+#: src/a11y/speech.ts
+msgid "{name} sent a picture, {fileName}"
+msgstr ""
+
+#: src/a11y/speech.ts
+msgid "{name} sent a recording"
+msgstr ""
+
+#: src/a11y/speech.ts
+msgid "{name} sent a recording, {fileName}"
+msgstr ""
+
+#: src/a11y/speech.ts
+msgid "{name} sent a video"
+msgstr ""
+
+#: src/a11y/speech.ts
+msgid "{name} sent a video, {fileName}"
+msgstr ""
+
+#: src/a11y/speech.ts
+msgid "{name} started a call."
+msgstr ""
+
+#: src/a11y/speech.ts
+msgid "{name} started a video call."
 msgstr ""
 
 #: src/components/ReadAloudSettings.tsx
@@ -159,8 +219,16 @@ msgstr "Einen Kanal „#{duplicateName}“ gibt es schon, und du bist Mitglied �
 msgid "A channel called #{nameTrimmed} already exists on this server, but it is not listed, so it does not show up in Browse Channels. Ask somebody in it to invite you."
 msgstr "Auf diesem Server gibt es schon einen Kanal namens #{nameTrimmed}, aber er ist nicht eingetragen und erscheint deshalb nicht unter „Kanäle durchsuchen“. Bitte jemanden darin, dich einzuladen."
 
+#: src/a11y/speech.ts
+msgid "a link"
+msgstr ""
+
 #: src/components/PreviewDomainsSettings.tsx
 msgid "A link shows a button first, and its preview is fetched only when somebody presses it."
+msgstr ""
+
+#: src/a11y/speech.ts
+msgid "a link to {host}"
 msgstr ""
 
 #: src/components/MessageBubble.tsx
@@ -593,6 +661,11 @@ msgstr ""
 
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "Done"
+msgstr ""
+
+#. Read aloud before a ticked item of a task list
+#: src/a11y/speech.ts
+msgid "Done:"
 msgstr ""
 
 #: src/components/MessageBubble.tsx
@@ -1972,6 +2045,11 @@ msgstr ""
 
 #: src/components/MessageBubble.tsx
 msgid "thread reply"
+msgstr ""
+
+#. Read aloud before an unticked item of a task list
+#: src/a11y/speech.ts
+msgid "To do:"
 msgstr ""
 
 #: src/components/ChatArea.tsx

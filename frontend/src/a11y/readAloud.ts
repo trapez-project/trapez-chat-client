@@ -69,9 +69,13 @@ export function localVoices(voices: readonly SpeechSynthesisVoice[]): SpeechSynt
 }
 
 /**
- * The voice to speak with: the one chosen if it is still here, else the
- * device's default local voice, else one in the page's language, else the
- * first there is.
+ * The voice to speak with: the one chosen if it is still here; else one in the
+ * page's language, the device's default among them first; else the device's
+ * default; else the first there is.
+ *
+ * The page's language comes before the device's default because what is read
+ * out is in the page's language too ("Anna hat ein Bild gesendet"): an English
+ * voice reading German is not understood.
  */
 export function pickVoice(
   voices: readonly SpeechSynthesisVoice[],
@@ -80,10 +84,12 @@ export function pickVoice(
 ): SpeechSynthesisVoice | null {
   const local = localVoices(voices)
   const prefix = language.toLowerCase().split('-')[0]
+  const inLanguage = (voice: SpeechSynthesisVoice) => voice.lang.toLowerCase().startsWith(prefix)
   return (
     local.find((voice) => voice.voiceURI === chosen) ??
+    local.find((voice) => voice.default && inLanguage(voice)) ??
+    local.find(inLanguage) ??
     local.find((voice) => voice.default) ??
-    local.find((voice) => voice.lang.toLowerCase().startsWith(prefix)) ??
     local[0] ??
     null
   )
