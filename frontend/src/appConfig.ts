@@ -15,20 +15,36 @@ export interface AppConfig {
   urlPreview: {
     enabled: boolean
     /**
-     * Domains whose previews load in an encrypted room without anybody
-     * pressing for them — the company's intranet, its ticket tracker, its
-     * code forge.
+     * Whether a link in a room the homeserver can read previews by itself.
      *
-     * In an encrypted room a preview is otherwise fetched only on request,
-     * because fetching it hands the homeserver the link. A domain listed here
-     * tells the server every link to it from every encrypted room, without
-     * asking anyone; that is the operator's call to make, and the Privacy
-     * panel shows the list to everybody, so that nobody has to wonder why
-     * some links preview by themselves. Each person can add their own
-     * domains on top. An entry covers its subdomains. See
-     * `matrix/previewDomains.ts` and `doc/admin-configuration.md`.
+     * `ask`, the default: as in an encrypted room, the link first shows a
+     * button, and the preview is fetched when somebody presses it. Not
+     * because the homeserver would learn anything — in such a room it reads
+     * every message anyway — but because fetching a preview tells the far
+     * site that somebody on this server passed its link round, and visits
+     * links that were meant for one person: a shared document, a sign-in
+     * link, an unsubscribe link. It is what people know from websites that
+     * ask before they show an embedded video.
+     *
+     * `automatic`: the homeserver fetches the preview as the message is
+     * drawn, as Trapez did before. Encrypted rooms ask either way.
      */
-    encryptedRoomDomains: string[]
+    openRooms: 'ask' | 'automatic'
+    /**
+     * Domains whose previews load without anybody pressing for them — the
+     * company's intranet, its ticket tracker, its code forge.
+     *
+     * A domain listed here has its links fetched from every room without
+     * asking anyone, and in an encrypted room that tells the homeserver the
+     * link. That is the operator's call to make, and the Privacy panel shows
+     * the list to everybody, so that nobody has to wonder why some links
+     * preview by themselves. Each person can add their own domains on top.
+     * An entry covers its subdomains. Read from `urlPreview.domains`, and
+     * from `encryptedRoomDomains`, its name from when it applied to encrypted
+     * rooms only. See `matrix/previewDomains.ts` and
+     * `doc/admin-configuration.md`.
+     */
+    domains: string[]
   }
   /** What the homeserver field is filled in with before anyone types. */
   homeserver: { default: string }
@@ -80,7 +96,9 @@ export interface AppConfig {
 }
 
 const DEFAULT: AppConfig = {
-  urlPreview: { enabled: true, encryptedRoomDomains: [] },
+  // Asking first in every room, as people know it from websites that ask
+  // before they embed somebody else's content.
+  urlPreview: { enabled: true, openRooms: 'ask', domains: [] },
   // The development stack. A deployment overrides this in config.json; an
   // installation that forgets to shows its users localhost, which is wrong in
   // a way they can see and correct, rather than wrong in a way that hides.
@@ -142,14 +160,20 @@ function withDefaults(raw: unknown): AppConfig {
     }
   }
 
+  const preview = section('urlPreview') as unknown as Record<string, unknown>
+  const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
+
   return {
     urlPreview: {
-      ...section('urlPreview'),
+      enabled: preview.enabled as boolean,
+      // Only the word that turns the question off turns it off. A misspelt
+      // value asks, because the mistake should cost a press, not a link.
+      openRooms: preview.openRooms === 'automatic' ? 'automatic' : 'ask',
       // Read entry by entry: a typo in one domain must not take the list —
       // or the whole file — with it, and what is not a domain is dropped.
-      encryptedRoomDomains: parseDomainList(
-        (section('urlPreview') as unknown as Record<string, unknown>).encryptedRoomDomains,
-      ),
+      // The old name still counts, so that a file written for it keeps its
+      // list.
+      domains: parseDomainList([...listOf(preview.domains), ...listOf(preview.encryptedRoomDomains)]),
     },
     homeserver: section('homeserver'),
     readReceipts: policy('readReceipts'),

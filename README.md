@@ -42,9 +42,11 @@ run in containers, so nothing is installed on the developer's machine.
   media endpoints
 - **Link previews**, fetched by the Synapse server rather than by the browser, so a user's
   IP address is never exposed to the linked site
-  ([how and why](doc/admin-configuration.md)). In an encrypted room only when somebody
-  presses for one, because the server has to be told the link — or by themselves for the
-  domains on the administrator's list or the person's own
+  ([how and why](doc/admin-configuration.md#every-link-asks-first)). Only when somebody
+  presses for one, in every room, because the site learns that its link was shared — and
+  in an encrypted room the server has to be told the link. By themselves for the domains
+  on the administrator's list or the person's own, and in open rooms if the administrator
+  sets it so
 - **Federated invitations** — an invitation from another Matrix server asks before it
   joins you to anything, rather than silently adding you
 - **Search** — through the homeserver's own index, narrowed to a channel or a person

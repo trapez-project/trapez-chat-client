@@ -4,7 +4,8 @@
   },
   "urlPreview": {
     "enabled": true,
-    "encryptedRoomDomains": []
+    "openRooms": "ask",
+    "domains": []
   },
   "session": {
     "keepSignedIn": false

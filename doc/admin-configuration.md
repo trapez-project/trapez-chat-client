@@ -27,7 +27,8 @@ look again.
   },
   "urlPreview": {
     "enabled": true,
-    "encryptedRoomDomains": []
+    "openRooms": "ask",
+    "domains": []
   },
   "readReceipts": {
     "mode": "user",
@@ -317,63 +318,121 @@ When a user sends a message containing an `https://` URL, Trapez can display a p
 
 ### How the data flows
 
-1. The message is rendered in any user's browser.
+1. Somebody presses *Show a preview* under a link, or the link is one that previews without asking (see below).
 2. The frontend calls the Synapse API: `GET /_matrix/client/v3/preview_url?url=<url>`.
 3. **Synapse** (the server, not the browser) fetches the external URL and caches the OG metadata.
 4. The thumbnail image is stored by Synapse as a media item (`mxc://` URI) and served through the authenticated media endpoint — the user's browser never contacts the third-party site directly.
 
-### Encrypted rooms get previews only when somebody asks
+### Every link asks first
 
-None of the above happens by itself in a conversation or an encrypted channel.
-Step 2 would hand Synapse a link out of a room it cannot read — the client
-giving away by the side door exactly what the encryption was for. So the
-message shows the link with a button under it, *Show a preview of
-example.org*, and the line *Your server fetches it, and sees the link to do
-so*. Pressing it runs the steps above for that one link; nothing else in the
-room is sent.
+None of the above happens by itself, in any room. Under a link there is a
+button, *Show a preview of example.org*, with a line that says what pressing
+it costs, and that cost depends on the room:
 
-Not even a preview the browser already holds is shown before the press, for
-instance because the same link was posted in an open channel earlier. Its text
-would come from memory, but its picture is fetched from the server whenever it
-is drawn, and the server made that picture for exactly this link: drawing it
-would tell the server what the encrypted message linked to. After the press,
-the remembered preview spares the second request, and the answer holds for
-that link in that room until the page is closed. Taking a domain off a list
-brings the question back for its links, the ones already shown included.
+- **In a room Synapse can read**, the line is *Your server fetches it, so the
+  site learns that its link was shared here*. Synapse reads the message
+  anyway, so asking it tells it nothing new. The site is the one that learns
+  something: Synapse visits the page, from the server's address and under its
+  own name, so the site's owner can see that somebody on this server passed
+  the link round. A link meant for one person, such as a shared document, a
+  sign-in link or an unsubscribe link, is opened by a machine that nobody
+  asked to open it. People know the question from websites that ask before
+  they show an embedded video.
+- **In an encrypted room**, the line is *Your server fetches it, and sees the
+  link to do so*. Step 2 would hand Synapse a link out of a room it cannot
+  read — the client giving away by the side door exactly what the encryption
+  was for.
 
-That is a client decision, not a server setting. With previews switched off
-here (`urlPreview.enabled: false`) there is no button either, because the
-server would refuse. See [doc/encryption.md](encryption.md).
+Pressing runs the steps above for that one link; nothing else in the room is
+sent. The answer holds for that link in that room until the page is closed.
 
-#### Domains that preview without asking
+**A preview the browser already holds** is shown in a room Synapse can read
+without the question, with the line *Loaded at 10:13. The site was not asked
+again.* The site is not visited, and the server learns nothing it did not
+already read. Synapse does not say when it fetched a page, so the time is
+when this browser got the preview. Synapse (1.167) keeps a preview for an
+hour, so the page may have looked like that up to an hour earlier.
 
-Two lists lift the question for the domains on them.
+Not in an encrypted room. There a remembered preview is not shown before the
+press either, for instance when the same link was posted in an open channel
+earlier. Its text would come from memory, but its picture is fetched from the
+server whenever it is drawn, and the server made that picture for exactly
+this link: drawing it would tell the server what the encrypted message linked
+to. After the press, the remembered preview spares the second request.
+Taking a domain off a list brings the question back for its links in
+encrypted rooms, the ones already shown included.
 
-**The operator's**, `urlPreview.encryptedRoomDomains` in `config.json`:
+With previews switched off here (`urlPreview.enabled: false`) there is no
+button either, because there would be nothing to fetch. See
+[doc/encryption.md](encryption.md).
+
+#### Making open rooms preview by themselves
+
+`urlPreview.openRooms` says what happens in rooms Synapse can read:
 
 ```json
 {
   "urlPreview": {
     "enabled": true,
-    "encryptedRoomDomains": ["intranet.example.com", "git.example.com"]
+    "openRooms": "automatic"
   }
 }
 ```
 
-A link to a listed domain, or to anything under it (`wiki.intranet.example.com`),
-previews in every encrypted room without anybody pressing. That means Synapse
-is told every such link, from every encrypted room, without anybody being
-asked — which is the point for a company's own intranet, ticket tracker or code
-forge, whose links are the company's business in the first place, and why the
-list belongs to whoever runs the installation. Nobody has to wonder about it:
-the Privacy panel shows the list to everybody under *Set by your
-administrator*, and nobody can take a domain off it there. An entry that is not
-a domain is ignored; `*.example.com`, a whole URL and a leading `www.` are
-understood and reduced to the domain.
+| Value | Effect |
+|---|---|
+| `"ask"` (default) | A link shows the button first, as described above. |
+| `"automatic"` | Synapse fetches the preview as soon as the message is drawn, as Trapez did before this setting existed. |
 
-**Each person's own.** Under a link in an encrypted room there is a second
-button, *Always show previews from example.org*, and the Privacy panel adds and
-removes domains by hand. The list is kept in the person's account as
+Anything else counts as `"ask"`: a misspelt value should cost a press, not a
+link. Encrypted rooms ask whatever this says. When it is `"automatic"`, the
+Privacy panel tells everybody: *In conversations that are not encrypted,
+every link shows its preview without asking. Your administrator has set it
+so.*
+
+#### A promise of this client, not of the server
+
+Asking first is something Trapez does, not something Synapse enforces.
+Synapse has no list of who may ask for a preview, only a list of addresses it
+will not fetch (`url_preview_url_blacklist`). Another Matrix client on the
+same server, Element for instance, may fetch previews by itself, and so may
+the clients of people on other servers in a federated room, through their own
+homeserver. To make sure your server never visits a linked site, switch
+previews off in Synapse (*Level 2* below).
+
+#### Domains that preview without asking
+
+Two lists lift the question for the domains on them, in every room.
+
+**The operator's**, `urlPreview.domains` in `config.json`:
+
+```json
+{
+  "urlPreview": {
+    "enabled": true,
+    "domains": ["intranet.example.com", "git.example.com"]
+  }
+}
+```
+
+The list used to be called `encryptedRoomDomains`, when it applied to
+encrypted rooms only. That name is still read, and entries under both names
+count.
+
+A link to a listed domain, or to anything under it (`wiki.intranet.example.com`),
+previews in every room without anybody pressing. In an encrypted room that
+means Synapse is told every such link without anybody being asked. That is
+the point for a company's own intranet, ticket tracker or code forge, whose
+links are the company's business in the first place, and it is why the list
+belongs to whoever runs the installation. Nobody has to wonder about it: the
+Privacy panel shows the list to everybody under *Set by your administrator*,
+and nobody can take a domain off it there. An entry that is not a domain is
+ignored; `*.example.com`, a whole URL and a leading `www.` are understood and
+reduced to the domain.
+
+**Each person's own.** Under a link there is a second button, *Always show
+previews from example.org*, and the Privacy panel adds and removes domains by
+hand. The list is kept in the person's account as
 `chat.trapez.preview_domains` account data, so that it applies on every device
 they sign in on. Account data is not encrypted: whoever runs the homeserver can
 read the list — a list of domains, read by the same server that fetches every
@@ -386,7 +445,7 @@ anything, and the Privacy panel shows neither.
 
 - The user's **browser IP is never exposed** to the third-party website.
 - The **Synapse server's IP** contacts the external site. Under GDPR this counts as processing personal data (the URL may contain identifiers) on behalf of your users, even though it is server-side.
-- Previews are triggered when any user **renders** the message, not only when the sender sends it. Synapse caches results to limit repeated requests, but a first fetch per URL (per cache TTL) does occur.
+- A preview is fetched when somebody **asks for it**, or when its domain is listed, or, with `openRooms: "automatic"`, when anyone **renders** a message with the link in a room Synapse can read. Synapse caches results to limit repeated requests, but a first fetch per URL (per cache TTL) does occur.
 
 ### Disabling URL previews
 
@@ -508,12 +567,13 @@ while a Trapez tab is open. A phone that buzzes with the application closed woul
 push gateway, and a push gateway is somebody else's server.
 See [search-and-notifications.md](search-and-notifications.md).
 
-> **Encrypted rooms.** Synapse cannot see a link in an encrypted room unless the client
-> tells it, so there the preview is opt-in: a button under the link, pressed per link.
-> Domains on the operator's list or a person's own preview without the question.
-> Unencrypted rooms keep the server-side behaviour
-> described above, because it is the more privacy-preserving of the two.
-> See [Encrypted rooms get previews only when somebody asks](#encrypted-rooms-get-previews-only-when-somebody-asks).
+> **Previews are fetched on request.** In every room a preview waits for somebody to
+> press the button under the link, because Synapse visiting the page tells the site
+> that its link was shared here; in an encrypted room it would also tell Synapse the
+> link. Domains on the operator's list or a person's own preview without the question,
+> and the operator can make rooms Synapse can read preview by themselves. Either way it
+> is Synapse that fetches, never the browser.
+> See [Every link asks first](#every-link-asks-first).
 
 ---
 

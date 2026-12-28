@@ -23,7 +23,7 @@ const aSwitch = (overrides: Partial<PrivacySwitch> = {}): PrivacySwitch => ({
   ...overrides,
 })
 
-let previews = { enabled: true, encryptedRoomDomains: [] as string[] }
+let previews = { enabled: true, openRooms: 'ask' as 'ask' | 'automatic', domains: [] as string[] }
 vi.mock('../appConfig', () => ({
   getAppConfig: async () => ({ urlPreview: previews }),
 }))
@@ -33,11 +33,11 @@ const hidden = aSwitch({ shown: false, changeable: false })
 
 describe('PrivacySettings', () => {
   beforeEach(() => {
-    previews = { enabled: true, encryptedRoomDomains: [] }
+    previews = { enabled: true, openRooms: 'ask', domains: [] }
   })
 
   it('is not there at all when the operator has fixed both settings and switched previews off', async () => {
-    previews = { enabled: false, encryptedRoomDomains: [] }
+    previews = { enabled: false, openRooms: 'ask', domains: [] }
     renderWithMatrix(<PrivacySettings />, {
       readReceiptsSetting: hidden,
       presenceSetting: hidden,
@@ -49,7 +49,7 @@ describe('PrivacySettings', () => {
   })
 
   it('is there for the preview list alone when both switches are fixed', async () => {
-    previews = { enabled: true, encryptedRoomDomains: ['intranet.example.com'] }
+    previews = { enabled: true, openRooms: 'automatic', domains: ['intranet.example.com'] }
     const { user } = renderWithMatrix(<PrivacySettings />, {
       readReceiptsSetting: hidden,
       presenceSetting: hidden,
@@ -57,10 +57,12 @@ describe('PrivacySettings', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Privacy settings' }))
 
-    expect(screen.getByRole('heading', { name: 'Link previews in encrypted conversations' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Link previews without asking' })).toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'Set by your administrator, for everybody here' })).toHaveTextContent(
       'intranet.example.com',
     )
+    // What the administrator decided about open rooms reaches the panel too.
+    expect(screen.getByText(/Your administrator has set it so/)).toBeInTheDocument()
     // The sentence about switches would be about nothing here.
     expect(screen.queryByText(/These switches control this client/)).toBeNull()
   })

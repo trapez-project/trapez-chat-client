@@ -210,7 +210,7 @@ test.describe('Accessibility', () => {
     await page.route('**/config.json', async (route) => {
       const response = await route.fetch()
       const config = await response.json()
-      config.urlPreview = { ...config.urlPreview, encryptedRoomDomains: ['example.net'] }
+      config.urlPreview = { ...config.urlPreview, domains: ['example.net'] }
       await route.fulfill({ response, json: config })
     })
     const channel = uniqueName('a11ypreview')

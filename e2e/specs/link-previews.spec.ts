@@ -28,13 +28,78 @@ function previewRequests(page: Page): string[] {
 }
 
 /**
+ * Link previews in an open room.
+ *
+ * The homeserver reads an open room anyway, so asking it for a preview tells
+ * it nothing. The site is another matter: the server visits it, and so it
+ * learns that its link was shared here. A link gets a button there too, as
+ * on websites that ask before they embed somebody else's content — unless
+ * the administrator made open rooms preview by themselves.
+ *
+ * The test homeserver has previews switched off, so what comes back is "no
+ * preview"; the request leaving, or not, is what is being tested.
+ */
+test.describe('Link previews in an open room', () => {
+  test('ask before the server visits the site', async ({ page }) => {
+    const user = await registerUser('previewopen')
+    const asked = previewRequests(page)
+
+    await signIn(page, user)
+    const open = uniqueName('open')
+    await createChannel(page, open, { encrypted: false })
+    await sendMessage(page, open, 'The agenda: https://example.org/agenda')
+
+    const button = page.getByRole('button', { name: 'Show a preview of example.org' })
+    await expect(button).toBeVisible()
+    await expect(page.getByText('Your server fetches it, so the site learns that its link was shared here.')).toBeVisible()
+    expect(asked).toEqual([])
+
+    await Promise.all([page.waitForRequest(/preview_url/), button.click()])
+    expect(asked).toHaveLength(1)
+    await expect(page.getByText('There is no preview for this link.')).toBeVisible()
+  })
+
+  test('preview by themselves when the administrator set it so, and the Privacy panel says so', async ({ page }) => {
+    await page.route('**/config.json', async (route) => {
+      const response = await route.fetch()
+      const config = await response.json()
+      config.urlPreview = { ...config.urlPreview, openRooms: 'automatic' }
+      await route.fulfill({ response, json: config })
+    })
+    const user = await registerUser('previewauto')
+    const asked = previewRequests(page)
+    await signIn(page, user)
+
+    const open = uniqueName('open')
+    await createChannel(page, open, { encrypted: false })
+    await Promise.all([
+      page.waitForRequest((r) => previewedHost(r.url()) === 'example.org'),
+      sendMessage(page, open, 'Automatic: https://example.org/auto'),
+    ])
+    await expect(page.getByRole('button', { name: /Show a preview of/ })).toHaveCount(0)
+
+    // Encrypted rooms ask whatever the setting says.
+    const vault = uniqueName('vault')
+    await createChannel(page, vault)
+    await sendMessage(page, vault, 'Not automatic: https://example.com/secret')
+    await expect(page.getByRole('button', { name: 'Show a preview of example.com' })).toBeVisible()
+    expect(asked.some((url) => url.includes('example.com/secret'))).toBe(false)
+
+    await page.getByRole('button', { name: 'Privacy settings' }).click()
+    const panel = page.getByRole('dialog', { name: 'Privacy settings' })
+    await expect(panel.getByText(/every link shows its preview without asking\. Your administrator has set it so\./)).toBeVisible()
+  })
+})
+
+/**
  * Link previews in an encrypted room.
  *
  * A preview is fetched by the homeserver, so that nobody's address reaches
  * the far site — which means asking for one hands the homeserver the link. In
  * an encrypted room that is the one thing it is not supposed to learn. So a
  * link there gets a button instead of a card, and the homeserver is asked
- * only when somebody presses it.
+ * only when somebody presses it, whatever the administrator set for open
+ * rooms.
  *
  * The claim worth checking in a real browser is the negative one: before the
  * press, no request carrying the link goes anywhere. The test homeserver has
@@ -89,6 +154,7 @@ test.describe('Link previews in an encrypted room', () => {
     await signIn(page, user)
     await createChannel(page, open, { encrypted: false })
     await sendMessage(page, open, `First here: ${link}`)
+    await page.getByRole('button', { name: 'Show a preview of example.org' }).click()
     await expect.poll(() => asked.length).toBe(1)
 
     await createChannel(page, vault)
@@ -149,7 +215,7 @@ test.describe('Link previews in an encrypted room', () => {
     await page.route('**/config.json', async (route) => {
       const response = await route.fetch()
       const config = await response.json()
-      config.urlPreview = { ...config.urlPreview, encryptedRoomDomains: ['example.net'] }
+      config.urlPreview = { ...config.urlPreview, domains: ['example.net'] }
       await route.fulfill({ response, json: config })
     })
     const user = await registerUser('previewadmin')

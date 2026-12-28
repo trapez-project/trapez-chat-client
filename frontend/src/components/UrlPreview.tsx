@@ -7,15 +7,22 @@ import { getAppConfig, type AppConfig } from '../appConfig'
 import { hostOfLink, previewListed } from '../matrix/previewDomains'
 import { plainError } from '../utils/plainError'
 
-// Module-level cache — persists for the session, avoids re-fetching
-const cache = new Map<string, UrlPreviewResult | null>()
+/**
+ * Previews this page has already had from the homeserver, with the moment
+ * each arrived, for as long as the page lives. The moment is what the card
+ * says when it shows one again without asking: the homeserver does not say
+ * when it fetched the page, so the time this browser got it is the truest
+ * one there is.
+ */
+const cache = new Map<string, { result: UrlPreviewResult | null; at: number }>()
 
 /**
  * The links somebody pressed "Show a preview" for, by room, for as long as
- * the page lives — so that walking out of an encrypted channel and back does
- * not ask the same question about the same link again. By room, because the
- * press was a decision about that conversation: the same link in another
- * encrypted room is asked about there.
+ * the page lives — so that walking out of a channel and back does not ask
+ * the same question about the same link again. By room, because the press
+ * was a decision about that conversation: the same link in another encrypted
+ * room is asked about there. (In another open room the preview is in memory
+ * by then, and memory is enough there.)
  */
 const askedFor = new Set<string>()
 
@@ -23,26 +30,37 @@ const askedFor = new Set<string>()
  * The card under a link, fetched by the homeserver so that nobody's address
  * reaches the far site.
  *
- * In an encrypted room it is not fetched by itself. Asking the server for a
- * preview hands it the link out of a conversation it cannot read — the
- * client giving away by the side door what the encryption was for. So there
- * the card starts as a button that says what pressing it does, and the
- * server is asked only when somebody presses it: their decision, about this
- * one link.
+ * It starts as a button that says what pressing it does, in every room, and
+ * the server is asked only when somebody presses it: their decision, about
+ * this one link. What pressing costs differs by room, and the button says
+ * which:
  *
- * Not even a preview already in memory is shown before the press. It looks as
- * if showing one asks nobody anything, and for the text that is true — but
- * its picture is fetched from the homeserver each time it is drawn, and the
- * homeserver made that picture for exactly this link. A request for it, the
- * moment a message arrives in a room the server cannot read, tells the server
- * what the message linked to. Found on the test instance: a link posted in an
- * open channel and then in an encrypted one previewed in both. After the
+ * - in any room, the server visits the page, so the site learns that its
+ *   link was passed round here — and a link meant for one person, a shared
+ *   document or a sign-in link, is visited by a machine nobody asked to. It
+ *   is the question people know from websites that ask before they show an
+ *   embedded video;
+ * - in an encrypted room, asking also hands the server the link out of a
+ *   conversation it cannot read — the client giving away by the side door
+ *   what the encryption was for.
+ *
+ * An administrator can make open rooms preview by themselves again
+ * (`urlPreview.openRooms` in `config.json`); encrypted rooms ask either way.
+ *
+ * A preview this page already has is shown in an open room without the
+ * question, with the time it arrived: the server reads that room anyway, and
+ * the site is not visited again. Not in an encrypted room. There the text
+ * would come from memory, but its picture is fetched from the homeserver
+ * each time it is drawn, and the homeserver made that picture for exactly
+ * this link — so drawing it the moment a message arrives tells the server
+ * what the message linked to. Found on the test instance: a link posted in
+ * an open channel and then in an encrypted one previewed in both. After the
  * press, the memory still saves asking for the text a second time.
  *
  * A link whose domain is on a list — the administrator's in `config.json`, or
- * the person's own in their account — previews without the question, as it
- * would in an open room. The button can put a domain on the person's list in
- * one press; the Privacy panel shows both lists and takes a domain off again.
+ * the person's own in their account — previews without the question in every
+ * room. The button can put a domain on the person's list in one press; the
+ * Privacy panel shows both lists and takes a domain off again.
  */
 export default function UrlPreview({ url }: { url: string }) {
   const { fetchUrlPreview, previewDomains } = useMatrix()
@@ -61,27 +79,34 @@ export default function UrlPreview({ url }: { url: string }) {
   }, [])
 
   const enabled = config?.enabled ?? null
-  const listed = config !== null && previewListed(url, config.encryptedRoomDomains, previewDomains)
-  const mayAsk = enabled === true && (!encryptedRoom || asked || listed)
+  const listed = config !== null && previewListed(url, config.domains, previewDomains)
+  // Fetched without anybody pressing: a listed domain, or an open room the
+  // administrator set to preview by itself.
+  const automatic = listed || (!encryptedRoom && config?.openRooms === 'automatic')
+  const remembered = cache.get(url)
+  // Shown again from memory instead of asking. Read while rendering, not
+  // copied into state by an effect: a second bubble with the same link must
+  // see it too.
+  const fromMemory = !encryptedRoom && !automatic && !asked && remembered !== undefined
+  const mayAsk = enabled === true && (automatic || asked)
 
   useEffect(() => {
     if (!mayAsk || cache.has(url)) return
     fetchUrlPreview(url).then((result) => {
-      cache.set(url, result)
+      cache.set(url, { result, at: Date.now() })
       setPreview(result)
     })
   }, [url, fetchUrlPreview, mayAsk])
 
-  // A preview fetched before, by this bubble or another, is read straight
-  // from the cache instead of being copied into state by an effect.
-  const shown = cache.has(url) ? (cache.get(url) ?? null) : preview
+  const shown = remembered ? remembered.result : preview
 
   if (enabled !== true) return null
 
-  if (encryptedRoom && !asked && !listed) {
+  if (!automatic && !asked && !fromMemory) {
     return (
       <AskForPreview
         url={url}
+        encryptedRoom={encryptedRoom}
         onAsk={() => {
           askedFor.add(askedKey)
           setAskedHere(true)
@@ -130,9 +155,27 @@ export default function UrlPreview({ url }: { url: string }) {
         {/* `text-gray-400` on this card is about 2.5:1 against a required
             4.5:1. Grey-600 keeps the hierarchy and clears AA. */}
         <p className="mt-1 text-xs text-gray-600">{domain}</p>
+        {fromMemory && remembered && (
+          <p className="mt-0.5 text-xs text-gray-600">
+            Loaded {loadedAt(remembered.at)}. The site was not asked again.
+          </p>
+        )}
       </div>
     </div>
   )
+}
+
+/**
+ * When a remembered preview arrived, as briefly as is still true: the time
+ * alone today, with the date on another day — a page left open overnight
+ * keeps its memory.
+ */
+function loadedAt(at: number): string {
+  const when = new Date(at)
+  const today = new Date().toDateString() === when.toDateString()
+  return today
+    ? `at ${when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
+    : `on ${when.toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })}`
 }
 
 function hostOf(url: string): string {
@@ -144,17 +187,18 @@ function hostOf(url: string): string {
 }
 
 /**
- * What an encrypted room shows under a link instead of a preview.
+ * What a link shows instead of a preview until somebody asks for one.
  *
- * Plain about the cost, because the cost is the point: the server fetches
- * the page, and to do that it has to be told the link.
+ * Plain about the cost, because the cost is the point: the server visits the
+ * page, so the site learns its link was shared here; and in an encrypted
+ * room the server has to be told the link to do so.
  *
  * The second button answers the question for the whole domain, from now on
  * and on every device: it puts the domain on the person's list, and the
  * preview then loads like any listed one. Saying "always" in its name is the
  * warning that it is not about this one link.
  */
-function AskForPreview({ url, onAsk }: { url: string; onAsk: () => void }) {
+function AskForPreview({ url, encryptedRoom, onAsk }: { url: string; encryptedRoom: boolean; onAsk: () => void }) {
   const { addPreviewDomain } = useMatrix()
   const domain = hostOfLink(url)
   const [failed, setFailed] = useState<string | null>(null)
@@ -184,7 +228,11 @@ function AskForPreview({ url, onAsk }: { url: string; onAsk: () => void }) {
           Always show previews from {domain}
         </button>
       )}
-      <p className="text-xs text-gray-600">Your server fetches it, and sees the link to do so.</p>
+      <p className="text-xs text-gray-600">
+        {encryptedRoom
+          ? 'Your server fetches it, and sees the link to do so.'
+          : 'Your server fetches it, so the site learns that its link was shared here.'}
+      </p>
       {failed && (
         <p role="alert" className="w-full text-xs text-red-700">
           {failed}
