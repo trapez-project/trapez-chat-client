@@ -506,6 +506,14 @@ describe('useCall', () => {
     expect(again.media.forbidden).toBe(true)
     expect(again.media.blurCalls).toEqual([])
     expect(again.hook.result.current.callBlurAvailable).toBe(false)
+    expect(again.hook.result.current.callBlurTooSlow).toBe(true)
+
+    // A new graphics driver later: the verdict can be taken back.
+    act(() => again.hook.result.current.retryBlur())
+    expect(localStorage.getItem('trapez.call.blur')).toBeNull()
+    expect(again.media.forbidden).toBe(false)
+    expect(again.hook.result.current.callBlurTooSlow).toBe(false)
+    expect(again.hook.result.current.callBlurAvailable).toBe(true)
     localStorage.clear()
   })
 

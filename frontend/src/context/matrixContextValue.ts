@@ -270,6 +270,8 @@ export interface MatrixContextValue {
   callBlurred: boolean
   /** The blur is being set up: its files loading. */
   callBlurStarting: boolean
+  /** This device was found too slow to blur, and the blur is not offered. */
+  callBlurTooSlow: boolean
   callSharingScreen: boolean
   /**
    * What went wrong with the call, as a code. `explainCallProblem` puts it in
@@ -336,6 +338,8 @@ export interface MatrixContextValue {
   selectCamera: (deviceId: string) => Promise<void>
   /** Blurs our camera's background, or stops; remembered on this device. */
   toggleBlur: () => Promise<void>
+  /** Takes back "too slow" on this device, so the blur is offered again. */
+  retryBlur: () => void
   toggleScreenShare: () => Promise<void>
   /** Draws somebody's camera into this element; the result takes it away. */
   attachCallVideo: (identity: string, source: VideoSource, element: HTMLVideoElement) => () => void

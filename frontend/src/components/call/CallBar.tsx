@@ -29,6 +29,7 @@ export default function CallBar() {
     callBlurAvailable,
     callBlurred,
     callBlurStarting,
+    callBlurTooSlow,
     callSharingScreen,
     callProblem,
     rooms,
@@ -44,6 +45,7 @@ export default function CallBar() {
     toggleCamera,
     selectCamera,
     toggleBlur,
+    retryBlur,
     toggleScreenShare,
     startCallAudio,
     setCallAudioContainer,
@@ -208,6 +210,21 @@ export default function CallBar() {
           >
             <span aria-hidden="true">🌫️</span>
             {t`Blur background`}
+          </button>
+        )}
+        {/*
+          Where the switch would be, so that a machine found too slow once,
+          and since given a working graphics driver, is not left without the
+          blur and without a word as to why.
+        */}
+        {callBlurTooSlow && (
+          <button
+            type="button"
+            onClick={retryBlur}
+            className="flex min-h-6 items-center gap-1 rounded-md bg-purple-800 px-2 py-1 text-xs font-medium transition-colors hover:bg-purple-700"
+          >
+            <span aria-hidden="true">🌫️</span>
+            {t`Blur too slow here: try again`}
           </button>
         )}
         {/* Polite and without a role: the bar's one status is the connection's. */}

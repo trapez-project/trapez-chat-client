@@ -338,6 +338,7 @@ test.describe('Calls', () => {
     await expect(callBar(page).getByRole('alert')).toContainText('too slow to blur', { timeout: 120_000 })
     await expect(callBar(page).getByRole('button', { name: 'Turn camera on' })).toBeVisible()
     await expect(callBar(page).getByRole('button', { name: 'Blur background' })).toHaveCount(0)
+    await expect(callBar(page).getByRole('button', { name: 'Blur too slow here: try again' })).toBeVisible()
 
     // The page answers again at once, and the camera, asked for, comes on as it is.
     await callBar(page).getByRole('button', { name: 'Turn camera on' }).click()

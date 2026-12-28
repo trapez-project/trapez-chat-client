@@ -541,6 +541,10 @@ msgstr "Schreiben Sie die erste Nachricht."
 msgid "Blur background"
 msgstr "Hintergrund weichzeichnen"
 
+#: src/components/call/CallBar.tsx
+msgid "Blur too slow here: try again"
+msgstr "Weichzeichner hier zu langsam: erneut versuchen"
+
 #: src/components/MessageInput.tsx
 msgid "Bold (Ctrl+B)"
 msgstr "Fett (Strg+B)"

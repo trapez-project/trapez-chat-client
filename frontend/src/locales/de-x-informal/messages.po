@@ -541,6 +541,10 @@ msgstr "Schreib die erste Nachricht."
 msgid "Blur background"
 msgstr ""
 
+#: src/components/call/CallBar.tsx
+msgid "Blur too slow here: try again"
+msgstr ""
+
 #: src/components/MessageInput.tsx
 msgid "Bold (Ctrl+B)"
 msgstr ""

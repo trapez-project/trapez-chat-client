@@ -110,9 +110,10 @@ How it works, and what it costs:
   second, the first two not counted, the camera goes off and the bar says the
   device is too slow. It goes off rather than on unblurred: whoever chose the
   blur chose not to be seen without it. The browser remembers the verdict
-  (`trapez.call.blur` set to `slow`) and offers the blur no more; the camera
-  can be turned on again plainly. To try once more, for instance after a
-  driver update, clear the site's data in the browser.
+  (`trapez.call.blur` set to `slow`), and where the switch was, the bar
+  shows **Blur too slow here: try again**. The camera can be turned on again
+  plainly. After a driver update, say, that button takes the verdict back
+  and the blur is offered again.
 - **Which browsers.** It needs WebGL 2, `OffscreenCanvas` and `VideoFrame`:
   current Chrome, Edge and Firefox, and Safari from 16.4. Where these are
   missing, the switch is not shown. It is tested automatically in Chromium

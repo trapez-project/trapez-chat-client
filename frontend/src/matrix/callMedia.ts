@@ -114,6 +114,11 @@ export interface CallMedia {
   /** This device was found too slow to blur before: do not offer it, nor use it. */
   forbidBlur(): void
   /**
+   * Takes back `forbidBlur`, for a machine that may have changed — a new
+   * graphics driver, another dock. Asks again whether this browser can blur.
+   */
+  allowBlur(): void
+  /**
    * Draws somebody's camera into this element for as long as it is wanted.
    *
    * Imperative, and deliberately so. A video track is a browser object, and
@@ -319,7 +324,7 @@ export class LivekitCallMedia implements CallMedia {
     // that cannot blur well is never offered the switch mid-call.
     this.blurCheck = this.blurTooSlow ? Promise.resolve(false) : canBlur()
     void this.blurCheck.then((available) => {
-      if (this.room === room) this.update({ blurAvailable: available })
+      if (this.room === room && !this.blurTooSlow) this.update({ blurAvailable: available })
     })
 
     try {
@@ -457,6 +462,19 @@ export class LivekitCallMedia implements CallMedia {
     this.blurWanted = false
     this.blurCheck = Promise.resolve(false)
     this.update({ blurAvailable: false, blurred: false, blurTooSlow: true })
+  }
+
+  allowBlur(): void {
+    if (!this.blurTooSlow) return
+    this.blurTooSlow = false
+    this.update({ blurTooSlow: false })
+    // Out of a call, the next one asks as it connects.
+    const room = this.room
+    if (room === null) return
+    this.blurCheck = canBlur()
+    void this.blurCheck.then((available) => {
+      if (this.room === room && !this.blurTooSlow) this.update({ blurAvailable: available })
+    })
   }
 
   /**

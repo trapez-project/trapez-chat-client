@@ -9,7 +9,7 @@
   a VM without one the blur froze the page, so there it is not offered. Where
   such a machine is not recognised by name, the blur notices it is too slow:
   the camera goes off rather than on unblurred, the bar says why, and this
-  device does not offer the blur again.
+  device offers the blur again only when asked to try again.
 - **A `NOTICE` file** naming what Trapez ships that is not its own code: for
   now MediaPipe's WebAssembly and Google's selfie segmentation model, both
   Apache 2.0.

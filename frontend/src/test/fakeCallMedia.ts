@@ -115,8 +115,13 @@ export class FakeCallMedia implements CallMedia {
     this.emit({ blurAvailable: false, blurred: false, blurTooSlow: true })
   }
 
-  /** Whether `forbidBlur` was called. */
+  /** Whether `forbidBlur` was called, and not taken back since. */
   forbidden = false
+
+  allowBlur(): void {
+    this.forbidden = false
+    this.emit({ blurAvailable: true, blurTooSlow: false })
+  }
 
   async setBlur(on: boolean): Promise<void> {
     this.blurCalls.push(on)

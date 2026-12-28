@@ -402,6 +402,13 @@ export function useCall(
     [media],
   )
 
+  /** The verdict "too slow" taken back on this device, to try again. */
+  const retryBlur = useCallback((): void => {
+    writeBlur(storage, null)
+    media.allowBlur()
+    setCallProblem((problem) => (problem === 'blur-too-slow' ? null : problem))
+  }, [media, storage])
+
   const toggleBlur = useCallback(async (): Promise<void> => {
     const on = !media.getState().blurred
     // A machine found too slow keeps that verdict whatever is pressed.
@@ -661,6 +668,7 @@ export function useCall(
     callBlurred: mediaState.blurred,
     /** The blur is being set up. */
     callBlurStarting: mediaState.blurStarting,
+    callBlurTooSlow: mediaState.blurTooSlow,
     /** We are showing our screen. */
     callSharingScreen: mediaState.sharingScreen,
     /** What went wrong, in words, or `null`. */
@@ -681,6 +689,7 @@ export function useCall(
     toggleCamera,
     selectCamera,
     toggleBlur,
+    retryBlur,
     toggleScreenShare,
     attachCallVideo,
     startCallAudio,

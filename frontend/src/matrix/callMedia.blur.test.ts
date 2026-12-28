@@ -270,6 +270,18 @@ describe('a machine too slow to blur', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(media.getState()).toMatchObject({ blurAvailable: false, blurTooSlow: true })
   })
+
+  it('can be taken back, and then the browser is asked again', async () => {
+    const { media } = await inACall()
+    media.forbidBlur()
+    expect(media.getState()).toMatchObject({ blurAvailable: false, blurTooSlow: true })
+
+    media.allowBlur()
+
+    await vi.waitFor(() => expect(media.getState()).toMatchObject({ blurAvailable: true, blurTooSlow: false }))
+    await media.setBlur(true)
+    expect(media.getState().blurred).toBe(true)
+  })
 })
 
 it('says the browser can blur once the call is up', async () => {
