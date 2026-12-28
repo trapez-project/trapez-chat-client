@@ -34,7 +34,11 @@ export interface ExportedMessage {
   text: string
   /** The message's own formatting, sanitised again on the way out. */
   html?: string
-  file?: { name: string; mimeType?: string; size?: number; url?: string }
+  /**
+   * `encrypted`: the file at `url` is ciphertext, and its key stays in the
+   * conversation. The export does not carry keys.
+   */
+  file?: { name: string; mimeType?: string; size?: number; url?: string; encrypted?: true }
   /** The message reached this device encrypted and could not be read. */
   unreadable?: true
   /** Answers in the message's thread, oldest first. */
@@ -75,6 +79,7 @@ function exported(message: MatrixMessage, replies?: MatrixMessage[]): ExportedMe
       ...(message.mimeType ? { mimeType: message.mimeType } : {}),
       ...(message.fileSize !== undefined ? { size: message.fileSize } : {}),
       ...(message.fileUrl ? { url: message.fileUrl } : {}),
+      ...(message.fileEncryption ? { encrypted: true as const } : {}),
     }
   }
   if (message.unreadable) out.unreadable = true

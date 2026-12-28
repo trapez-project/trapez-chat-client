@@ -245,6 +245,29 @@ describe('buildMessages', () => {
       imageWidth: 800,
       imageHeight: 600,
     })
+    expect(messages[0].fileEncryption).toBeUndefined()
+  })
+
+  it('carries an encrypted file\'s address and the key to open it', () => {
+    // What Element sends, and Trapez now too: the address sits inside `file`,
+    // next to the key, and there is no `url` at all.
+    const file = {
+      url: 'mxc://example.org/ciphertext',
+      key: { kty: 'oct', key_ops: ['encrypt', 'decrypt'], alg: 'A256CTR', k: 'a2V5', ext: true },
+      iv: 'aXY',
+      hashes: { sha256: 'aGFzaA' },
+      v: 'v2',
+    }
+    const messages = buildMessages(fakeRoom({
+      events: [fakeEvent({ content: {
+        msgtype: 'm.image',
+        body: 'photo.png',
+        file,
+        info: { mimetype: 'image/png', size: 1234 },
+      } })],
+    }))
+
+    expect(messages[0]).toMatchObject({ fileUrl: 'mxc://example.org/ciphertext', fileEncryption: file })
   })
 })
 

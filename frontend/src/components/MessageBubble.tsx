@@ -4,9 +4,10 @@ import { plural, t } from '@lingui/core/macro'
 import { jumpToMessage } from '../utils/jumpToMessage'
 import type { MatrixMessage } from '../types/matrix'
 import { useMatrix } from '../hooks/useMatrix'
+import { useCurrentRoom } from '../hooks/useCurrentRoom'
 import { useReadAloud } from '../a11y/readAloud'
 import { spokenMessage } from '../a11y/speech'
-import { authedFetch } from '../matrix/sessionWorker'
+import { attachmentData, typeToOpen } from '../matrix/attachmentData'
 import UnreadableMessage from './UnreadableMessage'
 import { isRemoved } from '../matrix/messages'
 import type { ReactionGroup } from '../matrix/messages'
@@ -28,49 +29,51 @@ function formatSize(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-// Fetches a file with auth headers and returns a blob URL — used for video/audio
-function useAuthUrl(mxcUrl: string | undefined) {
+/**
+ * An attachment as an address the page can show — fetched with the session's
+ * credentials, and opened first if it came encrypted. `failed` once it could
+ * not be had, so that a picture that will never arrive does not say it is
+ * loading forever.
+ */
+function useAttachmentUrl(message: MatrixMessage, size?: number) {
   const { mxcToHttp } = useMatrix()
-  const [blobUrl, setBlobUrl] = useState<string | null>(null)
+  const [loaded, setLoaded] = useState<{ url: string } | 'failed' | null>(null)
   const ref = useRef<string | null>(null)
+  const { fileUrl, fileEncryption, mimeType } = message
 
   useEffect(() => {
-    if (!mxcUrl) return
-    const httpUrl = mxcToHttp(mxcUrl)
-    if (!httpUrl) return
+    if (!fileUrl) return
     let cancelled = false
-    authedFetch(httpUrl)
-      .then((r) => { if (!r.ok) throw new Error(`${r.status}`); return r.blob() })
+    attachmentData({ fileUrl, fileEncryption, mimeType }, mxcToHttp, size)
       .then((blob) => {
         if (cancelled) return
         if (ref.current) URL.revokeObjectURL(ref.current)
         const u = URL.createObjectURL(blob)
         ref.current = u
-        setBlobUrl(u)
+        setLoaded({ url: u })
       })
-      .catch(() => {})
+      .catch(() => { if (!cancelled) setLoaded('failed') })
     return () => { cancelled = true }
-  }, [mxcUrl, mxcToHttp])
+  }, [fileUrl, fileEncryption, mimeType, size, mxcToHttp])
 
   useEffect(() => () => { if (ref.current) URL.revokeObjectURL(ref.current) }, [])
-  return blobUrl
+  return {
+    url: loaded && loaded !== 'failed' ? loaded.url : null,
+    failed: loaded === 'failed',
+  }
 }
 
-// Download a file with auth headers and trigger a browser save dialog
+/** Saves an attachment, or opens it in a tab when that is safe: see `typeToOpen`. */
 async function downloadFile(
-  mxcUrl: string,
+  message: MatrixMessage,
   filename: string,
-  mimeType: string | undefined,
-  mxcToHttp: (u: string) => string | null,
+  mxcToHttp: (u: string, width?: number, height?: number) => string | null,
 ) {
-  const url = mxcToHttp(mxcUrl)
-  if (!url) return
-  const r = await authedFetch(url)
-  const blob = await r.blob()
-  const objectUrl = URL.createObjectURL(blob)
+  const data = await attachmentData(message, mxcToHttp)
+  const openAs = typeToOpen(message.mimeType)
+  const objectUrl = URL.createObjectURL(openAs ? new Blob([data], { type: openAs }) : data)
 
-  // PDFs: open in new tab so the browser PDF viewer handles it
-  if (mimeType === 'application/pdf' || mimeType?.startsWith('text/')) {
+  if (openAs) {
     window.open(objectUrl, '_blank')
   } else {
     const a = document.createElement('a')
@@ -83,20 +86,45 @@ async function downloadFile(
 
 // ── File attachment renderers ────────────────────────────────────────────────
 
+/**
+ * Says so under a file that lies readable on the server although its room is
+ * encrypted.
+ *
+ * Trapez itself sent files like that before it encrypted them, and any client
+ * may still do it. Such a file stays readable to the server, and to every
+ * server that fetched it, whatever the room's padlock says — and the only one
+ * who can tell is the client, which sees `url` where an encrypted file has
+ * `file`. Saying nothing would let the padlock speak for it.
+ */
+function StoredReadable({ message }: { message: MatrixMessage }) {
+  const room = useCurrentRoom()
+  if (room?.encrypted !== true || !message.fileUrl || message.fileEncryption) return null
+  return (
+    <p className="mt-1 text-xs text-amber-800">
+      <Trans>This file was stored unencrypted: the server can read it.</Trans>
+    </p>
+  )
+}
+
 function ImageAttachment({ message }: { message: MatrixMessage }) {
   const { t } = useLingui()
+  const image = useAttachmentUrl(message, 600)
   return (
     <div className="mt-1.5 max-w-sm overflow-hidden rounded-lg border border-gray-200">
       <div
         className="relative bg-gray-100"
         style={{ maxHeight: 320 }}
       >
-        <AuthImg
-          mxcUrl={message.fileUrl}
-          size={600}
-          className="block max-h-80 w-auto max-w-full object-contain"
-          alt={message.fileName ?? t`Image`}
-        />
+        {image.url && (
+          <img
+            src={image.url}
+            className="block max-h-80 w-auto max-w-full object-contain"
+            alt={message.fileName ?? t`Image`}
+          />
+        )}
+        {image.failed && (
+          <p className="px-3 py-6 text-xs text-gray-600"><Trans>The image could not be loaded.</Trans></p>
+        )}
       </div>
       <div className="flex items-center justify-between px-2 py-1 text-xs text-gray-500">
         <span className="truncate">{message.fileName}</span>
@@ -107,12 +135,14 @@ function ImageAttachment({ message }: { message: MatrixMessage }) {
 }
 
 function VideoAttachment({ message }: { message: MatrixMessage }) {
-  const blobUrl = useAuthUrl(message.fileUrl)
+  const video = useAttachmentUrl(message)
   return (
     <div className="mt-1.5 max-w-sm overflow-hidden rounded-lg border border-gray-200 bg-black">
-      {blobUrl
-        ? <video controls src={blobUrl} className="max-h-64 w-full" preload="metadata" />
-        : <div className="flex h-24 items-center justify-center text-xs text-gray-400"><Trans>Loading video…</Trans></div>
+      {video.url
+        ? <video controls src={video.url} className="max-h-64 w-full" preload="metadata" />
+        : <div className="flex h-24 items-center justify-center text-xs text-gray-400">
+            {video.failed ? <Trans>The video could not be loaded.</Trans> : <Trans>Loading video…</Trans>}
+          </div>
       }
       <div className="px-2 py-1 text-xs text-gray-500">{message.fileName}</div>
     </div>
@@ -120,12 +150,14 @@ function VideoAttachment({ message }: { message: MatrixMessage }) {
 }
 
 function AudioAttachment({ message }: { message: MatrixMessage }) {
-  const blobUrl = useAuthUrl(message.fileUrl)
+  const audio = useAttachmentUrl(message)
   return (
     <div className="mt-1.5 max-w-sm rounded-lg border border-gray-200 bg-gray-50 p-2">
-      {blobUrl
-        ? <audio controls src={blobUrl} className="w-full" />
-        : <p className="text-xs text-gray-400"><Trans>Loading audio…</Trans></p>
+      {audio.url
+        ? <audio controls src={audio.url} className="w-full" />
+        : <p className="text-xs text-gray-600">
+            {audio.failed ? <Trans>The recording could not be loaded.</Trans> : <Trans>Loading audio…</Trans>}
+          </p>
       }
       <p className="mt-1 truncate text-xs text-gray-500">{message.fileName}</p>
     </div>
@@ -141,7 +173,7 @@ function FileAttachment({ message }: { message: MatrixMessage }) {
     if (!message.fileUrl) return
     setDownloading(true)
     try {
-      await downloadFile(message.fileUrl, message.fileName ?? t`file`, message.mimeType, mxcToHttp)
+      await downloadFile(message, message.fileName ?? t`file`, mxcToHttp)
     } finally {
       setDownloading(false)
     }
@@ -528,6 +560,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
             {message.msgtype === 'm.video' && <VideoAttachment message={message} />}
             {message.msgtype === 'm.audio' && <AudioAttachment message={message} />}
             {message.msgtype === 'm.file' && <FileAttachment message={message} />}
+            <StoredReadable message={message} />
 
             {/* URL preview — first URL in text messages */}
             {firstUrl && <UrlPreview url={firstUrl} />}

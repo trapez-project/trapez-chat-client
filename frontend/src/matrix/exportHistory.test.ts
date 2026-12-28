@@ -63,6 +63,22 @@ describe('buildExport', () => {
     expect(data.messages[0].file).toEqual({ name: 'plan.png', mimeType: 'image/png', size: 2048, url: 'mxc://example.org/abc' })
   })
 
+  it('marks an encrypted file as encrypted, and leaves its key in the conversation', () => {
+    const fileEncryption = {
+      url: 'mxc://example.org/ciphertext',
+      key: { kty: 'oct' as const, key_ops: ['encrypt', 'decrypt'], alg: 'A256CTR' as const, k: 'c2VjcmV0LWtleQ', ext: true as const },
+      iv: 'aXY',
+      hashes: { sha256: 'aGFzaA' },
+      v: 'v2',
+    }
+    const data = build([
+      message('$e', { msgtype: 'm.image', body: 'plan.png', fileName: 'plan.png', fileUrl: fileEncryption.url, fileEncryption }),
+    ])
+
+    expect(data.messages[0].file).toEqual({ name: 'plan.png', url: 'mxc://example.org/ciphertext', encrypted: true })
+    expect(JSON.stringify(data)).not.toContain('c2VjcmV0LWtleQ')
+  })
+
   it('records a message this device could not read, with no text pretending otherwise', () => {
     const data = build([message('$x', { unreadable: 'no-key', body: '** Unable to decrypt **' })])
     expect(data.messages[0]).toMatchObject({ unreadable: true, text: '' })
