@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro'
 import { VerificationPhase } from 'matrix-js-sdk/lib/crypto-api'
 import { VerificationMethod } from 'matrix-js-sdk/lib/types'
 import type {
@@ -57,19 +58,19 @@ export function stageFrom(phase: VerificationPhase, hasSas: boolean): Verificati
 export function describeStage(stage: VerificationStage, initiatedByMe: boolean): string {
   switch (stage) {
     case 'none':
-      return 'Nothing is being verified.'
+      return t`Nothing is being verified.`
     case 'asked':
       return initiatedByMe
-        ? 'Waiting for your other device. Open Trapez there and accept.'
-        : 'Another of your devices wants to be verified.'
+        ? t`Waiting for your other device. Open Trapez there and accept.`
+        : t`Another of your devices wants to be verified.`
     case 'accepted':
-      return 'Working out the pictures to compare…'
+      return t`Working out the pictures to compare…`
     case 'comparing':
-      return 'Check that both devices show the same seven pictures, in the same order.'
+      return t`Check that both devices show the same seven pictures, in the same order.`
     case 'verified':
-      return 'Verified. The two devices now vouch for each other.'
+      return t`Verified. The two devices now vouch for each other.`
     case 'stopped':
-      return 'This verification stopped. Nothing was changed; you can start again.'
+      return t`This verification stopped. Nothing was changed; you can start again.`
   }
 }
 
@@ -122,11 +123,11 @@ export type VerificationProblem = (typeof VERIFICATION_PROBLEMS)[number]
 export function explainVerificationProblem(problem: VerificationProblem): string {
   switch (problem) {
     case 'no-crypto':
-      return 'Encryption is not running on this device, so there is nothing to verify.'
+      return t`Encryption is not running on this device, so there is nothing to verify.`
     case 'no-other-device':
-      return 'You are not signed in anywhere else. Sign in on the other device first, then come back here.'
+      return t`You are not signed in anywhere else. Sign in on the other device first, then come back here.`
     case 'failed':
-      return 'The request could not be sent. Try again, and if it keeps failing, tell whoever runs the server.'
+      return t`The request could not be sent. Try again, and if it keeps failing, tell whoever runs the server.`
   }
 }
 
