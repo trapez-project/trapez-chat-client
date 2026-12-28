@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import PrivacySettings from './PrivacySettings'
 import { renderWithMatrix } from '../test/matrix'
 import type { PrivacySwitch } from '../hooks/useReadState'
+import { activateLanguage } from '../i18n/activate'
 
 /**
  * What an administrator's decision looks like on screen.
@@ -71,7 +72,7 @@ describe('PrivacySettings', () => {
     // What the administrator decided about open rooms reaches the panel too.
     expect(screen.getByText(/Your administrator has set it so/)).toBeInTheDocument()
     // The sentence about switches would be about nothing here.
-    expect(screen.queryByText(/These switches control this client/)).toBeNull()
+    expect(screen.queryByText(/These switches control this app/)).toBeNull()
   })
 
   it('lets the person switch on what the operator left to them', async () => {
@@ -142,5 +143,40 @@ describe('PrivacySettings', () => {
 
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog', { name: 'Privacy settings' })).toBeNull()
+  })
+})
+
+describe('PrivacySettings in German', () => {
+  beforeEach(() => {
+    previews = { enabled: true, openRooms: 'ask', domains: ['intranet.example.com'] }
+  })
+  afterEach(async () => {
+    await activateLanguage('en', document.documentElement)
+  })
+
+  it('speaks German, "Sie" formally and "du" informally', async () => {
+    await activateLanguage('de', document.documentElement)
+    const formal = renderWithMatrix(<PrivacySettings />, {
+      readReceiptsSetting: aSwitch(),
+      presenceSetting: aSwitch({ changeable: false, enabled: true }),
+    })
+    await formal.user.click(await screen.findByRole('button', { name: 'Datenschutz-Einstellungen' }))
+    expect(screen.getByRole('switch', { name: 'Lesebestätigungen senden' })).toBeInTheDocument()
+    expect(screen.getByText('Von Ihrer Administration festgelegt. Sie können das hier nicht ändern.')).toBeInTheDocument()
+    expect(screen.getByText('An')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Linkvorschauen' })).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Von Ihrer Administration festgelegt, für alle hier' }))
+      .toHaveTextContent('intranet.example.com')
+    formal.unmount()
+
+    await activateLanguage('de-x-informal', document.documentElement)
+    const informal = renderWithMatrix(<PrivacySettings />, {
+      readReceiptsSetting: aSwitch(),
+      presenceSetting: aSwitch({ changeable: false, enabled: true }),
+    })
+    await informal.user.click(await screen.findByRole('button', { name: 'Datenschutz-Einstellungen' }))
+    expect(screen.getByText('Von deiner Administration festgelegt. Du kannst das hier nicht ändern.')).toBeInTheDocument()
+    // Addresses nobody, so it comes from the formal catalog.
+    expect(screen.getByRole('switch', { name: 'Lesebestätigungen senden' })).toBeInTheDocument()
   })
 })
