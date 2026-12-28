@@ -219,7 +219,7 @@ export async function openChannel(page: Page, name: string): Promise<void> {
  * also true of the people using it.
  */
 export async function setUpRecovery(page: Page, password: string): Promise<string> {
-  await page.getByRole('button', { name: 'Set up recovery' }).click()
+  await page.getByRole('button', { name: 'Set up recovery', exact: true }).click()
   await page.getByLabel('Your password').fill(password)
   await page.getByRole('button', { name: 'Create a recovery key' }).click()
 

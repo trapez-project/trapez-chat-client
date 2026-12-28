@@ -19,7 +19,7 @@ test.describe('Encrypted rooms', () => {
 
   /** Starts a conversation from the sidebar and waits until it is open. */
   async function startConversation(page: Page, username: string): Promise<string> {
-    await page.getByRole('button', { name: 'New direct message' }).click()
+    await page.getByRole('button', { name: 'New direct message', exact: true }).click()
     await page.getByPlaceholder('alice  or  alice, karl').fill(username)
     await page.getByRole('button', { name: 'Start conversation' }).click()
 

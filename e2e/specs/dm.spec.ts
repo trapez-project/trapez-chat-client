@@ -17,7 +17,7 @@ async function startConversation(
   page: import('@playwright/test').Page,
   usernames: string[],
 ): Promise<void> {
-  await page.getByRole('button', { name: 'New direct message' }).click()
+  await page.getByRole('button', { name: 'New direct message', exact: true }).click()
   await page.getByPlaceholder('alice  or  alice, karl').fill(usernames.join(', '))
 
   const label = usernames.length > 1 ? 'Start group conversation' : 'Start conversation'
@@ -118,7 +118,7 @@ test.describe('Direct messages', () => {
       await signIn(bobPage, bob)
       await signIn(carolPage, carol)
 
-      await alicePage.getByRole('button', { name: 'New direct message' }).click()
+      await alicePage.getByRole('button', { name: 'New direct message', exact: true }).click()
       await alicePage.getByPlaceholder('alice  or  alice, karl')
         .fill(`${bob.username}, ${carol.username}`)
 

@@ -282,7 +282,7 @@ test.describe('Keyboard operation', () => {
 
       // Recovery opens below its button and leaves the focus there; the
       // next Tab goes into it.
-      const recovery = page.getByRole('button', { name: 'Set up recovery' })
+      const recovery = page.getByRole('button', { name: 'Set up recovery', exact: true })
       await recovery.focus()
       await page.keyboard.press('Enter')
       const panel = page.getByRole('region', { name: 'Recovery' })
