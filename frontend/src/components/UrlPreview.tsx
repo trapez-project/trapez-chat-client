@@ -11,6 +11,15 @@ import { plainError } from '../utils/plainError'
 const cache = new Map<string, UrlPreviewResult | null>()
 
 /**
+ * The links somebody pressed "Show a preview" for, by room, for as long as
+ * the page lives — so that walking out of an encrypted channel and back does
+ * not ask the same question about the same link again. By room, because the
+ * press was a decision about that conversation: the same link in another
+ * encrypted room is asked about there.
+ */
+const askedFor = new Set<string>()
+
+/**
  * The card under a link, fetched by the homeserver so that nobody's address
  * reaches the far site.
  *
@@ -19,8 +28,16 @@ const cache = new Map<string, UrlPreviewResult | null>()
  * client giving away by the side door what the encryption was for. So there
  * the card starts as a button that says what pressing it does, and the
  * server is asked only when somebody presses it: their decision, about this
- * one link. A preview already in memory is shown at once, because showing it
- * asks nobody anything.
+ * one link.
+ *
+ * Not even a preview already in memory is shown before the press. It looks as
+ * if showing one asks nobody anything, and for the text that is true — but
+ * its picture is fetched from the homeserver each time it is drawn, and the
+ * homeserver made that picture for exactly this link. A request for it, the
+ * moment a message arrives in a room the server cannot read, tells the server
+ * what the message linked to. Found on the test instance: a link posted in an
+ * open channel and then in an encrypted one previewed in both. After the
+ * press, the memory still saves asking for the text a second time.
  *
  * A link whose domain is on a list — the administrator's in `config.json`, or
  * the person's own in their account — previews without the question, as it
@@ -29,11 +46,15 @@ const cache = new Map<string, UrlPreviewResult | null>()
  */
 export default function UrlPreview({ url }: { url: string }) {
   const { fetchUrlPreview, previewDomains } = useMatrix()
-  const encryptedRoom = useCurrentRoom()?.encrypted === true
+  const room = useCurrentRoom()
+  const encryptedRoom = room?.encrypted === true
+  const askedKey = `${room?.roomId ?? ''}\n${url}`
   const [preview, setPreview] = useState<UrlPreviewResult | null | 'loading'>('loading')
   const [config, setConfig] = useState<AppConfig['urlPreview'] | null>(null)
-  // Somebody pressed "Show a preview" on this link, in this bubble.
-  const [asked, setAsked] = useState(false)
+  // Somebody pressed "Show a preview" on this link in this room: in this
+  // bubble just now (state, so that it draws again), or earlier on this page.
+  const [askedHere, setAskedHere] = useState(false)
+  const asked = askedHere || askedFor.has(askedKey)
 
   useEffect(() => {
     getAppConfig().then((cfg) => setConfig(cfg.urlPreview))
@@ -57,8 +78,16 @@ export default function UrlPreview({ url }: { url: string }) {
 
   if (enabled !== true) return null
 
-  if (encryptedRoom && !asked && !listed && !cache.has(url)) {
-    return <AskForPreview url={url} onAsk={() => setAsked(true)} />
+  if (encryptedRoom && !asked && !listed) {
+    return (
+      <AskForPreview
+        url={url}
+        onAsk={() => {
+          askedFor.add(askedKey)
+          setAskedHere(true)
+        }}
+      />
+    )
   }
 
   if (shown === 'loading') {

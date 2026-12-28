@@ -332,6 +332,15 @@ example.org*, and the line *Your server fetches it, and sees the link to do
 so*. Pressing it runs the steps above for that one link; nothing else in the
 room is sent.
 
+Not even a preview the browser already holds is shown before the press, for
+instance because the same link was posted in an open channel earlier. Its text
+would come from memory, but its picture is fetched from the server whenever it
+is drawn, and the server made that picture for exactly this link: drawing it
+would tell the server what the encrypted message linked to. After the press,
+the remembered preview spares the second request, and the answer holds for
+that link in that room until the page is closed. Taking a domain off a list
+brings the question back for its links, the ones already shown included.
+
 That is a client decision, not a server setting. With previews switched off
 here (`urlPreview.enabled: false`) there is no button either, because the
 server would refuse. See [doc/encryption.md](encryption.md).
