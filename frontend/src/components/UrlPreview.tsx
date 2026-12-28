@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Trans, useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../hooks/useMatrix'
 import { useCurrentRoom } from '../hooks/useCurrentRoom'
 import type { UrlPreviewResult } from '../types/matrix'
@@ -64,6 +65,7 @@ const askedFor = new Set<string>()
  */
 export default function UrlPreview({ url }: { url: string }) {
   const { fetchUrlPreview, previewDomains } = useMatrix()
+  const { t } = useLingui()
   const room = useCurrentRoom()
   const encryptedRoom = room?.encrypted === true
   const askedKey = `${room?.roomId ?? ''}\n${url}`
@@ -99,6 +101,10 @@ export default function UrlPreview({ url }: { url: string }) {
   }, [url, fetchUrlPreview, mayAsk])
 
   const shown = remembered ? remembered.result : preview
+  // When a remembered preview arrived, named for the translator.
+  const loaded = fromMemory && remembered ? whenLoaded(remembered.at) : null
+  const time = loaded?.time
+  const dateTime = loaded?.dateTime
 
   if (enabled !== true) return null
 
@@ -116,12 +122,12 @@ export default function UrlPreview({ url }: { url: string }) {
   }
 
   if (shown === 'loading') {
-    return asked ? <p className="mt-2 text-xs text-gray-600">Loading the preview…</p> : null
+    return asked ? <p className="mt-2 text-xs text-gray-600"><Trans>Loading the preview…</Trans></p> : null
   }
   if (!shown?.title) {
     // Said only to somebody who asked; a link in an open room that has no
     // preview simply has none.
-    return asked ? <p className="mt-2 text-xs text-gray-600">There is no preview for this link.</p> : null
+    return asked ? <p className="mt-2 text-xs text-gray-600"><Trans>There is no preview for this link.</Trans></p> : null
   }
 
   const domain = hostOf(url)
@@ -157,7 +163,9 @@ export default function UrlPreview({ url }: { url: string }) {
         <p className="mt-1 text-xs text-gray-600">{domain}</p>
         {fromMemory && remembered && (
           <p className="mt-0.5 text-xs text-gray-600">
-            Loaded {loadedAt(remembered.at)}. The site was not asked again.
+            {time !== undefined
+              ? t`Loaded at ${time}. The site was not asked again.`
+              : t`Loaded on ${dateTime}. The site was not asked again.`}
           </p>
         )}
       </div>
@@ -168,14 +176,15 @@ export default function UrlPreview({ url }: { url: string }) {
 /**
  * When a remembered preview arrived, as briefly as is still true: the time
  * alone today, with the date on another day — a page left open overnight
- * keeps its memory.
+ * keeps its memory. Which of the two is filled in picks the sentence, since
+ * "at" and "on" are English grammar; the clock is written the way the
+ * message times beside it are.
  */
-function loadedAt(at: number): string {
+function whenLoaded(at: number): { time?: string; dateTime?: string } {
   const when = new Date(at)
-  const today = new Date().toDateString() === when.toDateString()
-  return today
-    ? `at ${when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
-    : `on ${when.toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })}`
+  return new Date().toDateString() === when.toDateString()
+    ? { time: when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) }
+    : { dateTime: when.toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' }) }
 }
 
 function hostOf(url: string): string {
@@ -200,13 +209,15 @@ function hostOf(url: string): string {
  */
 function AskForPreview({ url, encryptedRoom, onAsk }: { url: string; encryptedRoom: boolean; onAsk: () => void }) {
   const { addPreviewDomain } = useMatrix()
+  const { t } = useLingui()
   const domain = hostOfLink(url)
+  const host = hostOf(url)
   const [failed, setFailed] = useState<string | null>(null)
 
   function always() {
     if (!domain) return
     addPreviewDomain(domain).catch((err: unknown) =>
-      setFailed(plainError(err, `${domain} could not be added to your list. Try again.`)),
+      setFailed(plainError(err, t`${domain} could not be added to your list. Try again.`)),
     )
   }
 
@@ -217,7 +228,7 @@ function AskForPreview({ url, encryptedRoom, onAsk }: { url: string; encryptedRo
         onClick={onAsk}
         className="rounded-md px-2 py-1 text-xs font-semibold text-purple-700 ring-1 ring-purple-300 hover:bg-purple-50"
       >
-        Show a preview of {hostOf(url)}
+        <Trans>Show a preview of {host}</Trans>
       </button>
       {domain && (
         <button
@@ -225,13 +236,13 @@ function AskForPreview({ url, encryptedRoom, onAsk }: { url: string; encryptedRo
           onClick={always}
           className="rounded-md px-2 py-1 text-xs text-gray-700 ring-1 ring-gray-300 hover:bg-gray-100"
         >
-          Always show previews from {domain}
+          <Trans>Always show previews from {domain}</Trans>
         </button>
       )}
       <p className="text-xs text-gray-600">
         {encryptedRoom
-          ? 'Your server fetches it, and sees the link to do so.'
-          : 'Your server fetches it, so the site learns that its link was shared here.'}
+          ? t`Your server fetches it, and sees the link to do so.`
+          : t`Your server fetches it, so the site learns that its link was shared here.`}
       </p>
       {failed && (
         <p role="alert" className="w-full text-xs text-red-700">

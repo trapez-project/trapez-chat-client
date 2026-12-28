@@ -7,9 +7,41 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/components/UrlPreview.tsx
+msgid "{domain} could not be added to your list. Try again."
+msgstr "{domain} could not be added to your list. Try again."
+
+#: src/components/MessageBubble.tsx
+msgid "{emoji}, {count, plural, one {# person} other {# people}}: {who}. React with this too"
+msgstr "{emoji}, {count, plural, one {# person} other {# people}}: {who}. React with this too"
+
+#: src/components/MessageBubble.tsx
+msgid "{emoji}, {count, plural, one {# person} other {# people}}: {who}. Remove your reaction"
+msgstr "{emoji}, {count, plural, one {# person} other {# people}}: {who}. Remove your reaction"
+
+#: src/components/MessageBubble.tsx
+msgid "{firstThree} and {others, plural, one {# more} other {# more}}"
+msgstr "{firstThree} and {others, plural, one {# more} other {# more}}"
+
+#: src/components/MessageInput.tsx
+msgid "{firstTyping} and {secondTyping} are typing…"
+msgstr "{firstTyping} and {secondTyping} are typing…"
+
+#: src/components/MessageInput.tsx
+msgid "{firstTyping} is typing…"
+msgstr "{firstTyping} is typing…"
+
+#: src/components/MessageBubble.tsx
+msgid "{replyCount, plural, one {# reply} other {# replies}}"
+msgstr "{replyCount, plural, one {# reply} other {# replies}}"
+
 #: src/components/ChatArea.tsx
 msgid "{unread, plural, one {# new message} other {# new messages}}"
 msgstr "{unread, plural, one {# new message} other {# new messages}}"
+
+#: src/components/MessageBubble.tsx
+msgid "<0>{sender}</0> — message deleted"
+msgstr "<0>{sender}</0> — message deleted"
 
 #: src/components/DisplaySettings.tsx
 msgid "100% (standard)"
@@ -18,6 +50,10 @@ msgstr "100% (standard)"
 #: src/views/LoginView.tsx
 msgid "100% open source · Built for GDPR · Matrix protocol"
 msgstr "100% open source · Built for GDPR · Matrix protocol"
+
+#: src/components/MessageBubble.tsx
+msgid "a message further up"
+msgstr "a message further up"
 
 #: src/utils/plainError.ts
 msgid "A username can only use lower-case letters, digits and the characters . _ = - /"
@@ -30,6 +66,10 @@ msgstr "Accept"
 #: src/components/ChannelSidebar.tsx
 msgid "Accept the invitation to {roomName}"
 msgstr "Accept the invitation to {roomName}"
+
+#: src/components/MessageBubble.tsx
+msgid "Add a reaction"
+msgstr "Add a reaction"
 
 #: src/components/sidebar/DmItem.tsx
 msgid "Add user (creates a new conversation to preserve history)"
@@ -51,9 +91,17 @@ msgstr "alice  or  alice, karl"
 msgid "All channels"
 msgstr "All channels"
 
+#: src/components/UrlPreview.tsx
+msgid "Always show previews from {domain}"
+msgstr "Always show previews from {domain}"
+
 #: src/matrix/roomMode.ts
 msgid "Anybody on this server can join this channel and read what is said here."
 msgstr "Anybody on this server can join this channel and read what is said here."
+
+#: src/components/MessageInput.tsx
+msgid "Attach file"
+msgstr "Attach file"
 
 #: src/components/ChatArea.tsx
 #: src/components/sidebar/DmItem.tsx
@@ -68,6 +116,10 @@ msgstr "Back to channels"
 msgid "Be the first to say something!"
 msgstr "Be the first to say something!"
 
+#: src/components/MessageInput.tsx
+msgid "Bold (Ctrl+B)"
+msgstr "Bold (Ctrl+B)"
+
 #: src/components/sidebar/BuildLine.tsx
 msgid "Built {fullTime}"
 msgstr "Built {fullTime}"
@@ -75,6 +127,10 @@ msgstr "Built {fullTime}"
 #: src/components/sidebar/BuildLine.tsx
 msgid "Built {when}"
 msgstr "Built {when}"
+
+#: src/components/MessageBubble.tsx
+msgid "Cancel"
+msgstr "Cancel"
 
 #: src/components/ChannelSidebar.tsx
 msgid "Channels"
@@ -88,6 +144,10 @@ msgstr "Channels and conversations"
 #: src/components/DisplaySettings.tsx
 msgid "Close"
 msgstr "Close"
+
+#: src/components/MessageInput.tsx
+msgid "Code block"
+msgstr "Code block"
 
 #: src/components/sidebar/BuildLine.tsx
 msgid "Commit {commit}"
@@ -125,6 +185,18 @@ msgstr "Decline"
 msgid "Decline the invitation to {roomName}"
 msgstr "Decline the invitation to {roomName}"
 
+#: src/components/MessageBubble.tsx
+msgid "Delete"
+msgstr "Delete"
+
+#: src/components/MessageBubble.tsx
+msgid "Delete this message"
+msgstr "Delete this message"
+
+#: src/components/MessageBubble.tsx
+msgid "Delete this message for everyone?"
+msgstr "Delete this message for everyone?"
+
 #: src/components/NotificationMenu.tsx
 msgid "Desktop notifications"
 msgstr "Desktop notifications"
@@ -140,6 +212,18 @@ msgstr "Display"
 #: src/components/DisplaySettings.tsx
 msgid "Display settings"
 msgstr "Display settings"
+
+#: src/components/MessageBubble.tsx
+msgid "Download"
+msgstr "Download"
+
+#: src/components/MessageBubble.tsx
+msgid "Edit message"
+msgstr "Edit message"
+
+#: src/components/MessageBubble.tsx
+msgid "Edit this message"
+msgstr "Edit this message"
 
 #: src/matrix/roomMode.ts
 msgid "Encrypted"
@@ -161,9 +245,25 @@ msgstr "Encryption did not start in this browser. Turn encryption off to make th
 msgid "Encryption: {label}"
 msgstr "Encryption: {label}"
 
+#: src/components/MessageBubble.tsx
+msgid "Enter sends, Escape cancels"
+msgstr "Enter sends, Escape cancels"
+
 #: src/views/LoginView.tsx
 msgid "Federated enterprise chat — self-hosted"
 msgstr "Federated enterprise chat — self-hosted"
+
+#: src/components/MessageBubble.tsx
+msgid "file"
+msgstr "file"
+
+#: src/components/MessageBubble.tsx
+msgid "File"
+msgstr "File"
+
+#: src/components/MessageInput.tsx
+msgid "Formatting"
+msgstr "Formatting"
 
 #: src/components/ChannelSidebar.tsx
 msgid "from {inviter}"
@@ -172,6 +272,14 @@ msgstr "from {inviter}"
 #: src/components/ChatArea.tsx
 msgid "Go to the beginning"
 msgstr "Go to the beginning"
+
+#: src/components/MessageBubble.tsx
+msgid "Go to the message from {repliedSender} that this replies to"
+msgstr "Go to the message from {repliedSender} that this replies to"
+
+#: src/components/MessageBubble.tsx
+msgid "Go to the message this replies to"
+msgstr "Go to the message this replies to"
 
 #: src/components/sidebar/NewDmForm.tsx
 msgid "Group conversation with {count} people"
@@ -205,6 +313,14 @@ msgstr "High contrast, large text"
 msgid "How Trapez looks out of the box. Contrast follows this device."
 msgstr "How Trapez looks out of the box. Contrast follows this device."
 
+#: src/components/MessageBubble.tsx
+msgid "Image"
+msgstr "Image"
+
+#: src/components/MessageInput.tsx
+msgid "Inline code"
+msgstr "Inline code"
+
 #: src/matrix/roomMode.ts
 msgid "Invitation only — but the server can read what is said here."
 msgstr "Invitation only — but the server can read what is said here."
@@ -216,6 +332,10 @@ msgstr "Invitations"
 #: src/components/ChatArea.tsx
 msgid "Invite user to channel"
 msgstr "Invite user to channel"
+
+#: src/components/MessageInput.tsx
+msgid "Italic (Ctrl+I)"
+msgstr "Italic (Ctrl+I)"
 
 #: src/components/call/CallButton.tsx
 msgid "Join call · {people}"
@@ -261,9 +381,29 @@ msgstr "Link previews are not fetched here unless you ask, or the domain is on y
 msgid "Load earlier messages"
 msgstr "Load earlier messages"
 
+#: src/components/UrlPreview.tsx
+msgid "Loaded at {time}. The site was not asked again."
+msgstr "Loaded at {time}. The site was not asked again."
+
+#: src/components/UrlPreview.tsx
+msgid "Loaded on {dateTime}. The site was not asked again."
+msgstr "Loaded on {dateTime}. The site was not asked again."
+
+#: src/components/MessageBubble.tsx
+msgid "Loading audio…"
+msgstr "Loading audio…"
+
 #: src/components/ChatArea.tsx
 msgid "Loading earlier messages…"
 msgstr "Loading earlier messages…"
+
+#: src/components/UrlPreview.tsx
+msgid "Loading the preview…"
+msgstr "Loading the preview…"
+
+#: src/components/MessageBubble.tsx
+msgid "Loading video…"
+msgstr "Loading video…"
 
 #: src/components/WorkspaceSidebar.tsx
 msgid "Log out"
@@ -356,6 +496,14 @@ msgstr "Only the people in this conversation can read it. The server holds what 
 msgid "Only when I am mentioned"
 msgstr "Only when I am mentioned"
 
+#: src/components/MessageBubble.tsx
+msgid "Open"
+msgstr "Open"
+
+#: src/components/MessageInput.tsx
+msgid "Ordered list"
+msgstr "Ordered list"
+
 #: src/views/LoginView.tsx
 msgid "Password"
 msgstr "Password"
@@ -363,6 +511,18 @@ msgstr "Password"
 #: src/views/LoginView.tsx
 msgid "Passwords do not match."
 msgstr "Passwords do not match."
+
+#: src/components/MessageInput.tsx
+msgid "People you can mention"
+msgstr "People you can mention"
+
+#: src/components/MessageBubble.tsx
+msgid "Pin this message"
+msgstr "Pin this message"
+
+#: src/components/MessageBubble.tsx
+msgid "Pinned"
+msgstr "Pinned"
 
 #: src/views/LoginView.tsx
 msgid "Please wait…"
@@ -382,9 +542,37 @@ msgstr "Private channel"
 msgid "Profile Settings"
 msgstr "Profile Settings"
 
+#: src/components/MessageInput.tsx
+msgid "Quote"
+msgstr "Quote"
+
+#: src/components/MessageBubble.tsx
+msgid "Reactions"
+msgstr "Reactions"
+
+#: src/components/MessageBubble.tsx
+msgid "Read this message aloud"
+msgstr "Read this message aloud"
+
 #: src/views/LoginView.tsx
 msgid "Register"
 msgstr "Register"
+
+#: src/components/MessageBubble.tsx
+msgid "Reply"
+msgstr "Reply"
+
+#: src/components/MessageBubble.tsx
+msgid "Reply in thread"
+msgstr "Reply in thread"
+
+#: src/components/MessageBubble.tsx
+msgid "Reply to {sender}"
+msgstr "Reply to {sender}"
+
+#: src/components/MessageBubble.tsx
+msgid "Reply to this message"
+msgstr "Reply to this message"
 
 #: src/components/DisplaySettings.tsx
 msgid "Same as this device"
@@ -393,6 +581,10 @@ msgstr "Same as this device"
 #: src/components/LanguageSelect.tsx
 msgid "Same as this device ({deviceName})"
 msgstr "Same as this device ({deviceName})"
+
+#: src/components/MessageBubble.tsx
+msgid "Save"
+msgstr "Save"
 
 #: src/components/DisplaySettings.tsx
 msgid "Saved to your account, so every device you sign in on looks the same."
@@ -418,13 +610,26 @@ msgstr "Searching does not reach these messages — the server has nothing to lo
 msgid "Select a channel to start chatting"
 msgstr "Select a channel to start chatting"
 
+#: src/components/MessageInput.tsx
+msgid "Send"
+msgstr "Send"
+
 #: src/components/ChatArea.tsx
+#: src/components/MessageInput.tsx
 msgid "Send a message…"
 msgstr "Send a message…"
 
 #: src/views/LoginView.tsx
 msgid "Server"
 msgstr "Server"
+
+#: src/components/MessageInput.tsx
+msgid "Several people are typing…"
+msgstr "Several people are typing…"
+
+#: src/components/UrlPreview.tsx
+msgid "Show a preview of {host}"
+msgstr "Show a preview of {host}"
 
 #: src/components/ChatArea.tsx
 msgid "Show members"
@@ -471,6 +676,14 @@ msgstr "Start conversation"
 msgid "Start group conversation"
 msgstr "Start group conversation"
 
+#: src/components/MessageBubble.tsx
+msgid "Stop reading aloud"
+msgstr "Stop reading aloud"
+
+#: src/components/MessageInput.tsx
+msgid "Strikethrough"
+msgstr "Strikethrough"
+
 #: src/a11y/display.ts
 msgid "Text at 150%. Contrast follows this device."
 msgstr "Text at 150%. Contrast follows this device."
@@ -499,6 +712,10 @@ msgstr "The browser is blocking notifications for this site. Allow them in the a
 msgid "The conversation could not be started."
 msgstr "The conversation could not be started."
 
+#: src/components/MessageBubble.tsx
+msgid "The file stays on the server until an administrator removes it."
+msgstr "The file stays on the server until an administrator removes it."
+
 #: src/utils/plainError.ts
 msgid "The server could not find that."
 msgstr "The server could not find that."
@@ -522,6 +739,10 @@ msgstr "The username or password is wrong."
 #: src/views/LoginView.tsx
 msgid "There is no chat server at this address."
 msgstr "There is no chat server at this address."
+
+#: src/components/UrlPreview.tsx
+msgid "There is no preview for this link."
+msgstr "There is no preview for this link."
 
 #: src/components/sidebar/NewDmForm.tsx
 msgid "There is no such person on that server."
@@ -551,6 +772,10 @@ msgstr "This device does not ask for more contrast, so it is off."
 msgid "This is the beginning of the conversation."
 msgstr "This is the beginning of the conversation."
 
+#: src/components/UnreadableMessage.tsx
+msgid "This message cannot be read on this device — it was sent to a set of devices this one is not in."
+msgstr "This message cannot be read on this device — it was sent to a set of devices this one is not in."
+
 #: src/utils/plainError.ts
 msgid "This needs an account on the server."
 msgstr "This needs an account on the server."
@@ -562,6 +787,10 @@ msgstr "This server does not take new accounts. Ask its administrator for one."
 #: src/utils/plainError.ts
 msgid "This server wants a stronger password. Try a longer one."
 msgstr "This server wants a stronger password. Try a longer one."
+
+#: src/components/MessageBubble.tsx
+msgid "thread reply"
+msgstr "thread reply"
 
 #: src/components/ChatArea.tsx
 msgid "Today"
@@ -594,6 +823,18 @@ msgstr "Trapez will ask the browser for permission when you choose one of these.
 #: src/components/NotificationMenu.tsx
 msgid "Turn notifications off"
 msgstr "Turn notifications off"
+
+#: src/components/MessageInput.tsx
+msgid "Unordered list"
+msgstr "Unordered list"
+
+#: src/components/MessageBubble.tsx
+msgid "Unpin this message"
+msgstr "Unpin this message"
+
+#: src/components/MessageInput.tsx
+msgid "Uploading…"
+msgstr "Uploading…"
 
 #: src/views/LoginView.tsx
 msgid "Username"
@@ -634,6 +875,7 @@ msgstr "Yesterday"
 
 #: src/components/ChannelSidebar.tsx
 #: src/components/ChatArea.tsx
+#: src/components/MessageBubble.tsx
 msgid "you"
 msgstr "you"
 
@@ -648,6 +890,14 @@ msgstr "You are notified only when somebody mentions you."
 #: src/components/WorkspaceSidebar.tsx
 msgid "Your account"
 msgstr "Your account"
+
+#: src/components/UrlPreview.tsx
+msgid "Your server fetches it, and sees the link to do so."
+msgstr "Your server fetches it, and sees the link to do so."
+
+#: src/components/UrlPreview.tsx
+msgid "Your server fetches it, so the site learns that its link was shared here."
+msgstr "Your server fetches it, so the site learns that its link was shared here."
 
 #: src/utils/plainError.ts
 msgid "Your session has ended. Sign in again."

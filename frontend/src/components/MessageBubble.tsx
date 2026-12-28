@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { Plural, Trans, useLingui } from '@lingui/react/macro'
+import { plural, t } from '@lingui/core/macro'
 import { jumpToMessage } from '../utils/jumpToMessage'
 import type { MatrixMessage } from '../types/matrix'
 import { useMatrix } from '../hooks/useMatrix'
@@ -82,6 +84,7 @@ async function downloadFile(
 // ── File attachment renderers ────────────────────────────────────────────────
 
 function ImageAttachment({ message }: { message: MatrixMessage }) {
+  const { t } = useLingui()
   return (
     <div className="mt-1.5 max-w-sm overflow-hidden rounded-lg border border-gray-200">
       <div
@@ -92,7 +95,7 @@ function ImageAttachment({ message }: { message: MatrixMessage }) {
           mxcUrl={message.fileUrl}
           size={600}
           className="block max-h-80 w-auto max-w-full object-contain"
-          alt={message.fileName ?? 'image'}
+          alt={message.fileName ?? t`Image`}
         />
       </div>
       <div className="flex items-center justify-between px-2 py-1 text-xs text-gray-500">
@@ -109,7 +112,7 @@ function VideoAttachment({ message }: { message: MatrixMessage }) {
     <div className="mt-1.5 max-w-sm overflow-hidden rounded-lg border border-gray-200 bg-black">
       {blobUrl
         ? <video controls src={blobUrl} className="max-h-64 w-full" preload="metadata" />
-        : <div className="flex h-24 items-center justify-center text-xs text-gray-400">Loading video…</div>
+        : <div className="flex h-24 items-center justify-center text-xs text-gray-400"><Trans>Loading video…</Trans></div>
       }
       <div className="px-2 py-1 text-xs text-gray-500">{message.fileName}</div>
     </div>
@@ -122,7 +125,7 @@ function AudioAttachment({ message }: { message: MatrixMessage }) {
     <div className="mt-1.5 max-w-sm rounded-lg border border-gray-200 bg-gray-50 p-2">
       {blobUrl
         ? <audio controls src={blobUrl} className="w-full" />
-        : <p className="text-xs text-gray-400">Loading audio…</p>
+        : <p className="text-xs text-gray-400"><Trans>Loading audio…</Trans></p>
       }
       <p className="mt-1 truncate text-xs text-gray-500">{message.fileName}</p>
     </div>
@@ -131,13 +134,14 @@ function AudioAttachment({ message }: { message: MatrixMessage }) {
 
 function FileAttachment({ message }: { message: MatrixMessage }) {
   const { mxcToHttp } = useMatrix()
+  const { t } = useLingui()
   const [downloading, setDownloading] = useState(false)
 
   async function handleDownload() {
     if (!message.fileUrl) return
     setDownloading(true)
     try {
-      await downloadFile(message.fileUrl, message.fileName ?? 'file', message.mimeType, mxcToHttp)
+      await downloadFile(message.fileUrl, message.fileName ?? t`file`, message.mimeType, mxcToHttp)
     } finally {
       setDownloading(false)
     }
@@ -158,12 +162,12 @@ function FileAttachment({ message }: { message: MatrixMessage }) {
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-gray-800">{message.fileName}</p>
         <p className="text-xs text-gray-400">
-          {message.mimeType ?? 'File'}
+          {message.mimeType ?? t`File`}
           {message.fileSize != null && ` · ${formatSize(message.fileSize)}`}
         </p>
       </div>
       <span className="shrink-0 text-xs text-purple-600">
-        {downloading ? '…' : isPdf ? 'Open' : 'Download'}
+        {downloading ? '…' : isPdf ? t`Open` : t`Download`}
       </span>
     </button>
   )
@@ -184,11 +188,19 @@ function nameFor(userId: string, messages: MatrixMessage[]): string {
  * is, how many people sent it, who they were, and what pressing it does.
  */
 function reactionLabel(group: ReactionGroup, people: string[]): string {
-  const who = people.length <= 3
-    ? people.join(', ')
-    : `${people.slice(0, 3).join(', ')} and ${people.length - 3} more`
-  const action = group.mineEventId ? 'Remove your reaction' : 'React with this too'
-  return `${group.key}, ${group.count} ${group.count === 1 ? 'person' : 'people'}: ${who}. ${action}`
+  const firstThree = people.slice(0, 3).join(', ')
+  const others = people.length - 3
+  const who = others <= 0
+    ? firstThree
+    : t`${firstThree} and ${plural(others, { one: '# more', other: '# more' })}`
+  const emoji = group.key
+  const count = group.count
+  // Two whole sentences rather than one with the action pasted in: the part
+  // that addresses the reader is the part German says differently to "Sie"
+  // and to "du".
+  return group.mineEventId
+    ? t`${emoji}, ${plural(count, { one: '# person', other: '# people' })}: ${who}. Remove your reaction`
+    : t`${emoji}, ${plural(count, { one: '# person', other: '# people' })}: ${who}. React with this too`
 }
 
 /**
@@ -303,9 +315,9 @@ function Composer({
           onClick={onCancel}
           className="rounded-md px-3 py-1 text-xs text-gray-600 hover:bg-gray-100 hover:text-gray-900"
         >
-          Cancel
+          <Trans>Cancel</Trans>
         </button>
-        <span className="text-xs text-gray-600">Enter sends, Escape cancels</span>
+        <span className="text-xs text-gray-600"><Trans>Enter sends, Escape cancels</Trans></span>
       </div>
     </form>
   )
@@ -334,8 +346,11 @@ export default function MessageBubble({ message, isThread = false }: Props) {
     canPinMessages,
     currentUserId,
   } = useMatrix()
+  const { t } = useLingui()
   const readAloud = useReadAloud()
   const readingThis = readAloud.speaking === message.eventId
+  // Named, so that a translator sees `{sender}` rather than `{0}`.
+  const sender = message.senderDisplayName
 
   const [editing, setEditing] = useState(false)
   const [replying, setReplying] = useState(false)
@@ -379,6 +394,8 @@ export default function MessageBubble({ message, isThread = false }: Props) {
   const repliedTo = repliedToId
     ? messages.find((m) => m.eventId === repliedToId)
     : undefined
+  const repliedSender = repliedTo?.senderDisplayName
+  const replyCount = message.replyCount
 
   /**
    * A message whose content a redaction took away.
@@ -392,10 +409,9 @@ export default function MessageBubble({ message, isThread = false }: Props) {
       <div id={`message-${message.eventId}`} className="flex gap-3 px-4 py-1.5">
         <div className="mt-0.5 h-9 w-9 shrink-0 rounded-full bg-gray-200" aria-hidden="true" />
         <p className="text-sm italic text-gray-600">
-          <span className="not-italic font-medium text-gray-700">
-            {message.senderDisplayName}
-          </span>
-          {' — message deleted'}
+          <Trans>
+            <span className="not-italic font-medium text-gray-700">{sender}</span> — message deleted
+          </Trans>
         </p>
       </div>
     )
@@ -437,7 +453,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
                   </span>
                 </>
               ) : (
-                <span className="italic">thread reply</span>
+                <span className="italic"><Trans>thread reply</Trans></span>
               )}
             </span>
           </button>
@@ -449,9 +465,9 @@ export default function MessageBubble({ message, isThread = false }: Props) {
             type="button"
             onClick={() => jumpToMessage(repliedToId)}
             aria-label={
-              repliedTo
-                ? `Go to the message from ${repliedTo.senderDisplayName} that this replies to`
-                : 'Go to the message this replies to'
+              repliedSender !== undefined
+                ? t`Go to the message from ${repliedSender} that this replies to`
+                : t`Go to the message this replies to`
             }
             className="mb-1 flex w-full items-center gap-1.5 rounded-sm text-left hover:underline"
           >
@@ -466,7 +482,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
                   </span>
                 </>
               ) : (
-                <span className="italic">a message further up</span>
+                <span className="italic"><Trans>a message further up</Trans></span>
               )}
             </span>
           </button>
@@ -477,7 +493,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
           <span className="text-xs text-gray-500">{formatTime(message.timestamp)}</span>
           {isPinned && (
             <span className="text-xs text-gray-600">
-              <span aria-hidden="true">📌</span> Pinned
+              <span aria-hidden="true">📌</span> <Trans>Pinned</Trans>
             </span>
           )}
         </div>
@@ -485,9 +501,9 @@ export default function MessageBubble({ message, isThread = false }: Props) {
         {/* Message body — text, file, image, video, audio */}
         {editing ? (
           <Composer
-            label="Edit message"
+            label={t`Edit message`}
             initial={message.body}
-            submitLabel="Save"
+            submitLabel={t`Save`}
             onCancel={() => setEditing(false)}
             onSubmit={(text) => {
               setEditing(false)
@@ -520,10 +536,10 @@ export default function MessageBubble({ message, isThread = false }: Props) {
 
         {/* Reactions */}
         {groups.length > 0 && (
-          <ul className="mt-1 flex flex-wrap gap-1" aria-label="Reactions">
+          <ul className="mt-1 flex flex-wrap gap-1" aria-label={t`Reactions`}>
             {groups.map((group) => {
               const people = group.senders.map((id) =>
-                id === currentUserId ? 'you' : nameFor(id, messages))
+                id === currentUserId ? t`you` : nameFor(id, messages))
               return (
                 <li key={group.key}>
                   <button
@@ -550,9 +566,9 @@ export default function MessageBubble({ message, isThread = false }: Props) {
         {/* Replying to this message */}
         {replying && (
           <Composer
-            label={`Reply to ${message.senderDisplayName}`}
+            label={t`Reply to ${sender}`}
             initial=""
-            submitLabel="Reply"
+            submitLabel={t`Reply`}
             onCancel={() => setReplying(false)}
             onSubmit={(text) => {
               setReplying(false)
@@ -565,8 +581,13 @@ export default function MessageBubble({ message, isThread = false }: Props) {
         {confirmingDelete && (
           <div className="mt-1 flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-2 py-1.5">
             <p className="text-xs text-red-800">
-              Delete this message for everyone?
-              {message.fileUrl && ' The file stays on the server until an administrator removes it.'}
+              <Trans>Delete this message for everyone?</Trans>
+              {message.fileUrl && (
+                <>
+                  {' '}
+                  <Trans>The file stays on the server until an administrator removes it.</Trans>
+                </>
+              )}
             </p>
             <button
               type="button"
@@ -576,14 +597,14 @@ export default function MessageBubble({ message, isThread = false }: Props) {
               }}
               className="ml-auto shrink-0 rounded-md bg-red-600 px-3 py-1 text-xs font-medium text-white hover:bg-red-500"
             >
-              Delete
+              <Trans>Delete</Trans>
             </button>
             <button
               type="button"
               onClick={() => setConfirmingDelete(false)}
               className="shrink-0 rounded-md px-3 py-1 text-xs text-gray-700 hover:bg-gray-100"
             >
-              Cancel
+              <Trans>Cancel</Trans>
             </button>
           </div>
         )}
@@ -597,7 +618,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
             <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M7 8h10M7 12h6m-6 4h10M5 20l-2 2V6a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H7l-2 2z" />
             </svg>
-            {message.replyCount} {message.replyCount === 1 ? 'reply' : 'replies'}
+            <Plural value={replyCount} one="# reply" other="# replies" />
           </button>
         )}
       </div>
@@ -614,7 +635,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
       <div className="absolute right-2 -top-3 z-10 flex items-center gap-1 rounded-md border border-gray-200 bg-white p-0.5 opacity-0 shadow-sm transition-opacity focus-within:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100">
         <div className="relative">
           <ActionButton
-            label="Add a reaction"
+            label={t`Add a reaction`}
             pressed={picking}
             onClick={() => setPicking((open) => !open)}
           >
@@ -636,13 +657,13 @@ export default function MessageBubble({ message, isThread = false }: Props) {
             Offering a reply from inside a thread would send it to the channel,
             which is the confusion the thread sidebar exists to prevent. */}
         {!isThread && (
-          <ActionButton label="Reply to this message" onClick={() => setReplying((open) => !open)}>
+          <ActionButton label={t`Reply to this message`} onClick={() => setReplying((open) => !open)}>
             <Icon d={ICON.reply} />
           </ActionButton>
         )}
 
         {!isThread && !isChannelThreadReply && (
-          <ActionButton label="Reply in thread" onClick={() => openThread(message.eventId)}>
+          <ActionButton label={t`Reply in thread`} onClick={() => openThread(message.eventId)}>
             <Icon d={ICON.thread} />
           </ActionButton>
         )}
@@ -652,7 +673,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
             // The name changes and `aria-pressed` stays off: a toggle whose
             // name also changes is read as "Stop reading aloud, pressed",
             // which says the opposite of what pressing it does.
-            label={readingThis ? 'Stop reading aloud' : 'Read this message aloud'}
+            label={readingThis ? t`Stop reading aloud` : t`Read this message aloud`}
             onClick={() =>
               readingThis ? readAloud.stop() : readAloud.read(message.eventId, spokenMessage(message))
             }
@@ -662,14 +683,14 @@ export default function MessageBubble({ message, isThread = false }: Props) {
         )}
 
         {mayEdit && (
-          <ActionButton label="Edit this message" onClick={() => setEditing((open) => !open)}>
+          <ActionButton label={t`Edit this message`} onClick={() => setEditing((open) => !open)}>
             <Icon d={ICON.edit} />
           </ActionButton>
         )}
 
         {canPinMessages && (
           <ActionButton
-            label={isPinned ? 'Unpin this message' : 'Pin this message'}
+            label={isPinned ? t`Unpin this message` : t`Pin this message`}
             pressed={isPinned}
             onClick={() => togglePinned(message.eventId).catch(console.error)}
           >
@@ -679,7 +700,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
 
         {mayDelete && (
           <ActionButton
-            label="Delete this message"
+            label={t`Delete this message`}
             onClick={() => setConfirmingDelete((open) => !open)}
           >
             <Icon d={ICON.delete} />
