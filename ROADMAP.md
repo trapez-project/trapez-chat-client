@@ -14,9 +14,12 @@ Last reviewed: 2026-12-20
 ## Where the project stands
 
 Trapez is an early-stage prototype. It is a working Matrix client: you can register,
-create channels and DMs, send formatted messages and files, and use threads. It is
-**not** yet a product. There is no encryption, nobody is rung when a call
-starts, and until very recently there were no automated tests.
+create channels and conversations, send formatted messages and files, use threads, and
+call each other with sound, camera and a shared screen. Conversations and private
+channels are end-to-end encrypted. Calls are not yet: they are encrypted on the way to
+the media server, which can see them. It is **not** yet a product: it has been run by the
+people building it, not yet set up by somebody new, and not yet used by a team for its
+daily work.
 
 The sections below are honest about that.
 
@@ -86,6 +89,7 @@ The things whose absence stops anyone from using Trapez daily.
 | ✅ | **A client that remembers.** What has been synced is kept in IndexedDB instead of being fetched again on every page load — and deleted when you sign out. The groundwork encryption needs, see [doc/security.md](doc/security.md) |
 | ✅ | **The encryption engine runs**, and a message this device cannot read says so instead of vanishing ([doc/encryption.md](doc/encryption.md)) |
 | ✅ | **End-to-end encryption for conversations and private channels.** A conversation is encrypted always, a private channel unless somebody turns it off in the dialogue that creates it, an open channel never. Decided when the room is made, because a room switched on later keeps what was said before the switch in plaintext for good. Rooms that already existed are left as they are ([doc/encryption.md](doc/encryption.md)) |
+| 📋 | **End-to-end encryption for calls.** Today a call is encrypted on the way to the media server, and the media server can see and hear it. It runs on your own machine, but it is not the end-to-end promise the messages in the same room carry. MatrixRTC has a scheme for this: each participant encrypts what it sends with a key of its own and hands that key to the others over encrypted device messages, so the media server forwards what it cannot open. matrix-js-sdk already does the key handling (`manageMediaKeys`). What is left is connecting it to LiveKit's end-to-end encryption in the browser, and testing it in all four browsers before anybody is told a call is private ([doc/calls.md](doc/calls.md#who-is-allowed-to-hear-a-call)) |
 | ✅ | **Cross-signing and a recovery key.** One key, shown once, that brings the signing keys and the message history back on the next device. The server stores them and cannot open them ([doc/encryption.md](doc/encryption.md)) |
 | ✅ | **Verifying one device from another.** Seven pictures on both screens, and a person to compare them — the only part of this that a server cannot forge ([doc/encryption.md](doc/encryption.md)) |
 | ✅ | **The room says which mode it is in**, beside its name: two words, and a sentence behind them saying what they mean and what they cost. Not a padlock alone — clients disagree about what one means, and some use it for "invitation only", which here is not the same thing |
