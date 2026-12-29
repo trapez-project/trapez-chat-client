@@ -128,6 +128,72 @@ export function memberIdFor(userId: string, deviceId: string): string {
   return `${userId}:${deviceId}`
 }
 
+// ── Somebody arriving after the call began ───────────────────────────────────
+
+/**
+ * Where a membership carries the moment its member joined the call.
+ *
+ * A sticky membership (MSC4354) has no join time of its own: the SDK takes
+ * the event's, and every membership sent again for the same member is a new
+ * event. That is fine until a membership has to be sent again — see
+ * `announcementFor` — because then the person who has been in the call for
+ * ten minutes looks as if they arrived a moment ago: their tile moves to the
+ * end, and a ring sent in between looks like the start of the call rather
+ * than somebody joining one. So the client writes the time down itself, in
+ * the membership's application data, where it survives being sent again.
+ */
+export const JOINED_AT_KEY = 'chat.trapez.joined_ts'
+
+/**
+ * How many times a membership has been sent again for latecomers.
+ *
+ * The SDK sends nothing it has sent already: a membership whose content has
+ * not changed is not sent again. The count is what changes.
+ */
+export const ANNOUNCEMENT_KEY = 'chat.trapez.announcement'
+
+/**
+ * When this member joined the call: what their membership says, or else
+ * when it was sent.
+ */
+export function joinedAtOf(membership: CallMembership): number {
+  const written = (membership.applicationData as Record<string, unknown> | undefined)?.[JOINED_AT_KEY]
+  return typeof written === 'number' && Number.isFinite(written) ? written : membership.createdTs()
+}
+
+/**
+ * Whom our membership has not reached yet, in a room whose events are
+ * encrypted.
+ *
+ * In an encrypted room a membership is encrypted like a message, and a
+ * message can be read only by the devices that existed when it was sent: the
+ * key goes to them and to nobody later. A device that signs in after we
+ * joined cannot read our membership. To it, the call looks empty. It rings
+ * the room as if it were starting the call, and it never shows our picture.
+ * Found on the test instance: a phone signed in a minute after a laptop had
+ * started a call, joined it, rang, and showed only itself.
+ *
+ * What fixes it is sending the membership again once that device is there,
+ * because the key for a new event goes to every device that exists then.
+ * This answers the members to send it again for: everybody in the call now
+ * whom the last sending did not cover. `announced` holds the member ids that
+ * were in the call at the last sending.
+ *
+ * A member whose own membership we could not read until they sent it again
+ * looks new here too, though our membership reached them the first time. One
+ * sending too many costs one event; one too few costs somebody the call.
+ */
+export function announcementFor(
+  memberships: CallMembership[],
+  me: { userId: string; deviceId: string },
+  announced: ReadonlySet<string>,
+): string[] {
+  return memberships
+    .filter((membership) => !(membership.userId === me.userId && membership.deviceId === me.deviceId))
+    .map((membership) => membership.memberId)
+    .filter((memberId) => !announced.has(memberId))
+}
+
 /** What the media server can tell us about one person in the call. */
 export interface MediaPresence {
   /** They are sending no audio, either muted or not yet publishing. */
@@ -209,7 +275,7 @@ export function participantsFrom(
         userId: membership.userId,
         deviceId: membership.deviceId,
         isSelf: membership.userId === me.userId && membership.deviceId === me.deviceId,
-        joinedTs: membership.createdTs(),
+        joinedTs: joinedAtOf(membership),
         media: identity === undefined ? undefined : media.get(identity),
         mediaIdentity: identity,
       }

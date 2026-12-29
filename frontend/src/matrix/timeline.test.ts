@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest'
 import {
   CALL_ENTRY,
   buildMessages,
+  ringIntoRunningCall,
   buildThreadMessages,
   firstUnreadIndex,
   hasOlderMessages,
@@ -27,6 +28,7 @@ import {
 } from './timeline'
 import type { ReadMarker } from './timeline'
 import { POLL_ENTRY } from './polls'
+import { JOINED_AT_KEY } from './rtc'
 import { fakeEdit, fakeEvent, fakeMessage, fakeRoom, fakeThreadReply } from '@trapez-project/matrix-core/test'
 import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk'
 import type { MatrixMessage } from '../types/matrix'
@@ -831,6 +833,99 @@ describe('a call that rang in the channel', () => {
   it('rings for a minute when the ring does not say how long, and never past two', () => {
     expect(callIn([ring({ lifetime: undefined })])?.call?.expiresAt).toBe(RANG_AT + 60_000)
     expect(callIn([ring({ lifetime: 3_600_000 })])?.call?.expiresAt).toBe(RANG_AT + 120_000)
+  })
+})
+
+describe('a ring into a call that was already running', () => {
+  // Somebody joined; nobody started a call. The device that rang could not
+  // see who was in it — in an encrypted room, one that signed in after the
+  // call began — and everybody who can see more draws nothing for it.
+  const FRED = '@fred:example.org'
+  const KLAUS = '@klaus:example.org'
+  const RANG_AT = 1_700_000_000_000
+
+  const member = (sender: string, device: string, ts: number, options: { leave?: boolean; joinedAt?: number; id?: string; slot?: string } = {}) =>
+    fakeEvent({
+      id: options.id,
+      type: 'm.rtc.member',
+      sender,
+      ts,
+      content: options.leave
+        ? { slot_id: options.slot ?? 'm.call#ROOM', member: { id: `${sender}:${device}`, membership: 'leave' }, msc4354_sticky_key: `${sender}:${device}` }
+        : {
+            slot_id: options.slot ?? 'm.call#ROOM',
+            application: { type: 'm.call', ...(options.joinedAt === undefined ? {} : { [JOINED_AT_KEY]: options.joinedAt }) },
+            member: { id: `${sender}:${device}`, device_id: device, user_id: sender, membership: 'join' },
+            msc4354_sticky_key: `${sender}:${device}`,
+          },
+    })
+  const ring = (sender = KLAUS, parent?: string) =>
+    fakeEvent({
+      id: '$ring',
+      type: 'org.matrix.msc4075.rtc.notification',
+      sender,
+      ts: RANG_AT,
+      content: {
+        slot_id: 'm.call#ROOM',
+        notification_type: 'ring',
+        sender_ts: RANG_AT,
+        lifetime: 60_000,
+        'm.mentions': { user_ids: [], room: true },
+        ...(parent === undefined ? {} : { 'm.relates_to': { rel_type: 'm.reference', event_id: parent } }),
+      },
+    })
+  const roomOf = (events: MatrixEvent[], me = FRED) =>
+    ({ ...fakeRoom({ events }), myUserId: me, _unstable_getStickyEvents: () => [] }) as unknown as Room
+  const drawn = (events: MatrixEvent[], me = FRED) =>
+    buildMessages(roomOf(events, me)).some((m) => m.msgtype === CALL_ENTRY)
+
+  it('is no line for whoever was already in the call: no missed call', () => {
+    // The case from the test instance: Fred started the call, Klaus's new
+    // phone joined two minutes later and rang.
+    expect(drawn([member(FRED, 'LAPTOP', RANG_AT - 120_000), member(KLAUS, 'PHONE', RANG_AT - 1, { id: '$k' }), ring(KLAUS, '$k')])).toBe(false)
+    expect(ringIntoRunningCall(ring(KLAUS, '$k'), [member(FRED, 'LAPTOP', RANG_AT - 120_000), member(KLAUS, 'PHONE', RANG_AT - 1, { id: '$k' })])).toBe(true)
+  })
+
+  it('is no line for the one who rang either, once the membership reaches them again', () => {
+    // Sent again for the phone after it rang, but carrying when Fred joined.
+    expect(drawn([member(KLAUS, 'PHONE', RANG_AT - 1, { id: '$k' }), ring(KLAUS, '$k'), member(FRED, 'LAPTOP', RANG_AT + 1_500, { joinedAt: RANG_AT - 120_000 })], KLAUS)).toBe(false)
+  })
+
+  it('is still a call when nobody else was in it', () => {
+    expect(drawn([member(KLAUS, 'PHONE', RANG_AT - 1, { id: '$k' }), ring(KLAUS, '$k')])).toBe(true)
+  })
+
+  it('is still a call when the others joined only after it rang: that is answering', () => {
+    expect(drawn([member(KLAUS, 'PHONE', RANG_AT - 1, { id: '$k' }), ring(KLAUS, '$k'), member(FRED, 'LAPTOP', RANG_AT + 3_000)])).toBe(true)
+  })
+
+  it('is still a call when the one who was there had left again, or their membership had run out', () => {
+    expect(drawn([
+      member(FRED, 'LAPTOP', RANG_AT - 120_000),
+      member(FRED, 'LAPTOP', RANG_AT - 60_000, { leave: true }),
+      ring(KLAUS),
+    ])).toBe(true)
+    expect(drawn([member(FRED, 'LAPTOP', RANG_AT - 3_600_000), ring(KLAUS)])).toBe(true)
+  })
+
+  it('counts somebody who left and came back before the ring', () => {
+    expect(drawn([
+      member(FRED, 'LAPTOP', RANG_AT - 120_000),
+      member(FRED, 'LAPTOP', RANG_AT - 60_000, { leave: true }),
+      member(FRED, 'LAPTOP', RANG_AT - 30_000),
+      ring(KLAUS),
+    ])).toBe(false)
+  })
+
+  it("does not count the ringer's own device, but does count their other one", () => {
+    // Klaus on the laptop all along, then on the phone as well.
+    expect(drawn([member(KLAUS, 'LAPTOP', RANG_AT - 120_000), member(KLAUS, 'PHONE', RANG_AT - 1, { id: '$k' }), ring(KLAUS, '$k')])).toBe(false)
+    // Without the membership the ring belongs to, everything the ringer sent is left out.
+    expect(drawn([member(KLAUS, 'LAPTOP', RANG_AT - 120_000), ring(KLAUS)])).toBe(true)
+  })
+
+  it('does not count somebody in a different call', () => {
+    expect(drawn([member(FRED, 'LAPTOP', RANG_AT - 120_000, { slot: 'm.call#OTHER' }), ring(KLAUS)])).toBe(true)
   })
 })
 
