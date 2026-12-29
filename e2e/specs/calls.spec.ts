@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { registerUser } from '../fixtures/synapse'
 import { createChannel, joinChannel, openChannel, signIn, timeline } from '../fixtures/app'
+import { bytesOverheard, difference, eavesdrop, thumbnail, watchForCallRoom } from '../fixtures/livekit'
 
 /**
  * Voice calls, through the whole chain and nothing faked but the microphone.
@@ -239,6 +240,127 @@ test.describe('Calls', () => {
     // The camera is asked for when it is wanted, which also shows the probe works.
     await callBar(page).getByRole('button', { name: 'Turn camera on' }).click()
     await expect.poll(asked).toContain('camera')
+  })
+
+  test('a call in an encrypted conversation is end-to-end encrypted: the two in it see each other, and the media server sees nothing', async ({
+    browser,
+  }) => {
+    // What whoever runs the media server could do: let themselves into the
+    // call with the server's own key, and look. In an encrypted conversation
+    // the frames reach them and cannot be turned into a picture; the two
+    // people in the call, who have each other's keys, see each other.
+    test.setTimeout(240_000)
+
+    const [alice, bob] = await Promise.all([registerUser('private'), registerUser('privately')])
+    const aliceContext = await browser.newContext()
+    const bobContext = await browser.newContext()
+    const operatorContext = await browser.newContext()
+    const alicePage = await aliceContext.newPage()
+    const bobPage = await bobContext.newPage()
+    const operatorPage = await operatorContext.newPage()
+    const callRoom = watchForCallRoom(alicePage)
+
+    try {
+      await signIn(alicePage, alice)
+      await signIn(bobPage, bob)
+      await alicePage.getByRole('button', { name: 'New direct message', exact: true }).click()
+      await alicePage.getByPlaceholder('alice  or  alice, karl').fill(bob.username)
+      await alicePage.getByRole('button', { name: 'Start conversation' }).click()
+      await expect(alicePage.getByRole('button', { name: 'Encryption: Encrypted' })).toBeVisible({ timeout: 30_000 })
+      await bobPage.getByRole('button', { name: new RegExp(alice.username) }).first().click({ timeout: 30_000 })
+      await expect(bobPage.getByPlaceholder(/^Message #/)).toBeVisible({ timeout: 20_000 })
+
+      await alicePage.getByRole('button', { name: 'Start call' }).click()
+      await expect(callBar(alicePage).getByRole('status')).toHaveText('Connected', { timeout: 30_000 })
+      await bobPage.getByRole('button', { name: /^Join call/ }).click({ timeout: 30_000 })
+      await expect(callBar(bobPage).getByRole('status')).toHaveText('Connected', { timeout: 30_000 })
+
+      // Each side is told, and only once it is true for both.
+      for (const page of [alicePage, bobPage]) {
+        await expect(callBar(page).getByText('End-to-end encrypted')).toBeVisible({ timeout: 30_000 })
+      }
+
+      await alicePage.getByRole('button', { name: 'Turn camera on' }).click()
+
+      // Bob sees what Alice's camera sees: her frames, opened with her key.
+      await expect
+        .poll(
+          async () => {
+            const [sent, received] = [await thumbnail(alicePage, 'video'), await thumbnail(bobPage, 'video')]
+            return sent === null || received === null ? 255 : difference(sent, received)
+          },
+          { timeout: 30_000 },
+        )
+        .toBeLessThan(4)
+
+      // The media server's view: the same frames, and no key.
+      await eavesdrop(operatorPage, callRoom()!)
+      await expect.poll(() => bytesOverheard(operatorPage), { timeout: 30_000 }).toBeGreaterThan(20_000)
+      for (let second = 0; second < 10; second++) {
+        await operatorPage.waitForTimeout(1_000)
+        const [sent, overheard] = [await thumbnail(alicePage, 'video'), await thumbnail(operatorPage, 'video')]
+        // Nothing that can be shown, or nothing like the picture.
+        if (overheard !== null && sent !== null) expect(difference(sent, overheard)).toBeGreaterThan(20)
+      }
+
+      // Nobody in the call was shown a listener: the media server can hide
+      // one, which is why the encryption has to hold without anybody seeing.
+      await expect(callBar(alicePage).getByRole('list', { name: 'In this call' }).getByRole('listitem')).toHaveCount(2)
+    } finally {
+      await aliceContext.close()
+      await bobContext.close()
+      await operatorContext.close()
+    }
+  })
+
+  test('the media server sees a call in a channel that is not encrypted, which is what shows the check above can see', async ({
+    browser,
+  }) => {
+    // The control for the test above. Without it, "the media server sees no
+    // picture" could just as well mean the check cannot see pictures at all.
+    test.setTimeout(240_000)
+
+    const [alice, bob] = await Promise.all([registerUser('open'), registerUser('openly')])
+    const channel = `open-call-${Date.now().toString(36)}`
+    const aliceContext = await browser.newContext()
+    const bobContext = await browser.newContext()
+    const operatorContext = await browser.newContext()
+    const alicePage = await aliceContext.newPage()
+    const bobPage = await bobContext.newPage()
+    const operatorPage = await operatorContext.newPage()
+    const callRoom = watchForCallRoom(alicePage)
+
+    try {
+      await signIn(alicePage, alice)
+      await signIn(bobPage, bob)
+      await createChannel(alicePage, channel, { isPublic: true })
+      await joinChannel(bobPage, channel)
+      await openChannel(alicePage, channel)
+
+      await alicePage.getByRole('button', { name: 'Start call' }).click()
+      await expect(callBar(alicePage).getByRole('status')).toHaveText('Connected', { timeout: 30_000 })
+      await bobPage.getByRole('button', { name: /^Join call/ }).click({ timeout: 30_000 })
+      await expect(callBar(bobPage).getByRole('status')).toHaveText('Connected', { timeout: 30_000 })
+
+      // A call in a channel that is not encrypted makes no claim.
+      await expect(callBar(alicePage).getByText(/end-to-end/i)).toHaveCount(0)
+
+      await alicePage.getByRole('button', { name: 'Turn camera on' }).click()
+      await eavesdrop(operatorPage, callRoom()!)
+      await expect
+        .poll(
+          async () => {
+            const [sent, overheard] = [await thumbnail(alicePage, 'video'), await thumbnail(operatorPage, 'video')]
+            return sent === null || overheard === null ? 255 : difference(sent, overheard)
+          },
+          { timeout: 30_000 },
+        )
+        .toBeLessThan(4)
+    } finally {
+      await aliceContext.close()
+      await bobContext.close()
+      await operatorContext.close()
+    }
   })
 
   test('the call outlives walking into another channel', async ({ page }) => {

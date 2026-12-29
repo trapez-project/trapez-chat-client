@@ -25,6 +25,11 @@ const { FakeRoom, FakeParticipant } = vi.hoisted(() => {
     isCameraEnabled = false
     isScreenShareEnabled = false
     publications = new Map<string, { isMuted: boolean; track: unknown }>()
+    // Not an encrypted call: nothing here is about encryption.
+    isEncrypted = false
+    get trackPublications() {
+      return this.publications
+    }
     constructor(identity: string) {
       this.identity = identity
     }

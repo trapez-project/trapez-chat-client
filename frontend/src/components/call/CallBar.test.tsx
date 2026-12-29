@@ -111,6 +111,45 @@ describe('the call bar', () => {
     expect(people[1]).toHaveTextContent('muted')
   })
 
+  it('says a call is end-to-end encrypted only while it is, for everybody', () => {
+    renderWithMatrix(<CallBar />, {
+      ...inACall,
+      callEncryption: 'everybody',
+      callParticipants: [participant({ userId: '@bob:example.org', media: mediaPresence() })],
+    })
+    expect(screen.getByText('End-to-end encrypted')).toBeInTheDocument()
+    expect(screen.queryByText('Not end-to-end encrypted for everybody')).not.toBeInTheDocument()
+    expect(screen.getByRole('listitem')).not.toHaveTextContent('not encrypted')
+  })
+
+  it('says so when somebody in an encrypted call sends unencrypted, and marks them', () => {
+    // Another client in the same channel that does not encrypt: the media
+    // server can hear that person, so the bar must not claim the call is
+    // private.
+    renderWithMatrix(<CallBar />, {
+      ...inACall,
+      callEncryption: 'not-everybody',
+      callParticipants: [
+        participant({ userId: '@alice:example.org', isSelf: true, media: mediaPresence() }),
+        participant({ userId: '@bob:example.org', media: mediaPresence({ encrypted: false }) }),
+      ],
+    })
+    expect(screen.getByText('Not end-to-end encrypted for everybody')).toBeInTheDocument()
+    expect(screen.queryByText('End-to-end encrypted')).not.toBeInTheDocument()
+    const [alice, bob] = screen.getAllByRole('listitem')
+    expect(alice).not.toHaveTextContent('not encrypted')
+    expect(bob).toHaveTextContent('not encrypted')
+  })
+
+  it('says nothing about encryption in a channel that is not encrypted', () => {
+    renderWithMatrix(<CallBar />, {
+      ...inACall,
+      callEncryption: 'none',
+      callParticipants: [participant({ userId: '@bob:example.org', media: mediaPresence({ encrypted: false }) })],
+    })
+    expect(screen.queryByText(/encrypted/)).not.toBeInTheDocument()
+  })
+
   it('says a member is still joining rather than guessing they are muted', () => {
     // Matrix knows they joined before the media server has seen them. Drawing
     // that as "muted" would be a statement we cannot make.

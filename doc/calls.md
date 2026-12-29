@@ -549,13 +549,90 @@ Two consequences, both deliberate:
   That is the right way round, and it is checked rather than assumed — see
   below.
 
-What this does **not** give you is end-to-end encryption of the media. The SFU
-forwards streams it can see. MatrixRTC has a per-member encryption scheme that
-changes this, and it belongs with the rest of the encryption work in
-[M3](../ROADMAP.md#m3--security-and-compliance), not here. Until then, the
-honest statement is: the media is encrypted in transit, and the server you own
-can see it. That sentence belongs in front of anyone deciding whether to use
-this for a conversation that matters.
+Who may *join* is one question. Who can *hear* the media on its way through is
+another, and the next section answers it.
+
+## End-to-end encryption
+
+**A call in an encrypted conversation or channel is end-to-end encrypted. A
+call in a channel that is not encrypted is not.** There is no switch for it:
+the call carries the promise the channel already makes for its messages. In a
+channel that is not encrypted the media is encrypted on the way to the media
+server, as every WebRTC connection is, and the media server can see and hear
+it. That holds even though the server is your own, and it is the sentence to
+put in front of anybody deciding where to talk about something that matters.
+
+### How it works
+
+Each person in the call encrypts what they send with a key of their own. The
+key never travels to the media server. matrix-js-sdk sends it to every device in
+the call as an encrypted device message, the same way the keys to a room's
+messages travel. LiveKit then encrypts each frame in the browser, before it
+leaves, and the receiving browser opens it with the sender's key. The media
+server forwards frames it cannot open.
+
+- **Somebody who leaves loses the key.** The moment anybody leaves, everybody
+  makes a new key and sends it to the people still there. The old one is
+  retired a second later, so the person who left cannot open anything said
+  after.
+- **Somebody who joins gets a new key too, mostly.** A newcomer cannot open
+  what was sent before they arrived, because the key changes when they join.
+  The exception is a key less than ten seconds old, which is passed on instead,
+  so that five people arriving together do not cause five changes. Somebody who
+  recorded the encrypted stream before joining could therefore open at most the
+  last ten seconds before they joined. Those are the SDK's defaults, and Trapez
+  keeps them.
+- **The encryption runs in a worker that ships with the client.** The page
+  loads it from its own server; nothing comes from anywhere else, and the
+  page's policy (`worker-src 'self' blob:`) would refuse it if it did. A call in
+  a channel that is not encrypted never loads it.
+- **There is nothing to configure on the server.** LiveKit forwards what it is
+  given and needs no setting for this.
+
+### What the call bar says
+
+- **End-to-end encrypted**, with a lock, once everybody's media goes out
+  encrypted. Each person's media says whether it is, on its way through the
+  media server.
+- **Not end-to-end encrypted for everybody**, when somebody in the call sends
+  unencrypted media. Trapez never does that in an encrypted channel, but
+  another Matrix client might. That person is marked *not encrypted* in the
+  list of people, because the media server can hear and see them.
+- **Nothing** in a channel that is not encrypted. The channel's header already
+  says so.
+
+A browser that cannot encrypt a call is not let into one. It gets a sentence
+naming the browsers that can, and nobody is told it joined. Quietly joining
+without the encryption would break the promise for everybody else in the call.
+
+### What the media server still knows
+
+The encryption covers what is said and shown, not the fact of the call. The
+media server still knows who is in a call, from when to when, and how much each
+person sends. It also knows *when* somebody speaks, because the browser marks
+each sound packet with how loud it is, outside the encrypted part, and that is
+how the call bar shows who is speaking. What they say, it does not hear.
+
+### Joining a call that is already running
+
+The newcomer hears and sees the others about a second or two after joining,
+once the keys have arrived. Until then, frames that cannot be opened are
+dropped, never played. In an encrypted channel the others also send their
+membership again for a newcomer (see
+[Joining late, in an encrypted room](#joining-late-in-an-encrypted-room)), and
+the keys go to the people a device can see in the call, so the two fixes
+depend on each other.
+
+### How it is tested
+
+The browser suite does what the operator of the media server could do: it lets
+itself into an encrypted call with the server's own key, as a hidden
+participant, and looks. The frames reach it, and the test checks that they do,
+but it cannot turn them into a picture. The two people in the call see each
+other's camera at the same moment. A second test runs the same check against a
+call in a channel that is not encrypted and sees the picture, which shows that
+the first one would notice if the encryption were missing. Both run in Chromium
+on every pull request. Firefox and Safari are on the hand-checked list below.
 
 ## The three services
 
@@ -774,12 +851,12 @@ Calls touch the parts of a browser where the differences are real:
 `getUserMedia`, autoplay policy, device enumeration, WebRTC. So this is a
 checklist somebody walks through, not a claim.
 
-| Browser | Voice call | Camera | Blur | Screen | Device pickers | Notes |
-|---|---|---|---|---|---|---|
-| Chrome / Chromium | — | — | — | — | — | |
-| Firefox | — | — | — | — | — | |
-| Safari (macOS) | — | — | — | — | — | Expected to need *Let the sound through* |
-| Safari (iOS) | — | — | — | — | — | iOS Safari cannot share a screen at all. Needs a real certificate: a tunnel is not enough, and nor is a hosts file. See [Testing between two machines](#testing-between-two-machines) |
+| Browser | Voice call | Camera | Blur | Screen | Device pickers | Encrypted call | Notes |
+|---|---|---|---|---|---|---|---|
+| Chrome / Chromium | — | — | — | — | — | — | |
+| Firefox | — | — | — | — | — | — | |
+| Safari (macOS) | — | — | — | — | — | — | Expected to need *Let the sound through* |
+| Safari (iOS) | — | — | — | — | — | — | iOS Safari cannot share a screen at all. Needs a real certificate: a tunnel is not enough, and nor is a hosts file. See [Testing between two machines](#testing-between-two-machines) |
 
 While walking a row, these are the things worth doing on purpose, because
 none of them can go wrong in the automated suite:
@@ -797,6 +874,10 @@ none of them can go wrong in the automated suite:
 5. **Turn the blur on with the camera off, then the camera on**, and watch the
    other side: the first picture to arrive should already be blurred. Then
    look at how smooth the picture is with the blur on and off.
+6. **Call in an encrypted conversation**, and check that the bar says *End-to-end
+   encrypted* on both sides and that each hears and sees the other. Then have a
+   third device sign in and join: within a couple of seconds it should hear
+   and see everybody, and the bar should still say the same.
 
 Four rows, and they are the four that matter. Anything more exotic —
 another engine, an older release, a phone nobody here owns — is a report we

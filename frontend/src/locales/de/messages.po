@@ -584,6 +584,10 @@ msgid "Call in {roomName}"
 msgstr "Anruf in {roomName}"
 
 #: src/matrix/rtc.ts
+msgid "Calls in this channel are end-to-end encrypted, and this browser cannot encrypt one. Open Trapez in a current version of Chrome, Edge, Firefox or Safari to join."
+msgstr "Anrufe in diesem Kanal sind Ende-zu-Ende-verschlüsselt, und dieser Browser kann einen Anruf nicht verschlüsseln. Öffnen Sie Trapez in einer aktuellen Version von Chrome, Edge, Firefox oder Safari, um teilzunehmen."
+
+#: src/matrix/rtc.ts
 msgid "Calls need a secure connection. Open Trapez over https, or over the address localhost on this machine — over a plain address a browser gives out neither a microphone nor the means to identify who is in the call."
 msgstr "Anrufe brauchen eine sichere Verbindung. Öffnen Sie Trapez über https oder auf diesem Rechner über die Adresse localhost – über eine einfache Adresse gibt ein Browser weder ein Mikrofon heraus noch die Mittel, festzustellen, wer am Anruf teilnimmt."
 
@@ -951,6 +955,7 @@ msgstr "Umfrage beenden"
 msgid "End the poll now? Nobody can vote after that."
 msgstr "Die Umfrage jetzt beenden? Danach kann niemand mehr abstimmen."
 
+#: src/components/call/CallBar.tsx
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "End-to-end encrypted"
 msgstr "Ende-zu-Ende-verschlüsselt"
@@ -1577,9 +1582,18 @@ msgstr "Nicht anonym: Alle in dieser Unterhaltung werden sehen, wer was gewählt
 msgid "Not connected"
 msgstr "Nicht verbunden"
 
+#. After a name in a call: what they send is not encrypted end to end
+#: src/components/call/CallBar.tsx
+msgid "not encrypted"
+msgstr "nicht verschlüsselt"
+
 #: src/matrix/roomMode.ts
 msgid "Not encrypted"
 msgstr "Nicht verschlüsselt"
+
+#: src/components/call/CallBar.tsx
+msgid "Not end-to-end encrypted for everybody"
+msgstr "Nicht für alle Ende-zu-Ende-verschlüsselt"
 
 #: src/components/DeviceVerification.tsx
 msgid "Not now"
@@ -2169,6 +2183,10 @@ msgstr "Zur Unterhaltung springen"
 #: src/components/ChannelToolbar.tsx
 msgid "Some channels are muted"
 msgstr "Einige Kanäle sind stummgeschaltet"
+
+#: src/components/call/CallBar.tsx
+msgid "Somebody in this call sends unencrypted media, which the media server can hear and see. They are marked in the list."
+msgstr "Jemand in diesem Anruf sendet unverschlüsselt. Der Medienserver kann diese Person hören und sehen. Sie ist in der Liste markiert."
 
 #: src/matrix/roomMode.ts
 msgid "Somebody who joins later can read what was said before they arrived."
@@ -2900,6 +2918,10 @@ msgstr "Warten auf Ihr anderes Gerät. Öffnen Sie dort Trapez und nehmen Sie an
 #: src/components/modals/LeaveRoomModal.tsx
 msgid "Warning: this action cannot be undone without server admin access."
 msgstr "Achtung: Das lässt sich ohne Administrationszugang zum Server nicht rückgängig machen."
+
+#: src/components/call/CallBar.tsx
+msgid "What is said and shown in this call is encrypted on each device, and the media server passes on what it cannot open."
+msgstr "Was in diesem Anruf gesagt und gezeigt wird, verschlüsselt jedes Gerät selbst. Der Medienserver leitet weiter, was er nicht öffnen kann."
 
 #: src/components/modals/InviteModal.tsx
 msgid "What may they read of this channel?"

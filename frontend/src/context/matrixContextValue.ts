@@ -13,7 +13,7 @@ import type { CryptoProblem } from '../matrix/crypto'
 import type { SessionWorkerProblem } from '../matrix/sessionWorker'
 import type { VerificationProblem, VerificationView } from '../matrix/verification'
 import type { RecoveryProblem, RecoverySetUp, RecoveryState } from '../matrix/recovery'
-import type { CallParticipant, CallProblem, IncomingCall } from '../matrix/rtc'
+import type { CallEncryption, CallParticipant, CallProblem, IncomingCall } from '../matrix/rtc'
 import type { CallStatus, DeviceChoice, VideoSource } from '../matrix/callMedia'
 import type { ThumbnailMethod } from '../matrix/media'
 import type {
@@ -273,6 +273,8 @@ export interface MatrixContextValue {
   /** This device was found too slow to blur, and the blur is not offered. */
   callBlurTooSlow: boolean
   callSharingScreen: boolean
+  /** How far the call we are in is encrypted end to end. */
+  callEncryption: CallEncryption
   /**
    * What went wrong with the call, as a code. `explainCallProblem` puts it in
    * words where it is shown, so the words follow the page's language.

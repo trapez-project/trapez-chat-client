@@ -221,6 +221,7 @@ export function fakeMatrix(overrides: Partial<MatrixContextValue> = {}): MatrixC
     callBlurStarting: false,
     callBlurTooSlow: false,
     callSharingScreen: false,
+    callEncryption: 'none',
     callProblem: null,
     roomCallPeople: 0,
     inRoomCall: false,

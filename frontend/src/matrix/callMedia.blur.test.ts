@@ -49,6 +49,9 @@ const { FakeRoom, steps, blur } = vi.hoisted(() => {
     isSpeaking = false
     isCameraEnabled = false
     isScreenShareEnabled = false
+    // Not an encrypted call: nothing here is about encryption.
+    trackPublications = new Map()
+    isEncrypted = false
     camera: FakeCamera | null = null
     cameraMuted = false
     getTrackPublication(source: string) {
