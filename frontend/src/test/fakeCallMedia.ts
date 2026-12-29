@@ -4,11 +4,11 @@ import {
   type CallMediaState,
   type VideoSource,
 } from '../matrix/callMedia'
-import { CallError, type MediaPresence } from '../matrix/rtc'
+import { CallError, type CallKeySource, type MediaPresence } from '../matrix/rtc'
 
 /** A person doing nothing in particular, with whatever the test cares about. */
 export function mediaPresence(overrides: Partial<MediaPresence> = {}): MediaPresence {
-  return { muted: false, speaking: false, camera: false, sharing: false, ...overrides }
+  return { muted: false, encrypted: true, speaking: false, camera: false, sharing: false, ...overrides }
 }
 
 /**
@@ -24,7 +24,7 @@ export class FakeCallMedia implements CallMedia {
   private listeners = new Set<() => void>()
 
   /** What the test can check afterwards. */
-  readonly connects: { url: string; token: string }[] = []
+  readonly connects: { url: string; token: string; keys?: CallKeySource }[] = []
   disconnects = 0
   startAudioCalls = 0
   container: HTMLElement | null = null
@@ -74,8 +74,16 @@ export class FakeCallMedia implements CallMedia {
     })
   }
 
-  async connect(url: string, token: string): Promise<void> {
-    this.connects.push({ url, token })
+  /** Set to play a browser that cannot encrypt a call. */
+  encryptionUnsupported = false
+
+  canEncrypt(): boolean {
+    return !this.encryptionUnsupported
+  }
+
+  async connect(url: string, token: string, keys?: CallKeySource): Promise<void> {
+    this.connects.push({ url, token, keys })
+    this.emit({ encrypted: keys !== undefined })
     if (this.failConnect !== null) {
       const failure = this.failConnect
       this.emit({ status: 'failed' })

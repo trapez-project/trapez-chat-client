@@ -65,6 +65,7 @@ function fakeClient(
     ensureRtcSlotOpen: vi.fn().mockResolvedValue(undefined),
     on: vi.fn((_event: string, handler: () => void) => listeners.add(handler)),
     off: vi.fn((_event: string, handler: () => void) => listeners.delete(handler)),
+    reemitEncryptionKeys: vi.fn(),
   }
   // Kept apart by event name, as the real client keeps them. The hook now
   // listens for two different things here — a room arriving and a message
@@ -147,6 +148,58 @@ function setUp(
 function aMember(userId: string, deviceId: string) {
   return { memberId: `${userId}:${deviceId}`, userId, deviceId, backendIdentities: [], createdTs: () => 1000 }
 }
+
+describe('a call in an encrypted channel', () => {
+  async function joined(options: Parameters<typeof setUp>[0]) {
+    const setup = setUp(options)
+    await act(async () => {
+      await setup.hook.result.current.joinCall('!room:localhost')
+    })
+    return setup
+  }
+
+  it('is encrypted end to end: keys are made and shared, and the media connection is given them', async () => {
+    const { session, media } = await joined({ encrypted: true })
+    const [, , config] = session.join.mock.calls[0]
+    expect(config.manageMediaKeys).toBe(true)
+    expect(media.connects).toHaveLength(1)
+    expect(media.connects[0].keys).toBeDefined()
+
+    // The keys handed over are the session's: following them listens to the
+    // session, and asks it for the keys that came before.
+    const stop = media.connects[0].keys!.follow(() => {})
+    expect(session.on).toHaveBeenCalledWith('encryption_key_changed', expect.any(Function))
+    expect(session.reemitEncryptionKeys).toHaveBeenCalled()
+    stop()
+    expect(session.off).toHaveBeenCalledWith('encryption_key_changed', expect.any(Function))
+  })
+
+  it('is not encrypted in a channel that is not, and no keys are made', async () => {
+    const { session, media } = await joined({ encrypted: false })
+    const [, , config] = session.join.mock.calls[0]
+    expect(config.manageMediaKeys).toBe(false)
+    expect(media.connects[0].keys).toBeUndefined()
+  })
+
+  it('does not join in a browser that cannot encrypt, and says why', async () => {
+    const media = new FakeCallMedia()
+    media.encryptionUnsupported = true
+    const { session, hook } = await joined({ encrypted: true, media })
+    // Nobody is told we joined, and nothing goes to the media server: a call
+    // that quietly was not encrypted would break the channel's promise.
+    expect(session.join).not.toHaveBeenCalled()
+    expect(media.connects).toHaveLength(0)
+    expect(hook.result.current.callProblem).toBe('cannot-encrypt')
+  })
+
+  it('joins a channel that is not encrypted in such a browser all the same', async () => {
+    const media = new FakeCallMedia()
+    media.encryptionUnsupported = true
+    const { session, media: used } = await joined({ encrypted: false, media })
+    expect(session.join).toHaveBeenCalled()
+    expect(used.connects).toHaveLength(1)
+  })
+})
 
 describe('somebody joining after us', () => {
   // In an encrypted room a device that signed in after we joined cannot read

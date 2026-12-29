@@ -846,11 +846,14 @@ docker compose -f docker-compose.prod.yml logs -f matrix-backend
 
 ## What this stack does not include yet
 
-- **End-to-end encryption for calls.** M3. Calls are carried by a media server you
-  own, and it can see and hear the media it forwards. Conversations and private
-  channels are encrypted end to end; open channels are not, and their messages lie
-  readable on your homeserver ([doc/encryption.md](../encryption.md)). Both are
-  facts to put in front of anybody deciding what may be discussed where.
+- **End-to-end encryption for calls in open channels.** Not planned. Conversations
+  and private channels are encrypted end to end, and so are their calls: the media
+  server forwards what it cannot open, and needs no setting for it
+  ([doc/calls.md](../calls.md#end-to-end-encryption)). Open channels are not
+  encrypted. Their messages lie readable on your homeserver
+  ([doc/encryption.md](../encryption.md)), and the media server can see and hear
+  their calls. Both are facts to put in front of anybody deciding what may be
+  discussed where.
 - **A TURN server.** LiveKit has one built in and it is switched off: the two
   media ports above cover everything short of a network that allows nothing but
   443 outbound. [doc/calls.md](../calls.md#getting-through-a-firewall) says

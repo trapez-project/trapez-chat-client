@@ -584,6 +584,10 @@ msgid "Call in {roomName}"
 msgstr ""
 
 #: src/matrix/rtc.ts
+msgid "Calls in this channel are end-to-end encrypted, and this browser cannot encrypt one. Open Trapez in a current version of Chrome, Edge, Firefox or Safari to join."
+msgstr "Anrufe in diesem Kanal sind Ende-zu-Ende-verschlüsselt, und dieser Browser kann einen Anruf nicht verschlüsseln. Öffne Trapez in einer aktuellen Version von Chrome, Edge, Firefox oder Safari, um teilzunehmen."
+
+#: src/matrix/rtc.ts
 msgid "Calls need a secure connection. Open Trapez over https, or over the address localhost on this machine — over a plain address a browser gives out neither a microphone nor the means to identify who is in the call."
 msgstr "Anrufe brauchen eine sichere Verbindung. Öffne Trapez über https oder auf diesem Rechner über die Adresse localhost – über eine einfache Adresse gibt ein Browser weder ein Mikrofon heraus noch die Mittel, festzustellen, wer am Anruf teilnimmt."
 
@@ -951,6 +955,7 @@ msgstr ""
 msgid "End the poll now? Nobody can vote after that."
 msgstr ""
 
+#: src/components/call/CallBar.tsx
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "End-to-end encrypted"
 msgstr ""
@@ -1577,8 +1582,17 @@ msgstr ""
 msgid "Not connected"
 msgstr ""
 
+#. After a name in a call: what they send is not encrypted end to end
+#: src/components/call/CallBar.tsx
+msgid "not encrypted"
+msgstr ""
+
 #: src/matrix/roomMode.ts
 msgid "Not encrypted"
+msgstr ""
+
+#: src/components/call/CallBar.tsx
+msgid "Not end-to-end encrypted for everybody"
 msgstr ""
 
 #: src/components/DeviceVerification.tsx
@@ -2168,6 +2182,10 @@ msgstr ""
 
 #: src/components/ChannelToolbar.tsx
 msgid "Some channels are muted"
+msgstr ""
+
+#: src/components/call/CallBar.tsx
+msgid "Somebody in this call sends unencrypted media, which the media server can hear and see. They are marked in the list."
 msgstr ""
 
 #: src/matrix/roomMode.ts
@@ -2899,6 +2917,10 @@ msgstr "Warten auf dein anderes Gerät. Öffne dort Trapez und nimm an."
 
 #: src/components/modals/LeaveRoomModal.tsx
 msgid "Warning: this action cannot be undone without server admin access."
+msgstr ""
+
+#: src/components/call/CallBar.tsx
+msgid "What is said and shown in this call is encrypted on each device, and the media server passes on what it cannot open."
 msgstr ""
 
 #: src/components/modals/InviteModal.tsx

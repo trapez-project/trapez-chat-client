@@ -17,9 +17,11 @@ import {
   JOINED_AT_KEY,
   RING_LIFETIME_MS,
   announcementFor,
+  callEncryptionOf,
   canJoinCalls,
   membersMayJoinCalls,
   includesSelf,
+  keySourceFrom,
   livekitUrlFrom,
   memberIdFor,
   nextRingExpiry,
@@ -345,6 +347,16 @@ export function useCall(
         return
       }
 
+      // A call in an encrypted channel is encrypted end to end, with no
+      // switch: it is what the channel promises, and a call that quietly was
+      // not would break that promise for everybody in it. A browser that
+      // cannot do it is told so before anybody is told it joined.
+      const encrypted = room.hasEncryptionStateEvent()
+      if (encrypted && !media.canEncrypt()) {
+        setCallProblem('cannot-encrypt')
+        return
+      }
+
       setCallProblem(null)
       setJoining(true)
       // A ring for this call is spent the moment we act on it — whether we
@@ -393,6 +405,10 @@ export function useCall(
           unstableSendStickyEvents: true,
           // When we joined, kept through every sending of the membership.
           applicationData: { [JOINED_AT_KEY]: joinedAt },
+          // Make a key for what we send, hand it to everybody in the call
+          // over encrypted device messages, and replace it when somebody
+          // leaves. Only in an encrypted channel.
+          manageMediaKeys: encrypted,
         })
         joinedSession.current = session
 
@@ -421,7 +437,7 @@ export function useCall(
         }
 
         try {
-          await media.connect(url, jwt)
+          await media.connect(url, jwt, encrypted ? keySourceFrom(session) : undefined)
         } catch (error) {
           // No microphone is survivable: the person is in the call and can
           // listen. Anything else means there is no call to be in.
@@ -738,6 +754,10 @@ export function useCall(
     () => participantsFrom(callMemberships, me, mediaState.people),
     [callMemberships, me, mediaState.people],
   )
+  const callEncryption = useMemo(
+    () => callEncryptionOf(mediaState.encrypted, mediaState.people.values()),
+    [mediaState.encrypted, mediaState.people],
+  )
 
   return {
     /** The room whose call we are in, or `null`. Not the room on screen. */
@@ -769,6 +789,8 @@ export function useCall(
     callBlurTooSlow: mediaState.blurTooSlow,
     /** We are showing our screen. */
     callSharingScreen: mediaState.sharingScreen,
+    /** How far the call is encrypted end to end. */
+    callEncryption,
     /** What went wrong, in words, or `null`. */
     callProblem,
     /** A call ringing on this device, waiting to be answered, or `undefined`. */

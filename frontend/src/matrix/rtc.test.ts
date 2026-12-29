@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { CallMembership, Transport } from 'matrix-js-sdk/lib/matrixrtc'
+import type { CallMembership, MatrixRTCSession, Transport } from 'matrix-js-sdk/lib/matrixrtc'
+import { MatrixRTCSessionEvent } from 'matrix-js-sdk/lib/matrixrtc'
 import { mediaPresence } from '../test/fakeCallMedia'
 import {
   CALL_EVENT_TYPES,
@@ -27,6 +28,8 @@ import {
   type CallParticipant,
   type IncomingCall,
   type MediaPresence,
+  callEncryptionOf,
+  keySourceFrom,
 } from './rtc'
 
 /**
@@ -399,7 +402,7 @@ describe('who belongs on the stage', () => {
     deviceId: 'D',
     isSelf: false,
     joinedTs: 1,
-    media: { muted: false, speaking: false, camera: true, sharing: false, ...media },
+    media: { muted: false, encrypted: true, speaking: false, camera: true, sharing: false, ...media },
     mediaIdentity: `@${name}:x:D`,
   })
 
@@ -520,5 +523,67 @@ describe('a call ringing', () => {
   it('asks for no timer when nothing is left to expire', () => {
     expect(nextRingExpiry([], 1_000)).toBeUndefined()
     expect(nextRingExpiry([ring({ expiresAt: 500 })], 1_000)).toBeUndefined()
+  })
+})
+
+describe('the keys of an encrypted call', () => {
+  // The SDK as far as the key source sees it: it says each key as an event,
+  // and says all of them again when asked.
+  type Key = [Uint8Array<ArrayBuffer>, number, unknown, string]
+  function aSession() {
+    const listeners = new Set<(...key: Key) => void>()
+    const held: Key[] = []
+    const say = (key: Key) => listeners.forEach((listener) => listener(...key))
+    const session = {
+      on: (event: string, listener: (...key: Key) => void) => {
+        if (event === MatrixRTCSessionEvent.EncryptionKeyChanged) listeners.add(listener)
+      },
+      off: (_event: string, listener: (...key: Key) => void) => listeners.delete(listener),
+      reemitEncryptionKeys: () => held.forEach(say),
+    }
+    const arrives = (bytes: number[], index: number, identity: string) => {
+      const key: Key = [new Uint8Array(bytes), index, {}, identity]
+      held.push(key)
+      say(key)
+    }
+    return { session: session as unknown as MatrixRTCSession, arrives }
+  }
+
+  it('hands over the keys that arrived before anybody listened, and those that come after', () => {
+    const { session, arrives } = aSession()
+    // Our own key is made when we join, before the media connection exists.
+    arrives([1, 2, 3], 0, 'me')
+
+    const seen: [number[], number, string][] = []
+    keySourceFrom(session).follow((key, index, identity) => seen.push([[...key], index, identity]))
+    expect(seen).toEqual([[[1, 2, 3], 0, 'me']])
+
+    arrives([4, 5], 1, 'ann')
+    expect(seen).toEqual([
+      [[1, 2, 3], 0, 'me'],
+      [[4, 5], 1, 'ann'],
+    ])
+  })
+
+  it('stops handing keys over once told to', () => {
+    const { session, arrives } = aSession()
+    const seen: string[] = []
+    const stop = keySourceFrom(session).follow((_key, _index, identity) => seen.push(identity))
+    stop()
+    arrives([9], 0, 'ann')
+    expect(seen).toEqual([])
+  })
+})
+
+describe('how far a call is encrypted', () => {
+  it('says nothing about a call in a channel that is not encrypted', () => {
+    expect(callEncryptionOf(false, [mediaPresence({ encrypted: false })])).toBe('none')
+  })
+
+  it('calls an encrypted call encrypted only while everybody in it sends encrypted', () => {
+    expect(callEncryptionOf(true, [mediaPresence(), mediaPresence()])).toBe('everybody')
+    // Another client, which does not encrypt, joined: the media server can
+    // hear that person, and the bar must not say otherwise.
+    expect(callEncryptionOf(true, [mediaPresence(), mediaPresence({ encrypted: false })])).toBe('not-everybody')
   })
 })

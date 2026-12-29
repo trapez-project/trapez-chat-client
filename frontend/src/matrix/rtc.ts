@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro'
-import type { CallMembership, Transport } from 'matrix-js-sdk/lib/matrixrtc'
-import { selectLivekitTransport } from 'matrix-js-sdk/lib/matrixrtc'
+import type { CallMembership, MatrixRTCSession, Transport } from 'matrix-js-sdk/lib/matrixrtc'
+import { MatrixRTCSessionEvent, selectLivekitTransport } from 'matrix-js-sdk/lib/matrixrtc'
 import { powerLevelOf } from './powerLevels'
 import type { PowerLevels } from './powerLevels'
 
@@ -41,6 +41,7 @@ export type CallProblem =
   | 'room-not-ready'
   | 'insecure-page'
   | 'not-allowed'
+  | 'cannot-encrypt'
 
 /** A failure with a cause the interface can explain. */
 export class CallError extends Error {
@@ -94,6 +95,8 @@ export function explainCallProblem(problem: CallProblem): string {
       return t`This channel is still loading. Try again in a moment.`
     case 'not-allowed':
       return t`This channel does not allow calls yet, and you are not allowed to change that. Ask somebody who can manage the channel to start a call once.`
+    case 'cannot-encrypt':
+      return t`Calls in this channel are end-to-end encrypted, and this browser cannot encrypt one. Open Trapez in a current version of Chrome, Edge, Firefox or Safari to join.`
     case 'insecure-page':
       return t`Calls need a secure connection. Open Trapez over https, or over the address localhost on this machine — over a plain address a browser gives out neither a microphone nor the means to identify who is in the call.`
   }
@@ -198,6 +201,15 @@ export function announcementFor(
 export interface MediaPresence {
   /** They are sending no audio, either muted or not yet publishing. */
   muted: boolean
+  /**
+   * What they send is encrypted end to end, or they send nothing yet.
+   *
+   * Only meaningful in an encrypted call. It is what their media says of
+   * itself on the way through the media server: a client that does not
+   * encrypt says so, and is drawn as not encrypted, and everybody else is
+   * still told the call is not end-to-end encrypted for everybody.
+   */
+  encrypted: boolean
   /** They are being heard right now. */
   speaking: boolean
   /**
@@ -537,4 +549,73 @@ export function nextRingExpiry(rings: IncomingCall[], now: number): number | und
     .map((ring) => ring.expiresAt)
     .filter((at) => at > now)
     .sort((a, b) => a - b)[0]
+}
+
+/**
+ * Where the media keys of an encrypted call come from.
+ *
+ * Each person in an encrypted call encrypts what they send with a key of
+ * their own, and the Matrix SDK hands that key to the others over encrypted
+ * device messages, the same way a room key for messages travels. The media
+ * server forwards what it cannot open. This is the seam between the SDK,
+ * which knows the keys, and the media connection, which uses them.
+ *
+ * `identity` is the name the media server knows the key's owner by, which is
+ * what the media connection needs to tell whose frames a key opens.
+ */
+export interface CallKeySource {
+  /**
+   * Calls `onKey` for every key known now and for every key that arrives
+   * later, our own included. Returns a way to stop.
+   */
+  follow(onKey: (key: Uint8Array<ArrayBuffer>, index: number, identity: string) => void): () => void
+}
+
+/**
+ * The keys of a joined call, as the SDK tells them.
+ *
+ * Keys can arrive before the media connection exists: our own is made when
+ * we join, and somebody else's can come in while the token is still being
+ * fetched. So following starts by asking the SDK to say every key it holds
+ * again, and nothing that arrived early is lost.
+ */
+export function keySourceFrom(
+  session: Pick<MatrixRTCSession, 'on' | 'off' | 'reemitEncryptionKeys'>,
+): CallKeySource {
+  return {
+    follow(onKey) {
+      const listener = (
+        key: Uint8Array<ArrayBuffer>,
+        index: number,
+        _member: unknown,
+        identity: string,
+      ): void => onKey(key, index, identity)
+      session.on(MatrixRTCSessionEvent.EncryptionKeyChanged, listener)
+      session.reemitEncryptionKeys()
+      return () => {
+        session.off(MatrixRTCSessionEvent.EncryptionKeyChanged, listener)
+      }
+    },
+  }
+}
+
+/**
+ * How far a call is encrypted end to end, for the call bar.
+ *
+ * - `none`: the channel is not encrypted, so neither is the call. The channel
+ *   header already says so.
+ * - `everybody`: our own media and everybody else's goes out encrypted.
+ * - `not-everybody`: somebody sends unencrypted, which our client never does
+ *   in an encrypted channel but another client might. The media server can
+ *   hear them, and the bar must not claim otherwise.
+ */
+export type CallEncryption = 'none' | 'everybody' | 'not-everybody'
+
+export function callEncryptionOf(
+  encryptedCall: boolean,
+  people: Iterable<MediaPresence>,
+): CallEncryption {
+  if (!encryptedCall) return 'none'
+  for (const person of people) if (!person.encrypted) return 'not-everybody'
+  return 'everybody'
 }

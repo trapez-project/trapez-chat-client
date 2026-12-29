@@ -31,6 +31,7 @@ export default function CallBar() {
     callBlurStarting,
     callBlurTooSlow,
     callSharingScreen,
+    callEncryption,
     callProblem,
     rooms,
     dmRooms,
@@ -127,6 +128,31 @@ export default function CallBar() {
         <span role="status" className="text-xs text-purple-200">
           {statusText(callStatus)}
         </span>
+        {/*
+          Said only of a call in an encrypted channel, and only while it is
+          true of everybody's media: somebody whose client sends unencrypted
+          can be heard by the media server, and then the bar says so instead.
+          A call in a channel that is not encrypted says nothing here; the
+          channel's header already does.
+        */}
+        {callEncryption === 'everybody' && (
+          <span
+            className="flex items-center gap-1 text-xs text-green-300"
+            title={t`What is said and shown in this call is encrypted on each device, and the media server passes on what it cannot open.`}
+          >
+            <span aria-hidden="true">🔒</span>
+            <Trans>End-to-end encrypted</Trans>
+          </span>
+        )}
+        {callEncryption === 'not-everybody' && (
+          <span
+            className="flex items-center gap-1 text-xs font-semibold text-amber-300"
+            title={t`Somebody in this call sends unencrypted media, which the media server can hear and see. They are marked in the list.`}
+          >
+            <span aria-hidden="true">🔓</span>
+            <Trans>Not end-to-end encrypted for everybody</Trans>
+          </span>
+        )}
       </div>
 
       {/*
@@ -137,7 +163,11 @@ export default function CallBar() {
       <ul aria-label={t`In this call`} className="flex flex-wrap items-center gap-2">
         {callParticipants.map((participant) => (
           <li key={participant.memberId}>
-            <ParticipantChip participant={participant} name={nameOf(participant.userId)} />
+            <ParticipantChip
+              participant={participant}
+              name={nameOf(participant.userId)}
+              encryptedCall={callEncryption !== 'none'}
+            />
           </li>
         ))}
       </ul>
@@ -326,7 +356,15 @@ function statusText(status: string): string {
   }
 }
 
-function ParticipantChip({ participant, name }: { participant: CallParticipant; name: string }) {
+function ParticipantChip({
+  participant,
+  name,
+  encryptedCall,
+}: {
+  participant: CallParticipant
+  name: string
+  encryptedCall: boolean
+}) {
   const { t } = useLingui()
   const speaking = participant.media?.speaking === true
   const muted = participant.media?.muted === true
@@ -352,6 +390,8 @@ function ParticipantChip({ participant, name }: { participant: CallParticipant; 
     participant.media?.sharing === true
       ? `, ${t({ message: 'showing their screen', comment: 'Read after a name in a call' })}`
       : ''
+  // In an encrypted call, the one person the media server can hear.
+  const unencrypted = encryptedCall && participant.media?.encrypted === false
 
   return (
     <span
@@ -361,6 +401,12 @@ function ParticipantChip({ participant, name }: { participant: CallParticipant; 
     >
       <span aria-hidden="true">{participant.media === undefined ? '⏳' : muted ? '🔇' : '🎙️'}</span>
       {name}
+      {unencrypted && (
+        <span className="font-semibold text-amber-300">
+          <span aria-hidden="true">🔓</span>{' '}
+          <Trans comment="After a name in a call: what they send is not encrypted end to end">not encrypted</Trans>
+        </span>
+      )}
       {participant.isSelf && (
         <span className="text-purple-300">
           <Trans comment="After your own name in the list of people in a call">(you)</Trans>

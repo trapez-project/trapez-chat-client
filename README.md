@@ -113,7 +113,9 @@ run in containers, so nothing is installed on the developer's machine.
   existed. The background can be blurred, on the device and with nothing loaded from
   anybody else's server ([how](doc/calls.md#blurring-the-background)). A shared screen
   takes the stage; everybody is the same size until there are more than six cameras on.
-  The call bar stays
+  A call in an encrypted conversation or channel is end-to-end encrypted:
+  the media server forwards what it cannot open, and the call bar says so
+  ([how](doc/calls.md#end-to-end-encryption)). The call bar stays
   across the top when you walk into another channel, and the channel's name takes you
   back. The page has to be `https` or `localhost`, because a browser gives the
   microphone to nothing else — [doc/calls.md](doc/calls.md) says what that means for
@@ -151,8 +153,7 @@ roadmap entry that says when it is meant to arrive.
 | **Signing in through a company identity provider** | Planned — [M3](ROADMAP.md#m3--security-and-compliance). Passwords only for now |
 | **Encryption for rooms that already existed** | Not planned, on purpose. Encryption is set when a room is made. A room switched on later leaves everything said before the switch readable on the server for ever, with no line in the conversation to show where ([why](doc/encryption.md)) |
 | **Being seen by other Matrix clients in a call** | Not planned. Ringing needs call memberships in the newer MSC4354 format, so a Trapez user and an Element user in one room may not see each other in a call. Federation in Trapez is server to server; the client is ours ([why](doc/calls.md#what-this-costs-and-the-one-thing-that-does-not-work-yet)) |
-| **End-to-end encrypted calls** | Planned — [M3](ROADMAP.md#m3--security-and-compliance). A call is encrypted on the way to the media server, and the media server, on your own machine, can see and hear it. That holds in an encrypted channel too: its messages are end-to-end encrypted, its call is not ([doc/calls.md](doc/calls.md#who-is-allowed-to-hear-a-call)) |
-| **A missed call left behind in the channel** | Planned — [M2](ROADMAP.md#m2--calls). Ringing works; a call nobody answered leaves no trace yet |
+| **End-to-end encrypted calls in open channels** | Not planned. A channel that is not encrypted makes no such promise for its messages, and its call keeps it company: encrypted on the way to the media server, which can see and hear it ([doc/calls.md](doc/calls.md#end-to-end-encryption)) |
 | **Audit trail and session recording** | Planned — after [M6](ROADMAP.md#after-m6). The recording service will be separate software, not part of this client |
 | **Unread channels in the sidebar** | Planned — [M1](ROADMAP.md#m1--core-chat). The count exists and the open channel shows what is new; the channel list does not carry a badge yet |
 | **Channel bookmarks** | Planned — [M1](ROADMAP.md#m1--core-chat) |
@@ -351,10 +352,8 @@ coturn: LiveKit has a TURN server built in, and
 [doc/calls.md](doc/calls.md#getting-through-a-firewall) argues the case rather
 than leaving it to be noticed.
 
-What the production stack still does not include: end-to-end encryption for
-calls (M3; messages and files in conversations and private channels are
-encrypted), and anything that would let a certificate come from somewhere other
-than Caddy asking for it. For the second case — a wildcard, or a machine Let's Encrypt
+What the production stack still does not include: anything that would let a certificate come from somewhere other
+than Caddy asking for it. For that case — a wildcard, or a machine Let's Encrypt
 cannot reach — there is
 [doc/operations/dns-01-certificates.md](doc/operations/dns-01-certificates.md),
 which is a way of working rather than a feature of the stack.

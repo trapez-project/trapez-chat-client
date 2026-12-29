@@ -1,7 +1,10 @@
 import {
+  BaseKeyProvider,
   ConnectionState,
   Room as LivekitRoom,
   RoomEvent,
+  createKeyMaterialFromBuffer,
+  isE2EESupported,
   Track,
   type LocalTrack,
   type LocalVideoTrack,
@@ -11,7 +14,7 @@ import {
   type Participant,
 } from 'livekit-client'
 import { blurProcessor, canBlur } from '../utils/backgroundBlur'
-import { CallError, type MediaPresence } from './rtc'
+import { CallError, type CallKeySource, type MediaPresence } from './rtc'
 
 /**
  * The audio half of a call: the connection to the media server.
@@ -80,13 +83,26 @@ export interface CallMediaState {
    * possible failure, so the interface is told and can offer the button.
    */
   audioBlocked: boolean
+  /**
+   * The call is end-to-end encrypted: what we send is encrypted with our own
+   * key, and what arrives is opened with the sender's. Each person's media
+   * says whether it actually is, in `people`.
+   */
+  encrypted: boolean
 }
 
 export interface CallMedia {
   getState(): CallMediaState
   /** Tells the caller when `getState` would answer differently. */
   subscribe(listener: () => void): () => void
-  connect(url: string, token: string): Promise<void>
+  /**
+   * Joins the media server. With `keys`, the call is end-to-end encrypted:
+   * nothing goes out unencrypted, and nothing is played that the keys do
+   * not open.
+   */
+  connect(url: string, token: string, keys?: CallKeySource): Promise<void>
+  /** Whether this browser can encrypt a call end to end. */
+  canEncrypt(): boolean
   disconnect(): Promise<void>
   setMuted(muted: boolean): Promise<void>
   selectMicrophone(deviceId: string): Promise<void>
@@ -151,6 +167,7 @@ export const IDLE_STATE: CallMediaState = {
   blurStarting: false,
   blurTooSlow: false,
   audioBlocked: false,
+  encrypted: false,
 }
 
 /** Our camera's track, if there is one, whether it is sending or not. */
@@ -248,8 +265,32 @@ function trackOf(room: LivekitRoom, identity: string, source: VideoSource): Trac
 }
 
 /** The real thing: a LiveKit room, wrapped so the rest of the client sees it as state. */
+/**
+ * Hands the keys the Matrix SDK delivers to LiveKit's encryption.
+ *
+ * One key per person and not one for the call: each encrypts with a key of
+ * their own, which the SDK replaces when somebody leaves, so somebody who has
+ * left cannot open what is said after. Hence no shared key, no ratcheting of
+ * LiveKit's own (the SDK decides when a key changes), and room for every key
+ * index the SDK can use.
+ */
+class MatrixKeyProvider extends BaseKeyProvider {
+  constructor() {
+    super({ sharedKey: false, ratchetWindowSize: 0, keyringSize: 256 })
+  }
+
+  async setParticipantKey(key: Uint8Array<ArrayBuffer>, index: number, identity: string): Promise<void> {
+    // LiveKit wants the bytes on their own, not a view that may sit in a
+    // larger buffer.
+    const bytes = key.buffer.slice(key.byteOffset, key.byteOffset + key.byteLength)
+    this.onSetEncryptionKey(await createKeyMaterialFromBuffer(bytes), identity, index)
+  }
+}
+
 export class LivekitCallMedia implements CallMedia {
   private room: LivekitRoom | null = null
+  /** Stops following the keys of an encrypted call. */
+  private stopKeys: (() => void) | null = null
   private state: CallMediaState = IDLE_STATE
   private listeners = new Set<() => void>()
   private container: HTMLElement | null = null
@@ -293,10 +334,29 @@ export class LivekitCallMedia implements CallMedia {
     }
   }
 
-  async connect(url: string, token: string): Promise<void> {
+  canEncrypt(): boolean {
+    return isE2EESupported()
+  }
+
+  async connect(url: string, token: string, keys?: CallKeySource): Promise<void> {
     if (this.room !== null) await this.disconnect()
 
+    // The encryption itself runs in a worker of LiveKit's, which encrypts
+    // each frame on its way out and opens each on its way in. It is bundled
+    // with the client and served by the same server: nothing is loaded from
+    // anywhere else, and the page's policy allows workers from itself only.
+    // Loaded here, so that a call in a channel without encryption never
+    // fetches it.
+    const keyProvider = keys === undefined ? null : new MatrixKeyProvider()
+    const encryption =
+      keyProvider === null
+        ? undefined
+        : { keyProvider, worker: new (await import('livekit-client/e2ee-worker?worker')).default() }
+
     const room = new LivekitRoom({
+      // In an encrypted channel the call is encrypted too, and not on
+      // request: it is what the channel promises.
+      encryption,
       // Both exist for video and cost nothing in a call that has none.
       // `adaptiveStream` asks the server only for the resolution an element
       // is actually showing, so a face in a 160-pixel tile is not sent as
@@ -306,7 +366,25 @@ export class LivekitCallMedia implements CallMedia {
       dynacast: true,
     })
     this.room = room
-    this.update({ ...this.restingState(), status: 'connecting' })
+    this.update({ ...this.restingState(), status: 'connecting', encrypted: keyProvider !== null })
+
+    if (keyProvider !== null && keys !== undefined) {
+      // Our own key arrives here too, under our own name, and LiveKit uses
+      // it to encrypt what we send.
+      this.stopKeys = keys.follow((key, index, identity) => {
+        void keyProvider.setParticipantKey(key, index, identity)
+      })
+      // Before connecting, so that the microphone is encrypted from its
+      // first frame. Turned on after, the first moments of a call would go
+      // out in the clear.
+      try {
+        await room.setE2EEEnabled(true)
+      } catch (cause) {
+        // Nothing has been sent yet. Leaving is the only way to keep it so.
+        await this.disconnect()
+        throw new CallError('cannot-encrypt', { cause })
+      }
+    }
 
     room
       .on(RoomEvent.ConnectionStateChanged, (state) => {
@@ -324,6 +402,14 @@ export class LivekitCallMedia implements CallMedia {
       .on(RoomEvent.TrackUnsubscribed, this.onTrackUnsubscribed)
       .on(RoomEvent.TrackPublished, () => this.refreshPeople())
       .on(RoomEvent.TrackUnpublished, () => this.refreshPeople())
+      .on(RoomEvent.ParticipantEncryptionStatusChanged, () => this.refreshPeople())
+      .on(RoomEvent.EncryptionError, (error, participant) => {
+        // Usually a key that has not arrived yet: frames that cannot be
+        // opened are dropped, never played, and the key follows within a
+        // second or two. Kept in the console for whoever has to find out
+        // why somebody stays silent.
+        console.warn('Call encryption:', participant?.identity ?? 'own media', error)
+      })
       .on(RoomEvent.AudioPlaybackStatusChanged, () => {
         this.update({ audioBlocked: !room.canPlaybackAudio })
       })
@@ -368,6 +454,8 @@ export class LivekitCallMedia implements CallMedia {
   async disconnect(): Promise<void> {
     const room = this.room
     this.room = null
+    this.stopKeys?.()
+    this.stopKeys = null
     for (const track of [...this.attached.keys()]) this.detach(track)
     for (const [element, track] of this.videoAttached) track.detach(element)
     this.videoAttached.clear()
@@ -653,6 +741,9 @@ export class LivekitCallMedia implements CallMedia {
     const add = (participant: Participant): void => {
       people.set(participant.identity, {
         muted: !participant.isMicrophoneEnabled,
+        // Somebody who sends nothing has nothing to encrypt, and is not a
+        // reason to tell the room its call is not private.
+        encrypted: participant.trackPublications.size === 0 || participant.isEncrypted,
         speaking: participant.isSpeaking,
         camera: participant.isCameraEnabled,
         sharing: participant.isScreenShareEnabled,
