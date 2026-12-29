@@ -56,6 +56,23 @@ Three things the bar says out loud, because they are the questions people ask:
 The camera is off when a call starts, always, and stays off until somebody
 presses **Turn camera on**. Nobody's camera is opened on their behalf.
 
+That includes listing the cameras for the picker. A browser hands out the
+devices without their names until one of them has been allowed, and LiveKit,
+asked for the list, opens the camera for a moment to get the names. For a
+while every call did that as it connected, a voice call too: Safari asked for
+the camera at the start of every call, and Chrome, where the camera had never
+been allowed, asked for it and lit the camera's lamp. The list is now made
+without asking. Until a camera has been on, the picker numbers the cameras
+instead of naming them, and Safari, which lists nothing usable before
+permission, shows no picker; turning the camera on lists them again with
+names.
+
+**Safari asks again on every visit.** That is Safari's default and nothing a
+page can change: a page can ask for permission, never grant it to itself. To
+stop the question for a Trapez server, open the site settings in Safari
+(*aA* in the address bar on an iPhone, *Settings for this website* on a Mac)
+and set the camera and the microphone to *Allow*.
+
 Only cameras that are on get a tile. Somebody taking part in sound alone stays
 in the row of names below, where they were before video existed — an empty
 rectangle with a name in it would take space from the people who can actually

@@ -180,22 +180,45 @@ export function statusOf(state: ConnectionState): CallStatus {
  * Not being able to list them does not stop a call: the one in use is
  * whichever the browser picked, and that still works. So a failure here is an
  * empty list and no picker, not an error.
+ *
+ * Listing never asks for permission. LiveKit does, by default: when the
+ * browser hands out devices without names, it opens the device for a moment
+ * to get them. For the cameras that meant every call opened the camera as it
+ * connected, a voice call too. Safari asked for the camera at the start of
+ * every call, and Chrome, where the camera had never been allowed, asked for
+ * it and lit the camera's lamp for a call that was only ever going to be
+ * heard. The names come once a device is actually used: turning the camera
+ * on lists them again.
  */
 async function listDevices(
   kind: 'audioinput' | 'videoinput',
   fallbackName: string,
 ): Promise<DeviceChoice[]> {
   try {
-    const devices = await LivekitRoom.getLocalDevices(kind)
-    return devices.map((device, index) => ({
-      deviceId: device.deviceId,
-      // Before permission is granted the browser hands out empty labels. A
-      // list of blanks helps nobody; number them instead.
-      label: device.label === '' ? `${fallbackName} ${index + 1}` : device.label,
-    }))
+    return choicesFrom(await LivekitRoom.getLocalDevices(kind, false), fallbackName)
   } catch {
     return []
   }
+}
+
+/**
+ * What the browser listed, as a person can choose from it.
+ *
+ * Before permission is granted the browser hands out empty labels. A list of
+ * blanks helps nobody; they are numbered instead. Safari goes further and
+ * hands out entries with no id at all, which name nothing that could be
+ * chosen, and those are left out.
+ */
+export function choicesFrom(
+  devices: Pick<MediaDeviceInfo, 'deviceId' | 'label'>[],
+  fallbackName: string,
+): DeviceChoice[] {
+  return devices
+    .filter((device) => device.deviceId !== '')
+    .map((device, index) => ({
+      deviceId: device.deviceId,
+      label: device.label === '' ? `${fallbackName} ${index + 1}` : device.label,
+    }))
 }
 
 /**

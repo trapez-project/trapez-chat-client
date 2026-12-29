@@ -191,6 +191,56 @@ test.describe('Calls', () => {
     await expect(callBar(page)).toBeHidden()
   })
 
+  test('a voice call asks for the microphone and not for the camera', async ({ page }) => {
+    // Listing the cameras at the start of a call used to open one, for a
+    // moment, to learn their names. Safari asked for the camera at the start
+    // of every call, and Chrome, where the camera had never been allowed,
+    // asked for it and lit its lamp for a call that was only to be heard.
+    // Every request for a device is written down here.
+    //
+    // The browser in this suite allows everything, and once the microphone is
+    // allowed it names the cameras too, so the old code had no reason to open
+    // one here. A browser that has not been allowed the camera lists the
+    // cameras without names, and Safari does that on every visit. That is what
+    // the page is shown until the camera is asked for.
+    await page.addInitScript(() => {
+      const asked: string[] = []
+      ;(window as unknown as { asked: string[] }).asked = asked
+      const media = navigator.mediaDevices
+      const getUserMedia = media.getUserMedia.bind(media)
+      media.getUserMedia = (constraints?: MediaStreamConstraints) => {
+        if (constraints?.audio) asked.push('microphone')
+        if (constraints?.video) asked.push('camera')
+        return getUserMedia(constraints)
+      }
+      const enumerateDevices = media.enumerateDevices.bind(media)
+      media.enumerateDevices = async () => {
+        const devices = await enumerateDevices()
+        if (asked.includes('camera')) return devices
+        return devices.map((device) =>
+          device.kind === 'videoinput'
+            ? ({ deviceId: device.deviceId, groupId: device.groupId, kind: device.kind, label: '', toJSON: () => ({}) } as MediaDeviceInfo)
+            : device,
+        )
+      }
+    })
+    const asked = () => page.evaluate(() => (window as unknown as { asked: string[] }).asked)
+
+    const alice = await registerUser('voiceonly')
+    await signIn(page, alice)
+    await createChannel(page, `voice-${Date.now().toString(36)}`, { isPublic: true })
+    await page.getByRole('button', { name: 'Start call' }).click()
+    await expect(callBar(page).getByRole('status')).toHaveText('Connected', { timeout: 30_000 })
+    // Long enough for the lists of devices to have been made.
+    await expect.poll(asked).toContain('microphone')
+    await page.waitForTimeout(2_000)
+    expect(await asked()).not.toContain('camera')
+
+    // The camera is asked for when it is wanted, which also shows the probe works.
+    await callBar(page).getByRole('button', { name: 'Turn camera on' }).click()
+    await expect.poll(asked).toContain('camera')
+  })
+
   test('the call outlives walking into another channel', async ({ page }) => {
     test.setTimeout(120_000)
 
