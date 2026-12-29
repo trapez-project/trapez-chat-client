@@ -1750,6 +1750,10 @@ msgstr "Telefon Video sprechen Anruf"
 msgid "Pick an emoji"
 msgstr "Emoji auswählen"
 
+#: src/components/ImageViewer.tsx
+msgid "Picture size"
+msgstr "Bildgröße"
+
 #: src/components/ChannelFiles.tsx
 msgid "Pictures"
 msgstr "Bilder"

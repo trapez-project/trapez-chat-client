@@ -40,6 +40,17 @@ afterEach(() => {
 })
 
 describe('ImageViewer', () => {
+  it('keeps Close apart from the controls that wrap, so that it stays in the corner', () => {
+    renderWithMatrix(<ImageViewer message={picture} src="blob:shown" whole onClose={() => {}} />)
+
+    // Where it lands on a phone only a browser can measure (the picture
+    // suite does); what can break here is Close moving back in with them.
+    const sizes = screen.getByRole('group', { name: 'Picture size' })
+    const close = screen.getByRole('button', { name: 'Close' })
+    expect(sizes.parentElement).not.toContainElement(close)
+    expect(sizes.parentElement?.parentElement).toContainElement(close)
+  })
+
   it('is a dialog named after the file, and zooms with the buttons and the keys', async () => {
     const onClose = vi.fn()
     const { user } = renderWithMatrix(<ImageViewer message={picture} src="blob:shown" whole onClose={onClose} />)

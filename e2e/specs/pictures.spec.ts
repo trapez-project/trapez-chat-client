@@ -95,4 +95,22 @@ test('pictures in an open channel are shown whole, and open larger to be zoomed'
   await page.keyboard.press('Escape')
   await expect(viewer).toHaveCount(0)
   await expect(timeline(page).getByRole('button', { name: 'Open noise.png' })).toBeFocused()
+
+  // On a phone the name and the controls take two lines. Close stays in the
+  // top right corner rather than wrapping along with them: on an iPhone it
+  // had landed somewhere in the second line.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await timeline(page).getByRole('button', { name: 'Open noise.png' }).click()
+  await expect(viewer).toBeVisible()
+  const corner = await viewer.getByRole('button', { name: 'Close' }).boundingBox()
+  const zoomOut = await viewer.getByRole('button', { name: 'Zoom out' }).boundingBox()
+  expect(corner).not.toBeNull()
+  expect(zoomOut).not.toBeNull()
+  expect(corner!.y, 'Close is above the zoom controls').toBeLessThan(zoomOut!.y)
+  for (const button of await viewer.getByRole('button').all()) {
+    const box = await button.boundingBox()
+    if (box === null || box.y > zoomOut!.y + zoomOut!.height) continue
+    expect(corner!.x + corner!.width, 'nothing is further right than Close').toBeGreaterThanOrEqual(box.x + box.width - 1)
+  }
+  expect(corner!.x + corner!.width).toBeLessThanOrEqual(390)
 })
