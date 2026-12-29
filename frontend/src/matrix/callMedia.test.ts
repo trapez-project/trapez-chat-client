@@ -1,11 +1,25 @@
 import { describe, expect, it } from 'vitest'
 import { ConnectionState } from 'livekit-client'
-import { IDLE_STATE, statusOf } from './callMedia'
+import { IDLE_STATE, choicesFrom, statusOf } from './callMedia'
 
 // The rest of this module wraps LiveKit's `Room` and is covered by the browser
 // suite; see the note in vitest.config.ts. What is ours is the translation
 // from a connection state into something a person can read, and the state the
 // interface starts from.
+
+describe('the devices offered to choose from', () => {
+  it('numbers devices the browser has not named yet', () => {
+    expect(choicesFrom([{ deviceId: 'a', label: '' }, { deviceId: 'b', label: 'USB camera' }], 'Camera')).toEqual([
+      { deviceId: 'a', label: 'Camera 1' },
+      { deviceId: 'b', label: 'USB camera' },
+    ])
+  })
+
+  it('leaves out an entry with no id, which names nothing that could be chosen', () => {
+    // What Safari lists before anything has been allowed.
+    expect(choicesFrom([{ deviceId: '', label: '' }], 'Camera')).toEqual([])
+  })
+})
 
 describe('how a connection reads in the interface', () => {
   it('says what is happening at each stage of connecting', () => {
