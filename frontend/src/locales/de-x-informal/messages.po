@@ -1750,6 +1750,10 @@ msgstr ""
 msgid "Pick an emoji"
 msgstr ""
 
+#: src/components/ImageViewer.tsx
+msgid "Picture size"
+msgstr ""
+
 #: src/components/ChannelFiles.tsx
 msgid "Pictures"
 msgstr ""

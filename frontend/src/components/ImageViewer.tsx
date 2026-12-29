@@ -181,25 +181,36 @@ export default function ImageViewer({
       onClose={onClose}
       panelClassName="flex h-full w-full flex-col overflow-hidden rounded-lg bg-gray-950 text-gray-100 outline-none"
     >
-      <div className="flex flex-wrap items-center gap-2 border-b border-gray-800 px-3 py-2">
-        <h2 id={titleId} className="min-w-0 flex-1 truncate text-sm font-semibold">{name}</h2>
-        <button type="button" className={button} onClick={() => zoomTo(stepZoom(current, -1))} aria-label={t`Zoom out`} title={t`Zoom out (−)`}>
-          <span aria-hidden="true">−</span>
-        </button>
-        <span role="status" className="w-14 text-center text-sm tabular-nums">{percent} %</span>
-        <button type="button" className={button} onClick={() => zoomTo(stepZoom(current, 1))} aria-label={t`Zoom in`} title={t`Zoom in (+)`}>
-          <span aria-hidden="true">+</span>
-        </button>
-        <button type="button" className={button} onClick={() => setZoom(null)} title={t`Fit to the window (0)`}>
-          <Trans>Fit</Trans>
-        </button>
-        <button type="button" className={button} onClick={() => zoomTo(1)} title={t`Pixel for pixel (1)`}>
-          <Trans>Actual size</Trans>
-        </button>
-        <button type="button" className={button} onClick={save}>
-          <Trans>Save</Trans>
-        </button>
-        <button type="button" className={button} onClick={onClose} aria-label={t`Close`} title={t`Close (Esc)`}>
+      {/*
+        Close stands apart from the rest, so that it is in the top right
+        corner however narrow the screen. On a phone the name and the zoom
+        controls do not fit in one line; when Close wrapped with them it
+        landed somewhere in the second line, which is not where anybody looks
+        for it.
+      */}
+      <div className="flex items-start gap-2 border-b border-gray-800 px-3 py-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <h2 id={titleId} className="min-w-0 flex-1 basis-full truncate py-1.5 text-sm font-semibold sm:basis-0">{name}</h2>
+          <div role="group" aria-label={t`Picture size`} className="flex flex-wrap items-center gap-2">
+            <button type="button" className={button} onClick={() => zoomTo(stepZoom(current, -1))} aria-label={t`Zoom out`} title={t`Zoom out (−)`}>
+              <span aria-hidden="true">−</span>
+            </button>
+            <span role="status" className="w-14 text-center text-sm tabular-nums">{percent} %</span>
+            <button type="button" className={button} onClick={() => zoomTo(stepZoom(current, 1))} aria-label={t`Zoom in`} title={t`Zoom in (+)`}>
+              <span aria-hidden="true">+</span>
+            </button>
+            <button type="button" className={button} onClick={() => setZoom(null)} title={t`Fit to the window (0)`}>
+              <Trans>Fit</Trans>
+            </button>
+            <button type="button" className={button} onClick={() => zoomTo(1)} title={t`Pixel for pixel (1)`}>
+              <Trans>Actual size</Trans>
+            </button>
+          </div>
+          <button type="button" className={button} onClick={save}>
+            <Trans>Save</Trans>
+          </button>
+        </div>
+        <button type="button" className={`${button} shrink-0`} onClick={onClose} aria-label={t`Close`} title={t`Close (Esc)`}>
           <span aria-hidden="true">×</span>
         </button>
       </div>
