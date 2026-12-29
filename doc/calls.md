@@ -28,6 +28,12 @@ more than one, mute, and leave. It stays there when you walk into another
 channel — the call is not tied to what you are looking at — and the channel's
 name turns into a button that takes you back.
 
+The controls wrap onto a second line rather than run off the side. The page
+never scrolls sideways, so a control drawn past the edge cannot be reached at
+all, and on an iPhone that used to be *Mute* and *Leave*. A browser test turns
+the camera on, narrows the window to 320 pixels, the width WCAG 1.4.10 asks
+for, and checks that every control of the bar is on screen.
+
 Three things the bar says out loud, because they are the questions people ask:
 
 - **Who is speaking.** Each person is listed as speaking, muted or listening,

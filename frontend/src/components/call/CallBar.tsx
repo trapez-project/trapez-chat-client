@@ -142,7 +142,12 @@ export default function CallBar() {
         ))}
       </ul>
 
-      <div className="ml-auto flex items-center gap-2">
+      {/*
+        The controls wrap. In one line they are wider than a phone, and the
+        page does not scroll sideways, so on an iPhone Mute and Leave were
+        drawn past the edge of the screen where nobody could reach them.
+      */}
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
         {callMicrophones.length > 1 && (
           <>
             <label className="sr-only" htmlFor="call-microphone">

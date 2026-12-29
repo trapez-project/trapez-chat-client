@@ -165,6 +165,32 @@ test.describe('Calls', () => {
     await expect(callBar(page)).toBeHidden()
   })
 
+  test('every control of a call can be reached on a phone', async ({ page }) => {
+    // 320 pixels is the narrowest width WCAG asks a page to work at without
+    // scrolling sideways (1.4.10). The page does not scroll sideways at all,
+    // so a control drawn past the edge is a control nobody can press: on an
+    // iPhone that was Mute and Leave.
+    const alice = await registerUser('callphone')
+    await signIn(page, alice)
+    await createChannel(page, `phone-${Date.now().toString(36)}`, { isPublic: true })
+    await page.getByRole('button', { name: 'Start call' }).click()
+    await expect(callBar(page).getByRole('status')).toHaveText('Connected', { timeout: 30_000 })
+    await callBar(page).getByRole('button', { name: 'Turn camera on' }).click()
+    await expect(callBar(page).getByRole('button', { name: 'Turn camera off' })).toBeVisible()
+
+    await page.setViewportSize({ width: 320, height: 640 })
+    const controls = callBar(page).locator('button, select')
+    await expect(controls.first()).toBeVisible()
+    for (const control of await controls.all()) {
+      const box = await control.boundingBox()
+      if (box === null) continue
+      expect(box.x, await control.innerText()).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width, await control.innerText()).toBeLessThanOrEqual(320)
+    }
+    await callBar(page).getByRole('button', { name: 'Leave', exact: true }).click()
+    await expect(callBar(page)).toBeHidden()
+  })
+
   test('the call outlives walking into another channel', async ({ page }) => {
     test.setTimeout(120_000)
 
