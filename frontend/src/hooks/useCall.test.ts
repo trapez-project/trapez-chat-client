@@ -5,7 +5,7 @@ import type { MatrixClient } from 'matrix-js-sdk'
 import { parseCallNotificationContent } from 'matrix-js-sdk/lib/matrixrtc'
 import { useCall } from './useCall'
 import { FakeCallMedia } from '../test/fakeCallMedia'
-import { CallError } from '../matrix/rtc'
+import { ANNOUNCEMENT_KEY, CallError, JOINED_AT_KEY } from '../matrix/rtc'
 
 /**
  * The SDK's rules for whether a ring is ours are left to the SDK.
@@ -50,6 +50,8 @@ function fakeClient(
     powerLevels?: Record<string, unknown>
     /** Whether this person may change the power levels. */
     mayChangePowerLevels?: boolean
+    /** Whether the room's events are encrypted. Default: not. */
+    encrypted?: boolean
   } = {},
 ) {
   const listeners = new Set<() => void>()
@@ -58,6 +60,7 @@ function fakeClient(
     memberships: [] as unknown[],
     initialMembershipCalculated: Promise.resolve(),
     join: vi.fn(),
+    updateApplicationData: vi.fn().mockResolvedValue(undefined),
     leave: vi.fn().mockResolvedValue(true),
     ensureRtcSlotOpen: vi.fn().mockResolvedValue(undefined),
     on: vi.fn((_event: string, handler: () => void) => listeners.add(handler)),
@@ -86,6 +89,7 @@ function fakeClient(
     sendStateEvent: vi.fn().mockResolvedValue({ event_id: '$pl' }),
     getRoom: (roomId: string) => ({
       roomId,
+      hasEncryptionStateEvent: () => overrides.encrypted ?? false,
       currentState: {
         getStateEvents: (type: string) =>
           type === 'm.room.power_levels'
@@ -117,6 +121,8 @@ function fakeClient(
   return {
     client: client as unknown as MatrixClient,
     session,
+    /** Pretend the call's members have changed, as the session says it. */
+    membersChanged: () => [...listeners].forEach((listener) => listener()),
     /** Pretend a room has just arrived in the store. */
     announceRoom: () =>
       clientListeners
@@ -128,14 +134,90 @@ function fakeClient(
 function setUp(
   options: Parameters<typeof fakeClient>[0] & { media?: FakeCallMedia } = {},
 ) {
-  const { client, session } = fakeClient(options)
+  const { client, session, membersChanged } = fakeClient(options)
   const media = options.media ?? new FakeCallMedia()
   const clientRef = { current: client }
   const hook = renderHook(() =>
-    useCall(clientRef, '@alice:localhost', 'LAPTOP', '!room:localhost', { media }),
+    useCall(clientRef, '@alice:localhost', 'LAPTOP', '!room:localhost', { media, announceDelayMs: 0 }),
   )
-  return { hook, client, session, media }
+  return { hook, client, session, media, membersChanged }
 }
+
+/** A member of a call, as the session lists them. */
+function aMember(userId: string, deviceId: string) {
+  return { memberId: `${userId}:${deviceId}`, userId, deviceId, backendIdentities: [], createdTs: () => 1000 }
+}
+
+describe('somebody joining after us', () => {
+  // In an encrypted room a device that signed in after we joined cannot read
+  // our membership; sent again, it can. See `announcementFor` in rtc.ts.
+  const me = aMember('@alice:localhost', 'LAPTOP')
+  const ann = aMember('@ann:localhost', 'A')
+  const bob = aMember('@bob:localhost', 'B')
+
+  async function joined(encrypted: boolean) {
+    const setup = setUp({ encrypted })
+    setup.session.memberships = [ann]
+    await act(async () => {
+      await setup.hook.result.current.joinCall('!room:localhost')
+    })
+    setup.session.memberships = [ann, me]
+    await act(async () => setup.membersChanged())
+    return setup
+  }
+
+  it('writes down when we joined, so that sending the membership again keeps it', async () => {
+    const { session } = await joined(true)
+    const [, , config] = session.join.mock.calls[0]
+    expect(typeof config.applicationData[JOINED_AT_KEY]).toBe('number')
+  })
+
+  it('sends our membership again once somebody joins after us, in an encrypted room', async () => {
+    const { session, membersChanged } = await joined(true)
+    // Ann was there before us: our membership reached her.
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 5)))
+    expect(session.updateApplicationData).not.toHaveBeenCalled()
+
+    session.memberships = [ann, me, bob]
+    await act(async () => membersChanged())
+    await waitFor(() => expect(session.updateApplicationData).toHaveBeenCalledTimes(1))
+    const joinedAt = session.join.mock.calls[0][2].applicationData[JOINED_AT_KEY]
+    expect(session.updateApplicationData).toHaveBeenCalledWith({ [JOINED_AT_KEY]: joinedAt, [ANNOUNCEMENT_KEY]: 1 })
+
+    // Bob has it now. Nothing new, nothing sent.
+    await act(async () => membersChanged())
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 5)))
+    expect(session.updateApplicationData).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends nothing again in a room that is not encrypted, where everybody could read it', async () => {
+    const { session, membersChanged } = await joined(false)
+    session.memberships = [ann, me, bob]
+    await act(async () => membersChanged())
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 5)))
+    expect(session.updateApplicationData).not.toHaveBeenCalled()
+  })
+
+  it('tries again when sending it failed', async () => {
+    const { session, membersChanged } = await joined(true)
+    session.updateApplicationData.mockRejectedValueOnce(new Error('offline'))
+    session.memberships = [ann, me, bob]
+    await act(async () => membersChanged())
+    await waitFor(() => expect(session.updateApplicationData).toHaveBeenCalledTimes(2))
+    expect(session.updateApplicationData).toHaveBeenLastCalledWith(expect.objectContaining({ [ANNOUNCEMENT_KEY]: 2 }))
+  })
+
+  it('stops when we hang up', async () => {
+    const { hook, session, membersChanged } = await joined(true)
+    session.memberships = [ann, me, bob]
+    await act(async () => {
+      membersChanged()
+      await hook.result.current.leaveCall()
+    })
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 5)))
+    expect(session.updateApplicationData).not.toHaveBeenCalled()
+  })
+})
 
 // jsdom does not implement secure contexts, so `isSecureContext` is false
 // there whatever the page's address. The client refuses to start a call on an
@@ -622,6 +704,27 @@ describe('a call ringing', () => {
     ringUp(client, session)
     await waitFor(() => expect(hook.result.current.incomingCall?.callerId).toBe('@anna:localhost'))
     expect(hook.result.current.incomingCall?.roomId).toBe('!call:localhost')
+  })
+
+  it('stays quiet about a ring into a call somebody else was already in', async () => {
+    // Somebody joining, not somebody calling: their device could not see the
+    // call had begun. The SDK would ring; the room knows better.
+    acceptsRings(true)
+    const { hook, client, session } = setUp()
+    const fredWasThere = {
+      getType: () => 'm.rtc.member',
+      getId: () => '$fred',
+      getSender: () => '@fred:localhost',
+      getTs: () => Date.now() - 120_000,
+      getContent: () => ({ slot_id: 'm.call#ROOM', member: { id: '@fred:localhost:LAPTOP', membership: 'join' } }),
+    }
+    const room = { ...(ringingRoom() as object), getLiveTimeline: () => ({ getEvents: () => [fredWasThere] }) }
+    session.memberships = [aMember('@anna:localhost', 'PHONE')]
+    const on = vi.mocked((client as unknown as { on: ReturnType<typeof vi.fn> }).on)
+    const timeline = on.mock.calls.find(([name]) => name === 'Room.timeline')?.[1] as (event: unknown, room: unknown) => void
+    act(() => timeline(notification(), room))
+    await act(async () => {})
+    expect(hook.result.current.incomingCall).toBeUndefined()
   })
 
   it('stays quiet about a ring the rules turn down', async () => {

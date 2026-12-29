@@ -11,9 +11,12 @@ import {
   type MatrixRTCSession,
 } from 'matrix-js-sdk/lib/matrixrtc'
 import {
+  ANNOUNCEMENT_KEY,
   CallError,
   type CallProblem,
+  JOINED_AT_KEY,
   RING_LIFETIME_MS,
+  announcementFor,
   canJoinCalls,
   membersMayJoinCalls,
   includesSelf,
@@ -30,6 +33,7 @@ import {
   type IncomingCall,
 } from '../matrix/rtc'
 import { roomCreators } from '../matrix/powerLevels'
+import { aroundRings, ringIntoRunningCall } from '../matrix/timeline'
 import type { PowerLevels } from '../matrix/powerLevels'
 import {
   IDLE_STATE,
@@ -55,11 +59,20 @@ import {
 /** How long to wait for the homeserver to be told we left before giving up. */
 const LEAVE_TIMEOUT_MS = 5_000
 
+/**
+ * How long to wait after somebody joins before sending our membership again
+ * for them. Long enough that several people arriving together are one
+ * sending, short enough that a latecomer sees the call at once.
+ */
+const ANNOUNCE_DELAY_MS = 1_000
+
 export interface UseCallOptions {
   /** The media connection. Defaults to a real one; tests pass a fake. */
   media?: CallMedia
   /** Where the blur choice is kept. Defaults to this browser's `localStorage`. */
   storage?: Storage
+  /** How long to wait before sending our membership again for a latecomer. Tests pass 0. */
+  announceDelayMs?: number
 }
 
 /**
@@ -96,6 +109,75 @@ function writeBlur(storage: Storage | undefined, choice: BlurChoice): void {
   }
 }
 
+/** What a ring is read against: the room's timeline and its sticky section. */
+function eventsAroundRings(room: Room): MatrixEvent[] {
+  const timeline = typeof room.getLiveTimeline === 'function' ? room.getLiveTimeline().getEvents() : []
+  return aroundRings(room, timeline)
+}
+
+/**
+ * Sends our membership again whenever somebody has joined whom the last
+ * sending did not reach — in an encrypted room, where that is somebody who
+ * cannot read it. See `announcementFor` for why.
+ *
+ * `check` is called on every change to the call's members, and waits a moment
+ * before sending, so that people arriving together cost one event. It sends
+ * nothing in a room that is not encrypted, where everybody could read the
+ * membership from the start, and nothing before our own membership is there
+ * to send again: the SDK has nothing to update until then, and tries again
+ * a moment later instead.
+ */
+function announcerFor(
+  session: MatrixRTCSession,
+  room: Room,
+  me: { userId: string; deviceId: string },
+  joinedAt: number,
+  delayMs: number,
+): { check: () => void; stop: () => void } {
+  const encrypted = typeof room.hasEncryptionStateEvent === 'function' && room.hasEncryptionStateEvent()
+  // Everybody we can see now was there before us, so their devices existed
+  // when our membership was sent: it reached them.
+  const announced = new Set(announcementFor(session.memberships, me, new Set()))
+  let count = 0
+  let timer: ReturnType<typeof setTimeout> | null = null
+  let stopped = false
+
+  const later = (): void => {
+    if (!stopped && timer === null) timer = setTimeout(send, delayMs)
+  }
+  const send = (): void => {
+    timer = null
+    if (stopped) return
+    const fresh = announcementFor(session.memberships, me, announced)
+    if (fresh.length === 0) return
+    if (!includesSelf(session.memberships, me)) {
+      later()
+      return
+    }
+    // This sending reaches everybody in the call now.
+    for (const memberId of fresh) announced.add(memberId)
+    count += 1
+    session
+      .updateApplicationData({ [JOINED_AT_KEY]: joinedAt, [ANNOUNCEMENT_KEY]: count })
+      .catch(() => {
+        // Not sent, so it reached nobody: they are still owed it.
+        for (const memberId of fresh) announced.delete(memberId)
+        later()
+      })
+  }
+
+  return {
+    check: () => {
+      if (encrypted && announcementFor(session.memberships, me, announced).length > 0) later()
+    },
+    stop: () => {
+      stopped = true
+      if (timer !== null) clearTimeout(timer)
+      timer = null
+    },
+  }
+}
+
 export function useCall(
   clientRef: RefObject<MatrixClient | null>,
   currentUserId: string | null,
@@ -108,6 +190,7 @@ export function useCall(
   // constructed twice and never read during a render that did not make it.
   const [media] = useState<CallMedia>(() => options.media ?? new LivekitCallMedia())
   const storage = options.storage ?? (typeof localStorage === 'undefined' ? undefined : localStorage)
+  const announceDelayMs = options.announceDelayMs ?? ANNOUNCE_DELAY_MS
 
   // The choice made on this device last time. Only a wish until a camera is on.
   useEffect(() => {
@@ -126,6 +209,8 @@ export function useCall(
   const joinedSession = useRef<MatrixRTCSession | null>(null)
   /** The listener on that session, kept so that hanging up can remove it. */
   const followMemberships = useRef<(() => void) | null>(null)
+  /** Stops sending our membership again for latecomers. */
+  const stopAnnouncing = useRef<(() => void) | null>(null)
 
   const [callRoomId, setCallRoomId] = useState<string | null>(null)
   const [callMemberships, setCallMemberships] = useState<CallMembership[]>([])
@@ -220,6 +305,8 @@ export function useCall(
     const follow = followMemberships.current
     joinedSession.current = null
     followMemberships.current = null
+    stopAnnouncing.current?.()
+    stopAnnouncing.current = null
     await media.disconnect()
     if (session !== null) {
       if (follow !== null) session.off(MatrixRTCSessionEvent.MembershipsChanged, follow)
@@ -293,6 +380,7 @@ export function useCall(
 
         // Matrix first: it is what tells the others somebody is there. If the
         // sound takes two seconds to arrive, they see the call start anyway.
+        const joinedAt = Date.now()
         session.join({ userId, deviceId, memberId }, [transport], {
           callIntent: 'm.audio',
           callCapabilities: ['m.render_audio'],
@@ -303,10 +391,17 @@ export function useCall(
           // Memberships as sticky events, which is what carries the call id
           // a ring points at. See doc/calls.md on what this costs.
           unstableSendStickyEvents: true,
+          // When we joined, kept through every sending of the membership.
+          applicationData: { [JOINED_AT_KEY]: joinedAt },
         })
         joinedSession.current = session
 
-        const follow = (): void => setCallMemberships([...session.memberships])
+        const announce = announcerFor(session, room, { userId, deviceId }, joinedAt, announceDelayMs)
+        stopAnnouncing.current = announce.stop
+        const follow = (): void => {
+          setCallMemberships([...session.memberships])
+          announce.check()
+        }
         follow()
         session.on(MatrixRTCSessionEvent.MembershipsChanged, follow)
         followMemberships.current = follow
@@ -347,7 +442,7 @@ export function useCall(
         setJoining(false)
       }
     },
-    [clientRef, hangUp, media],
+    [clientRef, hangUp, media, announceDelayMs],
   )
 
   const leaveCall = useCallback(async (): Promise<void> => {
@@ -446,6 +541,9 @@ export function useCall(
 
     const consider = (event: MatrixEvent, room: Room | undefined): void => {
       if (event.getType() !== EventType.RTCNotification || room === undefined) return
+      // Somebody joining a call that was already running: not a call to
+      // answer. See `ringIntoRunningCall`.
+      if (ringIntoRunningCall(event, eventsAroundRings(room))) return
       void parseCallNotificationContent(event, { room, userId: currentUserId })
         .then((content) => {
           const notificationId = event.getId()

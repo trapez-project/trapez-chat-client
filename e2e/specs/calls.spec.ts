@@ -624,6 +624,78 @@ test.describe('Calls', () => {
     }
   })
 
+  test('a device that signs in after an encrypted call began sees who is in it, and nobody is told of a call that was not one', async ({
+    browser,
+  }) => {
+    // Found on the test instance. A laptop started a call in an encrypted
+    // conversation; a phone signed in a minute later, as a new device, and
+    // joined. In an encrypted room a membership is encrypted like a message,
+    // and the phone had no key for one sent before it existed. So it saw an
+    // empty call: it rang the room as if it were starting one, showed only
+    // itself, and the laptop's history said "Missed call from" the person who
+    // had just joined it.
+    test.setTimeout(300_000)
+
+    const [alice, bob] = await Promise.all([registerUser('callfirst'), registerUser('calllate')])
+    const aliceContext = await browser.newContext()
+    const bobsOldContext = await browser.newContext()
+    const alicePage = await aliceContext.newPage()
+    const bobsOldPage = await bobsOldContext.newPage()
+    let bobsNewContext: Awaited<ReturnType<typeof browser.newContext>> | undefined
+
+    try {
+      await signIn(alicePage, alice)
+      await signIn(bobsOldPage, bob)
+
+      // An encrypted conversation between the two, which Bob has joined.
+      await alicePage.getByRole('button', { name: 'New direct message', exact: true }).click()
+      await alicePage.getByPlaceholder('alice  or  alice, karl').fill(bob.username)
+      await alicePage.getByRole('button', { name: 'Start conversation' }).click()
+      await expect(alicePage.getByPlaceholder(/^Message #/)).toBeVisible({ timeout: 20_000 })
+      await expect(alicePage.getByRole('button', { name: 'Encryption: Encrypted' })).toBeVisible({ timeout: 30_000 })
+      const row = bobsOldPage.getByRole('button', { name: new RegExp(alice.username) }).first()
+      await expect(row).toBeVisible({ timeout: 30_000 })
+      await row.click()
+      await expect(bobsOldPage.getByPlaceholder(/^Message #/)).toBeVisible({ timeout: 20_000 })
+      await bobsOldContext.close()
+
+      // Alice starts a call.
+      await alicePage.getByRole('button', { name: 'Start call' }).click()
+      await expect(callBar(alicePage).getByRole('status')).toHaveText('Connected', { timeout: 30_000 })
+
+      // Only now does Bob's new device exist.
+      bobsNewContext = await browser.newContext()
+      const bobPage = await bobsNewContext.newPage()
+      await signIn(bobPage, bob)
+      const conversation = bobPage.getByRole('button', { name: new RegExp(alice.username) }).first()
+      await expect(conversation).toBeVisible({ timeout: 30_000 })
+      await conversation.click()
+      await expect(bobPage.getByPlaceholder(/^Message #/)).toBeVisible({ timeout: 20_000 })
+
+      // It cannot read Alice's membership, so to it there is no call to join
+      // yet, only one to start. Pressing it puts Bob into Alice's call.
+      await bobPage.getByRole('button', { name: /^(Start call|Join call)/ }).first().click()
+      await expect(callBar(bobPage).getByRole('status')).toHaveText('Connected', { timeout: 30_000 })
+
+      // Each sees the other: Alice sends her membership again once Bob is
+      // there, and that one Bob can read.
+      await expect(participant(alicePage, bob.username)).toBeVisible({ timeout: 30_000 })
+      await expect(participant(bobPage, alice.username)).toBeVisible({ timeout: 30_000 })
+
+      // Bob's device rang, because it could not know better. Nobody is told:
+      // no "is calling", no missed call, and no "started a call" for Bob.
+      const aboutBob = new RegExp(`(${bob.username} is calling|Missed call from ${bob.username}|Call from ${bob.username})`)
+      await expect(timeline(alicePage).getByText(aboutBob)).toHaveCount(0)
+      await expect(timeline(bobPage).getByText('You started a call')).toHaveCount(0)
+      await expect(alicePage.getByRole('region', { name: 'Incoming call' })).toHaveCount(0)
+      // Alice's own line is still there: she did start a call.
+      await expect(timeline(alicePage).getByText('You started a call')).toHaveCount(1)
+    } finally {
+      await aliceContext.close()
+      await bobsNewContext?.close()
+    }
+  })
+
   test('a call that is declined stops ringing and the caller is told', async ({ browser }) => {
     test.setTimeout(180_000)
 

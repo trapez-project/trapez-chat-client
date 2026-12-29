@@ -4,6 +4,9 @@ import { mediaPresence } from '../test/fakeCallMedia'
 import {
   CALL_EVENT_TYPES,
   CallError,
+  JOINED_AT_KEY,
+  announcementFor,
+  joinedAtOf,
   canJoinCalls,
   explainCallProblem,
   includesSelf,
@@ -38,6 +41,8 @@ function fakeMembership(fields: {
   joinedTs?: number
   identities?: string[]
   memberId?: string
+  /** What the membership's application data says, as the SDK reads it back. */
+  application?: Record<string, unknown>
 }): CallMembership {
   const memberId = fields.memberId ?? `${fields.userId}:${fields.deviceId}`
   return {
@@ -47,6 +52,7 @@ function fakeMembership(fields: {
     backendIdentities: fields.identities ?? [memberId],
     rtcBackendIdentity: fields.identities?.[0] ?? memberId,
     createdTs: () => fields.joinedTs ?? 1000,
+    applicationData: { type: 'm.call', ...fields.application },
   } as unknown as CallMembership
 }
 
@@ -96,6 +102,48 @@ describe('memberIdFor', () => {
   })
 })
 
+describe('joinedAtOf', () => {
+  it('reads the join time the membership carries, not when it was sent', () => {
+    // Sent again for a latecomer a minute later, the membership is a new
+    // event; the person in it joined when they joined.
+    const resent = fakeMembership({
+      userId: '@bob:localhost',
+      deviceId: 'D',
+      joinedTs: 61_000,
+      application: { [JOINED_AT_KEY]: 1_000 },
+    })
+    expect(joinedAtOf(resent)).toBe(1_000)
+  })
+
+  it('falls back to when it was sent, for a membership from another client', () => {
+    expect(joinedAtOf(fakeMembership({ userId: '@bob:localhost', deviceId: 'D', joinedTs: 5_000 }))).toBe(5_000)
+    expect(
+      joinedAtOf(fakeMembership({ userId: '@bob:localhost', deviceId: 'D', joinedTs: 5_000, application: { [JOINED_AT_KEY]: 'soon' } })),
+    ).toBe(5_000)
+  })
+})
+
+describe('announcementFor', () => {
+  const ann = fakeMembership({ userId: '@ann:localhost', deviceId: 'A' })
+  const bob = fakeMembership({ userId: '@bob:localhost', deviceId: 'B' })
+  const mine = fakeMembership({ userId: '@alice:localhost', deviceId: 'LAPTOP' })
+  const alsoMine = fakeMembership({ userId: '@alice:localhost', deviceId: 'PHONE' })
+
+  it('names everybody in the call whom the last sending did not reach', () => {
+    expect(announcementFor([mine, ann, bob], me, new Set(['@ann:localhost:A']))).toEqual(['@bob:localhost:B'])
+  })
+
+  it('names nobody when the last sending reached everybody', () => {
+    expect(announcementFor([mine, ann], me, new Set(['@ann:localhost:A']))).toEqual([])
+  })
+
+  it('leaves this device out, and counts the same person on another device', () => {
+    // A phone signed in after the laptop joined cannot read the laptop's
+    // membership any better than a stranger's device can.
+    expect(announcementFor([mine, alsoMine], me, new Set())).toEqual(['@alice:localhost:PHONE'])
+  })
+})
+
 describe('participantsFrom', () => {
   const media = new Map<string, MediaPresence>()
 
@@ -114,6 +162,18 @@ describe('participantsFrom', () => {
       media,
     )
     expect(participants.map((p) => p.isSelf)).toEqual([true, false, false])
+  })
+
+  it('keeps somebody in their place when their membership is sent again', () => {
+    const participants = participantsFrom(
+      [
+        fakeMembership({ userId: '@bob:localhost', deviceId: 'D', joinedTs: 2000 }),
+        fakeMembership({ userId: '@carol:localhost', deviceId: 'D', joinedTs: 9000, application: { [JOINED_AT_KEY]: 1000 } }),
+      ],
+      me,
+      media,
+    )
+    expect(participants.map((p) => p.userId)).toEqual(['@carol:localhost', '@bob:localhost'])
   })
 
   it('orders by the time people joined, so the list does not reshuffle', () => {

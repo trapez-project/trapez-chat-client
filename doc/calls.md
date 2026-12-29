@@ -280,6 +280,41 @@ saying who is calling and from where, with **Answer** and **Decline**. Only
 the first person rings: somebody joining a call that is already running
 announces nothing, because the people in it can already see them arrive.
 
+### Joining late, in an encrypted room
+
+"The first person" is decided by the device that joins: it rings when it sees
+nobody else in the call. In an encrypted room that can be wrong. A membership
+is encrypted like a message there, and a message can only be read by the
+devices that existed when it was sent. A device that signs in after the call
+began has no key for the memberships of the people already in it. To that
+device the call looks empty, so it rings the room as if it were starting the
+call, and it shows nobody but itself. Found on the test instance: a laptop
+started a call, a phone signed in a minute later as a new device and joined,
+and the laptop's history then said *Missed call from* the person who had just
+joined it.
+
+Two things put that right:
+
+- **Whoever is in the call sends their membership again** when somebody joins
+  whom their last sending did not reach. A new event's key goes to every device
+  that exists at that moment, the latecomer's included, so about a second
+  later the latecomer sees everybody who was there. This happens only in
+  encrypted rooms, and only for people who arrived after the last sending, so
+  a two-person call costs one extra event. The membership carries the time its
+  member joined (`chat.trapez.joined_ts` in its application data), because a
+  membership sent again is a new event, and without it the person who had been
+  there ten minutes would look as if they had just arrived.
+- **A ring into a call somebody else was already in is not a call.** It is
+  drawn as nothing and rings for nobody: no *is calling*, no *missed call*, no
+  *started a call*. Somebody else means another person or another device. A
+  member counts if they had joined before the ring, had not left again by then,
+  and their membership had not run out.
+
+The ring is still sent, because the device that sends it cannot know better
+when it joins. Everybody who can read the earlier membership hides it, and that
+includes the ringing device itself as soon as the membership reaches it again.
+For that second or so it shows *You started a call* in its own channel.
+
 The panel is not the whole of it, and for a while it was. A call tried between
 a laptop and a phone showed the panel and did nothing else: no sound, nothing
 in either system's notifications, and so a call that rang for a minute behind
@@ -443,6 +478,7 @@ Each ring stays in the channel as a line between the messages, with the time:
 | They joined while it rang | *Call from Anna* |
 | They declined it | *Call from Anna, declined* |
 | None of these, and the ring is over | ***Missed call from Anna***, marked |
+| Somebody else was already in the call when it rang | nothing ([joining late](#joining-late-in-an-encrypted-room)) |
 
 "Video call" in place of "call" when the caller set out with the camera.
 

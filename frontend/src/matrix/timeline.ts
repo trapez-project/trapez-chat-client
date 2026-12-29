@@ -3,7 +3,7 @@ import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk'
 import { getCallNotificationExpiry } from 'matrix-js-sdk/lib/matrixrtc'
 import { bundledPreviewsOf, encryptedFileOf } from '@trapez-project/matrix-core'
 import type { CallRecord, MatrixMessage, PollRecord } from '../types/matrix'
-import { CALL_MEMBERSHIP_EVENT_TYPES, RING_LIFETIME_MS } from './rtc'
+import { CALL_MEMBERSHIP_EVENT_TYPES, JOINED_AT_KEY, RING_LIFETIME_MS } from './rtc'
 import { sanitizeHtml } from '../utils/markdown'
 import { arrivedEncrypted, notAMessageOfItsOwn, unreadableReason } from './crypto'
 import {
@@ -263,6 +263,90 @@ function leaves(event: MatrixEvent): boolean {
   return Object.keys(content).length === 0 || content.member?.membership === 'leave'
 }
 
+/**
+ * How long a sticky membership counts after it was sent. The SDK keeps one
+ * alive by sending it again before this runs out.
+ */
+const MEMBERSHIP_LIFETIME_MS = 3_600_000
+
+/**
+ * Which member a membership event is about: one person on one device.
+ *
+ * A state membership says it in its state key, a sticky one in its member id;
+ * a sticky leave carries the member id too, so a join and its leave match.
+ */
+function memberOf(event: MatrixEvent): string {
+  const content = (event.getContent() ?? {}) as {
+    member?: { id?: unknown }
+    device_id?: unknown
+    msc4354_sticky_key?: unknown
+  }
+  const id = event.getStateKey?.() ?? content.member?.id ?? content.device_id ?? content.msc4354_sticky_key
+  return `${event.getSender() ?? ''}|${typeof id === 'string' ? id : ''}`
+}
+
+/** When the member of a membership joined: what it says, or else when it was sent. */
+function joinedAt(event: MatrixEvent): number {
+  const application = (event.getContent() as { application?: Record<string, unknown> }).application
+  const written = application?.[JOINED_AT_KEY]
+  return typeof written === 'number' && Number.isFinite(written) ? written : event.getTs()
+}
+
+/** The events a ring's fate is read from: the timeline and the room's sticky section. */
+export function aroundRings(room: Room, events: MatrixEvent[]): MatrixEvent[] {
+  const sticky = typeof room._unstable_getStickyEvents === 'function' ? [...room._unstable_getStickyEvents()] : []
+  return [...events, ...sticky]
+}
+
+/**
+ * Whether a ring went into a call somebody else was already in.
+ *
+ * Then nobody started a call: somebody joined one. The ring is not a call
+ * for anybody, so it is drawn as nothing and rings for nobody. Without this,
+ * the person already in the call found "Missed call from Klaus" in their own
+ * history for the moment Klaus joined them, and Klaus found "You started a
+ * call".
+ *
+ * Such a ring is sent by a device that could not see who was in the call when
+ * it joined — in an encrypted room, one that signed in after the call began
+ * (see `announcementFor` in `rtc.ts`). Ringing is the SDK's decision and it
+ * is the right one for what that device knew. Everybody who can read the
+ * earlier membership knows better, and that includes the ringing device itself
+ * once the membership has been sent again for it, which is why the join time
+ * is read from the membership and not from when it was sent.
+ *
+ * Somebody else means another member: the ringer's own device is left out,
+ * and so, when the membership the ring belongs to is not at hand, is
+ * everything the ringer sent. A member counts if they had joined before the
+ * ring, had not left again by then, and their membership had not run out.
+ */
+export function ringIntoRunningCall(ring: MatrixEvent, around: MatrixEvent[]): boolean {
+  const rangAt = ring.getTs()
+  const content = ring.getContent() as { slot_id?: unknown; 'm.relates_to'?: { event_id?: unknown } }
+  const slot = typeof content.slot_id === 'string' ? content.slot_id : undefined
+  const parentId = content['m.relates_to']?.event_id
+  const parent = around.find((event) => event.getId() === parentId && MEMBERSHIP_TYPES.has(event.getType()))
+  const ringer = parent === undefined ? undefined : memberOf(parent)
+  const isRinger = (event: MatrixEvent): boolean =>
+    ringer === undefined ? event.getSender() === ring.getSender() : memberOf(event) === ringer
+  const inSlot = (event: MatrixEvent): boolean => {
+    const theirs = (event.getContent() as { slot_id?: unknown }).slot_id
+    return slot === undefined || typeof theirs !== 'string' || theirs === slot
+  }
+  const others = around.filter((event) => MEMBERSHIP_TYPES.has(event.getType()) && inSlot(event) && !isRinger(event))
+
+  return others.some((join) => {
+    if (leaves(join)) return false
+    const since = joinedAt(join)
+    if (since >= rangAt) return false
+    if (join.getTs() + MEMBERSHIP_LIFETIME_MS <= rangAt) return false
+    const member = memberOf(join)
+    return !others.some((left) =>
+      leaves(left) && memberOf(left) === member && left.getTs() > since && left.getTs() <= rangAt,
+    )
+  })
+}
+
 /** When a ring stops: what it says, but never past the two minutes MSC4075 allows. */
 function ringExpiry(ring: MatrixEvent): number {
   const content = ring.getContent() as { sender_ts?: unknown; lifetime?: unknown }
@@ -289,8 +373,7 @@ function ringExpiry(ring: MatrixEvent): number {
 function callRecord(room: Room, ring: MatrixEvent, events: MatrixEvent[]): CallRecord {
   const me = room.myUserId
   const rangAt = ring.getTs()
-  const sticky = typeof room._unstable_getStickyEvents === 'function' ? [...room._unstable_getStickyEvents()] : []
-  const around = [...events, ...sticky]
+  const around = aroundRings(room, events)
   // A caller who gives up ends the ring there and then, as the ring on
   // screen does: nobody is calling any more, and "is calling" for the rest
   // of the minute would be a call nobody can answer.
@@ -330,6 +413,8 @@ export function buildMessages(room: Room): MatrixMessage[] {
   const events = room.getLiveTimeline().getEvents()
   const counts = threadReplyCounts(events)
   const edits = latestEdits(events)
+  // Only looked at when there is a ring, which most rooms have none of.
+  let around: MatrixEvent[] | undefined
 
   return events
     .filter((e) => {
@@ -348,8 +433,12 @@ export function buildMessages(room: Room): MatrixMessage[] {
         return relation?.rel_type === 'm.thread' ? threadReplyInChannel(relation) : true
       }
       // A call's ring: somebody rang the channel, and a reader who was not
-      // there is owed that much afterwards.
-      if (e.getType() === EventType.RTCNotification) return true
+      // there is owed that much afterwards — unless it rang into a call that
+      // was already running, which is somebody joining, not a call.
+      if (e.getType() === EventType.RTCNotification) {
+        around ??= aroundRings(room, events)
+        return !ringIntoRunningCall(e, around)
+      }
       // A poll's start; its votes and its end are drawn as part of it. One
       // that is neither a poll this client can read nor text is left out,
       // unless a redaction emptied it: then it is drawn as deleted.
