@@ -85,8 +85,9 @@ lost, so the rule is now explicit:
   ways — no DOM library in its compiler, lint rules, and a plain-Node check — so the
   failure is loud, not subtle.
 - **DO NOT** add a module to `src/matrix/` that could live in `trapez-matrix-core`.
-  Only two are left here, `timeline` and `messages`, and only because Markdown
-  sanitising still needs a DOM. Anything new that is about Matrix rather than about the
+  Only two are left here, `timeline` and `messages`, and they stay until work on the
+  archivar starts (decided 2026-12-29): both still lean on code only the client has —
+  calls, encryption, polls, the session worker. Anything new that is about Matrix rather than about the
   screen belongs in the library, with its tests.
 - **Every repository carries its own documentation**: README, `doc/`, `CHANGELOG.md`,
   `CONTRIBUTING.md` and a CI that checks them. The roadmap is the one exception — it
