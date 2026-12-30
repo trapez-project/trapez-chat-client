@@ -206,6 +206,8 @@ services:
       TRAPEZ_MATRIX_DOMAIN: "${TRAPEZ_MATRIX_DOMAIN:?set TRAPEZ_MATRIX_DOMAIN in .env}"
       TRAPEZ_RTC_DOMAIN: "${TRAPEZ_RTC_DOMAIN:?set TRAPEZ_RTC_DOMAIN in .env}"
       TRAPEZ_ACME_EMAIL: "${TRAPEZ_ACME_EMAIL:?set TRAPEZ_ACME_EMAIL in .env}"
+      # `on` writes an access log, for finding a fault. See deploy/Caddyfile.
+      TRAPEZ_DEBUG_ACCESS_LOG: "${TRAPEZ_DEBUG_ACCESS_LOG:-off}"
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       # The certificates and the ACME account key. Losing this volume means
