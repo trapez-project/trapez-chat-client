@@ -399,6 +399,16 @@ Two things put that right:
   member joined (`chat.trapez.joined_ts` in its application data), because a
   membership sent again is a new event, and without it the person who had been
   there ten minutes would look as if they had just arrived.
+- **They also send it again when a new device appears in the room**, before
+  that device joins anything. A device that has only signed in is not in the
+  call, so the first rule never fires for it, and without a membership it can
+  read the call does not exist for it: it offers *Start call*, and starting
+  one puts the person into the call that was running all along. Found on the
+  test instance with a phone that signed in while a laptop sat in the call.
+  The encryption says when it learns of a device of somebody in the room, a
+  second or two after the sign-in; whoever is in the call then sends their
+  membership again, and the new device sees the call and who is in it. One
+  event per new device and person in the call, and only in encrypted rooms.
 - **A ring into a call somebody else was already in is not a call.** It is
   drawn as nothing and rings for nobody: no *is calling*, no *missed call*, no
   *started a call*. Somebody else means another person or another device. A

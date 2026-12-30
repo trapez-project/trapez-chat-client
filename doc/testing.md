@@ -139,7 +139,7 @@ filled in.
 **Rule:** every user-facing path has one. Two browser contexts where two people are
 involved.
 
-Fifty-two tests: signing up and signing in, a refused password, a mistyped
+More than 150 tests, from the first ones — signing up and signing in, a refused password, a mistyped
 confirmation, a reload that keeps the session and a logout that does not come back;
 two people exchanging messages, Markdown rendered and a script tag that is not, a
 task-list checkbox that rewrites the right message; invitations, leaving a channel,
@@ -152,7 +152,15 @@ said; a mention completed from the member list and the other person seeing that
 somebody is writing; a notification raised for a channel
 nobody is looking at, a permission prompt that appears only when somebody asks for one,
 and a mute that survives a reload; the accessibility gate; and operating the client from
-the keyboard alone. Run them with `just test-e2e`.
+the keyboard alone — to calls, encryption and recovery. Run them with
+`just test-e2e`.
+
+In CI the suite runs in three parts at once, each on its own machine with its
+own homeserver (`--shard=1/3` and so on), and a fourth job named *Browser
+regression tests* turns green only when all three are. On one machine the suite
+had grown to eight minutes; split, the wait is about a third of that plus the
+setup. Every test still runs before every merge. To run one part locally the
+same way: `TRAPEZ_E2E_ONLY=--shard=2/3 just test-e2e`.
 
 Two of those need the browser's own APIs taken out of the picture, and say so where
 they do it. `notifications.spec.ts` replaces `window.Notification` before the page
@@ -353,11 +361,11 @@ user path has a browser test. Coverage just makes it visible when that slips.
 |---|---|
 | Unit tests | 244 tests covering `utils/`, `src/matrix/` and the runtime configuration, against a stand-in for the SDK in `src/test/fakes.ts`. The shared library's own 216 — search, notifications, mentions and identifier handling among them — live in its repository |
 | Component tests | 126 tests covering `MessageInput` (formatting, mentions, typing), `WorkspaceSidebar`, `ProfileModal`, `ChatArea`, `PrivacySettings`, `SearchPanel`, `NotificationMenu`, `MessageBubble`, the pinned-messages list and the dialog shell in `src/a11y/`; `src/test/matrix.tsx` renders anything that reads the context |
-| Browser regression | 53 tests: sign-up and session handling, two users exchanging messages, channel membership, direct messages including hiding one and its return, threads, reactions, replies, editing, deleting, pinning, history, privacy switches, search, mentions and typing, desktop notifications, the accessibility gate over eight screens, and keyboard operation |
+| Browser regression | More than 150 tests, among them: sign-up and session handling, two users exchanging messages, channel membership, direct messages including hiding one and its return, threads, reactions, replies, editing, deleting, pinning, history, privacy switches, search, mentions and typing, desktop notifications, the accessibility gate over eight screens, and keyboard operation |
 | SDK smoke test | 15 checks, `just smoke` |
 | Documentation | Links, feature claims and roadmap drift, `just docs-check` |
 | Production image | What it serves, `just prod-check` |
 | Accessibility | axe over eight screens, plus a keyboard suite and component tests for focus behaviour; contrast on a recorded budget, everything else hard. [accessibility.md](accessibility.md) says what the gate cannot see |
-| CI | Types, lint, unit tests, build, the production image, docs, browser suite and security checks on every push |
+| CI | Types, lint, unit tests with coverage in one run, build, the production image, docs, the browser suite in three parallel parts, and security checks on every push |
 
 See [ROADMAP.md](../ROADMAP.md).
