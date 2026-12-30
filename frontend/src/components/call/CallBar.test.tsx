@@ -8,6 +8,7 @@ import { renderWithMatrix } from '../../test/matrix'
 import { activateLanguage } from '../../i18n/activate'
 import type { CallParticipant } from '../../matrix/rtc'
 import { mediaPresence } from '../../test/fakeCallMedia'
+import { Ctx } from '../../context/matrixContextValue'
 
 /**
  * The bar that stands above everything while a call is running.
@@ -45,6 +46,14 @@ const inACall = {
     { userId: '@alice:example.org', displayName: 'Alice' },
     { userId: '@bob:example.org', displayName: 'Bob' },
   ],
+}
+
+/** Whether this browser offers `getDisplayMedia`: an iPhone does not. */
+function browserCanShowScreens(yes: boolean): void {
+  Object.defineProperty(navigator, 'mediaDevices', {
+    value: yes ? { getDisplayMedia: () => Promise.reject(new Error('not in a test')) } : {},
+    configurable: true,
+  })
 }
 
 describe('the call bar', () => {
@@ -202,8 +211,27 @@ describe('the call bar', () => {
         { deviceId: 'b', label: 'Built-in' },
       ],
     })
+    // Behind one button, with the camera: a choice made once a call.
+    const devices = screen.getByRole('button', { name: 'Microphone and camera' })
+    expect(devices).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(devices)
+    expect(devices).toHaveAttribute('aria-expanded', 'true')
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Microphone' }), 'b')
     expect(selectMicrophone).toHaveBeenCalledWith('b')
+
+    // Escape puts it away and hands the focus back to its button.
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('combobox', { name: 'Microphone' })).not.toBeInTheDocument()
+    expect(devices).toHaveFocus()
+  })
+
+  it('offers no device button when there is nothing to choose', () => {
+    renderWithMatrix(<CallBar />, {
+      ...inACall,
+      callMicrophones: [{ deviceId: 'a', label: 'Headset' }],
+      callCameras: [{ deviceId: 'one', label: 'Built-in' }],
+    })
+    expect(screen.queryByRole('button', { name: 'Microphone and camera' })).not.toBeInTheDocument()
   })
 
   it('offers to let the sound through when the browser is holding it back', async () => {
@@ -305,12 +333,14 @@ describe('the call bar', () => {
         { deviceId: 'two', label: 'The good one' },
       ],
     })
+    await userEvent.click(screen.getByRole('button', { name: 'Microphone and camera' }))
     await userEvent.selectOptions(screen.getByLabelText('Camera'), 'two')
     expect(selectCamera).toHaveBeenCalledWith('two')
     unmount()
   })
 
   it('offers the screen, and says when it is being shown', async () => {
+    browserCanShowScreens(true)
     const toggleScreenShare = vi.fn().mockResolvedValue(undefined)
     const { unmount } = renderWithMatrix(<CallBar />, { ...inACall, toggleScreenShare })
 
@@ -322,6 +352,14 @@ describe('the call bar', () => {
 
     renderWithMatrix(<CallBar />, { ...inACall, callSharingScreen: true })
     expect(screen.getByRole('button', { name: 'Stop sharing' })).not.toHaveAttribute('aria-pressed')
+  })
+
+  it('does not offer the screen where the browser cannot show one', () => {
+    // An iPhone: Safari on iOS has no getDisplayMedia, and the button could
+    // only fail.
+    browserCanShowScreens(false)
+    renderWithMatrix(<CallBar />, inACall)
+    expect(screen.queryByRole('button', { name: 'Share screen' })).not.toBeInTheDocument()
   })
 
   it('says in words who is showing a screen', () => {
@@ -339,6 +377,68 @@ describe('the call bar', () => {
     expect(screen.getByRole('list', { name: 'In this call' })).toHaveTextContent(
       'showing their screen',
     )
+  })
+})
+
+describe('the call on a phone', () => {
+  const onCamera = participant({
+    userId: '@bob:example.org',
+    media: mediaPresence({ camera: true }),
+    mediaIdentity: '@bob:example.org:D',
+  })
+
+  it('takes the whole screen, with every button on it and a way back to the conversation', async () => {
+    browserCanShowScreens(true)
+    const onMinimize = vi.fn()
+    renderWithMatrix(<CallBar compact onMinimize={onMinimize} />, { ...inACall, callParticipants: [onCamera] })
+    const call = screen.getByRole('region', { name: 'Call' })
+    expect(call).toHaveClass('fixed', 'inset-0')
+    for (const name of ['Mute', 'Turn camera on', 'Share screen', 'Leave']) {
+      expect(within(call).getByRole('button', { name })).toBeInTheDocument()
+    }
+    expect(within(call).getByRole('list', { name: 'In this call' })).toHaveTextContent('Bob')
+    await userEvent.click(within(call).getByRole('button', { name: 'Back to the conversation' }))
+    expect(onMinimize).toHaveBeenCalledTimes(1)
+  })
+
+  it('is made small by Escape, as anything else covering the page is closed', async () => {
+    const onMinimize = vi.fn()
+    renderWithMatrix(<CallBar compact onMinimize={onMinimize} />, inACall)
+    within(screen.getByRole('region', { name: 'Call' })).getByRole('button', { name: 'Mute' }).focus()
+    await userEvent.keyboard('{Escape}')
+    expect(onMinimize).toHaveBeenCalledTimes(1)
+  })
+
+  it('made small, is one line with the microphone, the way back, and Leave', async () => {
+    const onExpand = vi.fn()
+    renderWithMatrix(<CallBar compact minimized onExpand={onExpand} />, { ...inACall, callParticipants: [onCamera] })
+    const call = screen.getByRole('region', { name: 'Call' })
+    expect(call).not.toHaveClass('fixed')
+    expect(within(call).getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Mute',
+      'Show the call',
+      'Leave',
+    ])
+    // Still says whether it is connected.
+    expect(within(call).getByRole('status')).toHaveTextContent('Connected')
+    await userEvent.click(within(call).getByRole('button', { name: 'Show the call' }))
+    expect(onExpand).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the place for the other people’s sound the same element in every shape', () => {
+    // Audio elements are put there by the media library, not by React. A new
+    // element on making the call small would silence everybody.
+    const setCallAudioContainer = vi.fn()
+    const { rerender, matrix } = renderWithMatrix(<CallBar compact />, { ...inACall, setCallAudioContainer })
+    const last = () => setCallAudioContainer.mock.calls[setCallAudioContainer.mock.calls.length - 1]?.[0]
+    const first = last()
+    rerender(
+      <Ctx.Provider value={matrix}>
+        <CallBar compact minimized />
+      </Ctx.Provider>,
+    )
+    expect(setCallAudioContainer.mock.calls.filter(([element]) => element === null)).toEqual([])
+    expect(last()).toBe(first)
   })
 })
 

@@ -533,6 +533,10 @@ msgstr "Away"
 msgid "Back to channels"
 msgstr "Back to channels"
 
+#: src/components/call/CallBar.tsx
+msgid "Back to the conversation"
+msgstr "Back to the conversation"
+
 #: src/components/ChatArea.tsx
 msgid "Be the first to say something!"
 msgstr "Be the first to say something!"
@@ -1454,6 +1458,10 @@ msgstr "Messages arriving in the channel you have open are read out, one after t
 msgid "Microphone"
 msgstr "Microphone"
 
+#: src/components/call/CallBar.tsx
+msgid "Microphone and camera"
+msgstr "Microphone and camera"
+
 #: src/components/CallEntry.tsx
 msgid "Missed call from {name}"
 msgstr "Missed call from {name}"
@@ -2154,6 +2162,10 @@ msgstr "Show in the thread: {name}"
 #: src/components/ChatArea.tsx
 msgid "Show members"
 msgstr "Show members"
+
+#: src/components/call/CallBar.tsx
+msgid "Show the call"
+msgstr "Show the call"
 
 #: src/components/modals/PollModal.tsx
 msgid "Show the results while the poll is open"

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Trans } from '@lingui/react/macro'
 import { useMatrix } from '../hooks/useMatrix'
+import { useCompactScreen } from '../hooks/useCompactScreen'
 import WorkspaceSidebar from '../components/WorkspaceSidebar'
 import ChannelSidebar from '../components/ChannelSidebar'
 import ChatArea from '../components/ChatArea'
@@ -15,7 +16,7 @@ import PaletteProvider from '../palette/PaletteProvider'
 import CommandPalette from '../components/CommandPalette'
 
 export default function MainView() {
-  const { threadEventId, currentRoomId } = useMatrix()
+  const { threadEventId, currentRoomId, callRoomId } = useMatrix()
   const [mobileShowChat, setMobileShowChat] = useState(false)
   const [showWorkspaceDrawer, setShowWorkspaceDrawer] = useState(false)
 
@@ -30,6 +31,16 @@ export default function MainView() {
     setRoomFollowed(currentRoomId)
     if (currentRoomId) setMobileShowChat(true)
   }
+
+  // On a phone a call takes the whole screen, and can be made small to read
+  // the conversation. Every call starts big: followed while rendering, like
+  // the room above, so a new call never inherits the last one's choice.
+  const compactScreen = useCompactScreen()
+  const [callView, setCallView] = useState<{ roomId: string | null; small: boolean }>({ roomId: null, small: false })
+  if (callView.roomId !== callRoomId) setCallView({ roomId: callRoomId, small: false })
+  // What the call covers is out of reach while it does: a screen reader or a
+  // Tab must not wander into a conversation nobody can see.
+  const callCovers = compactScreen && callRoomId !== null && !callView.small
 
   return (
     // One speech engine for the whole signed-in screen, so that a message read
@@ -69,11 +80,18 @@ export default function MainView() {
           running would land on them before the way out of the sidebars.
         */}
         <CallInvite />
-        <ConnectionNotice />
-        <NewVersionNotice />
-        <PermalinkOpener />
-        <CallBar />
-        <div className="flex min-h-0 w-full flex-1 overflow-hidden">
+        <div className="contents" inert={callCovers}>
+          <ConnectionNotice />
+          <NewVersionNotice />
+          <PermalinkOpener />
+        </div>
+        <CallBar
+          compact={compactScreen}
+          minimized={callView.small}
+          onMinimize={() => setCallView((view) => ({ ...view, small: true }))}
+          onExpand={() => setCallView((view) => ({ ...view, small: false }))}
+        />
+        <div className="flex min-h-0 w-full flex-1 overflow-hidden" inert={callCovers}>
           {/* WorkspaceSidebar
               Desktop (lg+): always visible in the normal flex layout
               Mobile/tablet: hidden by default; slides in as a fixed drawer when open */}
