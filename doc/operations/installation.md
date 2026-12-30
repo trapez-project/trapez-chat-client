@@ -56,7 +56,7 @@ with anybody.
 | Operating system | Anything that runs Docker. Debian 13 and Ubuntu 24.04 are what this was tested against. |
 | Software | Docker Engine with the Compose plugin, and `git`. For visitors who come over IPv6 to keep their own address, **Docker Engine 27 or newer**: that is what it was tested with, and it is not supported below ([why](#before-the-first-start-visitors-who-come-over-ipv6)). Without it the stack runs as before. `docker version` shows what you have. |
 | Three DNS names | `chat.example.org`, `matrix.example.org` and `rtc.example.org`, all A (and AAAA) records pointing at this machine. The third is the media server; without it calls do not work, and Caddy will not start without the name being set. |
-| Open ports | 80 and 443 inbound from the internet; **7882/udp and 7881/tcp** for call media; 8448 if you want to federate with other Matrix servers. |
+| Open ports | 80/tcp, 443/tcp and 443/udp inbound from the internet (443/udp is HTTP/3); **7882/udp and 7881/tcp** for call media; 8448 if you want to federate with other Matrix servers. |
 | An email address | For Let's Encrypt expiry warnings. |
 
 All three DNS names must resolve **before** you start the stack: Caddy asks

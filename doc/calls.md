@@ -22,17 +22,44 @@ huddles work: the button is always there, and joining one that is already
 running needs no invitation. Ringing is what the first person into a call adds
 on top — see [Ringing](#ringing) below.
 
-While you are in one, a bar runs across the top of the window with the
-channel's name, who is in the call, a microphone picker when the machine has
-more than one, mute, and leave. It stays there when you walk into another
-channel — the call is not tied to what you are looking at — and the channel's
-name turns into a button that takes you back.
+While you are in one, the call is drawn in one of three shapes, depending on
+how much room the screen has:
 
-The controls wrap onto a second line rather than run off the side. The page
-never scrolls sideways, so a control drawn past the edge cannot be reached at
-all, and on an iPhone that used to be *Mute* and *Leave*. A browser test turns
-the camera on, narrows the window to 320 pixels, the width WCAG 1.4.10 asks
-for, and checks that every control of the bar is on screen.
+- **The band.** On a laptop, a desktop or a tablet, a band runs across the top
+  of the window with the pictures, the channel's name, who is in the call and
+  a row of buttons. It stays there when you walk into another channel — the
+  call is not tied to what you are looking at — and the channel's name turns
+  into a button that takes you back.
+- **The whole screen.** On a phone, held upright or turned on its side, the
+  call takes the whole screen. The pictures fill it, and the buttons float
+  over them at the bottom as round, see-through buttons over a dark fade,
+  the way phone calls everywhere look; the channel's name and the way back
+  to the conversation sit at the top. The conversation behind it is out of
+  reach until the call is made small, and a screen reader does not wander
+  into it either.
+- **The strip.** *Back to the conversation* makes the call small: one line
+  at the top with the channel's name, the microphone, *Show the call* and
+  *Leave*, and the conversation below it to read and write in.
+
+"A phone" is a screen narrower than 640 pixels or lower than 480: an iPhone
+upright is the first, the same iPhone turned on its side the second. As a
+band, upright the controls did not fit at all, and turned they were a jumble
+of wrapped buttons over a sliver of video. A tablet either way round, and a
+laptop with a short window, have room for both and keep the band.
+
+The buttons carry the pictures every call uses — a microphone, a camera, a
+screen, a red receiver to leave — rather than words, because the words were
+what made the band too wide. Each keeps its words as its name: a screen reader
+reads them, and they show as a tooltip. Choosing a microphone or a camera, when
+the machine has more than one, sits behind one button, *Microphone and camera*.
+
+A control drawn past the edge of the screen cannot be reached at all, because
+the page never scrolls sideways; on an iPhone that used to be *Mute* and
+*Leave*. Two browser tests check it. One turns the camera on, narrows the
+window to 320 pixels, the width WCAG 1.4.10 asks for, and checks that every
+control of the band is on screen. The other holds a phone upright and turned,
+and checks that the call fills the screen, the other person large, yourself
+in the corner, and every button on the picture.
 
 Three things the bar says out loud, because they are the questions people ask:
 
@@ -50,6 +77,25 @@ Three things the bar says out loud, because they are the questions people ask:
   replaces it. It used to vanish with the failed call, reason and all, so a
   media server that could not be reached looked like being thrown out of the
   call for nothing.
+
+Two of those sentences are easy to confuse, and they send the reader to
+different places. *The media server could not be reached* is said only when
+it gave no answer; then the network, a firewall or the server itself is where
+to look. When it answered and said no (a pass it would not take, a room that
+had gone, a version that does not speak this protocol) the bar says the server
+turned the call away, and that this device reaches it. They used to be one
+sentence: on the test instance a call that failed over a phone's mobile
+connection was blamed on the connection, when the media server had answered
+within a fifth of a second.
+
+One refusal is not passed on at all. The token service opens a call's room
+when it hands out a pass, and the media server closes the room once it has
+been empty for twenty seconds (LiveKit's departure timeout). A call started
+again in that second, which is about as long as *we got cut off, call me
+again* takes, gets a pass for a room that has just gone, and the media server
+answers *requested room does not exist*. The client then asks for a fresh
+pass, which opens the room again, and joins with that. It does so once: a
+second refusal is a real one, and is said.
 
 ## Cameras
 
@@ -194,6 +240,14 @@ nothing, because the join time is already in the membership event.
 Rank is deliberately not used. A channel's moderator is not necessarily the
 person worth looking at, and putting the hierarchy of a room on the screen is
 a decision about an organisation that a chat client should not be making.
+
+On a phone, where the call is the whole screen, the arrangement every video
+call on a phone has taught people applies instead: the person you are talking
+to fills the screen and you are a small picture in the corner. A shared screen
+fills it ahead of anybody's camera. With nobody else on camera your own
+picture fills it, as a mirror while you wait. With several others they share
+the screen equally, and past six whoever is speaking fills it, held in the
+same sticky way as on the band.
 
 ### Where the quality comes from
 
@@ -816,6 +870,7 @@ What a firewall has to allow:
 | Port | From | For |
 |---|---|---|
 | 443/tcp | the internet | the client, the homeserver, and the SFU's signalling socket |
+| 443/udp | the internet | the same over HTTP/3. Caddy offers it to every browser; closed, each one tries, waits and falls back to HTTP/2 |
 | 80/tcp | the internet | the redirect to https, and Let's Encrypt's HTTP-01 check |
 | 7882/udp | the internet | call media. **This is the one people forget** |
 | 7881/tcp | the internet | call media where UDP is blocked |

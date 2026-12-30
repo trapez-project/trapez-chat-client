@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../../hooks/useMatrix'
-import { TILE_LIMIT, onCamera, screenShareIn, speakerToShow } from '../../matrix/rtc'
+import { TILE_LIMIT, onCamera, screenArrangement, screenShareIn, speakerToShow } from '../../matrix/rtc'
 import type { CallParticipant } from '../../matrix/rtc'
 import type { VideoSource } from '../../matrix/callMedia'
 
@@ -28,19 +28,27 @@ import type { VideoSource } from '../../matrix/callMedia'
  *
  * The whole thing is absent when nothing is being shown, so a call in sound
  * alone looks exactly as it did before video existed.
+ *
+ * That is the band above the conversation. On a phone the call has the whole
+ * screen, and `layout="screen"` arranges it the way phones do: see
+ * `screenArrangement`.
  */
 export default function CallStage({
   participants,
   nameOf,
+  layout = 'band',
 }: {
   participants: CallParticipant[]
   nameOf: (userId: string) => string
+  layout?: 'band' | 'screen'
 }) {
   const { t } = useLingui()
   // Who held the stage a moment ago, so that it does not jump on every
   // "mhm". Kept in state and adjusted during the render that needs it, which
   // is React's own answer to deriving a value that has a memory.
   const [held, setHeld] = useState<string | null>(null)
+
+  if (layout === 'screen') return <ScreenStage participants={participants} nameOf={nameOf} held={held} setHeld={setHeld} />
 
   const cameras = onCamera(participants)
   const screen = screenShareIn(participants)
@@ -97,6 +105,82 @@ export default function CallStage({
 }
 
 /**
+ * The pictures filling a phone's screen, behind the call's buttons.
+ *
+ * Every picture is absolutely placed in a box that fills the screen, so the
+ * buttons can float over it. The corner pictures stand clear of the top line
+ * and of the buttons at the bottom.
+ */
+function ScreenStage({
+  participants,
+  nameOf,
+  held,
+  setHeld,
+}: {
+  participants: CallParticipant[]
+  nameOf: (userId: string) => string
+  held: string | null
+  setHeld: (memberId: string) => void
+}) {
+  const { t } = useLingui()
+  const { main, shared, corner } = screenArrangement(participants, held)
+  // Whoever fills the screen holds it, so a crowded call does not jump on
+  // every "mhm". Remembered for everybody but yourself: it only matters once
+  // a speaker is being chosen, and you are never chosen.
+  if (main?.source === 'camera' && !main.participant.isSelf && main.participant.memberId !== held) {
+    setHeld(main.participant.memberId)
+  }
+
+  if (main === undefined && shared.length === 0) return null
+
+  return (
+    <div className="absolute inset-0 bg-black">
+      {main !== undefined && (
+        <div className="absolute inset-0">
+          <VideoTile participant={main.participant} source={main.source} name={nameOf(main.participant.userId)} fill />
+        </div>
+      )}
+
+      {shared.length > 0 && (
+        <ul
+          aria-label={t`Cameras`}
+          className={`absolute inset-0 grid auto-rows-fr gap-1 p-1 pt-16 pb-24 ${screenColumnsFor(shared.length)}`}
+        >
+          {shared.map((participant) => (
+            <li key={participant.memberId} className="min-h-0 min-w-0">
+              <VideoTile participant={participant} source="camera" name={nameOf(participant.userId)} featured />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {corner.length > 0 && (
+        <ul
+          aria-label={main === undefined && shared.length === 0 ? t`Cameras` : t`Other cameras`}
+          className="absolute right-3 top-20 flex max-h-[calc(100%-12rem)] w-24 flex-col gap-2 overflow-y-auto landscape:top-16 landscape:max-h-[calc(100%-10rem)] landscape:w-36"
+        >
+          {corner.map((participant) => (
+            <li key={participant.memberId} className="shrink-0">
+              <VideoTile participant={participant} source="camera" name={nameOf(participant.userId)} corner />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+/**
+ * How many pictures stand beside each other when several share a phone's
+ * screen: stacked when it is upright, side by side when it is turned.
+ */
+function screenColumnsFor(count: number): string {
+  if (count <= 2) return 'grid-cols-1 landscape:grid-cols-2'
+  if (count <= 4) return 'grid-cols-2'
+  return 'grid-cols-2 landscape:grid-cols-3'
+}
+
+/**
  * How many tiles stand beside each other.
  *
  * Written out rather than computed, because Tailwind reads the class names
@@ -113,11 +197,18 @@ function VideoTile({
   source,
   name,
   featured = false,
+  fill = false,
+  corner = false,
 }: {
   participant: CallParticipant
   source: VideoSource
   name: string
+  /** As tall as the box it is in, rather than 16:9. */
   featured?: boolean
+  /** The whole of a phone's screen: no corners, its name clear of the buttons. */
+  fill?: boolean
+  /** A small picture in a phone's corner: upright when the phone is. */
+  corner?: boolean
 }) {
   const { attachCallVideo } = useMatrix()
   const { t } = useLingui()
@@ -142,9 +233,9 @@ function VideoTile({
 
   return (
     <div
-      className={`relative w-full overflow-hidden rounded-md bg-black ${
-        featured ? 'h-full' : 'aspect-video'
-      } ${speaking && source === 'camera' ? 'ring-2 ring-green-400' : ''}`}
+      className={`relative w-full overflow-hidden bg-black ${fill ? 'h-full' : 'rounded-md'} ${
+        fill ? '' : featured ? 'h-full' : corner ? 'aspect-3/4 shadow-lg landscape:aspect-video' : 'aspect-video'
+      } ${speaking && source === 'camera' && !fill ? 'ring-2 ring-green-400' : ''}`}
     >
       <video
         ref={video}
@@ -157,7 +248,11 @@ function VideoTile({
           participant.isSelf && source === 'camera' ? '-scale-x-100' : ''
         }`}
       />
-      <span className="absolute bottom-1 left-1 max-w-[90%] truncate rounded bg-black/60 px-1.5 py-0.5 text-xs text-white">
+      <span
+        className={`absolute max-w-[90%] truncate rounded bg-black/60 px-1.5 py-0.5 text-xs text-white ${
+          fill ? 'bottom-28 left-3' : 'bottom-1 left-1'
+        }`}
+      >
         {label}
       </span>
     </div>

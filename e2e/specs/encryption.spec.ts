@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test'
 import { registerUser, uniqueName } from '../fixtures/synapse'
-import { createChannel, expectSignedOut, signIn } from '../fixtures/app'
+import {
+  createChannel,
+  expectSignedOut,
+  openChannel,
+  sendMessage,
+  setUpRecovery,
+  signIn,
+} from '../fixtures/app'
 
 test.describe('Recovery', () => {
   // Far above the suite's usual limit, and it has to be. One run sets up
@@ -48,6 +55,52 @@ test.describe('Recovery', () => {
 
       await expect(page.getByRole('button', { name: 'Recovery is set up' }))
         .toBeVisible({ timeout: 60_000 })
+    })
+
+  test('what was said in an encrypted channel can be read again on the next device',
+    async ({ page }) => {
+      // The point of a recovery key, and until now no test asked for it: the
+      // recovery test above stops at "Recovery is set up". On the test
+      // instance the key backup held two keys per account after a day of
+      // use, and messages from before a device signed in stayed unreadable
+      // on it for good.
+      const user = await registerUser('historian')
+      await signIn(page, user)
+
+      const channel = uniqueName('diary')
+      await createChannel(page, channel)
+
+      // One message from before recovery existed, one from after: the backup
+      // is made later than the first, and has to take it in all the same.
+      await sendMessage(page, channel, 'Written before there was a key')
+      const recoveryKey = await setUpRecovery(page, user.password)
+
+      const backedUp = page.waitForResponse(
+        (r) => r.request().method() === 'PUT' && /\/room_keys\/keys/.test(r.url()) && r.ok(),
+        { timeout: 60_000 },
+      )
+      await sendMessage(page, channel, 'Written after the key was made')
+      // Signing out takes this device's keys with it. Whatever is not in the
+      // backup by then is gone, so wait for the upload rather than for luck.
+      await backedUp
+
+      await page.getByRole('button', { name: 'Your account' }).click()
+      await page.getByRole('menuitem', { name: 'Log out' }).click()
+      await expectSignedOut(page)
+      await signIn(page, user)
+
+      const unlock = page.getByRole('button', { name: 'Unlock this device', exact: true })
+      await expect(unlock).toBeVisible({ timeout: 60_000 })
+      await unlock.click()
+      await page.getByLabel('Recovery key').fill(recoveryKey)
+      await page.getByRole('button', { name: 'Unlock', exact: true }).click()
+      await expect(page.getByRole('button', { name: 'Recovery is set up' }))
+        .toBeVisible({ timeout: 60_000 })
+
+      await openChannel(page, channel)
+      const log = page.getByRole('log')
+      await expect(log.getByText('Written after the key was made')).toBeVisible({ timeout: 60_000 })
+      await expect(log.getByText('Written before there was a key')).toBeVisible({ timeout: 60_000 })
     })
 
   test('a wrong recovery key is refused, and says which kind of wrong', async ({ page }) => {

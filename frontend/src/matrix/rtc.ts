@@ -38,6 +38,7 @@ export type CallProblem =
   | 'blur-too-slow'
   | 'no-screen'
   | 'connection'
+  | 'media-refused'
   | 'room-not-ready'
   | 'insecure-page'
   | 'not-allowed'
@@ -91,6 +92,8 @@ export function explainCallProblem(problem: CallProblem): string {
       return t`The screen could not be shared. Check that the browser is allowed to record the screen. The call carries on without it.`
     case 'connection':
       return t`The media server could not be reached from this device, so the call could not start. If it keeps failing here while others can join, tell whoever runs the server which device and which network this was.`
+    case 'media-refused':
+      return t`The media server answered but did not let this call start. Try again in a moment. If it keeps failing, tell whoever runs the server: this device reaches it, so the network is not the cause.`
     case 'room-not-ready':
       return t`This channel is still loading. Try again in a moment.`
     case 'not-allowed':
@@ -304,6 +307,52 @@ export function participantsFrom(
  * a tile stays large enough to tell who is nodding.
  */
 export const TILE_LIMIT = 6
+
+/**
+ * How the pictures fill a phone's screen.
+ *
+ * On a phone the call is the whole screen, and the arrangement that every
+ * video call on a phone has taught people applies: the person you are
+ * talking to fills it, and you are a small picture in the corner. In order:
+ *
+ * 1. **A screen is being shown:** it fills, and every camera goes to the
+ *    corner.
+ * 2. **One other camera:** it fills, yours is in the corner.
+ * 3. **Nobody else on camera:** yours fills, as a mirror while you wait.
+ * 4. **More others than fit (`TILE_LIMIT`):** whoever speaks fills, held as
+ *    on the band (see `speakerToShow`), and the rest go to the corner.
+ * 5. **Otherwise:** the others share the screen equally, yours in the corner.
+ */
+export interface ScreenArrangement {
+  /** What fills the screen, if one thing does. */
+  main?: { participant: CallParticipant; source: 'camera' | 'screen' }
+  /** The others, sharing the screen equally, when nothing fills it alone. */
+  shared: CallParticipant[]
+  /** Small pictures in the corner. */
+  corner: CallParticipant[]
+}
+
+export function screenArrangement(participants: CallParticipant[], held: string | null): ScreenArrangement {
+  const cameras = onCamera(participants)
+  const own = cameras.filter((participant) => participant.isSelf)
+  const others = cameras.filter((participant) => !participant.isSelf)
+  const screen = screenShareIn(participants)
+
+  if (screen !== undefined) return { main: { participant: screen, source: 'screen' }, shared: [], corner: cameras }
+  if (others.length === 1) return { main: { participant: others[0], source: 'camera' }, shared: [], corner: own }
+  if (others.length === 0) {
+    return own.length > 0 ? { main: { participant: own[0], source: 'camera' }, shared: [], corner: [] } : { shared: [], corner: [] }
+  }
+  if (others.length > TILE_LIMIT) {
+    const speaker = speakerToShow(others, held) ?? others[0]
+    return {
+      main: { participant: speaker, source: 'camera' },
+      shared: [],
+      corner: [...own, ...others.filter((participant) => participant.memberId !== speaker.memberId)],
+    }
+  }
+  return { shared: others, corner: own }
+}
 
 /** The person showing their screen, if anybody is. */
 export function screenShareIn(participants: CallParticipant[]): CallParticipant | undefined {

@@ -533,6 +533,10 @@ msgstr "Away"
 msgid "Back to channels"
 msgstr "Back to channels"
 
+#: src/components/call/CallBar.tsx
+msgid "Back to the conversation"
+msgstr "Back to the conversation"
+
 #: src/components/ChatArea.tsx
 msgid "Be the first to say something!"
 msgstr "Be the first to say something!"
@@ -1454,6 +1458,10 @@ msgstr "Messages arriving in the channel you have open are read out, one after t
 msgid "Microphone"
 msgstr "Microphone"
 
+#: src/components/call/CallBar.tsx
+msgid "Microphone and camera"
+msgstr "Microphone and camera"
+
 #: src/components/CallEntry.tsx
 msgid "Missed call from {name}"
 msgstr "Missed call from {name}"
@@ -2155,6 +2163,10 @@ msgstr "Show in the thread: {name}"
 msgid "Show members"
 msgstr "Show members"
 
+#: src/components/call/CallBar.tsx
+msgid "Show the call"
+msgstr "Show the call"
+
 #: src/components/modals/PollModal.tsx
 msgid "Show the results while the poll is open"
 msgstr "Show the results while the poll is open"
@@ -2415,6 +2427,10 @@ msgstr "The list could not be saved. Try again."
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "The list of channels could not be loaded."
 msgstr "The list of channels could not be loaded."
+
+#: src/matrix/rtc.ts
+msgid "The media server answered but did not let this call start. Try again in a moment. If it keeps failing, tell whoever runs the server: this device reaches it, so the network is not the cause."
+msgstr "The media server answered but did not let this call start. Try again in a moment. If it keeps failing, tell whoever runs the server: this device reaches it, so the network is not the cause."
 
 #: src/matrix/rtc.ts
 msgid "The media server could not be reached from this device, so the call could not start. If it keeps failing here while others can join, tell whoever runs the server which device and which network this was."

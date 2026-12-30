@@ -15,6 +15,8 @@ import {
   memberIdFor,
   membersMayJoinCalls,
   onCamera,
+  screenArrangement,
+  TILE_LIMIT,
   participantsFrom,
   peopleInCall,
   nextRingExpiry,
@@ -453,6 +455,63 @@ describe('who belongs on the stage', () => {
   it('has nobody to show when no camera is on', () => {
     expect(speakerToShow([someone('a', { camera: false })], null)).toBeUndefined()
     expect(speakerToShow([], null)).toBeUndefined()
+  })
+})
+
+describe('how the pictures fill a phone', () => {
+  const someone = (
+    name: string,
+    fields: Omit<Partial<CallParticipant>, 'media'> & { media?: Partial<MediaPresence> } = {},
+  ): CallParticipant => ({
+    memberId: `@${name}:x:D`,
+    userId: `@${name}:x`,
+    deviceId: 'D',
+    isSelf: false,
+    joinedTs: 1,
+    mediaIdentity: `@${name}:x:D`,
+    ...fields,
+    media: { muted: false, encrypted: true, speaking: false, camera: true, sharing: false, ...fields.media },
+  })
+  const me = someone('me', { isSelf: true })
+  const names = (people: CallParticipant[]) => people.map((person) => person.userId)
+
+  it('fills the screen with the one person you are talking to, and puts you in the corner', () => {
+    const arranged = screenArrangement([me, someone('fred')], null)
+    expect(arranged.main?.participant.userId).toBe('@fred:x')
+    expect(arranged.main?.source).toBe('camera')
+    expect(names(arranged.corner)).toEqual(['@me:x'])
+    expect(arranged.shared).toEqual([])
+  })
+
+  it('fills it with a shared screen, and puts every camera in the corner', () => {
+    const arranged = screenArrangement([me, someone('fred', { media: { sharing: true } })], null)
+    expect(arranged.main).toEqual({ participant: expect.objectContaining({ userId: '@fred:x' }), source: 'screen' })
+    expect(names(arranged.corner)).toEqual(['@me:x', '@fred:x'])
+  })
+
+  it('shows you to yourself while nobody else is on camera', () => {
+    const arranged = screenArrangement([me, someone('fred', { media: { camera: false } })], null)
+    expect(arranged.main?.participant.userId).toBe('@me:x')
+    expect(arranged.corner).toEqual([])
+  })
+
+  it('shows nothing when no camera is on', () => {
+    expect(screenArrangement([someone('fred', { media: { camera: false } })], null)).toEqual({ shared: [], corner: [] })
+  })
+
+  it('lets several others share the screen equally', () => {
+    const arranged = screenArrangement([me, someone('a'), someone('b'), someone('c')], null)
+    expect(arranged.main).toBeUndefined()
+    expect(names(arranged.shared)).toEqual(['@a:x', '@b:x', '@c:x'])
+    expect(names(arranged.corner)).toEqual(['@me:x'])
+  })
+
+  it('gives the screen to whoever speaks once there are too many to share it', () => {
+    const crowd = Array.from({ length: TILE_LIMIT + 1 }, (_, i) => someone(`p${i}`, { media: { speaking: i === 3 } }))
+    const arranged = screenArrangement([me, ...crowd], null)
+    expect(arranged.main?.participant.userId).toBe('@p3:x')
+    expect(arranged.corner).toHaveLength(TILE_LIMIT + 1)
+    expect(names(arranged.corner)).not.toContain('@p3:x')
   })
 })
 

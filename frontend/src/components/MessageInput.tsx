@@ -113,6 +113,9 @@ export default function MessageInput({
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const pendingCaret = useRef<number | null>(null)
+  // Counts what is typed, so that a send landing late can tell the same
+  // words typed again from words never touched since (see `clearIfUntouched`).
+  const typed = useRef(0)
   const previewHandle = useRef<ComposerPreviewHandle>(null)
   // One tab stop for the eight formatting buttons, with the arrow keys
   // moving between them. They used to carry `tabIndex={-1}`, which suits a
@@ -176,8 +179,24 @@ export default function MessageInput({
     setHighlighted(0)
   }
 
+  /**
+   * Empties the box after a send, if it still holds what was sent and nothing
+   * has been typed since.
+   *
+   * The text alone is not enough to tell. Somebody who sends "ok" and types
+   * "ok" again while the first is on its way would have the second wiped
+   * when the first lands, and the same with a second `/call` typed while the
+   * first was joining: the browser test for that went red now and then, with
+   * an empty box and no answer.
+   */
+  function clearIfUntouched(sent: string, typedAtSend: number) {
+    if (typed.current !== typedAtSend) return
+    setText((current) => (current === sent ? '' : current))
+  }
+
   async function submit() {
     const sent = text
+    const typedAtSend = typed.current
     const trimmed = sent.trim()
     if (!trimmed || sending) return
     const parsed = onCommand ? parseCommand(trimmed) : { kind: 'text' as const, body: trimmed }
@@ -201,7 +220,7 @@ export default function MessageInput({
         const outcome = await onCommand(parsed.name, parsed.args)
         if (outcome.say) setNotice({ ok: outcome.ok, text: outcome.say })
         if (!outcome.ok) return
-        setText((current) => (current === sent ? '' : current))
+        clearIfUntouched(sent, typedAtSend)
         return
       }
       const body = parsed.kind === 'text' ? parsed.body : trimmed
@@ -212,7 +231,7 @@ export default function MessageInput({
       // usable during the send, so somebody quick can be two words into the
       // next message by the time this runs, and clearing it would throw those
       // words away.
-      setText((current) => (current === sent ? '' : current))
+      clearIfUntouched(sent, typedAtSend)
     } finally {
       setSending(false)
     }
@@ -231,13 +250,14 @@ export default function MessageInput({
 
   async function schedule(sendAt: number) {
     const sent = text
+    const typedAtSend = typed.current
     const body = schedulable()
     if (!onSchedule || body === null) return
     const preview = previewHandle.current?.outgoing
     await (preview ? onSchedule(body, sendAt, preview) : onSchedule(body, sendAt))
     previewHandle.current?.reset()
     onTyping(false)
-    setText((current) => (current === sent ? '' : current))
+    clearIfUntouched(sent, typedAtSend)
     const when = i18n.date(new Date(sendAt), {
       weekday: 'long',
       day: 'numeric',
@@ -493,6 +513,7 @@ export default function MessageInput({
           ref={textareaRef}
           value={text}
           onChange={(e) => {
+            typed.current += 1
             setText(e.target.value)
             setNotice(null)
             setCommandsClosed(false)

@@ -120,6 +120,14 @@ describe('useSlashCommands', () => {
     expect(matrix.joinCall).toHaveBeenCalledWith(ROOM)
   })
 
+  it('is done once the call is on its way, without waiting for it to be joined', async () => {
+    // While the command waited, the box counted as still sending, and a
+    // second /call typed in that moment was swallowed without a word.
+    const { run, matrix } = setup({ joinCall: vi.fn(() => new Promise<void>(() => {})) })
+    expect(await run('call', '')).toEqual({ ok: true, say: null })
+    expect(matrix.joinCall).toHaveBeenCalledWith(ROOM)
+  })
+
   it('knows you are in the call before the server has counted you among its members', async () => {
     // Connected, and the membership not yet back from the server: a second
     // /call in that moment joined the call again.
