@@ -2429,6 +2429,10 @@ msgid "The list of channels could not be loaded."
 msgstr "The list of channels could not be loaded."
 
 #: src/matrix/rtc.ts
+msgid "The media server answered but did not let this call start. Try again in a moment. If it keeps failing, tell whoever runs the server: this device reaches it, so the network is not the cause."
+msgstr "The media server answered but did not let this call start. Try again in a moment. If it keeps failing, tell whoever runs the server: this device reaches it, so the network is not the cause."
+
+#: src/matrix/rtc.ts
 msgid "The media server could not be reached from this device, so the call could not start. If it keeps failing here while others can join, tell whoever runs the server which device and which network this was."
 msgstr "The media server could not be reached from this device, so the call could not start. If it keeps failing here while others can join, tell whoever runs the server which device and which network this was."
 
