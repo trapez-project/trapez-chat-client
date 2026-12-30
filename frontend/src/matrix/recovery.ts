@@ -179,11 +179,25 @@ export function makeKeyHolder(): KeyHolder {
   }
 }
 
-/** Every way setting up or unlocking recovery can fail. */
+/**
+ * Every way setting up or unlocking recovery can fail.
+ *
+ * A recovery key that does not work has four different causes, and each
+ * needs somebody to do something different: retype it, find the other one,
+ * set recovery up again, or wait and try later. One message for all four
+ * sent people hunting for a typo in a key that was right.
+ */
 export const RECOVERY_PROBLEMS = [
   'no-crypto',
   'wrong-password',
+  /** What was typed is not a recovery key at all: a typo, most likely. */
+  'not-a-key',
+  /** A real recovery key, but not the one this account's recovery opens with. */
   'wrong-key',
+  /** The server holds no recovery for this account, so no key can open it. */
+  'no-recovery',
+  /** The key is right, but what it opens could not be fetched. */
+  'unlock-failed',
   'storage-failed',
   'failed',
 ] as const
@@ -197,8 +211,14 @@ export function explainRecoveryProblem(problem: RecoveryProblem): string {
       return t`Encryption is not running on this device, so there is nothing to set up yet. Open Trapez over https, or over the address localhost on this machine.`
     case 'wrong-password':
       return t`That is not your password. Setting up recovery asks for it because it changes who your account trusts.`
-    case 'wrong-key':
+    case 'not-a-key':
       return t`That recovery key is not right. Check for a missing or swapped character — the key is checked as a whole, so one wrong letter fails all of it.`
+    case 'wrong-key':
+      return t`That is a recovery key, but not the one for this account. It may belong to another account, or recovery was set up again after it was written down: then only the newer key opens it.`
+    case 'no-recovery':
+      return t`The server holds no recovery for this account, so there is nothing a key could open. Set recovery up again from a device that can still read your messages.`
+    case 'unlock-failed':
+      return t`The key is right, but this device could not fetch what it opens. Try again, and if it keeps failing, tell whoever runs the server.`
     case 'storage-failed':
       return t`The key store could not be created on the server. Your account may now trust this device even though recovery is not set up — try again, and if it keeps failing, tell whoever runs the server.`
     case 'failed':
@@ -301,7 +321,11 @@ export async function setUpRecovery(
  * Lets this device in with a recovery key somebody typed.
  *
  * The key is checked before anything else happens, so a typo costs a message
- * rather than a half-finished state on the account.
+ * rather than a half-finished state on the account. Checked twice, in fact:
+ * once that it is a recovery key at all (the key carries its own parity, so a
+ * typo shows here), and once against the check value the account keeps next
+ * to its key store. Only a key that passes both is handed to the engine, so a
+ * failure after that is not the key's fault and is not reported as if it were.
  */
 export async function unlockRecovery(
   client: MatrixClient,
@@ -312,7 +336,10 @@ export async function unlockRecovery(
   if (!crypto) return 'no-crypto'
 
   const bytes = recoveryKeyBytes(typed)
-  if (!bytes) return 'wrong-key'
+  if (!bytes) return 'not-a-key'
+
+  const checked = await checkAgainstAccount(client, bytes)
+  if (checked !== null) return checked
 
   holder.remember(bytes)
   try {
@@ -323,9 +350,34 @@ export async function unlockRecovery(
     await crypto.restoreKeyBackup()
     return null
   } catch (cause) {
-    // The key decoded but did not open the storage: right shape, wrong key.
+    // The key passed the account's own check, so this is the server or the
+    // engine. Not kept: a later request answered with it would fail somewhere
+    // that looks unrelated, and nothing is lost by asking for it again.
     holder.forget()
-    console.warn('[recovery] this device could not be unlocked', cause)
-    return 'wrong-key'
+    console.warn('[recovery] the key is right, but this device could not be unlocked', cause)
+    return 'unlock-failed'
+  }
+}
+
+/**
+ * Whether these bytes are the key the account's recovery opens with.
+ *
+ * Reads the key description from the server, the same one the engine is about
+ * to read, so the answer is about the account as it stands now — not as it
+ * stood when this page loaded, which matters when recovery was set up again
+ * on another device in between.
+ */
+async function checkAgainstAccount(
+  client: MatrixClient,
+  bytes: StoredKeyBytes,
+): Promise<RecoveryProblem | null> {
+  try {
+    const stored = await client.secretStorage.getKey()
+    if (!stored) return 'no-recovery'
+    const [, info] = stored
+    return (await client.secretStorage.checkKey(bytes, info)) ? null : 'wrong-key'
+  } catch (cause) {
+    console.warn('[recovery] could not read the key store to check the key against', cause)
+    return 'failed'
   }
 }

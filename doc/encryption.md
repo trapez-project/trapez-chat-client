@@ -64,6 +64,25 @@ the name at the top of the channel list leads back to, offers
 its reason, until it is done. It is an offer. Nothing is held back from
 somebody who ignores it, except what the key itself is for.
 
+### When a typed key does not unlock
+
+A key that does not work has four causes, and each asks for something
+different, so each gets its own message:
+
+| What happened | What the person is told |
+|---|---|
+| What was typed is not a recovery key at all | check for a missing or swapped character. The key carries its own check digits, so a typo is caught before anything is sent |
+| It is a recovery key, but not this account's | it may belong to another account, or recovery was set up again since it was written down, and then only the newer key works |
+| The server holds no recovery for this account | there is nothing a key could open; set recovery up again from a device that can still read the messages |
+| The key is right, but fetching what it opens failed | try again, and tell whoever runs the server if it keeps failing |
+
+The second and third are found out before the engine is handed the key: the
+account keeps a check value next to its key store, and the typed key is
+compared against it first. A wrong key therefore never leaves a half-finished
+state behind, and a failure after that check is never reported as a wrong key.
+If the server cannot be asked for the check value at all, that is said as a
+plain failure too, not as a wrong key.
+
 If the key backup cannot be created but the rest worked, the key is still shown
 along with a warning, rather than being swallowed by a general failure. The
 alternative is the worst outcome available: an account with recovery set up and

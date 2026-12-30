@@ -50,7 +50,7 @@ test.describe('Recovery', () => {
         .toBeVisible({ timeout: 60_000 })
     })
 
-  test('a wrong recovery key is refused, and says so', async ({ page }) => {
+  test('a wrong recovery key is refused, and says which kind of wrong', async ({ page }) => {
     const user = await registerUser('mistyper')
     await signIn(page, user)
 
@@ -73,6 +73,17 @@ test.describe('Recovery', () => {
 
     // Refused in words, and the device stays locked rather than pretending.
     await expect(page.getByRole('alert')).toContainText(/not right/i)
+    await expect(page.getByRole('button', { name: 'Unlock this device', exact: true })).toBeVisible()
+
+    // A real recovery key, check digits and all, that belongs to no account
+    // here. Told apart from a typo against the server's own check value: it
+    // used to say "not right" too, and sent people retyping a key that had
+    // no typo in it. The form stays open after a refusal, to try again.
+    await page.getByLabel('Recovery key')
+      .fill('EsT3 fMTv FBy6 RMKA Jg3Z cSwt ipNx 3mwo hTtg iBAv yPDZ hKyK')
+    await page.getByRole('button', { name: 'Unlock', exact: true }).click()
+
+    await expect(page.getByRole('alert')).toContainText(/not the one for this account/i)
     await expect(page.getByRole('button', { name: 'Unlock this device', exact: true })).toBeVisible()
   })
 })

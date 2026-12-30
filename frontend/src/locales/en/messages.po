@@ -2286,6 +2286,10 @@ msgstr "Text at 150%. Contrast follows this device."
 msgid "Text size"
 msgstr "Text size"
 
+#: src/matrix/recovery.ts
+msgid "That is a recovery key, but not the one for this account. It may belong to another account, or recovery was set up again after it was written down: then only the newer key opens it."
+msgstr "That is a recovery key, but not the one for this account. It may belong to another account, or recovery was set up again after it was written down: then only the newer key opens it."
+
 #: src/components/ChannelFiles.tsx
 msgid "That is every file you can see here, back to the start."
 msgstr "That is every file you can see here, back to the start."
@@ -2383,6 +2387,10 @@ msgstr "The image could not be loaded."
 #: src/hooks/useSlashCommands.ts
 msgid "The invitation could not be sent."
 msgstr "The invitation could not be sent."
+
+#: src/matrix/recovery.ts
+msgid "The key is right, but this device could not fetch what it opens. Try again, and if it keeps failing, tell whoever runs the server."
+msgstr "The key is right, but this device could not fetch what it opens. Try again, and if it keeps failing, tell whoever runs the server."
 
 #: src/matrix/recovery.ts
 msgid "The key store could not be created on the server. Your account may now trust this device even though recovery is not set up — try again, and if it keeps failing, tell whoever runs the server."
@@ -2492,6 +2500,10 @@ msgstr "The server gave no older messages, so the file starts later than the con
 #: src/utils/plainError.ts
 msgid "The server has reached a limit its administrator set. Ask them to look at it."
 msgstr "The server has reached a limit its administrator set. Ask them to look at it."
+
+#: src/matrix/recovery.ts
+msgid "The server holds no recovery for this account, so there is nothing a key could open. Set recovery up again from a device that can still read your messages."
+msgstr "The server holds no recovery for this account, so there is nothing a key could open. Set recovery up again from a device that can still read your messages."
 
 #: src/utils/plainError.ts
 msgid "The server ran into a problem. Try again in a moment."
