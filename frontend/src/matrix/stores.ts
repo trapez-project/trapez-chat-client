@@ -1,5 +1,5 @@
-import { IndexedDBStore } from 'matrix-js-sdk'
-import type { ICreateClientOpts } from 'matrix-js-sdk'
+import { IndexedDBStore, MemoryStore } from 'matrix-js-sdk'
+import type { MatrixClient } from 'matrix-js-sdk'
 
 /**
  * Where this browser keeps what it has already synced.
@@ -67,37 +67,56 @@ export function cryptoDatabasesFor(userId: string): string[] {
 }
 
 /**
- * A store for this account, opened and proven to work — or nothing.
+ * A store for this account, not opened yet — or nothing, in a browser without
+ * IndexedDB.
  *
- * Nothing is a legal answer, not an error. Firefox in private browsing exposes
- * an `indexedDB` that exists and then throws the moment it is used, and Safari
- * has had its own ways of saying no. A client that cannot persist should start
- * anyway and sync from scratch — slower, but working — rather than refuse to
- * load.
- *
- * Which is why this opens the store here instead of handing back an unopened
- * one. That kind of failure is asynchronous: constructing the store succeeds
- * and the refusal arrives later, inside `startClient`, where it takes the whole
- * sign-in down with it. Calling `startup` ourselves moves the failure to the
- * one place that can answer it with a shrug. The second call, from
- * `startClient`, sees the store is already up and returns at once.
+ * Not opened, because it cannot be: the store has to belong to a client
+ * before `startup` reads it. What it loads first is everybody's presence, and
+ * it turns each one into a `User` that only a client can make. Opened before
+ * the client existed, the store worked once — on an empty database, with no
+ * presence to load — and failed on every load after that, so every page load
+ * synced from scratch and nobody noticed: the failure was caught and answered
+ * by syncing from scratch, which is what the store is there to avoid. Found
+ * in a console log from the test instance: *`IndexedDBStore.startup` must be
+ * called after assigning it to the client, not before!*
  */
-export async function openSyncStore(
-  userId: string,
-): Promise<ICreateClientOpts['store']> {
+export function syncStoreFor(userId: string): IndexedDBStore | undefined {
   if (!globalThis.indexedDB) return undefined
-
   try {
-    const store = new IndexedDBStore({
+    return new IndexedDBStore({
       indexedDB: globalThis.indexedDB,
       dbName: syncStoreKey(userId),
       localStorage: globalThis.localStorage,
     })
-    await store.startup()
-    return store
   } catch (cause) {
     console.warn('[store] this browser will not persist; syncing from scratch', cause)
     return undefined
+  }
+}
+
+/**
+ * Opens the store a client was built with, or swaps it for one in memory.
+ *
+ * Called after the client is built and before it starts syncing, which is
+ * the order matrix-js-sdk asks for. `startClient` does not open the store
+ * itself; a store nobody opens is an empty one.
+ *
+ * A refusal is a legal answer, not an error. Firefox in private browsing has
+ * exposed an `indexedDB` that exists and then throws the moment it is used,
+ * and Safari has had its own ways of saying no. Such a browser should start
+ * anyway and sync from scratch — slower, but working — rather than refuse to
+ * sign in. So the half-opened store is replaced by one that keeps everything
+ * in memory, before anything has been put in it. Answers whether what this
+ * browser syncs will be kept.
+ */
+export async function openSyncStore(client: MatrixClient, store: IndexedDBStore): Promise<boolean> {
+  try {
+    await store.startup()
+    return true
+  } catch (cause) {
+    console.warn('[store] this browser will not persist; syncing from scratch', cause)
+    client.store = new MemoryStore({ localStorage: globalThis.localStorage })
+    return false
   }
 }
 

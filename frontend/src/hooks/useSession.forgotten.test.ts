@@ -56,9 +56,14 @@ vi.mock('../matrix/forgottenDevice', () => ({
 }))
 
 vi.mock('../matrix/stores', () => ({
+  // Built before the client, opened after it: see `syncStoreFor`.
+  syncStoreFor: vi.fn(() => {
+    order.push('store')
+    return {}
+  }),
   openSyncStore: vi.fn(async () => {
     order.push('open')
-    return undefined
+    return true
   }),
   forgetStoredData: vi.fn(async () => {
     order.push('forget')
@@ -112,7 +117,7 @@ describe('a device the server has forgotten', () => {
     const { result } = renderSession()
     await waitFor(() => expect(result.current.loginState).toBe('logged_in'))
 
-    expect(order).toEqual(['ask', 'open', 'startSession', 'crypto'])
+    expect(order).toEqual(['ask', 'store', 'startSession', 'open', 'crypto'])
     expect(forgetStoredData).not.toHaveBeenCalled()
   })
 
@@ -121,7 +126,7 @@ describe('a device the server has forgotten', () => {
     const { result } = renderSession()
     await waitFor(() => expect(result.current.loginState).toBe('logged_in'))
 
-    expect(order).toEqual(['ask', 'forget', 'open', 'startSession', 'crypto'])
+    expect(order).toEqual(['ask', 'forget', 'store', 'startSession', 'open', 'crypto'])
     expect(forgetStoredData).toHaveBeenCalledWith('@alice:example.org')
     expect(result.current.cryptoProblem).toBeNull()
   })

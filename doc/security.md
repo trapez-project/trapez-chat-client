@@ -106,11 +106,20 @@ the deletion happens when that tab lets go. The sign-out does not wait for it.
 
 ## A browser that refuses
 
-Firefox in a private window has an `indexedDB` that exists and then throws the
-moment it is used; Safari has had its own ways of saying no. That must not stop
-anybody signing in, so the store is opened and tried *before* the client is
-built. A refusal is answered with a shrug: the session starts without a store
-and syncs from scratch, slower but working, exactly as every session did before.
+Firefox in a private window has had an `indexedDB` that exists and then throws
+the moment it is used; Safari has had its own ways of saying no. That must not
+stop anybody signing in. The store is opened once the client that owns it has
+been built and before it starts syncing, and a refusal is answered with a
+shrug: the half-opened store is swapped for one that keeps everything in
+memory, and the session syncs from scratch, slower but working.
+
+The order is not a detail. The store used to be opened *before* the client was
+built, to catch a refusal earlier. Opening it reads everybody's stored
+presence, and only a client can turn those into people, so it worked on the
+first page load — an empty database — and threw on every load after it. The
+throw was caught as a refusal, and every page load synced from scratch while
+looking exactly like a working one. Found in a console log from the test
+instance; the browser test *what was synced is kept* fails without the fix.
 
 ## The recovery key is never stored
 

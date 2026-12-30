@@ -28,7 +28,7 @@ import {
   type RecoverySetUp,
   type RecoveryState,
 } from '../matrix/recovery'
-import { forgetStoredData, openSyncStore } from '../matrix/stores'
+import { forgetStoredData, openSyncStore, syncStoreFor } from '../matrix/stores'
 import { mediaUrl, type ThumbnailMethod } from '../matrix/media'
 import { forgetCopies } from '../matrix/scheduledCopies'
 import {
@@ -205,10 +205,10 @@ export function useSession(
         stillClosing = !(await forgetStoredData(userId))
       }
 
-      // Opened before the client is built, because a browser that refuses to
-      // persist answers with `undefined` and the session starts anyway —
-      // syncing from scratch, which is what every session did until now.
-      const store = stillClosing ? undefined : await openSyncStore(userId)
+      // Built before the client, opened once the client has it: see
+      // `syncStoreFor`. A browser without IndexedDB answers `undefined`, and
+      // the session starts anyway, syncing from scratch.
+      const store = stillClosing ? undefined : syncStoreFor(userId)
 
       const client = await startSession(
         { homeserver, userId, accessToken, deviceId },
@@ -249,6 +249,7 @@ export function useSession(
             },
           },
           beforeSync: async (fresh) => {
+            if (store !== undefined) await openSyncStore(fresh, store)
             setCryptoProblem(stillClosing ? 'failed' : await startCrypto(fresh, userId))
           },
         },
