@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { RefObject } from 'react'
-import { ClientEvent, EventType, RoomEvent } from 'matrix-js-sdk'
+import { ClientEvent, EventType, MatrixEventEvent, RoomEvent } from 'matrix-js-sdk'
 import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk'
 import { RoomStickyEventsEvent } from 'matrix-js-sdk/lib/models/room-sticky-events'
 import {
@@ -550,6 +550,16 @@ export function useCall(
    * was asleep still rings; a plain timeline event is not. Today every
    * notification takes the second path — see `doc/calls.md` — and listening
    * for both means ringing keeps working on the day that changes.
+   *
+   * And a third moment, which is not a way in but a second look: in an
+   * encrypted room the ring arrives as `m.room.encrypted`, and only says it
+   * is a ring once it has been opened, after the timeline has already told
+   * us about it. So the opened event is considered again. A ring seen both
+   * times rings once (`withRing` keeps one per notification), and whether it
+   * rang into a running call is judged by when it was sent, not by when we
+   * looked, so the second look asks the same question with more of the room
+   * readable. Found on the test instance: a phone rang for a call in an open
+   * channel and never for one in an encrypted conversation.
    */
   useEffect(() => {
     const client = clientRef.current
@@ -584,6 +594,11 @@ export function useCall(
 
     const onTimeline = (event: MatrixEvent, room: Room | undefined): void => consider(event, room)
     client.on(RoomEvent.Timeline, onTimeline)
+    // Fired when an event could not be opened, too; that one is still
+    // `m.room.encrypted`, and `consider` lets it go.
+    const onDecrypted = (event: MatrixEvent): void =>
+      consider(event, client.getRoom(event.getRoomId() ?? '') ?? undefined)
+    client.on(MatrixEventEvent.Decrypted, onDecrypted)
 
     // Sticky events are not re-emitted by the client, only by the room that
     // holds them, so every room has to be listened to one at a time.
@@ -605,6 +620,7 @@ export function useCall(
 
     return () => {
       client.off(RoomEvent.Timeline, onTimeline)
+      client.off(MatrixEventEvent.Decrypted, onDecrypted)
       client.off(ClientEvent.Room, onRoom)
       for (const off of stop) off()
     }

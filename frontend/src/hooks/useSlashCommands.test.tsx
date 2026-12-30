@@ -128,6 +128,15 @@ describe('useSlashCommands', () => {
     expect(matrix.joinCall).not.toHaveBeenCalled()
   })
 
+  it('says you are in the call here while the call here is still being joined', async () => {
+    // Connected shows before the microphone is published, and in an
+    // encrypted call that takes a moment longer: a second /call then said
+    // nothing at all.
+    const { run, matrix } = setup({ inRoomCall: false, callRoomId: ROOM, callJoining: true })
+    expect(await run('call', '')).toEqual({ ok: true, say: 'You are already in the call here.' })
+    expect(matrix.joinCall).not.toHaveBeenCalled()
+  })
+
   it('does not hang up and rejoin the call you are already in', async () => {
     const { run, matrix } = setup({ inRoomCall: true })
     expect(await run('call', '')).toEqual({ ok: true, say: 'You are already in the call here.' })

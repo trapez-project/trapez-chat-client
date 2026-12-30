@@ -102,15 +102,21 @@ export function useSlashCommands({ threadRootId, alsoInChannel, openInvite, open
               return { ok: false, say: t`/call takes nothing after it. To send this as a message, begin it with //.` }
             }
             if (!currentRoomId) return { ok: false, say: null }
-            if (callJoining) return { ok: true, say: null }
             // Joining again would hang up and rejoin the call you are in.
             // Connected is not enough to be counted among the call's members:
             // that waits for the server to hand back your membership, and a
             // second /call in between joined again. The call this device is
             // in says so sooner.
+            //
+            // Asked before "still joining", because the call here can be
+            // both: the bar says Connected while the microphone is still
+            // being published, which in an encrypted call takes a moment
+            // longer. A second /call in that moment used to say nothing at
+            // all — the browser test for it went red with encrypted calls.
             if (inRoomCall || callRoomId === currentRoomId) {
               return { ok: true, say: t`You are already in the call here.` }
             }
+            if (callJoining) return { ok: true, say: null }
             await joinCall(currentRoomId)
             return { ok: true, say: null }
           case 'poll':
