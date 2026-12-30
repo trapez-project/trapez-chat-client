@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { registerUser } from '../fixtures/synapse'
-import { signIn } from '../fixtures/app'
+import { createChannel, sendMessage, signIn } from '../fixtures/app'
 
 /** The seven pictures as one screen shows them, in order. */
 async function picturesOn(page: Page): Promise<string[]> {
@@ -59,6 +59,60 @@ test.describe('Verifying one device from another', () => {
           .toBeVisible({ timeout: 60_000 })
         await expect(deviceB.getByText(/vouch for each other/))
           .toBeVisible({ timeout: 60_000 })
+      } finally {
+        await first.close()
+        await second.close()
+      }
+    })
+
+  test('a device let in by comparing pictures sends its keys to the backup',
+    async ({ browser }) => {
+      // The road nobody tested: a second device that never sees the recovery
+      // key, and gets the account's keys from the first one after the two
+      // have compared pictures. On the test instance such a phone showed no
+      // unlock prompt and never sent a single key to the backup, so the only
+      // key to two scheduled messages went when its browser was signed out.
+      const user = await registerUser('vouched')
+      const first = await browser.newContext()
+      const second = await browser.newContext()
+      const deviceA = await first.newPage()
+      const deviceB = await second.newPage()
+
+      try {
+        await signIn(deviceA, user)
+        await deviceA.getByRole('button', { name: 'Set up recovery', exact: true }).click()
+        await deviceA.getByLabel('Your password').fill(user.password)
+        await deviceA.getByRole('button', { name: 'Create a recovery key' }).click()
+        await expect(deviceA.getByRole('region', { name: 'Recovery' }).locator('code'))
+          .toBeVisible({ timeout: 60_000 })
+        await deviceA.getByRole('button', { name: 'I have written it down' }).click()
+
+        await signIn(deviceB, user)
+        await expect(deviceB.getByRole('button', { name: 'Unlock this device', exact: true }))
+          .toBeVisible({ timeout: 60_000 })
+        await deviceB.getByRole('button', { name: 'Verify this device' }).click()
+        await expect(deviceA.getByRole('region', { name: 'Device verification' }))
+          .toBeVisible({ timeout: 60_000 })
+        await deviceA.getByRole('button', { name: 'Verify it' }).click()
+        await Promise.all([picturesOn(deviceA), picturesOn(deviceB)])
+        await deviceA.getByRole('button', { name: 'They match' }).click()
+        await deviceB.getByRole('button', { name: 'They match' }).click()
+        await expect(deviceB.getByText(/vouch for each other/)).toBeVisible({ timeout: 60_000 })
+
+        // The account's keys come over from the first device; the unlock
+        // prompt goes, with no key typed.
+        await expect(deviceB.getByRole('button', { name: 'Recovery is set up' }))
+          .toBeVisible({ timeout: 60_000 })
+
+        // And what this device says from now on reaches the backup.
+        const channel = `vouched-${Date.now().toString(36)}`
+        await createChannel(deviceB, channel)
+        const backedUp = deviceB.waitForResponse(
+          (r) => r.request().method() === 'PUT' && /\/room_keys\/keys/.test(r.url()) && r.ok(),
+          { timeout: 60_000 },
+        )
+        await sendMessage(deviceB, channel, 'Said on the second device')
+        await backedUp
       } finally {
         await first.close()
         await second.close()

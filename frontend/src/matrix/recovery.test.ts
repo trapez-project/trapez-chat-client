@@ -20,7 +20,10 @@ import {
   recoveryStateFrom,
   setUpRecovery,
   unlockRecovery,
+  watchRecovery,
 } from './recovery'
+import { ClientEvent } from 'matrix-js-sdk'
+import { CryptoEvent } from 'matrix-js-sdk/lib/crypto-api'
 
 const aRealKey = (): string => {
   const bytes = new Uint8Array(32)
@@ -114,17 +117,23 @@ describe('where this account stands', () => {
   })
 
   it('is not set up when the account has no storage key', () => {
-    expect(recoveryStateFrom({ defaultKeyId: null }, cached(false))).toBe('not-set-up')
+    expect(recoveryStateFrom({ defaultKeyId: null }, cached(false), false)).toBe('not-set-up')
   })
 
-  it('is ready when storage exists and this device holds the keys', () => {
-    expect(recoveryStateFrom({ defaultKeyId: 'abc' }, cached(true))).toBe('ready')
+  it('is ready when storage exists, this device holds the keys, and the account vouches for it', () => {
+    expect(recoveryStateFrom({ defaultKeyId: 'abc' }, cached(true), true)).toBe('ready')
   })
 
   it('is locked when storage exists but this device cannot read it', () => {
     // The state that matters: a second device, or the same one after signing
     // out. Without naming it, the person sees encryption silently not working.
-    expect(recoveryStateFrom({ defaultKeyId: 'abc' }, cached(false))).toBe('locked')
+    expect(recoveryStateFrom({ defaultKeyId: 'abc' }, cached(false), false)).toBe('locked')
+  })
+
+  it('is not ready on the keys alone, without a signature from the account', () => {
+    // Found on the test instance: a phone held the keys, handed over by
+    // another device, showed no unlock prompt, and nobody had signed it.
+    expect(recoveryStateFrom({ defaultKeyId: 'abc' }, cached(true), false)).toBe('locked')
   })
 
   it('counts a half-filled cache as locked, not as ready', () => {
@@ -135,7 +144,7 @@ describe('where this account stands', () => {
         userSigningKey: true,
       },
     }
-    expect(recoveryStateFrom({ defaultKeyId: 'abc' }, half)).toBe('locked')
+    expect(recoveryStateFrom({ defaultKeyId: 'abc' }, half, true)).toBe('locked')
   })
 })
 
@@ -232,6 +241,11 @@ const fakeCrypto = () => ({
   getCrossSigningStatus: vi.fn(async () => ({
     privateKeysCachedLocally: { masterKey: true, selfSigningKey: true, userSigningKey: true },
   })),
+  getDeviceVerificationStatus: vi.fn(async (): Promise<{ signedByOwner: boolean } | null> => ({
+    signedByOwner: true,
+  })),
+  crossSignDevice: vi.fn(async (_deviceId: string) => {}),
+  checkKeyBackupAndEnable: vi.fn(async () => null),
 })
 
 type FakeCrypto = ReturnType<typeof fakeCrypto>
@@ -261,7 +275,13 @@ const clientWith = (
   crypto: FakeCrypto | null,
   userId: string | null = '@ann:trapez.test',
   secretStorage?: ServerSideSecretStorageImpl,
-) => ({ getCrypto: () => crypto, getUserId: () => userId, secretStorage }) as unknown as MatrixClient
+) =>
+  ({
+    getCrypto: () => crypto,
+    getUserId: () => userId,
+    getDeviceId: () => 'THISDEVICE',
+    secretStorage,
+  }) as unknown as MatrixClient
 
 const httpError = (httpStatus: number) => Object.assign(new Error('nope'), { httpStatus })
 
@@ -430,6 +450,17 @@ describe('unlocking this device', () => {
     expect(crypto.bootstrapCrossSigning).not.toHaveBeenCalled()
   })
 
+  it('signs a device that already held the keys, which the engine leaves unsigned', async () => {
+    // bootstrapCrossSigning does nothing when the keys are here already, so
+    // without this the device stayed locked however often its key was typed.
+    const crypto = fakeCrypto()
+    crypto.getDeviceVerificationStatus.mockResolvedValue({ signedByOwner: false })
+    const { problem } = await unlock(aRealKey(), crypto)
+
+    expect(problem).toBeNull()
+    expect(crypto.crossSignDevice).toHaveBeenCalledWith('THISDEVICE')
+  })
+
   it('says the key was right when what it opens could not be fetched, and forgets it', async () => {
     // Left held, it would be answered to every later request and one would
     // fail in a way that looks unrelated. Asking again costs nothing.
@@ -451,8 +482,118 @@ describe('asking the engine where the account stands', () => {
     await expect(recoveryState(clientWith(fakeCrypto()))).resolves.toBe('ready')
   })
 
+  it('has a device that holds the keys but no signature sign itself, and then trust the backup', async () => {
+    const crypto = fakeCrypto()
+    crypto.getDeviceVerificationStatus.mockResolvedValue({ signedByOwner: false })
+
+    await expect(recoveryState(clientWith(crypto))).resolves.toBe('ready')
+    expect(crypto.crossSignDevice).toHaveBeenCalledWith('THISDEVICE')
+    // Looked at again only after signing: before, this device would not
+    // have trusted it, and would have sent it nothing.
+    expect(crypto.checkKeyBackupAndEnable.mock.invocationCallOrder[0])
+      .toBeGreaterThan(crypto.crossSignDevice.mock.invocationCallOrder[0])
+  })
+
+  it('stays locked when signing itself fails, rather than saying ready', async () => {
+    const crypto = fakeCrypto()
+    crypto.getDeviceVerificationStatus.mockResolvedValue({ signedByOwner: false })
+    crypto.crossSignDevice.mockRejectedValue(new Error('upload refused'))
+
+    await expect(recoveryState(clientWith(crypto))).resolves.toBe('locked')
+  })
+
+  it('signs nothing on a device that is already vouched for', async () => {
+    const crypto = fakeCrypto()
+    await recoveryState(clientWith(crypto))
+    expect(crypto.crossSignDevice).not.toHaveBeenCalled()
+  })
+
+  it('does not try to sign with keys this device does not have', async () => {
+    const crypto = fakeCrypto()
+    crypto.getCrossSigningStatus.mockResolvedValue({
+      privateKeysCachedLocally: { masterKey: false, selfSigningKey: false, userSigningKey: false },
+    })
+    crypto.getDeviceVerificationStatus.mockResolvedValue({ signedByOwner: false })
+
+    await expect(recoveryState(clientWith(crypto))).resolves.toBe('locked')
+    expect(crypto.crossSignDevice).not.toHaveBeenCalled()
+  })
+
   it('is not set up when there is no engine', async () => {
     await expect(recoveryState(clientWith(null))).resolves.toBe('not-set-up')
+  })
+})
+
+describe('noticing when another device changes where this one stands', () => {
+  // A client that only knows how to hold listeners and call them.
+  function listeningClient() {
+    const handlers = new Map<string, Set<(...args: unknown[]) => void>>()
+    const client = {
+      getUserId: () => '@me:example.org',
+      on: (name: string, fn: (...args: unknown[]) => void) => {
+        if (!handlers.has(name)) handlers.set(name, new Set())
+        handlers.get(name)!.add(fn)
+      },
+      off: (name: string, fn: (...args: unknown[]) => void) => { handlers.get(name)?.delete(fn) },
+    } as unknown as MatrixClient
+    const emit = (name: string, ...args: unknown[]) => {
+      for (const fn of handlers.get(name) ?? []) fn(...args)
+    }
+    const listening = () => [...handlers.values()].reduce((n, set) => n + set.size, 0)
+    return { client, emit, listening }
+  }
+  const accountData = (type: string) => ({ getType: () => type })
+
+  beforeEach(() => { vi.useFakeTimers() })
+  afterEach(() => { vi.useRealTimers() })
+
+  it('reads recovery again once after a burst of signatures and keys from another device', () => {
+    const { client, emit } = listeningClient()
+    const reread = vi.fn()
+    watchRecovery(client, reread, 300)
+
+    emit(CryptoEvent.DevicesUpdated, ['@me:example.org'], false)
+    emit(CryptoEvent.UserTrustStatusChanged, '@me:example.org', {})
+    emit(CryptoEvent.KeysChanged, {})
+    emit(CryptoEvent.KeyBackupDecryptionKeyCached, '1')
+    expect(reread).not.toHaveBeenCalled()
+
+    vi.advanceTimersByTime(300)
+    expect(reread).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads recovery again when it is set up or reset from another device', () => {
+    const { client, emit } = listeningClient()
+    const reread = vi.fn()
+    watchRecovery(client, reread, 300)
+
+    emit(ClientEvent.AccountData, accountData('m.secret_storage.default_key'))
+    vi.advanceTimersByTime(300)
+    expect(reread).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves other people and unrelated settings alone', () => {
+    const { client, emit } = listeningClient()
+    const reread = vi.fn()
+    watchRecovery(client, reread, 300)
+
+    emit(CryptoEvent.DevicesUpdated, ['@someone:example.org'], false)
+    emit(CryptoEvent.UserTrustStatusChanged, '@someone:example.org', {})
+    emit(ClientEvent.AccountData, accountData('im.trapez.display'))
+    vi.advanceTimersByTime(1000)
+    expect(reread).not.toHaveBeenCalled()
+  })
+
+  it('stops listening, and drops a read still waiting, when asked to stop', () => {
+    const { client, emit, listening } = listeningClient()
+    const reread = vi.fn()
+    const stop = watchRecovery(client, reread, 300)
+
+    emit(CryptoEvent.KeysChanged, {})
+    stop()
+    vi.advanceTimersByTime(1000)
+    expect(reread).not.toHaveBeenCalled()
+    expect(listening()).toBe(0)
   })
 })
 

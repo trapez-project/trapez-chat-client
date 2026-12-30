@@ -1,6 +1,8 @@
 import { t } from '@lingui/core/macro'
 import { decodeRecoveryKey } from 'matrix-js-sdk/lib/crypto-api/recovery-key'
-import type { MatrixClient } from 'matrix-js-sdk'
+import { ClientEvent } from 'matrix-js-sdk'
+import type { MatrixClient, MatrixEvent } from 'matrix-js-sdk'
+import { CryptoEvent } from 'matrix-js-sdk/lib/crypto-api'
 import type { CrossSigningStatus, SecretStorageStatus } from 'matrix-js-sdk/lib/crypto-api'
 
 /**
@@ -35,21 +37,35 @@ export type RecoveryState =
  * own — the difference between *ready* and *locked* is the one a person
  * actually feels, and getting it wrong means either nagging somebody who is
  * already set up or saying nothing to somebody whose new device is deaf.
+ *
+ * Ready takes two things: the account's signing keys on this device, and the
+ * account's signature on this device. The keys alone were taken for ready
+ * once, and a phone that had them by way of another device showed no unlock
+ * prompt while the server held no signature for it — so the account's other
+ * devices did not trust it, and the key backup was never handed its keys.
  */
 export function recoveryStateFrom(
   storage: Pick<SecretStorageStatus, 'defaultKeyId'>,
   crossSigning: Pick<CrossSigningStatus, 'privateKeysCachedLocally'>,
+  vouchedFor: boolean,
 ): RecoveryState {
   if (!storage.defaultKeyId) return 'not-set-up'
-
-  const cached = crossSigning.privateKeysCachedLocally
-  // All three, not any: a half-filled cache cannot sign a new device, and
-  // calling that "ready" would leave somebody wondering why nothing works.
-  const complete = cached.masterKey && cached.selfSigningKey && cached.userSigningKey
-  return complete ? 'ready' : 'locked'
+  return keysAreHere(crossSigning) && vouchedFor ? 'ready' : 'locked'
 }
 
-/** Asks the engine where this account stands. */
+/**
+ * All three, not any: a half-filled cache cannot sign a new device, and
+ * calling that "ready" would leave somebody wondering why nothing works.
+ */
+function keysAreHere(crossSigning: Pick<CrossSigningStatus, 'privateKeysCachedLocally'>): boolean {
+  const cached = crossSigning.privateKeysCachedLocally
+  return cached.masterKey && cached.selfSigningKey && cached.userSigningKey
+}
+
+/**
+ * Asks the engine where this account stands, and has the account vouch for
+ * this device on the way when this device holds the keys to do it.
+ */
 export async function recoveryState(client: MatrixClient): Promise<RecoveryState> {
   const crypto = client.getCrypto()
   if (!crypto) return 'not-set-up'
@@ -58,7 +74,112 @@ export async function recoveryState(client: MatrixClient): Promise<RecoveryState
     crypto.getSecretStorageStatus(),
     crypto.getCrossSigningStatus(),
   ])
-  return recoveryStateFrom(storage, crossSigning)
+  const vouched = storage.defaultKeyId && keysAreHere(crossSigning)
+    ? await vouchForThisDevice(client)
+    : false
+  return recoveryStateFrom(storage, crossSigning, vouched)
+}
+
+/**
+ * Makes sure the account vouches for this device, when this device can, and
+ * answers whether it does.
+ *
+ * The engine signs a device itself on one road only: when it fetches the
+ * account's signing keys out of secret storage. A device can come by those
+ * keys another way — handed over by another of the account's devices once
+ * the two have verified each other — and then nobody signs it. It holds the
+ * keys to sign itself, so it does, here.
+ *
+ * Signing is also what makes this device trust the account's key backup, and
+ * a device that does not trust the backup sends it nothing: every message key
+ * it holds stays in this browser alone. So the backup is looked at again
+ * straight after, which is what starts the upload. On the test instance two
+ * scheduled messages became unreadable for good because the only key to them
+ * lived in a browser that had never been signed, and was signed out.
+ *
+ * True once the signature is sent, without waiting for the engine to hear it
+ * back from the server: the engine's own record of this device is refreshed
+ * later, and reading it straight away would still say no.
+ */
+export async function vouchForThisDevice(client: MatrixClient): Promise<boolean> {
+  const crypto = client.getCrypto()
+  const userId = client.getUserId()
+  const deviceId = client.getDeviceId()
+  if (!crypto || !userId || !deviceId) return false
+
+  const status = await crypto.getDeviceVerificationStatus(userId, deviceId)
+  if (status?.signedByOwner) return true
+  if (!keysAreHere(await crypto.getCrossSigningStatus())) return false
+
+  try {
+    await crypto.crossSignDevice(deviceId)
+  } catch (cause) {
+    console.warn('[recovery] this device holds the keys but could not sign itself', cause)
+    return false
+  }
+  try {
+    await crypto.checkKeyBackupAndEnable()
+  } catch (cause) {
+    // Signed all the same; the engine looks at the backup again by itself.
+    console.warn('[recovery] signed, but could not look at the key backup again', cause)
+  }
+  return true
+}
+
+/** How long a burst of changes is let settle before recovery is read again. */
+export const RECOVERY_SETTLE_MS = 300
+
+/**
+ * Asks for `reread` whenever what `recoveryState` answers may have changed
+ * without this device doing anything.
+ *
+ * Comparing pictures with another device is the case that made this needed.
+ * The other device signs this one and sends over the account's keys, all
+ * after both screens said "verified", and none of it went through anything
+ * that read recovery again: the device kept asking for a recovery key it no
+ * longer needed until the page was reloaded. Recovery set up or reset from
+ * another device lands here too, through the account data.
+ *
+ * Changes come in bursts, a signature and three keys and a backup key in a
+ * second or so, so they are let settle and read once. Gives back what stops
+ * the watching.
+ */
+export function watchRecovery(
+  client: MatrixClient,
+  reread: () => void,
+  settleMs = RECOVERY_SETTLE_MS,
+): () => void {
+  const ownUserId = client.getUserId()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const soon = () => {
+    clearTimeout(timer)
+    timer = setTimeout(reread, settleMs)
+  }
+  const onTrust = (userId: string) => {
+    if (userId === ownUserId) soon()
+  }
+  const onDevices = (userIds: string[]) => {
+    if (ownUserId && userIds.includes(ownUserId)) soon()
+  }
+  const onAccountData = (event: MatrixEvent) => {
+    const type = event.getType()
+    if (type.startsWith('m.secret_storage.') || type.startsWith('m.cross_signing.')
+      || type === 'm.megolm_backup.v1') soon()
+  }
+
+  client.on(CryptoEvent.UserTrustStatusChanged, onTrust)
+  client.on(CryptoEvent.KeysChanged, soon)
+  client.on(CryptoEvent.DevicesUpdated, onDevices)
+  client.on(CryptoEvent.KeyBackupDecryptionKeyCached, soon)
+  client.on(ClientEvent.AccountData, onAccountData)
+  return () => {
+    clearTimeout(timer)
+    client.off(CryptoEvent.UserTrustStatusChanged, onTrust)
+    client.off(CryptoEvent.KeysChanged, soon)
+    client.off(CryptoEvent.DevicesUpdated, onDevices)
+    client.off(CryptoEvent.KeyBackupDecryptionKeyCached, soon)
+    client.off(ClientEvent.AccountData, onAccountData)
+  }
 }
 
 /**
@@ -346,6 +467,10 @@ export async function unlockRecovery(
     // Pulls this account's signing keys out of secret storage and caches them
     // here, which is what turns this device from locked into ready.
     await crypto.bootstrapCrossSigning({})
+    // The engine signs this device only when it had to fetch the signing keys
+    // just now. If they were here already, nobody has, and a device the
+    // account does not vouch for stays locked however often its key is typed.
+    if (!(await vouchForThisDevice(client))) throw new Error('this device is still not signed')
     await crypto.loadSessionBackupPrivateKeyFromSecretStorage()
     await crypto.restoreKeyBackup()
     return null
