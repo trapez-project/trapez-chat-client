@@ -430,6 +430,100 @@ test.describe('Calls', () => {
     }
   })
 
+  /*
+    Every test above has both people signed in before the call starts, so the
+    second one learns of it as it happens. On the test instance the second
+    device signed in while the call was already running, and never saw it:
+    "Start call" where "Join call" belonged, and starting one put klaus into
+    the call fred had been sitting in all along. These two are that order.
+  */
+  test('a device that signs in while a call is running sees the call and who is in it', async ({
+    browser,
+  }) => {
+    test.setTimeout(180_000)
+
+    const [alice, bob] = await Promise.all([registerUser('caller'), registerUser('latecomer')])
+    const aliceContext = await browser.newContext()
+    const bobContext = await browser.newContext()
+    const alicePage = await aliceContext.newPage()
+    const bobPage = await bobContext.newPage()
+
+    try {
+      await signIn(alicePage, alice)
+      await signIn(bobPage, bob)
+      await alicePage.getByRole('button', { name: 'New direct message', exact: true }).click()
+      await alicePage.getByPlaceholder('alice  or  alice, karl').fill(bob.username)
+      await alicePage.getByRole('button', { name: 'Start conversation' }).click()
+      await expect(alicePage.getByRole('button', { name: 'Encryption: Encrypted' })).toBeVisible({ timeout: 30_000 })
+      await bobPage.getByRole('button', { name: new RegExp(alice.username) }).first().click({ timeout: 30_000 })
+      await expect(bobPage.getByPlaceholder(/^Message #/)).toBeVisible({ timeout: 20_000 })
+      // Bob's browser goes away: the device that will see the call is a new one.
+      await bobContext.close()
+
+      await alicePage.getByRole('button', { name: 'Start call' }).click()
+      await expect(callBar(alicePage).getByRole('status')).toHaveText('Connected', { timeout: 30_000 })
+
+      const laterContext = await browser.newContext()
+      try {
+        const laterPage = await laterContext.newPage()
+        await signIn(laterPage, bob)
+        await laterPage.getByRole('button', { name: new RegExp(alice.username) }).first().click({ timeout: 30_000 })
+        await expect(laterPage.getByRole('button', { name: 'Join call · 1' })).toBeVisible({ timeout: 30_000 })
+      } finally {
+        await laterContext.close()
+      }
+    } finally {
+      await aliceContext.close()
+      await bobContext.close().catch(() => {})
+    }
+  })
+
+  test('signing in again on the same browser while a call is running shows the call', async ({
+    browser,
+  }) => {
+    // What a phone does: the tab is closed, the browser stops the worker that
+    // held the session, and the next tab signs in again — onto a disk that
+    // still has everything the last session synced.
+    test.setTimeout(180_000)
+
+    const [alice, bob] = await Promise.all([registerUser('caller'), registerUser('returning')])
+    const aliceContext = await browser.newContext()
+    const bobContext = await browser.newContext()
+    const alicePage = await aliceContext.newPage()
+    const bobPage = await bobContext.newPage()
+
+    try {
+      await signIn(alicePage, alice)
+      await signIn(bobPage, bob)
+      await alicePage.getByRole('button', { name: 'New direct message', exact: true }).click()
+      await alicePage.getByPlaceholder('alice  or  alice, karl').fill(bob.username)
+      await alicePage.getByRole('button', { name: 'Start conversation' }).click()
+      await expect(alicePage.getByRole('button', { name: 'Encryption: Encrypted' })).toBeVisible({ timeout: 30_000 })
+      await bobPage.getByRole('button', { name: new RegExp(alice.username) }).first().click({ timeout: 30_000 })
+      await expect(bobPage.getByPlaceholder(/^Message #/)).toBeVisible({ timeout: 20_000 })
+
+      await bobPage.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            const channel = new MessageChannel()
+            channel.port1.onmessage = () => resolve()
+            navigator.serviceWorker.controller?.postMessage({ type: 'trapez-forget' }, [channel.port2])
+          }),
+      )
+      await bobPage.goto('about:blank')
+
+      await alicePage.getByRole('button', { name: 'Start call' }).click()
+      await expect(callBar(alicePage).getByRole('status')).toHaveText('Connected', { timeout: 30_000 })
+
+      await signIn(bobPage, bob)
+      await bobPage.getByRole('button', { name: new RegExp(alice.username) }).first().click({ timeout: 30_000 })
+      await expect(bobPage.getByRole('button', { name: 'Join call · 1' })).toBeVisible({ timeout: 30_000 })
+    } finally {
+      await aliceContext.close()
+      await bobContext.close()
+    }
+  })
+
   test('the media server sees a call in a channel that is not encrypted, which is what shows the check above can see', async ({
     browser,
   }) => {
