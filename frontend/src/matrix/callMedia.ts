@@ -1,5 +1,7 @@
 import {
   BaseKeyProvider,
+  ConnectionError,
+  ConnectionErrorReason,
   ConnectionState,
   Room as LivekitRoom,
   RoomEvent,
@@ -14,7 +16,46 @@ import {
   type Participant,
 } from 'livekit-client'
 import { blurProcessor, canBlur } from '../utils/backgroundBlur'
-import { CallError, type CallKeySource, type MediaPresence } from './rtc'
+import { CallError, type CallKeySource, type CallProblem, type MediaPresence } from './rtc'
+
+/**
+ * Whether a join was turned away because the media server had just closed the
+ * call's room.
+ *
+ * The token service opens a call's room when it hands out a pass, and the
+ * media server closes the room once it has been empty for its departure
+ * timeout (twenty seconds by default). A join that lands in that second — "we
+ * got cut off, call me again" is about that long — carries a pass for a room
+ * that has just gone, and the server says exactly that: 404, *requested room
+ * does not exist*. Asking the token service again opens the room afresh.
+ */
+export function roomHadJustClosed(error: unknown): boolean {
+  const cause = error instanceof CallError ? error.cause : error
+  return (
+    cause instanceof ConnectionError &&
+    cause.status === 404 &&
+    cause.message.includes('requested room does not exist')
+  )
+}
+
+/**
+ * What a failed connection to the media server comes to for the person.
+ *
+ * Only a server that gave no answer "could not be reached". One that answered
+ * and said no — a pass it would not take, a room that had gone, a version that
+ * does not speak this protocol — was reachable, and calling it unreachable
+ * sends whoever reads the message to the network and the firewall for nothing.
+ */
+export function connectProblem(cause: unknown): CallProblem {
+  if (!(cause instanceof ConnectionError)) return 'connection'
+  switch (cause.reason) {
+    case ConnectionErrorReason.NotAllowed:
+    case ConnectionErrorReason.ServiceNotFound:
+      return 'media-refused'
+    default:
+      return 'connection'
+  }
+}
 
 /**
  * The audio half of a call: the connection to the media server.
@@ -425,7 +466,7 @@ export class LivekitCallMedia implements CallMedia {
     } catch (cause) {
       this.update({ status: 'failed' })
       await this.disconnect()
-      throw new CallError('connection', { cause })
+      throw new CallError(connectProblem(cause), { cause })
     }
 
     // Loads the blur's own code, not MediaPipe's: that comes when it is used.

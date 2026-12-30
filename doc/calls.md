@@ -78,6 +78,25 @@ Three things the bar says out loud, because they are the questions people ask:
   media server that could not be reached looked like being thrown out of the
   call for nothing.
 
+Two of those sentences are easy to confuse, and they send the reader to
+different places. *The media server could not be reached* is said only when
+it gave no answer; then the network, a firewall or the server itself is where
+to look. When it answered and said no (a pass it would not take, a room that
+had gone, a version that does not speak this protocol) the bar says the server
+turned the call away, and that this device reaches it. They used to be one
+sentence: on the test instance a call that failed over a phone's mobile
+connection was blamed on the connection, when the media server had answered
+within a fifth of a second.
+
+One refusal is not passed on at all. The token service opens a call's room
+when it hands out a pass, and the media server closes the room once it has
+been empty for twenty seconds (LiveKit's departure timeout). A call started
+again in that second, which is about as long as *we got cut off, call me
+again* takes, gets a pass for a room that has just gone, and the media server
+answers *requested room does not exist*. The client then asks for a fresh
+pass, which opens the room again, and joins with that. It does so once: a
+second refusal is a real one, and is said.
+
 ## Cameras
 
 The camera is off when a call starts, always, and stays off until somebody
