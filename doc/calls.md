@@ -22,17 +22,44 @@ huddles work: the button is always there, and joining one that is already
 running needs no invitation. Ringing is what the first person into a call adds
 on top — see [Ringing](#ringing) below.
 
-While you are in one, a bar runs across the top of the window with the
-channel's name, who is in the call, a microphone picker when the machine has
-more than one, mute, and leave. It stays there when you walk into another
-channel — the call is not tied to what you are looking at — and the channel's
-name turns into a button that takes you back.
+While you are in one, the call is drawn in one of three shapes, depending on
+how much room the screen has:
 
-The controls wrap onto a second line rather than run off the side. The page
-never scrolls sideways, so a control drawn past the edge cannot be reached at
-all, and on an iPhone that used to be *Mute* and *Leave*. A browser test turns
-the camera on, narrows the window to 320 pixels, the width WCAG 1.4.10 asks
-for, and checks that every control of the bar is on screen.
+- **The band.** On a laptop, a desktop or a tablet, a band runs across the top
+  of the window with the pictures, the channel's name, who is in the call and
+  a row of buttons. It stays there when you walk into another channel — the
+  call is not tied to what you are looking at — and the channel's name turns
+  into a button that takes you back.
+- **The whole screen.** On a phone, held upright or turned on its side, the
+  call takes the whole screen. The pictures fill it, and the buttons float
+  over them at the bottom as round, see-through buttons over a dark fade,
+  the way phone calls everywhere look; the channel's name and the way back
+  to the conversation sit at the top. The conversation behind it is out of
+  reach until the call is made small, and a screen reader does not wander
+  into it either.
+- **The strip.** *Back to the conversation* makes the call small: one line
+  at the top with the channel's name, the microphone, *Show the call* and
+  *Leave*, and the conversation below it to read and write in.
+
+"A phone" is a screen narrower than 640 pixels or lower than 480: an iPhone
+upright is the first, the same iPhone turned on its side the second. As a
+band, upright the controls did not fit at all, and turned they were a jumble
+of wrapped buttons over a sliver of video. A tablet either way round, and a
+laptop with a short window, have room for both and keep the band.
+
+The buttons carry the pictures every call uses — a microphone, a camera, a
+screen, a red receiver to leave — rather than words, because the words were
+what made the band too wide. Each keeps its words as its name: a screen reader
+reads them, and they show as a tooltip. Choosing a microphone or a camera, when
+the machine has more than one, sits behind one button, *Microphone and camera*.
+
+A control drawn past the edge of the screen cannot be reached at all, because
+the page never scrolls sideways; on an iPhone that used to be *Mute* and
+*Leave*. Two browser tests check it. One turns the camera on, narrows the
+window to 320 pixels, the width WCAG 1.4.10 asks for, and checks that every
+control of the band is on screen. The other holds a phone upright and turned,
+and checks that the call fills the screen, the other person large, yourself
+in the corner, and every button on the picture.
 
 Three things the bar says out loud, because they are the questions people ask:
 
@@ -194,6 +221,14 @@ nothing, because the join time is already in the membership event.
 Rank is deliberately not used. A channel's moderator is not necessarily the
 person worth looking at, and putting the hierarchy of a room on the screen is
 a decision about an organisation that a chat client should not be making.
+
+On a phone, where the call is the whole screen, the arrangement every video
+call on a phone has taught people applies instead: the person you are talking
+to fills the screen and you are a small picture in the corner. A shared screen
+fills it ahead of anybody's camera. With nobody else on camera your own
+picture fills it, as a mirror while you wait. With several others they share
+the screen equally, and past six whoever is speaking fills it, held in the
+same sticky way as on the band.
 
 ### Where the quality comes from
 
