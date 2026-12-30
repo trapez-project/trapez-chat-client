@@ -299,6 +299,17 @@ export interface MatrixContextValue {
    * token has nowhere to go that is not the page itself.
    */
   sessionProblem: SessionWorkerProblem | null
+  /**
+   * Whether the last session ended without anybody signing out: the server
+   * refused its token, or the worker lost it. The sign-in form says so, so
+   * that nobody wonders what they did.
+   */
+  sessionEnded: boolean
+  /**
+   * Whether the server has stopped answering this session for long enough
+   * that what is on the screen may no longer be current. See `useConnection`.
+   */
+  connectionLost: boolean
   /** Whether this account has a recovery key, and whether this device can read it. */
   recoveryState: RecoveryState
   /**

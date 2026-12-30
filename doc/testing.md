@@ -276,11 +276,11 @@ The users it leaves behind are named `probe_a_<timestamp>` and `probe_b_<timesta
 
 ### Another: what the production image serves
 
-`just prod-check` builds the production image, starts it, and asks it for eight
+`just prod-check` builds the production image, starts it, and asks it for nine
 things: the application on `/`, the application on a path only the router knows
 about, `config.json` with `Cache-Control: no-store`, `index.html` with
-`no-cache`, `session-worker.js` served as JavaScript and likewise `no-cache`, a
-hashed asset marked immutable, a `403` for a dotfile, and the five security
+`no-cache`, `session-worker.js` and `stale-page.js` served as JavaScript and
+likewise `no-cache`, a hashed asset marked immutable, a `403` for a dotfile, and the five security
 headers on every one of those responses.
 
 The worker is there because nobody can sign in without it — it holds the access

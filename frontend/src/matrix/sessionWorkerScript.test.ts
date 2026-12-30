@@ -259,6 +259,28 @@ describe('with no session', () => {
   })
 })
 
+describe('when the network drops a request', () => {
+  it('answers the page with a network error, not a rejection left behind', async () => {
+    let dropped = false
+    const worker = loadWorker({
+      database,
+      reply: () => {
+        if (dropped) throw new TypeError('Failed to fetch')
+        return json({ user_id: '@alice:example.org', device_id: 'DEVICE1', access_token: 'syt_real' })
+      },
+    })
+    await worker.tell({ type: 'trapez-configure', homeserver: HOMESERVER, keepSignedIn: false })
+    await worker.request(`${HOMESERVER}/_matrix/client/v3/login`, { method: 'POST' })
+
+    dropped = true
+    const response = await worker.request(`${HOMESERVER}/_matrix/client/v3/sync`, worker.marked(''))
+
+    expect(response!.type).toBe('error')
+    // A dropped request is not a lost session: the page is not told to sign in.
+    expect(worker.toClients).toEqual([])
+  })
+})
+
 describe('a request addressed somewhere else', () => {
   it('is refused, and the marker is not passed on', async () => {
     // Our own bug if it happens. Refusing loudly beats stripping the header
@@ -432,12 +454,12 @@ describe('signing out', () => {
     await worker.tell({ type: 'trapez-configure', homeserver: HOMESERVER, keepSignedIn: true })
     await worker.request(`${HOMESERVER}/_matrix/client/v3/login`, { method: 'POST' })
 
-    await expect(
-      worker.request(`${HOMESERVER}/_matrix/client/v3/logout`, {
-        ...worker.marked(''),
-        method: 'POST',
-      }),
-    ).rejects.toThrow('no network')
+    // Answered as a network error, which is what the page's fetch sees.
+    const signOut = await worker.request(`${HOMESERVER}/_matrix/client/v3/logout`, {
+      ...worker.marked(''),
+      method: 'POST',
+    })
+    expect(signOut!.type).toBe('error')
 
     const after = await worker.request(
       `${HOMESERVER}/_matrix/client/v3/sync`,

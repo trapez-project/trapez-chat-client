@@ -283,6 +283,22 @@ kept**. Signing in again reuses the same device id, so this device keeps its
 encryption keys, its verification and its place in everyone else's device
 list. The cost is a password, not a re-verification and not the recovery key.
 
+The worker's word is a message to the page, and a message can miss a page
+the phone had frozen at the time. So the page also listens to the Matrix
+client itself: when any request finds its token refused, the client stops
+syncing and says so, and that ends the session on screen the same way. The
+form then says why it is there — *Your sign-in in this browser has ended* —
+so that nobody is left wondering what they did.
+
+A session can also stay valid while the server stops answering: a network
+that drops idle connections, a server that is down, a laptop on a train.
+Nothing is refused then, and the screen would keep showing what it last had
+as if it were current. When no sync has come back for a minute and a half, or
+the client has given up after several failures in a row, a bar says *Not
+connected to the server*, and it goes by itself with the next answer. One
+dropped answer does not set it off: a network that loses one idle request now
+and then is common, and the next request makes up for it.
+
 An update to the worker itself ends the session the same way. When a new
 version of Trapez changes `session-worker.js`, the browser fetches the new
 worker on the next page load and lets it take over at once, and the old

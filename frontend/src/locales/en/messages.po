@@ -1582,6 +1582,10 @@ msgstr "Not anonymous: everyone in this conversation will see who chose what."
 msgid "Not connected"
 msgstr "Not connected"
 
+#: src/components/ConnectionNotice.tsx
+msgid "Not connected to the server. Trapez keeps trying; until then, what you see may not be current."
+msgstr "Not connected to the server. Trapez keeps trying; until then, what you see may not be current."
+
 #. After a name in a call: what they send is not encrypted end to end
 #: src/components/call/CallBar.tsx
 msgid "not encrypted"
@@ -3155,6 +3159,10 @@ msgstr "Your server fetches no link previews, so a link shows none, and you cann
 #: src/utils/plainError.ts
 msgid "Your session has ended. Sign in again."
 msgstr "Your session has ended. Sign in again."
+
+#: src/views/LoginView.tsx
+msgid "Your sign-in in this browser has ended, so what was on the screen was no longer current. Sign in again to carry on."
+msgstr "Your sign-in in this browser has ended, so what was on the screen was no longer current. Sign in again to carry on."
 
 #: src/components/PollCard.tsx
 msgid "Your vote could not be sent. Try again."

@@ -111,3 +111,15 @@ describe('LoginView in plain words', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('There is no chat server at this address.')
   })
 })
+
+describe('LoginView after a session ended by itself', () => {
+  it('says why the sign-in form is there', () => {
+    renderWithMatrix(<LoginView />, { sessionEnded: true })
+    expect(screen.getByRole('status')).toHaveTextContent(/sign-in in this browser has ended/)
+  })
+
+  it('says nothing of the kind to somebody who simply came to sign in', () => {
+    renderWithMatrix(<LoginView />)
+    expect(screen.queryByText(/sign-in in this browser has ended/)).not.toBeInTheDocument()
+  })
+})
