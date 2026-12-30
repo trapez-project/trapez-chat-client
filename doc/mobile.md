@@ -101,12 +101,12 @@ in this concept**, and the first thing to find out.
 Read from the source of the SDKs (Swift 2.21.0, and the Android SDK as of 2026-12-31),
 not tried. Both can do what is needed, but their defaults do not match what `MatrixKeyProvider` in `callMedia.ts` does:
 
-| Setting | Needed | Default in both SDKs |
-|---|---|---|
-| Shared key | `false` | `true` |
-| Key derivation | HKDF | PBKDF2 |
-| Key ring size | 256 | 16 |
-| Ratchet window | 0 | 0 |
+| Setting | Needed | Swift default | Android default |
+|---|---|---|---|
+| Shared key | `false` | `true` | `true` |
+| Key derivation | HKDF | PBKDF2 | PBKDF2 |
+| Key ring size | 256 | 16 | 16 |
+| Ratchet window | 0 | 0 | 16 |
 
 With separate keys, the Swift SDK does not switch to a new key of our own by itself:
 `setCurrentKeyIndex` has to be called each time. Forgetting it would leave us sending
