@@ -203,7 +203,10 @@ jobs:
       - name: Every change needs a changelog entry
         # Not for Dependabot: it cannot write a sentence about what a bump
         # means for the person using Trapez. Whoever takes the bump writes it.
-        if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
+        # Asked of the pull request's author, not of github.actor: that is
+        # whoever started this run, and after someone clicks "Update branch"
+        # on a Dependabot pull request it is that person, not Dependabot.
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
         run: |
           set -euo pipefail
           base="origin/${{ github.base_ref }}"
