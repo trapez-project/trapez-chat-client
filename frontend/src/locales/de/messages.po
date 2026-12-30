@@ -2286,6 +2286,10 @@ msgstr "Text in 150 %. Der Kontrast folgt diesem Gerät."
 msgid "Text size"
 msgstr "Textgröße"
 
+#: src/matrix/recovery.ts
+msgid "That is a recovery key, but not the one for this account. It may belong to another account, or recovery was set up again after it was written down: then only the newer key opens it."
+msgstr "Das ist ein Wiederherstellungsschlüssel, aber nicht der für dieses Konto. Vielleicht gehört er zu einem anderen Konto, oder die Wiederherstellung wurde neu eingerichtet, nachdem er notiert wurde: Dann öffnet nur der neuere Schlüssel sie."
+
 #: src/components/ChannelFiles.tsx
 msgid "That is every file you can see here, back to the start."
 msgstr "Das sind alle Dateien, die Sie hier sehen können, bis zum Anfang."
@@ -2383,6 +2387,10 @@ msgstr "Das Bild konnte nicht geladen werden."
 #: src/hooks/useSlashCommands.ts
 msgid "The invitation could not be sent."
 msgstr "Die Einladung konnte nicht gesendet werden."
+
+#: src/matrix/recovery.ts
+msgid "The key is right, but this device could not fetch what it opens. Try again, and if it keeps failing, tell whoever runs the server."
+msgstr "Der Schlüssel stimmt, aber dieses Gerät konnte nicht abrufen, was er öffnet. Bitte versuchen Sie es erneut, und wenn es weiter scheitert, wenden Sie sich an Ihre Administration."
 
 #: src/matrix/recovery.ts
 msgid "The key store could not be created on the server. Your account may now trust this device even though recovery is not set up — try again, and if it keeps failing, tell whoever runs the server."
@@ -2492,6 +2500,10 @@ msgstr "Der Server hat keine älteren Nachrichten geliefert, deshalb beginnt die
 #: src/utils/plainError.ts
 msgid "The server has reached a limit its administrator set. Ask them to look at it."
 msgstr "Der Server hat eine Grenze erreicht, die seine Administration festgelegt hat. Bitten Sie sie, sich das anzusehen."
+
+#: src/matrix/recovery.ts
+msgid "The server holds no recovery for this account, so there is nothing a key could open. Set recovery up again from a device that can still read your messages."
+msgstr "Auf dem Server ist für dieses Konto keine Wiederherstellung hinterlegt, ein Schlüssel kann also nichts öffnen. Richten Sie die Wiederherstellung auf einem Gerät neu ein, das Ihre Nachrichten noch lesen kann."
 
 #: src/utils/plainError.ts
 msgid "The server ran into a problem. Try again in a moment."

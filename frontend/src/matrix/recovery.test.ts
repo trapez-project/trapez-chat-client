@@ -3,6 +3,13 @@ import { activateLanguage } from '../i18n/activate'
 import type { MatrixClient } from 'matrix-js-sdk'
 import { encodeRecoveryKey } from 'matrix-js-sdk/lib/crypto-api/recovery-key'
 import {
+  SECRET_STORAGE_ALGORITHM_V1_AES,
+  ServerSideSecretStorageImpl,
+  calculateKeyCheck,
+} from 'matrix-js-sdk/lib/secret-storage'
+import type { AccountDataClient } from 'matrix-js-sdk/lib/secret-storage'
+import {
+  RECOVERY_PROBLEMS,
   explainRecoveryProblem,
   formatRecoveryKey,
   normaliseRecoveryKey,
@@ -22,6 +29,13 @@ const aRealKey = (): string => {
   if (!key) throw new Error('the SDK would not encode a key')
   // The SDK hands it back already grouped in fours. Stripped here so the tests
   // below are about this module rather than about the SDK's formatting.
+  return key.replace(/\s+/g, '')
+}
+
+/** A real recovery key too, just not the one the account's store opens with. */
+const anotherRealKey = (): string => {
+  const key = encodeRecoveryKey(new Uint8Array(32).fill(9))
+  if (!key) throw new Error('the SDK would not encode a key')
   return key.replace(/\s+/g, '')
 }
 
@@ -222,8 +236,32 @@ const fakeCrypto = () => ({
 
 type FakeCrypto = ReturnType<typeof fakeCrypto>
 
-const clientWith = (crypto: FakeCrypto | null, userId: string | null = '@ann:trapez.test') =>
-  ({ getCrypto: () => crypto, getUserId: () => userId }) as unknown as MatrixClient
+/**
+ * The account's key store as the SDK reads it from the server, opened by
+ * `key`, or no store at all.
+ *
+ * The SDK's own store and its own check value, rather than a stub that says
+ * yes or no: the question is whether the bytes this module hands over are the
+ * ones the check is made over, and only the real check can answer it.
+ */
+const storeOpenedBy = async (key: string | null) => {
+  const data: Record<string, unknown> = {}
+  if (key !== null) {
+    const bytes = recoveryKeyBytes(key)
+    if (!bytes) throw new Error('not a key')
+    const { iv, mac } = await calculateKeyCheck(bytes)
+    data['m.secret_storage.default_key'] = { key: 'k' }
+    data['m.secret_storage.key.k'] = { algorithm: SECRET_STORAGE_ALGORITHM_V1_AES, iv, mac }
+  }
+  const server = { getAccountDataFromServer: vi.fn(async (type: string) => data[type] ?? null) }
+  return new ServerSideSecretStorageImpl(server as unknown as AccountDataClient, {})
+}
+
+const clientWith = (
+  crypto: FakeCrypto | null,
+  userId: string | null = '@ann:trapez.test',
+  secretStorage?: ServerSideSecretStorageImpl,
+) => ({ getCrypto: () => crypto, getUserId: () => userId, secretStorage }) as unknown as MatrixClient
 
 const httpError = (httpStatus: number) => Object.assign(new Error('nope'), { httpStatus })
 
@@ -332,32 +370,74 @@ describe('setting recovery up', () => {
 describe('unlocking this device', () => {
   const holder = () => ({ remember: vi.fn(), forget: vi.fn(), answer: vi.fn() })
 
+  const unlock = async (typed: string, crypto: FakeCrypto, store: string | null = aRealKey()) => {
+    const held = holder()
+    const client = clientWith(crypto, '@ann:trapez.test', await storeOpenedBy(store))
+    return { problem: await unlockRecovery(client, typed, held), held }
+  }
+
   it('takes the key and pulls the account back in', async () => {
     const crypto = fakeCrypto()
-    const held = holder()
+    const { problem, held } = await unlock(aRealKey(), crypto)
 
-    await expect(unlockRecovery(clientWith(crypto), aRealKey(), held)).resolves.toBeNull()
+    expect(problem).toBeNull()
     expect(held.remember).toHaveBeenCalled()
     expect(crypto.restoreKeyBackup).toHaveBeenCalled()
   })
 
-  it('refuses a key that is not one, without touching the account', async () => {
-    const crypto = fakeCrypto()
-    const held = holder()
+  it('takes the key the way it was written down, in groups and lines', async () => {
+    const grouped = formatRecoveryKey(aRealKey()).replace(/ /g, '\n')
+    await expect(unlock(grouped, fakeCrypto())).resolves.toMatchObject({ problem: null })
+  })
 
-    await expect(unlockRecovery(clientWith(crypto), 'not a key', held)).resolves.toBe('wrong-key')
+  it('says a typo is a typo, without touching the account', async () => {
+    const crypto = fakeCrypto()
+    const { problem, held } = await unlock('not a key', crypto)
+
+    expect(problem).toBe('not-a-key')
     expect(held.remember).not.toHaveBeenCalled()
     expect(crypto.bootstrapCrossSigning).not.toHaveBeenCalled()
   })
 
-  it('forgets a key of the right shape that does not open the storage', async () => {
-    // Left held, it would be answered to every later request and one would
-    // fail in a way that looks like a server problem.
+  it('tells a real key of another account from a typo, without touching the account', async () => {
+    // Checked against the account's own check value before the engine sees
+    // it: handed over, it would fail halfway and leave a partial state.
     const crypto = fakeCrypto()
-    crypto.bootstrapCrossSigning.mockRejectedValue(new Error('wrong key'))
+    const { problem, held } = await unlock(anotherRealKey(), crypto)
+
+    expect(problem).toBe('wrong-key')
+    expect(held.remember).not.toHaveBeenCalled()
+    expect(crypto.bootstrapCrossSigning).not.toHaveBeenCalled()
+  })
+
+  it('says when the server holds no recovery at all, rather than blaming the key', async () => {
+    const crypto = fakeCrypto()
+    const { problem } = await unlock(aRealKey(), crypto, null)
+
+    expect(problem).toBe('no-recovery')
+    expect(crypto.bootstrapCrossSigning).not.toHaveBeenCalled()
+  })
+
+  it('does not blame the key when the server cannot be asked about it', async () => {
+    const crypto = fakeCrypto()
+    const store = await storeOpenedBy(aRealKey())
+    vi.spyOn(store, 'getKey').mockRejectedValue(new Error('offline'))
     const held = holder()
 
-    await expect(unlockRecovery(clientWith(crypto), aRealKey(), held)).resolves.toBe('wrong-key')
+    await expect(
+      unlockRecovery(clientWith(crypto, '@ann:trapez.test', store), aRealKey(), held),
+    ).resolves.toBe('failed')
+    expect(crypto.bootstrapCrossSigning).not.toHaveBeenCalled()
+  })
+
+  it('says the key was right when what it opens could not be fetched, and forgets it', async () => {
+    // Left held, it would be answered to every later request and one would
+    // fail in a way that looks unrelated. Asking again costs nothing.
+    const crypto = fakeCrypto()
+    crypto.restoreKeyBackup.mockRejectedValue(new Error('502'))
+    const { problem, held } = await unlock(aRealKey(), crypto)
+
+    expect(problem).toBe('unlock-failed')
     expect(held.forget).toHaveBeenCalled()
   })
 
@@ -379,6 +459,11 @@ describe('asking the engine where the account stands', () => {
 describe('what is said when recovery fails', () => {
   afterEach(async () => {
     await activateLanguage('en')
+  })
+
+  it('has its own words for every cause, so nobody hunts for a typo in a key that was right', () => {
+    const said = RECOVERY_PROBLEMS.map(explainRecoveryProblem)
+    expect(new Set(said).size).toBe(RECOVERY_PROBLEMS.length)
   })
 
   it('is said in the language the page is in when it is shown', async () => {

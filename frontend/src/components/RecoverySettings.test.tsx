@@ -118,7 +118,7 @@ describe('the recovery key panel', () => {
   })
 
   it('tells somebody their key was wrong, rather than closing as if it worked', async () => {
-    const unlockRecovery = vi.fn().mockResolvedValue('wrong-key')
+    const unlockRecovery = vi.fn().mockResolvedValue('not-a-key')
     const { user } = renderWithMatrix(<RecoverySettings />, {
       recoveryState: 'locked',
       unlockRecovery,
