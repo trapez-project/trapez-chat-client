@@ -759,6 +759,53 @@ describe('a call ringing', () => {
     expect(hook.result.current.incomingCall?.roomId).toBe('!call:localhost')
   })
 
+  it('rings for a call in an encrypted room, once the ring has been opened', async () => {
+    // The timeline hands the event over still sealed; it says it is a ring
+    // only after it has been decrypted. Found on the test instance: a phone
+    // never rang for a call in an encrypted conversation.
+    acceptsRings(true)
+    const { hook, client, session } = setUp()
+    let type = 'm.room.encrypted'
+    const sealed = {
+      getType: () => type,
+      getId: () => '$sealed',
+      getSender: () => '@anna:localhost',
+      getTs: () => Date.now(),
+      getContent: () => ({}),
+      getRoomId: () => '!call:localhost',
+    }
+    ringUp(client, session, sealed as never)
+    await act(async () => {})
+    expect(hook.result.current.incomingCall).toBeUndefined()
+
+    type = 'org.matrix.msc4075.rtc.notification'
+    const on = vi.mocked((client as unknown as { on: ReturnType<typeof vi.fn> }).on)
+    const decrypted = on.mock.calls.find(([name]) => name === 'Event.decrypted')?.[1] as (event: unknown) => void
+    act(() => decrypted(sealed))
+    await waitFor(() => expect(hook.result.current.incomingCall?.callerId).toBe('@anna:localhost'))
+    expect(hook.result.current.incomingCall?.roomId).toBe('!call:localhost')
+  })
+
+  it('stays quiet about an encrypted event that could not be opened', async () => {
+    acceptsRings(true)
+    const { hook, client, session } = setUp()
+    const unreadable = {
+      getType: () => 'm.room.encrypted',
+      getId: () => '$unreadable',
+      getSender: () => '@anna:localhost',
+      getTs: () => Date.now(),
+      getContent: () => ({}),
+      getRoomId: () => '!call:localhost',
+    }
+    ringUp(client, session, unreadable as never)
+    const on = vi.mocked((client as unknown as { on: ReturnType<typeof vi.fn> }).on)
+    const decrypted = on.mock.calls.find(([name]) => name === 'Event.decrypted')?.[1] as (event: unknown) => void
+    act(() => decrypted(unreadable))
+    await act(async () => {})
+    expect(hook.result.current.incomingCall).toBeUndefined()
+    expect(parseCallNotificationContent).not.toHaveBeenCalledWith(unreadable, expect.anything())
+  })
+
   it('stays quiet about a ring into a call somebody else was already in', async () => {
     // Somebody joining, not somebody calling: their device could not see the
     // call had begun. The SDK would ring; the room knows better.
