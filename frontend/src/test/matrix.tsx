@@ -227,6 +227,8 @@ export function fakeMatrix(overrides: Partial<MatrixContextValue> = {}): MatrixC
     inRoomCall: false,
     cryptoProblem: null,
     sessionProblem: null,
+    sessionEnded: false,
+    connectionLost: false,
   recoveryState: 'not-set-up',
   setUpRecovery: vi.fn().mockResolvedValue({ key: 'EsTx' }),
   unlockRecovery: vi.fn().mockResolvedValue(null),

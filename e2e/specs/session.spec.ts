@@ -253,6 +253,32 @@ test.describe('Where the sign-in is kept', () => {
       await expect.poll(() => serverHasKeysFor(user, deviceId!), { timeout: 20_000 }).toBe(true)
     })
 
+  test('a session the server ends while the page is open lands on the sign-in form, which says why',
+    async ({ page }) => {
+      // The screen must not stay signed in to a session that has ended. The
+      // SDK's own reaction to a refused token is to stop syncing quietly and
+      // leave the rooms on the screen, looking current.
+      const user = await registerUser('ended')
+      await signIn(page, user)
+      const deviceId = await page.evaluate(() => localStorage.getItem('sc_device_id'))
+      expect(deviceId).toBeTruthy()
+
+      // Signed out from somewhere else: the server deletes the device, and
+      // the token with it.
+      await serverForgetsDevice(user, deviceId!)
+
+      await expectSignedOut(page)
+      await expect(page.getByRole('status').filter({ hasText: 'Your sign-in in this browser has ended' }))
+        .toBeVisible({ timeout: 60_000 })
+
+      // And the next session starts without the notice.
+      await signIn(page, user)
+      await page.getByRole('button', { name: 'Your account' }).click()
+      await page.getByRole('menuitem', { name: 'Log out' }).click()
+      await expectSignedOut(page)
+      await expect(page.getByText('Your sign-in in this browser has ended')).toHaveCount(0)
+    })
+
   test('signing out revokes the session on the server, not only here',
     async ({ page }) => {
     const user = await registerUser('departing')

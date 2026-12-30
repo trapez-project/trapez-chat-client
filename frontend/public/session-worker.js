@@ -440,6 +440,13 @@
   self.addEventListener('fetch', function (event) {
     var kind = classify(event.request)
     if (kind === 'none') return
-    event.respondWith(handle(event.request, kind))
+    // A request the network drops is answered as the network would have
+    // answered it — the page's fetch fails the same way either way. Without
+    // the catch the failure also stood in the console as an uncaught
+    // rejection from this worker, for every long-poll a firewall cut short,
+    // and read as if the worker had broken.
+    event.respondWith(
+      handle(event.request, kind).catch(function () { return self.Response.error() }),
+    )
   })
 })(self)

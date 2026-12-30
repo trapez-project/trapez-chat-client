@@ -139,6 +139,18 @@ def main() -> int:
         problems.append(f"/session-worker.js: Cache-Control is {headers.get('Cache-Control')!r}, expected no-cache")
     check_headers("/session-worker.js", headers, problems)
 
+    # 6b. The guard that reloads a page whose build has gone. It runs inside a
+    #    page that is stale already, so a cached copy of it would be stale the
+    #    same way; and a browser runs no script served as anything else.
+    status, headers, body = fetch(f"{base}/stale-page.js")
+    if status != 200:
+        problems.append(f"/stale-page.js: {status}, expected 200 — a page whose build has gone then hangs")
+    if "javascript" not in headers.get("Content-Type", ""):
+        problems.append(f"/stale-page.js: Content-Type is {headers.get('Content-Type')!r}, expected JavaScript")
+    if "no-cache" not in headers.get("Cache-Control", ""):
+        problems.append(f"/stale-page.js: Cache-Control is {headers.get('Cache-Control')!r}, expected no-cache")
+    check_headers("/stale-page.js", headers, problems)
+
     # 7. Dotfiles are never part of the build output.
     status, _, _ = fetch(f"{base}/.env")
     if status != 403:

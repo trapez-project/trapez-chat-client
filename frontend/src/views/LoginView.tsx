@@ -13,7 +13,7 @@ import { serverAddress } from '../utils/serverAddress'
 const DEFAULT_HS = 'http://localhost:8008'
 
 export default function LoginView() {
-  const { login, register, sessionProblem } = useMatrix()
+  const { login, register, sessionProblem, sessionEnded } = useMatrix()
   const { t } = useLingui()
   const [tab, setTab] = useState<'login' | 'register'>('login')
   const [homeserver, setHomeserver] = useState(DEFAULT_HS)
@@ -109,6 +109,18 @@ export default function LoginView() {
           <h1 className="text-2xl font-bold text-white">Trapez</h1>
           <p className="mt-1 text-sm text-gray-400"><Trans>Federated enterprise chat — self-hosted</Trans></p>
         </div>
+
+        {/*
+          Why the form is here, when nobody asked for it. Without this the
+          screen simply changes under somebody's hands, and they look for what
+          they did wrong. A status, not an alert: it is the answer to a
+          question, not a new problem.
+        */}
+        {sessionEnded && (
+          <p role="status" className="mb-4 rounded-lg bg-gray-800 px-4 py-3 text-sm text-gray-200">
+            <Trans>Your sign-in in this browser has ended, so what was on the screen was no longer current. Sign in again to carry on.</Trans>
+          </p>
+        )}
 
         {/* Card */}
         <div className="rounded-xl bg-gray-800 p-8 shadow-xl">

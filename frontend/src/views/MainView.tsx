@@ -7,6 +7,7 @@ import ChatArea from '../components/ChatArea'
 import ThreadSidebar from '../components/ThreadSidebar'
 import CallBar from '../components/call/CallBar'
 import NewVersionNotice from '../components/NewVersionNotice'
+import ConnectionNotice from '../components/ConnectionNotice'
 import PermalinkOpener from '../components/PermalinkOpener'
 import CallInvite from '../components/call/CallInvite'
 import ReadAloudProvider from '../a11y/ReadAloudProvider'
@@ -68,6 +69,7 @@ export default function MainView() {
           running would land on them before the way out of the sidebars.
         */}
         <CallInvite />
+        <ConnectionNotice />
         <NewVersionNotice />
         <PermalinkOpener />
         <CallBar />

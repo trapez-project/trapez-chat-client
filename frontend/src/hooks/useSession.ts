@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
-import { RoomEvent } from 'matrix-js-sdk'
+import { HttpApiEvent, RoomEvent } from 'matrix-js-sdk'
 import type { MatrixClient } from 'matrix-js-sdk'
 import {
   clearIdentity,
@@ -131,6 +131,23 @@ export function redrawOnQuietChanges(
   })
 }
 
+/**
+ * Ends the session on screen when a request finds its token refused.
+ *
+ * The SDK's own answer to a refused token (`M_UNKNOWN_TOKEN`) is to stop
+ * syncing, quietly, and to say so with this one event. Nothing else changes:
+ * the rooms and messages it last had stay on the screen and look current. The
+ * worker announces a lost session too, but by a message to the page, and a
+ * message can miss a page the phone had frozen at the time. Listening here as
+ * well means the screen cannot stay signed in to a session that has ended.
+ */
+export function endWhenTheTokenIsRefused(
+  client: Pick<MatrixClient, 'on'>,
+  end: () => void,
+): void {
+  client.on(HttpApiEvent.SessionLoggedOut, () => end())
+}
+
 export function useSession(
   clientRef: RefObject<MatrixClient | null>,
   callbacks: SessionCallbacks,
@@ -154,6 +171,10 @@ export function useSession(
   // mode: with nowhere to put the token that is not the page itself, signing
   // in is refused rather than done badly.
   const [sessionProblem, setSessionProblem] = useState<SessionWorkerProblem | null>(null)
+  // The last session ended without anybody signing out: the token was refused
+  // or the worker lost it. Said on the sign-in form, and cleared by the next
+  // session.
+  const [sessionEnded, setSessionEnded] = useState(false)
   const [recoveryState, setRecoveryState] = useState<RecoveryState>('not-set-up')
   // One per session, and in memory only: the whole point of secret storage is
   // that this key never reaches the server or another script.
@@ -183,9 +204,38 @@ export function useSession(
   // the main view on screen.
   const sessionRef = useRef(0)
 
+  /**
+   * Puts this browser back to signed-out, without asking the server.
+   *
+   * Signing out properly goes through `logout`, which tells the server too.
+   * This is the other way a session ends: the worker no longer has the token,
+   * so there is nothing left to tell the server with.
+   *
+   * `lost` when nobody asked for it, so that the sign-in form can say why it
+   * is there: the screen changing under somebody's hands, with no word, reads
+   * as something they did wrong.
+   */
+  const endLocally = useCallback((why: 'asked' | 'lost' = 'asked') => {
+    const client = clientRef.current
+    clientRef.current = null
+    sessionRef.current++
+    client?.stopClient()
+
+    setLoginState('logged_out')
+    setSessionEnded(why === 'lost')
+    setSynced(false)
+    setCurrentUserId(null)
+    setCurrentDeviceId(null)
+    setPresence({})
+    setDisplayName(null)
+    setAvatarUrl(null)
+    callbacksRef.current.onSignedOut()
+  }, [clientRef])
+
   const start = useCallback(
     async (homeserver: string, userId: string, accessToken: string, deviceId: string) => {
       clientRef.current?.stopClient()
+      setSessionEnded(false)
       const session = ++sessionRef.current
       const current = () => sessionRef.current === session
 
@@ -260,6 +310,9 @@ export function useSession(
         return
       }
       clientRef.current = client
+      endWhenTheTokenIsRefused(client, () => {
+        if (current()) endLocally('lost')
+      })
 
       redrawOnQuietChanges(client, (roomId) => callbacksRef.current.onRoomActivity(roomId))
 
@@ -274,31 +327,8 @@ export function useSession(
         setAvatarUrl(profile.avatarUrl)
       })
     },
-    [clientRef],
+    [clientRef, endLocally],
   )
-
-  /**
-   * Puts this browser back to signed-out, without asking the server.
-   *
-   * Signing out properly goes through `logout`, which tells the server too.
-   * This is the other way a session ends: the worker no longer has the token,
-   * so there is nothing left to tell the server with.
-   */
-  const endLocally = useCallback(() => {
-    const client = clientRef.current
-    clientRef.current = null
-    sessionRef.current++
-    client?.stopClient()
-
-    setLoginState('logged_out')
-    setSynced(false)
-    setCurrentUserId(null)
-    setCurrentDeviceId(null)
-    setPresence({})
-    setDisplayName(null)
-    setAvatarUrl(null)
-    callbacksRef.current.onSignedOut()
-  }, [clientRef])
 
   // Start the worker, then pick up a session it may still be holding.
   useEffect(() => {
@@ -383,7 +413,7 @@ export function useSession(
   // default mode the token is only in its memory, and a browser may stop a
   // worker that has had nothing to do. Hearing it here is what turns that
   // into the sign-in form rather than a screen of requests that quietly fail.
-  useEffect(() => onSessionLost(() => { endLocally() }), [endLocally])
+  useEffect(() => onSessionLost(() => { endLocally('lost') }), [endLocally])
 
   /**
    * Signs in, having first made sure the worker is ready to catch the token.
@@ -550,6 +580,7 @@ export function useSession(
     avatarUrl,
     cryptoProblem,
     sessionProblem,
+    sessionEnded,
     recoveryState,
     setUpRecovery,
     unlockRecovery,
