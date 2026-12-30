@@ -70,6 +70,59 @@ test.describe('Getting in and out', () => {
     await expectSignedIn(page)
   })
 
+  test('what was synced is kept: the next page load opens it instead of syncing from scratch', async ({ page }) => {
+    // Found in a console log from the test instance. The store was opened
+    // before the client that owns it was built. That worked on the first
+    // load, when the database was empty, and threw on every load after it:
+    // the client caught the throw, warned, and synced everything again,
+    // which is the one thing the store is there to avoid.
+    const user = await registerUser('keeper')
+    await signIn(page, user)
+
+    // Wait until the first sync has been written down, presence included:
+    // a database with somebody's presence in it is the one that could not be
+    // opened.
+    const name = `matrix-js-sdk:trapez-${encodeURIComponent(user.userId)}`
+    const saved = (): Promise<number> =>
+      page.evaluate(
+        (dbName) =>
+          new Promise<number>((resolve) => {
+            const request = indexedDB.open(dbName)
+            request.onerror = () => resolve(0)
+            request.onsuccess = () => {
+              const db = request.result
+              if (!db.objectStoreNames.contains('users')) {
+                db.close()
+                resolve(0)
+                return
+              }
+              const count = db.transaction('users').objectStore('users').count()
+              count.onsuccess = () => {
+                db.close()
+                resolve(count.result)
+              }
+              count.onerror = () => {
+                db.close()
+                resolve(0)
+              }
+            }
+          }),
+        name,
+      )
+    await expect.poll(saved, { timeout: 30_000 }).toBeGreaterThan(0)
+
+    const warnings: string[] = []
+    page.on('console', (message) => {
+      if (message.text().includes('[store]')) warnings.push(message.text())
+    })
+    await page.reload()
+    await expectSignedIn(page)
+    // Long enough for the store to have been opened: it is opened before the
+    // first sync, and the account is visible only after that sync.
+    await expect(page.getByRole('button', { name: 'Your account' })).toBeVisible()
+    expect(warnings).toEqual([])
+  })
+
   test('logging out ends the session, and a reload does not bring it back',
     async ({ page }) => {
       const user = await registerUser('leaver')
