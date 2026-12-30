@@ -19,9 +19,47 @@
 }
 
 # ---------------------------------------------------------------------------
+# The access log, for finding a fault — off unless switched on
+# ---------------------------------------------------------------------------
+# TRAPEZ_DEBUG_ACCESS_LOG=on in .env writes one line per request to the
+# proxy's own output (`docker compose -f docker-compose.prod.yml logs proxy`):
+# when it came, from which address, what was asked for, how long the answer
+# took and how many bytes went back. It is the one place that says whether an
+# answer left this machine whole, which is what to look at when a browser
+# says it never got one.
+#
+# Off by default, because every line holds a person's IP address and the
+# rooms they opened, and that is personal data with a retention question
+# attached. Switch it on to look for something, and off again afterwards.
+# Caddy itself blanks the Authorization and Cookie headers; the filter below
+# blanks an access token sent in the address, which Synapse also accepts.
+#
+# Each site imports the snippet the setting names, so only `on` and `off` are
+# valid. Anything else stops the proxy with "File to import not found:
+# access-log-…", which names the value that is wrong.
+(access-log-off) {
+	# Nothing is written.
+}
+
+(access-log-on) {
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>uri query {
+					replace access_token REDACTED
+				}
+			}
+		}
+	}
+}
+
+# ---------------------------------------------------------------------------
 # The client
 # ---------------------------------------------------------------------------
 {$TRAPEZ_DOMAIN} {
+	import access-log-{$TRAPEZ_DEBUG_ACCESS_LOG:off}
 	encode zstd gzip
 
 	# The security headers are set by the client's own nginx, inside the
@@ -37,6 +75,8 @@
 # homeservers try 8448 when there is no delegation telling them otherwise, so
 # serving both is what makes federation work without a .well-known file.
 {$TRAPEZ_MATRIX_DOMAIN}, {$TRAPEZ_MATRIX_DOMAIN}:8448 {
+	import access-log-{$TRAPEZ_DEBUG_ACCESS_LOG:off}
+
 	# Synapse decides what may be uploaded (`max_upload_size` in
 	# homeserver.yaml). The proxy must not quietly impose a smaller limit, or
 	# uploads fail with an error that points at the wrong place.
@@ -74,6 +114,8 @@
 # three services log that they are fine. `scripts/check-rtc.py --static` is
 # what stops that reaching a server.
 {$TRAPEZ_RTC_DOMAIN} {
+	import access-log-{$TRAPEZ_DEBUG_ACCESS_LOG:off}
+
 	# No `encode`: this carries a WebSocket, and compressing it buys nothing
 	# while adding a layer that has to get the framing right.
 	reverse_proxy livekit:7880
