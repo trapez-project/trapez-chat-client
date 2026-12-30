@@ -822,6 +822,59 @@ test.describe('Calls', () => {
     }
   })
 
+  test('a call in an encrypted conversation rings on the other side, too', async ({ browser }) => {
+    // Found on the test instance: a phone rang for a call in an open channel
+    // and stayed silent for one in an encrypted conversation, while its own
+    // history showed the call. In an encrypted room the ring arrives
+    // encrypted, and it only says it is a ring once it has been opened.
+    test.setTimeout(180_000)
+
+    const [alice, bob] = await Promise.all([registerUser('dmringer'), registerUser('dmringee')])
+    const aliceContext = await browser.newContext()
+    const bobContext = await browser.newContext()
+    const alicePage = await aliceContext.newPage()
+    const bobPage = await bobContext.newPage()
+
+    try {
+      await signIn(alicePage, alice)
+      await signIn(bobPage, bob)
+
+      await alicePage.getByRole('button', { name: 'New direct message', exact: true }).click()
+      await alicePage.getByPlaceholder('alice  or  alice, karl').fill(bob.username)
+      await alicePage.getByRole('button', { name: 'Start conversation' }).click()
+      await expect(alicePage.getByPlaceholder(/^Message #/)).toBeVisible({ timeout: 20_000 })
+      await expect(alicePage.getByRole('button', { name: 'Encryption: Encrypted' })).toBeVisible({ timeout: 30_000 })
+      const row = bobPage.getByRole('button', { name: new RegExp(alice.username) }).first()
+      await expect(row).toBeVisible({ timeout: 30_000 })
+      await row.click()
+      await expect(bobPage.getByPlaceholder(/^Message #/)).toBeVisible({ timeout: 20_000 })
+
+      // Bob walks off, as in the test above: a ring is for the call you are
+      // not looking at.
+      const elsewhere = `elsewhere-${Date.now().toString(36)}`
+      await createChannel(bobPage, elsewhere, { isPublic: false })
+      await expect(bobPage.getByPlaceholder(`Message #${elsewhere}`)).toBeVisible()
+
+      await alicePage.getByRole('button', { name: 'Start call' }).click()
+      await expect(callBar(alicePage).getByRole('status')).toHaveText('Connected', { timeout: 30_000 })
+
+      const ring = bobPage.getByRole('region', { name: 'Incoming call' })
+      await expect(ring).toBeVisible({ timeout: 30_000 })
+      await expect(ring).toContainText(alice.username)
+
+      await ring.getByRole('button', { name: 'Answer' }).click()
+      await expect(callBar(bobPage).getByRole('status')).toHaveText('Connected', { timeout: 30_000 })
+      await expect(participant(alicePage, bob.username)).toBeVisible({ timeout: 30_000 })
+      await expect(participant(bobPage, alice.username)).toBeVisible({ timeout: 30_000 })
+      await expect(ring).toHaveCount(0)
+      // And the caller is not rung back by the one who answered.
+      await expect(alicePage.getByRole('region', { name: 'Incoming call' })).toHaveCount(0)
+    } finally {
+      await aliceContext.close()
+      await bobContext.close()
+    }
+  })
+
   test('a device that signs in after an encrypted call began sees who is in it, and nobody is told of a call that was not one', async ({
     browser,
   }) => {

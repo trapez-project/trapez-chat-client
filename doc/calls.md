@@ -303,6 +303,24 @@ saying who is calling and from where, with **Answer** and **Decline**. Only
 the first person rings: somebody joining a call that is already running
 announces nothing, because the people in it can already see them arrive.
 
+### Ringing in an encrypted room
+
+In an encrypted room the ring is encrypted like everything else, and it
+arrives sealed: the client first hears of an event of type `m.room.encrypted`
+and only learns that it is a ring once the event has been opened, a moment
+later. Trapez looks at a ring at both moments. The first look is for rooms that
+are not encrypted, the second for those that are, and a ring seen twice rings
+once. Whether it rang into a running call (below) is judged by when it was
+sent, not by when it was opened, so both looks give the same answer.
+
+Until this was put right, a call in an encrypted conversation never rang:
+no panel, no sound, no notification. The call showed up in the history and in
+the header's *Join call*, which are drawn later, by code that reads the opened
+event. Found on the test instance: the same iPhone rang for a call in an open
+channel and stayed silent for one in an encrypted conversation. The browser
+test *a call in an encrypted conversation rings on the other side, too* fails
+without the second look.
+
 ### Joining late, in an encrypted room
 
 "The first person" is decided by the device that joins: it rings when it sees
