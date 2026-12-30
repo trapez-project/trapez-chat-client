@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, afterEach } from 'vitest'
-import { IndexedDBStore } from 'matrix-js-sdk'
+import { IndexedDBStore, MemoryStore, createClient } from 'matrix-js-sdk'
+import { LocalIndexedDBStoreBackend } from 'matrix-js-sdk/lib/store/indexeddb-local-backend'
 import {
   SYNC_DB_PREFIX,
   cryptoDatabasesFor,
@@ -9,6 +10,7 @@ import {
   forgetStoredData,
   openSyncStore,
   syncDatabaseName,
+  syncStoreFor,
   syncStoreKey,
 } from './stores'
 
@@ -90,30 +92,66 @@ describe('opening a store', () => {
     })
   }
 
-  it('gives nothing when the browser has no IndexedDB', async () => {
+  it('gives nothing when the browser has no IndexedDB', () => {
     withIndexedDB(undefined)
-    await expect(openSyncStore('@alice:example.org')).resolves.toBeUndefined()
+    expect(syncStoreFor('@alice:example.org')).toBeUndefined()
   })
 
-  it('gives a store once it has opened', async () => {
+  it('gives a store without opening it: it cannot be opened before a client owns it', () => {
     withIndexedDB({})
-    vi.spyOn(IndexedDBStore.prototype, 'startup').mockResolvedValue(undefined)
-
-    await expect(openSyncStore('@alice:example.org')).resolves.toBeDefined()
+    const startup = vi.spyOn(IndexedDBStore.prototype, 'startup')
+    expect(syncStoreFor('@alice:example.org')).toBeInstanceOf(IndexedDBStore)
+    expect(startup).not.toHaveBeenCalled()
   })
 
-  it('gives nothing when opening is refused, rather than failing the sign-in', async () => {
-    // Firefox in private browsing has an `indexedDB` that throws on use, and
-    // it throws from inside `startup` — too late for a try around the
+  /**
+   * A database that has been written to once: it holds somebody's presence.
+   *
+   * The first load of an account has none, which is why opening the store
+   * too early worked exactly once and never again.
+   */
+  const savedBefore = (): void => {
+    vi.spyOn(LocalIndexedDBStoreBackend.prototype, 'connect').mockResolvedValue(undefined)
+    vi.spyOn(LocalIndexedDBStoreBackend.prototype, 'getUserPresenceEvents').mockResolvedValue([
+      ['@bob:example.org', { type: 'm.presence', sender: '@bob:example.org', content: { presence: 'online' } }],
+    ] as never)
+  }
+
+  it('opens a store that has been written to, once the client owns it', async () => {
+    // Found in a console log from the test instance. The store was opened
+    // before the client was built; from the second page load on, that threw,
+    // the warning was logged, and every load synced from scratch.
+    withIndexedDB({})
+    savedBefore()
+    const store = syncStoreFor('@alice:example.org')!
+    const client = createClient({ baseUrl: 'https://matrix.example.org', userId: '@alice:example.org', store })
+
+    await expect(openSyncStore(client, store)).resolves.toBe(true)
+    expect(client.store).toBe(store)
+    expect(client.getUser('@bob:example.org')?.presence).toBe('online')
+  })
+
+  it('could not open that same store before a client owned it', async () => {
+    // The other half of the test above: the order is the whole fix.
+    withIndexedDB({})
+    savedBefore()
+    await expect(syncStoreFor('@alice:example.org')!.startup()).rejects.toThrow(/after assigning it to the client/)
+  })
+
+  it('keeps everything in memory when opening is refused, rather than failing the sign-in', async () => {
+    // Firefox in private browsing has had an `indexedDB` that throws on use,
+    // and it throws from inside `startup` — too late for a try around the
     // constructor. Without this, a person in a private window cannot sign in
     // at all.
     withIndexedDB({})
     vi.spyOn(console, 'warn').mockImplementation(() => {})
-    vi.spyOn(IndexedDBStore.prototype, 'startup').mockRejectedValue(
-      new Error('not available in private browsing'),
-    )
+    vi.spyOn(IndexedDBStore.prototype, 'startup').mockRejectedValue(new Error('not available in private browsing'))
+    const store = syncStoreFor('@alice:example.org')!
+    const client = createClient({ baseUrl: 'https://matrix.example.org', userId: '@alice:example.org', store })
 
-    await expect(openSyncStore('@alice:example.org')).resolves.toBeUndefined()
+    await expect(openSyncStore(client, store)).resolves.toBe(false)
+    expect(client.store).toBeInstanceOf(MemoryStore)
+    expect(client.store).not.toBeInstanceOf(IndexedDBStore)
   })
 })
 

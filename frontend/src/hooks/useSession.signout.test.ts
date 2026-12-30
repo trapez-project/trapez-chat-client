@@ -42,7 +42,8 @@ vi.mock('../matrix/sessionWorker', () => ({
 }))
 
 vi.mock('../matrix/stores', () => ({
-  openSyncStore: () => Promise.resolve(undefined),
+  syncStoreFor: () => undefined,
+  openSyncStore: () => Promise.resolve(false),
   forgetStoredData: () => Promise.resolve(true),
 }))
 
