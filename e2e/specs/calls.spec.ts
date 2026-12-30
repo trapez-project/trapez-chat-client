@@ -192,6 +192,123 @@ test.describe('Calls', () => {
     await expect(callBar(page)).toBeHidden()
   })
 
+  test('on a phone the call fills the screen, upright and turned: the other person large, yourself in the corner, the buttons on the picture', async ({
+    browser,
+  }) => {
+    // Found on an iPhone. As a band above the conversation the call did not
+    // fit upright at all, and turned on its side it was a jumble of worded
+    // buttons, wrapped over two lines, above a sliver of video. On a phone it
+    // now has the screen, the way every phone call does.
+    test.setTimeout(240_000)
+
+    const [alice, bob] = await Promise.all([registerUser('deskside'), registerUser('phoneside')])
+    const channel = `phone-${Date.now().toString(36)}`
+    const aliceContext = await browser.newContext()
+    const bobContext = await browser.newContext()
+    const alicePage = await aliceContext.newPage()
+    const bobPage = await bobContext.newPage()
+
+    type Box = { x: number; y: number; width: number; height: number }
+    const overlaps = (a: Box, b: Box): boolean =>
+      a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+    const inside = (inner: Box, outer: Box): boolean =>
+      inner.x >= outer.x - 1 &&
+      inner.y >= outer.y - 1 &&
+      inner.x + inner.width <= outer.x + outer.width + 1 &&
+      inner.y + inner.height <= outer.y + outer.height + 1
+
+    /** Everything that has to hold on a phone, whichever way it is held. */
+    const looksLikeAPhoneCall = async (width: number, height: number): Promise<void> => {
+      await bobPage.setViewportSize({ width, height })
+      const screenBox = { x: 0, y: 0, width, height }
+      const call = callBar(bobPage)
+      await expect.poll(async () => (await call.boundingBox())?.height).toBe(height)
+
+      // Alice fills the screen.
+      const aliceTile = call.getByText(alice.username, { exact: true }).locator('..')
+      await expect(aliceTile).toBeVisible({ timeout: 30_000 })
+      const big = (await aliceTile.boundingBox())!
+      expect(big.width * big.height).toBeGreaterThan(0.9 * width * height)
+
+      // Bob is small, in the corner, on the screen.
+      const ownTile = call.getByText(`${bob.username} (you)`, { exact: true }).locator('..')
+      await expect(ownTile).toBeVisible()
+      const small = (await ownTile.boundingBox())!
+      expect(inside(small, screenBox)).toBe(true)
+      expect(small.width).toBeLessThan(width / 3)
+      expect(small.x + small.width / 2).toBeGreaterThan(width / 2)
+
+      // Every button is on the screen, on the picture, named, and clear of
+      // every other. Measured in one go: a locator per button waits without
+      // limit for a button that a re-render has just replaced.
+      const buttons = await call.getByRole('button').evaluateAll((elements) =>
+        elements
+          .map((element) => {
+            const rect = element.getBoundingClientRect()
+            return {
+              name: (element.getAttribute('aria-label') ?? element.textContent ?? '').trim(),
+              box: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+            }
+          })
+          .filter(({ box }) => box.width > 0 && box.height > 0),
+      )
+      expect(buttons.length).toBeGreaterThanOrEqual(5)
+      const boxes: Box[] = []
+      for (const { name, box } of buttons) {
+        expect(name, 'every button has a name').not.toBe('')
+        expect(inside(box, screenBox), name).toBe(true)
+        expect(inside(box, big), name).toBe(true)
+        for (const other of boxes) expect(overlaps(box, other), name).toBe(false)
+        boxes.push(box)
+      }
+    }
+
+    try {
+      await signIn(alicePage, alice)
+      await signIn(bobPage, bob)
+      await createChannel(alicePage, channel, { isPublic: true })
+      await joinChannel(bobPage, channel)
+      await openChannel(alicePage, channel)
+
+      await alicePage.getByRole('button', { name: 'Start call' }).click()
+      await expect(callBar(alicePage).getByRole('status')).toHaveText('Connected', { timeout: 30_000 })
+      await callBar(alicePage).getByRole('button', { name: 'Turn camera on' }).click()
+      await bobPage.getByRole('button', { name: /^Join call/ }).click({ timeout: 30_000 })
+      await expect(callBar(bobPage).getByRole('status')).toHaveText('Connected', { timeout: 30_000 })
+      await callBar(bobPage).getByRole('button', { name: 'Turn camera on' }).click()
+
+      // Upright, the size of an iPhone…
+      await looksLikeAPhoneCall(390, 844)
+      // …and turned on its side, where it is wide and has no height.
+      await looksLikeAPhoneCall(844, 390)
+      // The narrowest width WCAG asks a page to work at (1.4.10).
+      await looksLikeAPhoneCall(320, 640)
+
+      // Made small, the conversation is back and the call goes on.
+      await bobPage.setViewportSize({ width: 390, height: 844 })
+      await callBar(bobPage).getByRole('button', { name: 'Back to the conversation' }).click()
+      await expect(bobPage.getByPlaceholder(`Message #${channel}`)).toBeVisible()
+      expect((await callBar(bobPage).boundingBox())!.height).toBeLessThan(80)
+      await expect(callBar(bobPage).getByRole('status')).toHaveText('Connected')
+      await expect(participant(alicePage, bob.username)).toBeVisible()
+
+      // And back.
+      await callBar(bobPage).getByRole('button', { name: 'Show the call' }).click()
+      await expect.poll(async () => (await callBar(bobPage).boundingBox())?.height).toBe(844)
+
+      // On a screen with room for both, the band is back, whatever was chosen.
+      await bobPage.setViewportSize({ width: 1280, height: 800 })
+      await expect(bobPage.getByPlaceholder(`Message #${channel}`)).toBeVisible()
+      expect((await callBar(bobPage).boundingBox())!.height).toBeLessThan(800 * 0.6)
+
+      await callBar(bobPage).getByRole('button', { name: 'Leave', exact: true }).click()
+      await expect(callBar(bobPage)).toBeHidden()
+    } finally {
+      await aliceContext.close()
+      await bobContext.close()
+    }
+  })
+
   test('a voice call asks for the microphone and not for the camera', async ({ page }) => {
     // Listing the cameras at the start of a call used to open one, for a
     // moment, to learn their names. Safari asked for the camera at the start

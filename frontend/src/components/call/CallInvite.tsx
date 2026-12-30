@@ -68,7 +68,7 @@ export default function CallInvite() {
   return (
     <section
       aria-label={t`Incoming call`}
-      className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-emerald-700 bg-emerald-800 px-3 py-2 text-sm text-emerald-50"
+      className="relative z-50 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-emerald-700 bg-emerald-800 px-3 py-2 text-sm text-emerald-50"
     >
       {/*
         Announced as well as drawn. A ring that only shows up in colour is a

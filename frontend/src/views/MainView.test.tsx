@@ -48,3 +48,46 @@ describe('MainView on a phone', () => {
     expect(conversation()).not.toHaveClass('hidden')
   })
 })
+
+describe('a call on a phone', () => {
+  /** A screen the size of a phone, as far as `matchMedia` says. */
+  const phone = (yes: boolean): void => {
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: (query: string) => ({
+        matches: yes,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }),
+    })
+  }
+  const columns = () => screen.getByRole('main').closest('[inert]')
+
+  it('puts what it covers out of reach, until it is made small', async () => {
+    phone(true)
+    const { user } = renderWithMatrix(<MainView />, {
+      rooms: [room],
+      currentRoomId: room.roomId,
+      callRoomId: room.roomId,
+      callStatus: 'connected',
+    })
+    expect(columns()).not.toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Back to the conversation' }))
+    expect(columns()).toBeNull()
+    expect(screen.getByRole('button', { name: 'Show the call' })).toBeInTheDocument()
+  })
+
+  it('covers nothing on a screen with room for both', () => {
+    phone(false)
+    renderWithMatrix(<MainView />, {
+      rooms: [room],
+      currentRoomId: room.roomId,
+      callRoomId: room.roomId,
+      callStatus: 'connected',
+    })
+    expect(columns()).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Back to the conversation' })).not.toBeInTheDocument()
+  })
+})
