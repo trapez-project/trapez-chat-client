@@ -5,6 +5,7 @@ import type { MatrixClient } from 'matrix-js-sdk'
 import { parseCallNotificationContent } from 'matrix-js-sdk/lib/matrixrtc'
 import { useCall } from './useCall'
 import { FakeCallMedia } from '../test/fakeCallMedia'
+import { ConnectionError } from 'livekit-client'
 import { ANNOUNCEMENT_KEY, CallError, JOINED_AT_KEY } from '../matrix/rtc'
 
 /**
@@ -365,6 +366,60 @@ describe('useCall', () => {
     expect(hook.result.current.callRoomId).toBe('!room:localhost')
     expect(session.leave).not.toHaveBeenCalled()
     expect(hook.result.current.callProblem).toBe('no-microphone')
+  })
+
+  it('joins with a fresh pass when the room closed between the pass and the join', async () => {
+    // The media server closes an empty room twenty seconds after the last
+    // person left. Calling again in that second gets a pass for a room that
+    // has just gone; asking again opens it afresh, and nobody hears of it.
+    const closing = new FakeCallMedia()
+    closing.failNextConnects = [
+      new CallError('media-refused', {
+        cause: ConnectionError.notAllowed('requested room does not exist', 404),
+      }),
+    ]
+    const { hook, client, session } = setUp({ media: closing })
+
+    await act(async () => {
+      await hook.result.current.joinCall('!room:localhost')
+    })
+    expect(client.getLivekitToken).toHaveBeenCalledTimes(2)
+    expect(closing.connects).toHaveLength(2)
+    expect(hook.result.current.callRoomId).toBe('!room:localhost')
+    expect(hook.result.current.callProblem).toBeNull()
+    expect(session.leave).not.toHaveBeenCalled()
+  })
+
+  it('asks for a fresh pass once only, then says the server turned the call away', async () => {
+    const refusing = new FakeCallMedia()
+    refusing.failConnect = new CallError('media-refused', {
+      cause: ConnectionError.notAllowed('requested room does not exist', 404),
+    })
+    const { hook, client, session } = setUp({ media: refusing })
+
+    await act(async () => {
+      await hook.result.current.joinCall('!room:localhost')
+    })
+    expect(client.getLivekitToken).toHaveBeenCalledTimes(2)
+    expect(refusing.connects).toHaveLength(2)
+    expect(hook.result.current.callRoomId).toBeNull()
+    expect(session.leave).toHaveBeenCalled()
+    expect(hook.result.current.callProblem).toBe('media-refused')
+  })
+
+  it('does not try again when the media server gave no answer', async () => {
+    const silent = new FakeCallMedia()
+    silent.failConnect = new CallError('connection', {
+      cause: ConnectionError.serverUnreachable('server was not reachable'),
+    })
+    const { hook, client } = setUp({ media: silent })
+
+    await act(async () => {
+      await hook.result.current.joinCall('!room:localhost')
+    })
+    expect(client.getLivekitToken).toHaveBeenCalledTimes(1)
+    expect(silent.connects).toHaveLength(1)
+    expect(hook.result.current.callProblem).toBe('connection')
   })
 
   it('gives up the call when the media server cannot be reached at all', async () => {

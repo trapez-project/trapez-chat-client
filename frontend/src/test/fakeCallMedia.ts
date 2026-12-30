@@ -28,8 +28,10 @@ export class FakeCallMedia implements CallMedia {
   disconnects = 0
   startAudioCalls = 0
   container: HTMLElement | null = null
-  /** Set to make the next `connect` fail, as a server that refuses would. */
+  /** Set to make every `connect` fail, as a server that refuses would. */
   failConnect: Error | null = null
+  /** Failures for the next connects, one each, used before `failConnect`. */
+  failNextConnects: Error[] = []
   /** Set to make switching the camera on fail, as a machine without one does. */
   failCamera: Error | null = null
   /** Set to answer the browser's picker with "no", as a person may. */
@@ -84,8 +86,8 @@ export class FakeCallMedia implements CallMedia {
   async connect(url: string, token: string, keys?: CallKeySource): Promise<void> {
     this.connects.push({ url, token, keys })
     this.emit({ encrypted: keys !== undefined })
-    if (this.failConnect !== null) {
-      const failure = this.failConnect
+    const failure = this.failNextConnects.shift() ?? this.failConnect
+    if (failure !== null) {
       this.emit({ status: 'failed' })
       throw failure
     }

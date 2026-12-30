@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { ConnectionState } from 'livekit-client'
-import { IDLE_STATE, choicesFrom, statusOf } from './callMedia'
+import { ConnectionError, ConnectionState } from 'livekit-client'
+import { IDLE_STATE, choicesFrom, connectProblem, roomHadJustClosed, statusOf } from './callMedia'
+import { CallError } from './rtc'
 
 // The rest of this module wraps LiveKit's `Room` and is covered by the browser
 // suite; see the note in vitest.config.ts. What is ours is the translation
@@ -50,5 +51,38 @@ describe('how a connection reads in the interface', () => {
       ([, value]) => Array.isArray(value) && value.length > 0,
     )
     expect(claimed).toEqual([])
+  })
+})
+
+describe('roomHadJustClosed', () => {
+  const gone = ConnectionError.notAllowed('requested room does not exist', 404)
+
+  it('knows the room the media server closed between the pass and the join', () => {
+    expect(roomHadJustClosed(gone)).toBe(true)
+    expect(roomHadJustClosed(new CallError('media-refused', { cause: gone }))).toBe(true)
+  })
+
+  it('leaves every other refusal alone', () => {
+    expect(roomHadJustClosed(ConnectionError.notAllowed('invalid token', 401))).toBe(false)
+    expect(roomHadJustClosed(ConnectionError.serviceNotFound('v1 RTC path not found', 'v0-rtc'))).toBe(false)
+    expect(roomHadJustClosed(ConnectionError.serverUnreachable('server was not reachable'))).toBe(false)
+    expect(roomHadJustClosed(new CallError('connection'))).toBe(false)
+    expect(roomHadJustClosed(new Error('requested room does not exist'))).toBe(false)
+  })
+})
+
+describe('connectProblem', () => {
+  it('calls a server unreachable only when it gave no answer', () => {
+    expect(connectProblem(ConnectionError.serverUnreachable('server was not reachable'))).toBe('connection')
+    expect(connectProblem(ConnectionError.timeout('timed out'))).toBe('connection')
+    expect(connectProblem(new TypeError('Failed to fetch'))).toBe('connection')
+  })
+
+  it('says a server that answered and said no turned the call away', () => {
+    // Peter's second call on the test instance: the media server answered at
+    // once, and the client said it could not be reached.
+    expect(connectProblem(ConnectionError.notAllowed('requested room does not exist', 404))).toBe('media-refused')
+    expect(connectProblem(ConnectionError.notAllowed('invalid token', 401))).toBe('media-refused')
+    expect(connectProblem(ConnectionError.serviceNotFound('v1 RTC path not found', 'v0-rtc'))).toBe('media-refused')
   })
 })

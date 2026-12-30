@@ -38,6 +38,7 @@ export type CallProblem =
   | 'blur-too-slow'
   | 'no-screen'
   | 'connection'
+  | 'media-refused'
   | 'room-not-ready'
   | 'insecure-page'
   | 'not-allowed'
@@ -91,6 +92,8 @@ export function explainCallProblem(problem: CallProblem): string {
       return t`The screen could not be shared. Check that the browser is allowed to record the screen. The call carries on without it.`
     case 'connection':
       return t`The media server could not be reached from this device, so the call could not start. If it keeps failing here while others can join, tell whoever runs the server which device and which network this was.`
+    case 'media-refused':
+      return t`The media server answered but did not let this call start. Try again in a moment. If it keeps failing, tell whoever runs the server: this device reaches it, so the network is not the cause.`
     case 'room-not-ready':
       return t`This channel is still loading. Try again in a moment.`
     case 'not-allowed':

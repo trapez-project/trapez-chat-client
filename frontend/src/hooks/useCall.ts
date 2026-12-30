@@ -40,6 +40,7 @@ import type { PowerLevels } from '../matrix/powerLevels'
 import {
   IDLE_STATE,
   LivekitCallMedia,
+  roomHadJustClosed,
   type CallMedia,
   type CallMediaState,
   type VideoSource,
@@ -423,29 +424,39 @@ export function useCall(
         followMemberships.current = follow
         setCallRoomId(roomId)
 
-        let jwt: string
-        try {
-          const answer = await client.getLivekitToken({
-            url,
-            room_id: roomId,
-            slot_id: session.slotId,
-            member_id: memberId,
-          })
-          jwt = answer.jwt
-        } catch (cause) {
-          throw new CallError('no-token', { cause })
-        }
-
-        try {
-          await media.connect(url, jwt, encrypted ? keySourceFrom(session) : undefined)
-        } catch (error) {
-          // No microphone is survivable: the person is in the call and can
-          // listen. Anything else means there is no call to be in.
-          if (error instanceof CallError && error.problem === 'no-microphone') {
-            setCallProblem('no-microphone')
-          } else {
-            throw error
+        // Twice at most, and the second time only for a room that closed in
+        // the moment between the pass and the join (see `roomHadJustClosed`):
+        // a fresh pass opens it again, and the person never hears of it. Not
+        // for a call that was left in the meantime.
+        for (let attempt = 1; ; attempt += 1) {
+          let jwt: string
+          try {
+            const answer = await client.getLivekitToken({
+              url,
+              room_id: roomId,
+              slot_id: session.slotId,
+              member_id: memberId,
+            })
+            jwt = answer.jwt
+          } catch (cause) {
+            throw new CallError('no-token', { cause })
           }
+
+          try {
+            await media.connect(url, jwt, encrypted ? keySourceFrom(session) : undefined)
+          } catch (error) {
+            if (attempt === 1 && roomHadJustClosed(error) && joinedSession.current === session) {
+              continue
+            }
+            // No microphone is survivable: the person is in the call and can
+            // listen. Anything else means there is no call to be in.
+            if (error instanceof CallError && error.problem === 'no-microphone') {
+              setCallProblem('no-microphone')
+            } else {
+              throw error
+            }
+          }
+          break
         }
       } catch (error) {
         await hangUp()
