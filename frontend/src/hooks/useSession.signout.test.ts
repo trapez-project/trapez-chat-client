@@ -56,6 +56,7 @@ vi.mock('../matrix/recovery', () => ({
   recoveryState: () => Promise.resolve({ ready: false }),
   setUpRecovery: vi.fn(),
   unlockRecovery: vi.fn(),
+  watchRecovery: () => () => {},
 }))
 
 vi.mock('../appConfig', () => ({

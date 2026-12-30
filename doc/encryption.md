@@ -56,6 +56,24 @@ after signing out — the interface says so and asks for the recovery key. Until
 then that device is *locked*: it is signed in and can read unencrypted
 channels, and it has no part in anything encrypted.
 
+*Ready* means two things, and the interface only says it when both hold: the
+device has the account's signing keys, and the account has signed the device.
+Keys alone are not enough. A device that got them from another device, after
+comparing pictures, could hold them and still be unsigned, and an unsigned
+device is one the key backup does not trust: it read along and never sent a
+single message key to the backup. On the test instance that cost two
+scheduled messages for good, because the only key to them lived in such a
+browser when it was signed out. So a device that finds the keys here and no
+signature signs itself, and only then counts as ready; if the signature does
+not go through, it stays locked and says so.
+
+What a device is told is not only read when it starts. Another device can
+change it without this one doing anything, by comparing pictures, or by
+setting recovery up or resetting it, so the device listens for signatures,
+keys and account settings arriving and reads recovery again once they have
+settled. Before that, a device that had just been verified went on asking
+for a recovery key it no longer needed until the page was reloaded.
+
 Nobody goes looking for either step, and nobody but the person can take it:
 an administrator holds no copy of the key. So the screen shown while no
 conversation is open, which is the first screen after a first sign-in and the one

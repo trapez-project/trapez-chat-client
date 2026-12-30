@@ -27,6 +27,7 @@ import {
   type RecoveryProblem,
   type RecoverySetUp,
   type RecoveryState,
+  watchRecovery,
 } from '../matrix/recovery'
 import { forgetStoredData, openSyncStore, syncStoreFor } from '../matrix/stores'
 import { mediaUrl, type ThumbnailMethod } from '../matrix/media'
@@ -320,7 +321,13 @@ export function useSession(
       setCurrentDeviceId(client.getDeviceId())
       setLoginState('logged_in')
 
-      readRecoveryState(client).then(setRecoveryState).catch(() => {})
+      const rereadRecovery = () => {
+        readRecoveryState(client)
+          .then((state) => { if (clientRef.current === client) setRecoveryState(state) })
+          .catch(() => {})
+      }
+      rereadRecovery()
+      watchRecovery(client, rereadRecovery)
 
       getOwnProfile(client, userId).then((profile) => {
         setDisplayName(profile.displayName)
