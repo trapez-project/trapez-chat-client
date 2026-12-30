@@ -192,6 +192,11 @@ services:
     ports:
       - "80:80"
       - "443:443"
+      # HTTP/3. Caddy serves it on 443/udp and tells every browser so in an
+      # `Alt-Svc` header. Without this line the header promises something
+      # nothing answers: each browser tries, waits, marks it broken and falls
+      # back to HTTP/2, on every instance.
+      - "443:443/udp"
       # Matrix federation. Leave it published even if you do not federate yet:
       # closing it later is a one-line change, while opening it after the fact
       # means re-reading this file at the moment you are in a hurry.

@@ -870,6 +870,7 @@ What a firewall has to allow:
 | Port | From | For |
 |---|---|---|
 | 443/tcp | the internet | the client, the homeserver, and the SFU's signalling socket |
+| 443/udp | the internet | the same over HTTP/3. Caddy offers it to every browser; closed, each one tries, waits and falls back to HTTP/2 |
 | 80/tcp | the internet | the redirect to https, and Let's Encrypt's HTTP-01 check |
 | 7882/udp | the internet | call media. **This is the one people forget** |
 | 7881/tcp | the internet | call media where UDP is blocked |
