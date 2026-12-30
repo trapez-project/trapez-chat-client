@@ -19,6 +19,7 @@ import PanelHeader from './ui/PanelHeader'
 export default function DeviceVerification(): React.JSX.Element | null {
   const {
     cryptoProblem,
+    recoveryState,
     verification,
     verificationProblem,
     startVerification,
@@ -34,18 +35,27 @@ export default function DeviceVerification(): React.JSX.Element | null {
 
   const open = Boolean(verification ?? verificationProblem)
   const stage = verification?.stage ?? 'none'
+  // A device the account has signed, holding the keys to sign others, has
+  // nothing left to verify: it is the one a new device asks. Offered there,
+  // the button stood beside "Recovery is set up" and read as if something
+  // were still missing. The panel stays, for the request that arrives.
+  const offer = recoveryState !== 'ready'
+
+  if (!offer && !open) return null
 
   return (
     // Not positioned: the panel hangs from the header's group of settings.
     <div>
-      <button
-        type="button"
-        onClick={() => void startVerification()}
-        aria-expanded={open}
-        className="rounded-md px-2 py-1 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-800"
-      >
-        <Trans>Verify this device</Trans>
-      </button>
+      {offer && (
+        <button
+          type="button"
+          onClick={() => void startVerification()}
+          aria-expanded={open}
+          className="rounded-md px-2 py-1 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-800"
+        >
+          <Trans>Verify this device</Trans>
+        </button>
+      )}
 
       {open && (
         <section

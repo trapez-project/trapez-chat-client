@@ -145,9 +145,11 @@ What breaks the deadlock is a person who can see both screens: the devices
 derive seven pictures from the exchange, and if somebody were sitting in the
 middle, the two sets would differ.
 
-So verification asks a question rather than reporting a result. One device
-asks the account's other devices; whichever answers first carries it out;
-both show the same seven pictures in the same order, and each person presses
+So verification asks a question rather than reporting a result. The device
+that is not trusted yet asks the account's other devices, with *Verify this
+device*; a device that already is trusted does not offer it, because it is
+the one being asked. Whichever device answers first carries it out; both
+show the same seven pictures in the same order, and each person presses
 *They match* or *They do not match*. Saying they do not match is not the same
 as cancelling: it tells the other side why, which is the one signal that
 means somebody may be in the middle.

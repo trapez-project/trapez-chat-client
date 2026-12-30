@@ -28,6 +28,25 @@ describe('verifying a device', () => {
     expect(startVerification).toHaveBeenCalled()
   })
 
+  it('offers nothing to start on a device the account has already signed', () => {
+    // It says "Recovery is set up" beside it. A device that is already
+    // trusted, and holds the keys to vouch for others, has nothing to verify;
+    // the button beside that line read as if something were still missing.
+    renderWithMatrix(<DeviceVerification />, { recoveryState: 'ready' })
+
+    expect(screen.queryByRole('button', { name: 'Verify this device' })).not.toBeInTheDocument()
+  })
+
+  it('still opens on a signed device when another device asks', () => {
+    // That is the road from here: the new device asks, this one answers.
+    renderWithMatrix(<DeviceVerification />, {
+      recoveryState: 'ready',
+      verification: comparing({ stage: 'asked', initiatedByMe: false }),
+    })
+
+    expect(screen.getByRole('button', { name: 'Verify it' })).toBeInTheDocument()
+  })
+
   it('shows nothing where encryption never started', () => {
     // A button that cannot work is worse than no button: it sends somebody
     // looking for the reason it did nothing.
