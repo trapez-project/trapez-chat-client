@@ -117,7 +117,11 @@ export function useSlashCommands({ threadRootId, alsoInChannel, openInvite, open
               return { ok: true, say: t`You are already in the call here.` }
             }
             if (callJoining) return { ok: true, say: null }
-            await joinCall(currentRoomId)
+            // Not waited for. Joining reports its own trouble in the call
+            // bar, and while it ran the box counted as still sending: a
+            // second /call typed in that moment, after the bar already said
+            // Connected, was swallowed without a word.
+            void joinCall(currentRoomId)
             return { ok: true, say: null }
           case 'poll':
             // Answers are typed one to a field; a dialog is where they fit.

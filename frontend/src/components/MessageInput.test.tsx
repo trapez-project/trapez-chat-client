@@ -91,6 +91,25 @@ describe('MessageInput', () => {
     await waitFor(() => expect(box).toHaveValue(''))
   })
 
+  it('keeps the same words typed again while the first were on their way', async () => {
+    // Comparing the text alone took them for the words just sent and wiped
+    // them when the send landed: a second "ok", or a second /call typed while
+    // the first was still joining, vanished without being sent.
+    let release: () => void = () => {}
+    const onSend = vi.fn(() => new Promise<void>((resolve) => { release = resolve }))
+    const { user, box } = setup(onSend)
+
+    await user.type(box, 'ok')
+    await user.keyboard('{Enter}')
+    await user.clear(box)
+    await user.type(box, 'ok')
+
+    release()
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(box).toHaveValue('ok')
+  })
+
   it('keeps what was typed while the message was on its way', async () => {
     // The box stays usable during a send, so somebody quick is already into
     // the next message when the first one lands. Clearing the box then would
