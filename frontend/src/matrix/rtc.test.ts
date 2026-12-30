@@ -7,6 +7,7 @@ import {
   CallError,
   JOINED_AT_KEY,
   announcementFor,
+  devicesNotReached,
   joinedAtOf,
   canJoinCalls,
   explainCallProblem,
@@ -146,6 +147,32 @@ describe('announcementFor', () => {
     // A phone signed in after the laptop joined cannot read the laptop's
     // membership any better than a stranger's device can.
     expect(announcementFor([mine, alsoMine], me, new Set())).toEqual(['@alice:localhost:PHONE'])
+  })
+})
+
+describe('devicesNotReached', () => {
+  const devices = new Map([
+    ['@bob:localhost', ['B', 'NEWPHONE']],
+    ['@ann:localhost', ['A']],
+  ])
+
+  it('names the devices that have appeared since the last sending', () => {
+    expect(devicesNotReached(new Set(['@bob:localhost|B', '@ann:localhost|A']), devices)).toEqual([
+      '@bob:localhost|NEWPHONE',
+    ])
+  })
+
+  it('names nothing when every device was there at the last sending', () => {
+    expect(
+      devicesNotReached(new Set(['@bob:localhost|B', '@bob:localhost|NEWPHONE', '@ann:localhost|A']), devices),
+    ).toEqual([])
+  })
+
+  it('keeps one person apart from another whose device has the same name', () => {
+    // Device ids are chosen by each account, not by the server as a whole.
+    expect(devicesNotReached(new Set(['@ann:localhost|B']), new Map([['@bob:localhost', ['B']]]))).toEqual([
+      '@bob:localhost|B',
+    ])
   })
 })
 

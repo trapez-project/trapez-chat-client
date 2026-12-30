@@ -53,8 +53,18 @@ function fakeClient(
     mayChangePowerLevels?: boolean
     /** Whether the room's events are encrypted. Default: not. */
     encrypted?: boolean
+    /** Who has joined the room. Default: Alice, Ann and Bob. */
+    roomMembers?: string[]
   } = {},
 ) {
+  // The devices the encryption knows of, per person. Changed by a test, then
+  // announced with `devicesUpdated`, the way a new sign-in reaches the client.
+  const devices = new Map<string, string[]>([
+    ['@alice:localhost', ['LAPTOP']],
+    ['@ann:localhost', ['A']],
+    ['@bob:localhost', ['B']],
+  ])
+  const roomMembers = overrides.roomMembers ?? ['@alice:localhost', '@ann:localhost', '@bob:localhost']
   const listeners = new Set<() => void>()
   const session = {
     slotId: 'm.call#ROOM',
@@ -92,6 +102,7 @@ function fakeClient(
     getRoom: (roomId: string) => ({
       roomId,
       hasEncryptionStateEvent: () => overrides.encrypted ?? false,
+      getJoinedMembers: () => roomMembers.map((userId) => ({ userId })),
       currentState: {
         getStateEvents: (type: string) =>
           type === 'm.room.power_levels'
@@ -119,12 +130,27 @@ function fakeClient(
     getRooms: () => [] as unknown[],
     sendRtcDecline: vi.fn().mockResolvedValue({ event_id: '$decline' }),
     matrixRTC: { getRoomSession: () => session },
+    getCrypto: () => ({
+      getUserDeviceInfo: vi.fn(async (userIds: string[]) => {
+        const answer = new Map<string, Map<string, unknown>>()
+        for (const userId of userIds) {
+          answer.set(userId, new Map((devices.get(userId) ?? []).map((deviceId) => [deviceId, { deviceId }])))
+        }
+        return answer
+      }),
+    }),
   }
   return {
     client: client as unknown as MatrixClient,
     session,
     /** Pretend the call's members have changed, as the session says it. */
     membersChanged: () => [...listeners].forEach((listener) => listener()),
+    devices,
+    /** Pretend the encryption has just learnt of these people's devices. */
+    devicesUpdated: (userIds: string[]) =>
+      clientListeners
+        .get('crypto.devicesUpdated')
+        ?.forEach((handler) => (handler as (ids: string[], initial: boolean) => void)(userIds, false)),
     /** Pretend a room has just arrived in the store. */
     announceRoom: () =>
       clientListeners
@@ -136,13 +162,13 @@ function fakeClient(
 function setUp(
   options: Parameters<typeof fakeClient>[0] & { media?: FakeCallMedia } = {},
 ) {
-  const { client, session, membersChanged } = fakeClient(options)
+  const { client, session, membersChanged, devices, devicesUpdated } = fakeClient(options)
   const media = options.media ?? new FakeCallMedia()
   const clientRef = { current: client }
   const hook = renderHook(() =>
     useCall(clientRef, '@alice:localhost', 'LAPTOP', '!room:localhost', { media, announceDelayMs: 0 }),
   )
-  return { hook, client, session, media, membersChanged }
+  return { hook, client, session, media, membersChanged, devices, devicesUpdated }
 }
 
 /** A member of a call, as the session lists them. */
@@ -259,6 +285,72 @@ describe('somebody joining after us', () => {
     await act(async () => membersChanged())
     await waitFor(() => expect(session.updateApplicationData).toHaveBeenCalledTimes(2))
     expect(session.updateApplicationData).toHaveBeenLastCalledWith(expect.objectContaining({ [ANNOUNCEMENT_KEY]: 2 }))
+  })
+
+  it('sends our membership again when somebody in the room signs in on a new device, before it joins', async () => {
+    // The device only looks. It is not in the call, so nobody would send
+    // anything for it, and without a membership it can read the call does
+    // not exist for it: it offers "Start call" instead of "Join call".
+    const { session, devices, devicesUpdated } = await joined(true)
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 5)))
+    devices.set('@bob:localhost', ['B', 'NEWPHONE'])
+    await act(async () => devicesUpdated(['@bob:localhost']))
+    await waitFor(() => expect(session.updateApplicationData).toHaveBeenCalledTimes(1))
+    expect(session.updateApplicationData).toHaveBeenCalledWith(expect.objectContaining({ [ANNOUNCEMENT_KEY]: 1 }))
+
+    // That device has it now. Told again, nothing is sent.
+    await act(async () => devicesUpdated(['@bob:localhost']))
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 5)))
+    expect(session.updateApplicationData).toHaveBeenCalledTimes(1)
+  })
+
+  it('counts our own new device, too', async () => {
+    const { session, devices, devicesUpdated } = await joined(true)
+    devices.set('@alice:localhost', ['LAPTOP', 'PHONE'])
+    await act(async () => devicesUpdated(['@alice:localhost']))
+    await waitFor(() => expect(session.updateApplicationData).toHaveBeenCalledTimes(1))
+  })
+
+  it('sends nothing for a device that was there when we joined', async () => {
+    const { session, devicesUpdated } = await joined(true)
+    await act(async () => devicesUpdated(['@bob:localhost', '@ann:localhost']))
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 5)))
+    expect(session.updateApplicationData).not.toHaveBeenCalled()
+  })
+
+  it('sends nothing for a new device of somebody who is not in the room', async () => {
+    const { session, devices, devicesUpdated } = await joined(true)
+    devices.set('@carol:localhost', ['C'])
+    await act(async () => devicesUpdated(['@carol:localhost']))
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 5)))
+    expect(session.updateApplicationData).not.toHaveBeenCalled()
+  })
+
+  it('sends nothing for a new device in a room that is not encrypted', async () => {
+    const { session, devices, devicesUpdated } = await joined(false)
+    devices.set('@bob:localhost', ['B', 'NEWPHONE'])
+    await act(async () => devicesUpdated(['@bob:localhost']))
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 5)))
+    expect(session.updateApplicationData).not.toHaveBeenCalled()
+  })
+
+  it('owes a new device the membership again when sending it failed', async () => {
+    const { session, devices, devicesUpdated } = await joined(true)
+    session.updateApplicationData.mockRejectedValueOnce(new Error('offline'))
+    devices.set('@bob:localhost', ['B', 'NEWPHONE'])
+    await act(async () => devicesUpdated(['@bob:localhost']))
+    await waitFor(() => expect(session.updateApplicationData).toHaveBeenCalledTimes(2))
+  })
+
+  it('stops listening for new devices when we hang up', async () => {
+    const { hook, session, devices, devicesUpdated } = await joined(true)
+    await act(async () => {
+      await hook.result.current.leaveCall()
+    })
+    devices.set('@bob:localhost', ['B', 'NEWPHONE'])
+    await act(async () => devicesUpdated(['@bob:localhost']))
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 5)))
+    expect(session.updateApplicationData).not.toHaveBeenCalled()
   })
 
   it('stops when we hang up', async () => {
