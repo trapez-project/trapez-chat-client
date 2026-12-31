@@ -1,6 +1,7 @@
 # Trapez on a phone — a concept
 
-> **Nothing on this page exists yet.** There is no app, no pusher and no push gateway.
+> **Nothing on this page exists yet**, apart from the push switch on the proxy. There is
+> no app, no pusher and no push gateway.
 > This is a proposal for the row *Ringing a locked phone* in
 > [ROADMAP.md](../ROADMAP.md#after-m6), written to be argued with before any code is.
 > What Trapez does today is in [calls.md](calls.md) and
@@ -211,7 +212,7 @@ switches, and how far each one reaches:
 
 | Switch | What it does | How far it reaches |
 |---|---|---|
-| **Push**, off by default | No device registers for push. The app still works, and rings only while it is in front, like the browser | Enforced by the server. Trapez's proxy refuses `/_matrix/client/*/pushers/set`, and no client gets round that. Allowing only the operator's own gateway is harder: the gateway's address is in the request body, which the proxy does not read out of the box |
+| **Push**, off by default. Exists: `TRAPEZ_PUSH` | No device registers for push. The app still works, and rings only while it is in front, like the browser | Enforced by the server. Trapez's proxy refuses `/_matrix/client/*/pushers/set`, and no client gets round that. Allowing only the operator's own gateway is harder: the gateway's address is in the request body, which the proxy does not read out of the box |
 | **App allowed**, on by default | When it is off, the app reads that before signing in and refuses with one plain sentence that points to the browser | A promise of our app, not of the server. A homeserver cannot tell which program signs in, and a modified app or another Matrix client ignores it. On company phones the customer's device management enforces it, by blocking the app or never installing it. If sign-in moves to OpenID Connect, the app's client registration can also be turned off at the server |
 
 The app carries its own copy of the client, so it cannot read these from `config.json`;
@@ -222,11 +223,12 @@ that nobody wonders why a locked phone stays silent.
 Synapse's own `push.enabled: false` is not the push switch: it also stops the unread
 counts the client shows.
 
-The push switch is worth having before there is any app of ours. Today nothing stops
-somebody from signing in to a Trapez homeserver with another Matrix app on their phone,
-and that app registers a pusher with its own publisher's gateway, which hands the push to
-Apple or Google. *Trapez registers no pusher* is true of our client; refusing
-`pushers/set` would make it true of the server.
+The push switch came first, before any app of ours, because it closes a gap that
+existed without one: somebody could sign in to a Trapez homeserver with another Matrix
+app on their phone, and that app registered a pusher with its own publisher's gateway,
+which hands the push to Apple or Google. *Trapez registers no pusher* was true of our
+client; refusing `pushers/set` makes it true of the server. It is `TRAPEZ_PUSH` in
+[configuration.md](operations/configuration.md).
 
 With push off and the app allowed, nothing reaches a third party beyond what the store
 knows about any installed app. That is why the app can be allowed by default and push

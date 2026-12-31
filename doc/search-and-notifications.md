@@ -88,7 +88,9 @@ the question only then.
 
 ### Nothing is sent anywhere
 
-Trapez registers **no pusher and no push gateway**. The notification is raised by the
+Trapez registers **no pusher and no push gateway**, and the production proxy refuses
+one from another Matrix app as well, unless the operator sets `TRAPEZ_PUSH=on`. The
+notification is raised by the
 browser tab that is already open, from the `/sync` stream it is already running. No
 message, no room name and no user identifier is handed to a third party, which is what
 [admin-configuration.md](admin-configuration.md) promises and what makes that promise

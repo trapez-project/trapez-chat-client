@@ -56,6 +56,42 @@
 }
 
 # ---------------------------------------------------------------------------
+# Push to phones — refused unless switched on
+# ---------------------------------------------------------------------------
+# A Matrix app asks the homeserver to forward notifications to a push gateway
+# by registering a "pusher" (`/_matrix/client/<version>/pushers/set`). The
+# gateway belongs to whoever published the app, and it hands the push on to
+# Apple or Google: which device got a push, when, and from which room. The
+# Trapez client registers none. Another Matrix app on a phone, signed in to
+# this homeserver, would register its own, and this rule is what keeps that
+# from happening. With it, "nothing reaches a third party" is a property of
+# the server, not only of our client.
+#
+# TRAPEZ_PUSH=on in .env lets pushers through, for an operator who wants
+# phones to ring with the app closed and accepts what that hands to the
+# gateway and to Apple or Google. See doc/mobile.md.
+#
+# Refusing does not remove a pusher registered before the rule was in place.
+# Synapse drops it when that device signs out; until then an administrator
+# sees it with `GET /_synapse/admin/v1/users/<user>/pushers` (from inside the
+# stack, see the admin API below). Synapse's own `push.enabled: false` is not
+# a substitute: it also stops the unread counts every client shows.
+#
+# Each homeserver site imports the snippet the setting names, so only `on`
+# and `off` are valid. Anything else stops the proxy with "File to import not
+# found: push-…", which names the value that is wrong.
+(push-off) {
+	@pushers path_regexp ^/_matrix/client/[^/]+/pushers/set$
+	# A Matrix error rather than an empty page, so the app can say why.
+	header @pushers Content-Type application/json
+	respond @pushers `{"errcode":"M_FORBIDDEN","error":"This server does not forward notifications to push services."}` 403
+}
+
+(push-on) {
+	# Pushers are registered as Synapse allows.
+}
+
+# ---------------------------------------------------------------------------
 # The client
 # ---------------------------------------------------------------------------
 {$TRAPEZ_DOMAIN} {
@@ -76,6 +112,7 @@
 # serving both is what makes federation work without a .well-known file.
 {$TRAPEZ_MATRIX_DOMAIN}, {$TRAPEZ_MATRIX_DOMAIN}:8448 {
 	import access-log-{$TRAPEZ_DEBUG_ACCESS_LOG:off}
+	import push-{$TRAPEZ_PUSH:off}
 
 	# Synapse decides what may be uploaded (`max_upload_size` in
 	# homeserver.yaml). The proxy must not quietly impose a smaller limit, or
