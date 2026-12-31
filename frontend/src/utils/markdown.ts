@@ -61,6 +61,14 @@ marked.use({
   renderer,
   gfm: true,
   breaks: true,
+  // GitHub's Markdown links `www.example.com` to `http://`; the encrypted
+  // connection is what a person means, and what the preview of the same
+  // address is fetched over (`firstLinkIn` in links.ts).
+  walkTokens(token) {
+    if (token.type === 'link' && token.raw.startsWith('www.') && token.href.startsWith('http://')) {
+      token.href = `https://${token.href.slice('http://'.length)}`
+    }
+  },
 })
 
 // ── DOMPurify allowlist ───────────────────────────────────────────────────────

@@ -406,10 +406,11 @@ function LinkedText({ text }: { text: string }) {
   return linksIn(text).map((part, i) => {
     if ('text' in part) return <Fragment key={i}>{part.text}</Fragment>
     const href = webAddress(part.url)
-    if (!href) return <Fragment key={i}>{part.url}</Fragment>
+    const shown = part.shown ?? part.url
+    if (!href) return <Fragment key={i}>{shown}</Fragment>
     return (
       <a key={i} href={href} target="_blank" rel="noopener noreferrer">
-        {part.url}
+        {shown}
       </a>
     )
   })
