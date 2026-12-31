@@ -541,6 +541,10 @@ msgstr "Back to the conversation"
 msgid "Be the first to say something!"
 msgstr "Be the first to say something!"
 
+#: src/components/SignOutDialog.tsx
+msgid "Before signing out, this device saves its encryption keys to your recovery, so that your encrypted messages can be read again on your next device. This takes a few seconds."
+msgstr "Before signing out, this device saves its encryption keys to your recovery, so that your encrypted messages can be read again on your next device. This takes a few seconds."
+
 #: src/components/call/CallBar.tsx
 msgid "Blur background"
 msgstr "Blur background"
@@ -616,6 +620,7 @@ msgstr "Cameras"
 #: src/components/modals/LeaveRoomModal.tsx
 #: src/components/modals/PollModal.tsx
 #: src/components/ProfileModal.tsx
+#: src/components/SignOutDialog.tsx
 msgid "Cancel"
 msgstr "Cancel"
 
@@ -1417,6 +1422,10 @@ msgstr "Loading video…"
 msgid "Log out"
 msgstr "Log out"
 
+#: src/components/SignOutDialog.tsx
+msgid "Log out anyway"
+msgstr "Log out anyway"
+
 #: src/components/ChannelFiles.tsx
 msgid "Look further back"
 msgstr "Look further back"
@@ -2009,6 +2018,14 @@ msgstr "Save"
 #: src/components/DisplaySettings.tsx
 msgid "Saved to your account, so every device you sign in on looks the same."
 msgstr "Saved to your account, so every device you sign in on looks the same."
+
+#: src/components/SignOutDialog.tsx
+msgid "Saving this device's encryption keys did not finish in time; the server may be out of reach. If you sign out now, encrypted messages from this device may not be readable again, not by you either."
+msgstr "Saving this device's encryption keys did not finish in time; the server may be out of reach. If you sign out now, encrypted messages from this device may not be readable again, not by you either."
+
+#: src/components/SignOutDialog.tsx
+msgid "Saving your keys"
+msgstr "Saving your keys"
 
 #: src/components/ProfileModal.tsx
 msgid "Saving…"
@@ -2662,6 +2679,14 @@ msgstr "This device does not ask for more contrast, so it is off."
 msgid "This device does not have the stored keys yet. Type your recovery key to let it in."
 msgstr "This device does not have the stored keys yet. Type your recovery key to let it in."
 
+#: src/components/SignOutDialog.tsx
+msgid "This device does not save its keys"
+msgstr "This device does not save its keys"
+
+#: src/components/SignOutDialog.tsx
+msgid "This device has not been unlocked, so it does not save its encryption keys to your recovery. Signing out takes them with it: what was written or received here in encrypted conversations cannot be read again afterwards, not by you either."
+msgstr "This device has not been unlocked, so it does not save its encryption keys to your recovery. Signing out takes them with it: what was written or received here in encrypted conversations cannot be read again afterwards, not by you either."
+
 #: src/matrix/inviteHistory.ts
 msgid "This device is not verified, so it cannot hand over the keys to earlier messages — whoever you invite will find them unreadable. Verify this device in Settings to be able to pass the past on."
 msgstr "This device is not verified, so it cannot hand over the keys to earlier messages — whoever you invite will find them unreadable. Verify this device in Settings to be able to pass the past on."
@@ -2779,6 +2804,14 @@ msgstr "To do:"
 msgid "To invite somebody, use /invite in the channel, where you can choose how much of the past they see."
 msgstr "To invite somebody, use /invite in the channel, where you can choose how much of the past they see."
 
+#: src/components/SignOutDialog.tsx
+msgid "To keep it, cancel and choose “Set up recovery” at the top of a conversation."
+msgstr "To keep it, cancel and choose “Set up recovery” at the top of a conversation."
+
+#: src/components/SignOutDialog.tsx
+msgid "To keep it, cancel and choose “Unlock this device” at the top of a conversation."
+msgstr "To keep it, cancel and choose “Unlock this device” at the top of a conversation."
+
 #: src/hooks/useSlashCommands.ts
 msgid "To start a poll, use /poll in the channel rather than in a thread."
 msgstr "To start a poll, use /poll in the channel rather than in a thread."
@@ -2829,6 +2862,7 @@ msgid "Trapez will ask the browser for permission when you choose one of these. 
 msgstr "Trapez will ask the browser for permission when you choose one of these. Nothing is sent anywhere: the notification comes from this tab."
 
 #: src/components/modals/JoinOrCreateModal.tsx
+#: src/components/SignOutDialog.tsx
 msgid "Try again"
 msgstr "Try again"
 
@@ -3128,6 +3162,10 @@ msgstr "You will need to be invited again by a channel member to return."
 msgid "Your account"
 msgstr "Your account"
 
+#: src/components/SignOutDialog.tsx
+msgid "Your account has no recovery yet. Signing out takes this device's encryption keys with it: what was written or received here in encrypted conversations cannot be read again afterwards, not by you either."
+msgstr "Your account has no recovery yet. Signing out takes this device's encryption keys with it: what was written or received here in encrypted conversations cannot be read again afterwards, not by you either."
+
 #: src/components/call/CallBar.tsx
 msgid "Your browser is holding the sound back until you ask for it."
 msgstr "Your browser is holding the sound back until you ask for it."
@@ -3135,6 +3173,10 @@ msgstr "Your browser is holding the sound back until you ask for it."
 #: src/components/PreviewDomainsSettings.tsx
 msgid "Your domains"
 msgstr "Your domains"
+
+#: src/components/SignOutDialog.tsx
+msgid "Your keys could not be saved"
+msgstr "Your keys could not be saved"
 
 #: src/components/PreviewDomainsSettings.tsx
 msgid "Your list is empty. Add a domain here, or press <0>Always show previews</0> under a link."
