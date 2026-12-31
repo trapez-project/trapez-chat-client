@@ -59,6 +59,29 @@ test.describe('Link previews in an open room', () => {
     await expect(page.getByText('There is no preview for this link.')).toBeVisible()
   })
 
+  test('an address typed with www. is a link, opens over https, and is offered a preview like any other',
+    async ({ page }) => {
+      // The message drew www.ebay.de as a link while the message box did not
+      // see it, so no preview was offered while writing (test instance, 31 Dec).
+      const user = await registerUser('previewwww')
+      await signIn(page, user)
+      const open = uniqueName('open')
+      await createChannel(page, open, { encrypted: false })
+
+      const box = page.getByPlaceholder(`Message #${open}`)
+      await box.fill('Bare domains stay text: example.net')
+      await page.waitForTimeout(500)
+      await expect(page.getByRole('button', { name: /Add a preview of/ })).toHaveCount(0)
+
+      await box.fill('Agenda: www.example.org/agenda')
+      await expect(page.getByRole('button', { name: 'Add a preview of www.example.org' })).toBeVisible()
+      await box.press('Enter')
+
+      const link = page.getByRole('log').getByRole('link', { name: 'www.example.org/agenda' })
+      await expect(link).toHaveAttribute('href', 'https://www.example.org/agenda')
+      await expect(page.getByRole('button', { name: 'Show a preview of www.example.org' })).toBeVisible()
+    })
+
   test('preview by themselves when the administrator set it so, and the Privacy panel says so', async ({ page }) => {
     await page.route('**/config.json', async (route) => {
       const response = await route.fetch()

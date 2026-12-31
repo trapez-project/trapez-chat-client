@@ -6,6 +6,30 @@ describe('firstLinkIn', () => {
     expect(firstLinkIn('see https://a.example/x and http://b.example')).toBe('https://a.example/x')
     expect(firstLinkIn('javascript:alert(1) and mailto:x@y.example')).toBeUndefined()
   })
+
+  it('finds an address typed with www. and no scheme, and opens it over https', () => {
+    expect(firstLinkIn('look at www.ebay.de')).toBe('https://www.ebay.de')
+    expect(firstLinkIn('www.example.com/a?b=1#c')).toBe('https://www.example.com/a?b=1#c')
+    expect(firstLinkIn('see www.example.com.')).toBe('https://www.example.com')
+    expect(firstLinkIn('(www.example.com/x)')).toBe('https://www.example.com/x')
+  })
+
+  it('takes whichever address comes first, of either kind', () => {
+    expect(firstLinkIn('www.a.example then https://b.example')).toBe('https://www.a.example')
+    expect(firstLinkIn('https://www.b.example then www.a.example')).toBe('https://www.b.example')
+  })
+
+  it('does not take www. that is not the start of an address', () => {
+    expect(firstLinkIn('ebay.de')).toBeUndefined()
+    expect(firstLinkIn('mail me at peter@www.example.com')).toBeUndefined()
+    expect(firstLinkIn('www.')).toBeUndefined()
+    expect(firstLinkIn('www.localhost')).toBeUndefined()
+    expect(firstLinkIn('awww.example.com')).toBeUndefined()
+  })
+
+  it('leaves the punctuation that ends a sentence out of the address', () => {
+    expect(firstLinkIn('Read https://example.com/a.')).toBe('https://example.com/a')
+  })
 })
 
 describe('linksIn', () => {
@@ -36,6 +60,14 @@ describe('linksIn', () => {
       { text: '(' },
       { url: 'https://en.wikipedia.org/wiki/Foo_(bar)' },
       { text: ')' },
+    ])
+  })
+
+  it('writes a www. address as typed and links it to https', () => {
+    expect(linksIn('see www.ebay.de, then')).toEqual([
+      { text: 'see ' },
+      { url: 'https://www.ebay.de', shown: 'www.ebay.de' },
+      { text: ', then' },
     ])
   })
 
