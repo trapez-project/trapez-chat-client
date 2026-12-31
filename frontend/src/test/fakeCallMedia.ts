@@ -5,6 +5,7 @@ import {
   type VideoSource,
 } from '../matrix/callMedia'
 import { CallError, type CallKeySource, type MediaPresence } from '../matrix/rtc'
+import { NOTHING_REMEMBERED, type RememberedDevices } from '../utils/callDevices'
 
 /** A person doing nothing in particular, with whatever the test cares about. */
 export function mediaPresence(overrides: Partial<MediaPresence> = {}): MediaPresence {
@@ -40,6 +41,10 @@ export class FakeCallMedia implements CallMedia {
   failScreenShare: Error | null = null
   /** Set to make the blur fail to start, as a browser without WebGL would. */
   failBlur: Error | null = null
+  /** Set to make choosing a microphone or a camera fail, as one that is busy elsewhere does. */
+  failSelectDevice: Error | null = null
+  /** What `preferDevices` was last told: the devices chosen on this device before. */
+  preferred: RememberedDevices = NOTHING_REMEMBERED
   /** Every `setBlur` call, in order. */
   readonly blurCalls: boolean[] = []
   /** What each `<video>` was told to draw, as `source:identity`. */
@@ -104,6 +109,7 @@ export class FakeCallMedia implements CallMedia {
   }
 
   async selectMicrophone(deviceId: string): Promise<void> {
+    if (this.failSelectDevice !== null) throw this.failSelectDevice
     this.emit({ microphoneId: deviceId })
   }
 
@@ -117,7 +123,12 @@ export class FakeCallMedia implements CallMedia {
   }
 
   async selectCamera(deviceId: string): Promise<void> {
+    if (this.failSelectDevice !== null) throw this.failSelectDevice
     this.emit({ cameraId: deviceId })
+  }
+
+  preferDevices(devices: RememberedDevices): void {
+    this.preferred = devices
   }
 
   forbidBlur(): void {

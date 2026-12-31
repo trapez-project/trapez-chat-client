@@ -127,6 +127,22 @@ describe('signing out', () => {
     expect(result.current.currentUserId).toBeNull()
   })
 
+  it('deletes what this account kept in this browser: the text of messages still waiting, and the devices chosen for calls', async () => {
+    localStorage.setItem('trapez.scheduled.v1:@alice:example.org', '{}')
+    localStorage.setItem('trapez.call.devices.v1:@alice:example.org', '{"microphoneId":"headset","cameraId":null}')
+    localStorage.setItem('trapez.call.devices.v1:@bob:example.org', '{"microphoneId":"headset","cameraId":null}')
+    const { result } = renderSession()
+    await waitFor(() => expect(result.current.loginState).toBe('logged_in'))
+
+    act(() => result.current.logout())
+
+    expect(localStorage.getItem('trapez.scheduled.v1:@alice:example.org')).toBeNull()
+    expect(localStorage.getItem('trapez.call.devices.v1:@alice:example.org')).toBeNull()
+    // Somebody else who uses this browser keeps theirs.
+    expect(localStorage.getItem('trapez.call.devices.v1:@bob:example.org')).not.toBeNull()
+    localStorage.clear()
+  })
+
   it('still shows the session while it lasts', async () => {
     const { result } = renderSession()
     await waitFor(() => expect(result.current.loginState).toBe('logged_in'))

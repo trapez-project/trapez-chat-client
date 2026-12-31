@@ -799,6 +799,88 @@ describe('useCall', () => {
     localStorage.clear()
   })
 
+  it('remembers on this device, for this account, the microphone and the camera chosen in a call', async () => {
+    localStorage.clear()
+    const { hook, media } = setUp()
+    expect(media.preferred).toEqual({ microphoneId: null, cameraId: null })
+    await act(async () => {
+      await hook.result.current.joinCall('!room:localhost')
+    })
+
+    await act(async () => {
+      await hook.result.current.selectMicrophone('headset')
+    })
+    await act(async () => {
+      await hook.result.current.selectCamera('usb-camera')
+    })
+
+    // The next call in this tab, and the next time the client starts here.
+    expect(media.preferred).toEqual({ microphoneId: 'headset', cameraId: 'usb-camera' })
+    expect(setUp().media.preferred).toEqual({ microphoneId: 'headset', cameraId: 'usb-camera' })
+    // Choosing it does not turn the camera on.
+    expect(hook.result.current.callCameraOn).toBe(false)
+    localStorage.clear()
+  })
+
+  it('keeps each account\'s devices to itself', async () => {
+    localStorage.clear()
+    const { client } = fakeClient()
+    const media = new FakeCallMedia()
+    const clientRef = { current: client }
+    const hook = renderHook(
+      ({ userId }: { userId: string | null }) =>
+        useCall(clientRef, userId, 'LAPTOP', '!room:localhost', { media, announceDelayMs: 0 }),
+      { initialProps: { userId: '@alice:localhost' as string | null } },
+    )
+    await act(async () => {
+      await hook.result.current.joinCall('!room:localhost')
+    })
+    await act(async () => {
+      await hook.result.current.selectMicrophone('headset')
+    })
+
+    hook.rerender({ userId: '@bob:localhost' })
+    expect(media.preferred).toEqual({ microphoneId: null, cameraId: null })
+    hook.rerender({ userId: null })
+    expect(media.preferred).toEqual({ microphoneId: null, cameraId: null })
+    hook.rerender({ userId: '@alice:localhost' })
+    expect(media.preferred).toEqual({ microphoneId: 'headset', cameraId: null })
+    localStorage.clear()
+  })
+
+  it('forgets a device when the default is chosen instead', async () => {
+    localStorage.clear()
+    const { hook, media } = setUp()
+    await act(async () => {
+      await hook.result.current.joinCall('!room:localhost')
+    })
+    await act(async () => {
+      await hook.result.current.selectMicrophone('headset')
+    })
+    await act(async () => {
+      await hook.result.current.selectMicrophone('')
+    })
+    expect(media.preferred).toEqual({ microphoneId: null, cameraId: null })
+    expect(Object.keys(localStorage).filter((key) => key.startsWith('trapez.call.devices'))).toEqual([])
+  })
+
+  it('does not remember a device it could not switch to', async () => {
+    localStorage.clear()
+    const { hook, media } = setUp()
+    await act(async () => {
+      await hook.result.current.joinCall('!room:localhost')
+    })
+    media.failSelectDevice = new Error('NotReadableError')
+
+    await act(async () => {
+      await hook.result.current.selectCamera('usb-camera')
+    })
+
+    expect(hook.result.current.callProblem).toBe('no-camera')
+    expect(media.preferred).toEqual({ microphoneId: null, cameraId: null })
+    expect(setUp().media.preferred).toEqual({ microphoneId: null, cameraId: null })
+  })
+
   it('stays in the call when the machine turns out to have no camera', async () => {
     // A camera is not what somebody joined for. Losing it has to cost them
     // the picture and nothing else — hanging up would be a far worse answer

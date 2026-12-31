@@ -23,6 +23,7 @@ desk after somebody closes the lid.
 | `localStorage` | The text of messages scheduled from this browser and not yet sent, with their conversation and time. In plain text: in an encrypted conversation the server holds only ciphertext and could not show them back ([Sending later](message-actions.md#sending-later)) | yes | yes | **no** — deleted. The server still sends them |
 | The account, on the homeserver | The same choice, as account data (`chat.trapez.language`) | yes | yes | yes |
 | `localStorage` | Whether this device blurs the camera's background in calls, or was found too slow to (`trapez.call.blur`: `on` or `slow`; the call bar takes `slow` back on request) | yes | yes | yes — it is about this device's camera and what the machine can do, and the next person to use it starts blurred, which errs the safe way. Never in the account: see [Blurring the background](calls.md#blurring-the-background) |
+| `localStorage` | The microphone and the camera last chosen in a call, under the account (`trapez.call.devices.v1:<user id>`): the browser's ids for them, not their names | yes | yes | **no** — deleted. Never in the account: a browser's id for a device names nothing on another machine. See [Choosing a microphone and a camera](calls.md#choosing-a-microphone-and-a-camera) |
 
 The access token is the odd one out, and deliberately so. It is the only thing
 in that list that is a credential, and it is the only thing that is not
