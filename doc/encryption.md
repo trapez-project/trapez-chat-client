@@ -58,6 +58,30 @@ channels, and it has no part in anything encrypted.
 
 *Ready* means two things, and the interface only says it when both hold: the
 device has the account's signing keys, and the account has signed the device.
+
+### Signing out keeps the keys first
+
+Signing out deletes this device's keys (see [security.md](security.md#signing-out-deletes-it)),
+so the backup must hold them by then. matrix-js-sdk uploads keys in a loop it
+starts when backup is switched on (also at every page load) and when a key
+arrives from somebody else, but not when this device makes one by sending. On
+the test instance that cost two messages: one written and one scheduled, each
+followed by a sign-out with no page load in between, and their keys were never
+uploaded. The sender could not read either of them on the next sign-in; the
+recipient could.
+
+So *Log out* now starts that upload itself and waits until it reports nothing
+left, then signs out on its own. That takes a few seconds: the SDK starts the
+upload up to ten seconds late, on purpose, so that many devices do not upload
+at once. It asks instead of signing out when something would be lost:
+
+| | What the dialog says | Choices |
+|---|---|---|
+| The device was never unlocked | it saves no keys, so what was written or received here becomes unreadable, also for the person | Cancel, Log out anyway |
+| The account has no recovery | the same, and that recovery is the way to keep it | Cancel, Log out anyway |
+| The upload did not finish in 30 seconds | the server may be out of reach | Cancel, Try again, Log out anyway |
+
+Nothing is asked when there is no encrypted conversation.
 Keys alone are not enough. A device that got them from another device, after
 comparing pictures, could hold them and still be unsigned, and an unsigned
 device is one the key backup does not trust: it read along and never sent a

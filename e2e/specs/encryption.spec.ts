@@ -103,6 +103,70 @@ test.describe('Recovery', () => {
       await expect(log.getByText('Written before there was a key')).toBeVisible({ timeout: 60_000 })
     })
 
+  test('what was written just before signing out can be read on the next sign-in',
+    async ({ page }) => {
+      // The test instance lost two messages this way: a message written on an
+      // unlocked device, and a scheduled one. Each was encrypted with a
+      // session made after the SDK's backup upload had last run, and nothing
+      // started it again before signing out deleted the only copy of the key.
+      // The SDK uploads when backup is switched on and when a key arrives
+      // from somebody else, not when this device makes one.
+      const user = await registerUser('lastword')
+      await signIn(page, user)
+      const recoveryKey = await setUpRecovery(page, user.password)
+
+      // Let the upload that switching backup on starts run out first, so that
+      // nothing but signing out can take the next key along.
+      await page.waitForTimeout(12_000)
+
+      const channel = uniqueName('lastword')
+      await createChannel(page, channel)
+      await sendMessage(page, channel, 'Written a moment before signing out')
+
+      await page.getByRole('button', { name: 'Your account' }).click()
+      await page.getByRole('menuitem', { name: 'Log out' }).click()
+      await expectSignedOut(page)
+      await signIn(page, user)
+
+      const unlock = page.getByRole('button', { name: 'Unlock this device', exact: true })
+      await expect(unlock).toBeVisible({ timeout: 60_000 })
+      await unlock.click()
+      await page.getByLabel('Recovery key').fill(recoveryKey)
+      await page.getByRole('button', { name: 'Unlock', exact: true }).click()
+      await expect(page.getByRole('button', { name: 'Recovery is set up' }))
+        .toBeVisible({ timeout: 60_000 })
+
+      await openChannel(page, channel)
+      await expect(page.getByRole('log').getByText('Written a moment before signing out'))
+        .toBeVisible({ timeout: 60_000 })
+    })
+
+  test('signing out a device that saves no keys says what is lost, and can be cancelled',
+    async ({ page }) => {
+      const user = await registerUser('keyless')
+      await signIn(page, user)
+      const channel = uniqueName('keyless')
+      await createChannel(page, channel)
+      await sendMessage(page, channel, 'Only this device can read this')
+
+      await page.getByRole('button', { name: 'Your account' }).click()
+      await page.getByRole('menuitem', { name: 'Log out' }).click()
+      const dialog = page.getByRole('dialog', { name: 'This device does not save its keys' })
+      await expect(dialog).toBeVisible()
+      await expect(dialog.getByText(/Your account has no recovery yet/)).toBeVisible()
+
+      // Cancelling keeps everything as it was.
+      await dialog.getByRole('button', { name: 'Cancel' }).click()
+      await expect(dialog).toBeHidden()
+      await expect(page.getByRole('log').getByText('Only this device can read this')).toBeVisible()
+
+      await page.getByRole('button', { name: 'Your account' }).click()
+      await page.getByRole('menuitem', { name: 'Log out' }).click()
+      await page.getByRole('dialog', { name: 'This device does not save its keys' })
+        .getByRole('button', { name: 'Log out anyway' }).click()
+      await expectSignedOut(page)
+    })
+
   test('a wrong recovery key is refused, in the same words whatever kind of wrong', async ({ page }) => {
     const user = await registerUser('mistyper')
     await signIn(page, user)

@@ -19,6 +19,7 @@ import type { PendingInvite, SessionIdentity } from '@trapez-project/matrix-core
 import { fetchUrlPreview as fetchPreview } from '../matrix/messages'
 import { pageCanEncrypt, startCrypto, type CryptoProblem } from '../matrix/crypto'
 import { serverHasDeviceKeys } from '../matrix/forgottenDevice'
+import { keepKeysBeforeSignOut, type KeysAtSignOut } from '../matrix/signOutKeys'
 import {
   makeKeyHolder,
   recoveryState as readRecoveryState,
@@ -486,6 +487,15 @@ export function useSession(
     [begin],
   )
 
+  // Before signing out deletes this device's keys: is everything in the
+  // backup? Asked by the sign-out dialog, which decides what to do with the
+  // answer. See `matrix/signOutKeys.ts`.
+  const keepKeys = useCallback(async (): Promise<KeysAtSignOut> => {
+    const client = clientRef.current
+    if (!client) return 'nothing-to-keep'
+    return keepKeysBeforeSignOut(client)
+  }, [clientRef])
+
   const logout = useCallback(() => {
     const client = clientRef.current
     const who = currentUserId
@@ -593,6 +603,7 @@ export function useSession(
     unlockRecovery,
     login,
     register,
+    keepKeys,
     logout,
     updateProfile,
     getRoomMembers,

@@ -3,6 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../hooks/useMatrix'
 import AuthImg from './AuthImg'
 import ProfileModal from './ProfileModal'
+import SignOutDialog from './SignOutDialog'
 import { useRovingFocus } from '../a11y/useRovingFocus'
 import { displayNameFor, initialsOf } from '../utils/names'
 
@@ -16,11 +17,12 @@ const WORKSPACE_COLORS = [
 ]
 
 export default function WorkspaceSidebar() {
-  const { spaces, selectedSpaceId, selectSpace, currentUserId, avatarUrl, displayName, logout } = useMatrix()
+  const { spaces, selectedSpaceId, selectSpace, currentUserId, avatarUrl, displayName } = useMatrix()
   const { t } = useLingui()
 
   const [showMenu, setShowMenu] = useState(false)
   const [showProfile, setShowProfile] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const popupRef = useRef<HTMLDivElement>(null)
 
@@ -160,11 +162,14 @@ export default function WorkspaceSidebar() {
           // same update, so closing the dialog would drop the focus onto the
           // document body with nothing to show for it.
           onProfile={() => { buttonRef.current?.focus(); setShowProfile(true); setShowMenu(false) }}
-          onLogout={() => { logout(); setShowMenu(false) }}
+          // Not straight out: the dialog first makes sure this device's keys
+          // are in the backup, and asks when they cannot be.
+          onLogout={() => { buttonRef.current?.focus(); setSigningOut(true); setShowMenu(false) }}
         />
       )}
 
       {showProfile && <ProfileModal onClose={() => setShowProfile(false)} />}
+      {signingOut && <SignOutDialog onClose={() => setSigningOut(false)} />}
     </>
   )
 }

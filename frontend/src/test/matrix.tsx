@@ -95,6 +95,7 @@ export function fakeMatrix(overrides: Partial<MatrixContextValue> = {}): MatrixC
 
     login: vi.fn().mockResolvedValue(undefined),
     register: vi.fn().mockResolvedValue(undefined),
+    keepKeys: vi.fn(async () => 'nothing-to-keep' as const),
     logout: vi.fn(),
     selectRoom: vi.fn(),
     selectSpace: vi.fn(),
