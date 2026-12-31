@@ -105,6 +105,13 @@ merely out of sight.
 What it cannot do is reach another tab: if the same account is open elsewhere,
 the deletion happens when that tab lets go. The sign-out does not wait for it.
 
+What it does wait for is the key backup. Deleting the keys is safe only if the
+backup holds them, so signing out first brings the backup up to date and goes
+ahead by itself once it is, which takes a few seconds. It asks before deleting
+anything the backup does not hold: on a device that was never unlocked, on an
+account without recovery, or when the upload does not finish. See
+[encryption.md](encryption.md#signing-out-keeps-the-keys-first).
+
 ## A browser that refuses
 
 Firefox in a private window has had an `indexedDB` that exists and then throws

@@ -62,7 +62,10 @@ export async function expectSignedIn(page: Page): Promise<void> {
 }
 
 export async function expectSignedOut(page: Page): Promise<void> {
-  await expect(page.getByRole('tab', { name: 'Sign in' })).toBeVisible()
+  // Signing out first has the key backup brought up to date when there is one
+  // and an encrypted conversation: the SDK starts its upload up to ten seconds
+  // late, so the form can take that long to come back.
+  await expect(page.getByRole('tab', { name: 'Sign in' })).toBeVisible({ timeout: 40_000 })
 }
 
 /**

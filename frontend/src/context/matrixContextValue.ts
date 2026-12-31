@@ -16,6 +16,7 @@ import type { RecoveryProblem, RecoverySetUp, RecoveryState } from '../matrix/re
 import type { CallEncryption, CallParticipant, CallProblem, IncomingCall } from '../matrix/rtc'
 import type { CallStatus, DeviceChoice, VideoSource } from '../matrix/callMedia'
 import type { ThumbnailMethod } from '../matrix/media'
+import type { KeysAtSignOut } from '../matrix/signOutKeys'
 import type {
   CreatedChannel,
   DirectoryListing,
@@ -66,6 +67,11 @@ export interface MatrixContextValue {
   pinnedEventIds: string[]
   login: (homeserver: string, user: string, password: string) => Promise<void>
   register: (homeserver: string, user: string, password: string) => Promise<void>
+  /**
+   * Makes sure the key backup holds this device's keys before signing out,
+   * and says whether it does. See `matrix/signOutKeys.ts`.
+   */
+  keepKeys: () => Promise<KeysAtSignOut>
   logout: () => void
   selectRoom: (roomId: string | null) => void
   selectSpace: (spaceId: string | null) => void
