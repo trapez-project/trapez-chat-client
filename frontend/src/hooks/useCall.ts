@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { RefObject } from 'react'
 import { ClientEvent, EventType, MatrixEventEvent, RoomEvent } from 'matrix-js-sdk'
+import { CryptoEvent } from 'matrix-js-sdk/lib/crypto-api'
 import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk'
 import { RoomStickyEventsEvent } from 'matrix-js-sdk/lib/models/room-sticky-events'
 import {
@@ -17,6 +18,7 @@ import {
   JOINED_AT_KEY,
   RING_LIFETIME_MS,
   announcementFor,
+  devicesNotReached,
   callEncryptionOf,
   canJoinCalls,
   membersMayJoinCalls,
@@ -118,10 +120,23 @@ function eventsAroundRings(room: Room): MatrixEvent[] {
   return aroundRings(room, timeline)
 }
 
+/** Every device the encryption knows of for these people, as `devicesNotReached` reads them. */
+async function devicesOf(client: MatrixClient, userIds: string[]): Promise<Map<string, string[]>> {
+  const crypto = client.getCrypto()
+  if (crypto === undefined || userIds.length === 0) return new Map()
+  const found = await crypto.getUserDeviceInfo(userIds)
+  return new Map([...found].map(([userId, devices]) => [userId, [...devices.keys()]]))
+}
+
 /**
  * Sends our membership again whenever somebody has joined whom the last
  * sending did not reach — in an encrypted room, where that is somebody who
  * cannot read it. See `announcementFor` for why.
+ *
+ * And whenever somebody in the room has a device the last sending did not
+ * reach, joined or not: a device that only looks needs to read the call to be
+ * offered it. See `devicesNotReached`. The encryption says when it learns of
+ * a device, which on a sign-in is a second or two after it.
  *
  * `check` is called on every change to the call's members, and waits a moment
  * before sending, so that people arriving together cost one event. It sends
@@ -131,6 +146,7 @@ function eventsAroundRings(room: Room): MatrixEvent[] {
  * a moment later instead.
  */
 function announcerFor(
+  client: MatrixClient,
   session: MatrixRTCSession,
   room: Room,
   me: { userId: string; deviceId: string },
@@ -141,6 +157,25 @@ function announcerFor(
   // Everybody we can see now was there before us, so their devices existed
   // when our membership was sent: it reached them.
   const announced = new Set(announcementFor(session.memberships, me, new Set()))
+  /** The devices in the room at the last sending, `userId|deviceId`. */
+  const reached = new Set<string>()
+  /** Devices that have appeared since, waiting for the next sending. */
+  const owed = new Set<string>()
+  const membersOfRoom = (): string[] =>
+    typeof room.getJoinedMembers === 'function' ? room.getJoinedMembers().map((member) => member.userId) : []
+  // The same holds for every device in the room now. Asked once, and every
+  // later question waits for this answer, so that a device is never counted
+  // new for having been looked at before the list was in.
+  const baseline: Promise<void> = encrypted
+    ? devicesOf(client, membersOfRoom())
+        .then((devices) => {
+          for (const key of devicesNotReached(reached, devices)) reached.add(key)
+        })
+        .catch(() => {
+          // Without the list, a device is counted new when it is next
+          // mentioned: one sending too many, which costs one event.
+        })
+    : Promise.resolve()
   let count = 0
   let timer: ReturnType<typeof setTimeout> | null = null
   let stopped = false
@@ -152,22 +187,51 @@ function announcerFor(
     timer = null
     if (stopped) return
     const fresh = announcementFor(session.memberships, me, announced)
-    if (fresh.length === 0) return
+    const devices = [...owed]
+    if (fresh.length === 0 && devices.length === 0) return
     if (!includesSelf(session.memberships, me)) {
       later()
       return
     }
-    // This sending reaches everybody in the call now.
+    // This sending reaches everybody in the call now, and every device.
     for (const memberId of fresh) announced.add(memberId)
+    for (const key of devices) {
+      owed.delete(key)
+      reached.add(key)
+    }
     count += 1
     session
       .updateApplicationData({ [JOINED_AT_KEY]: joinedAt, [ANNOUNCEMENT_KEY]: count })
       .catch(() => {
         // Not sent, so it reached nobody: they are still owed it.
         for (const memberId of fresh) announced.delete(memberId)
+        for (const key of devices) {
+          reached.delete(key)
+          owed.add(key)
+        }
         later()
       })
   }
+
+  const onDevices = (userIds: string[]): void => {
+    if (!encrypted || stopped) return
+    const inRoom = new Set(membersOfRoom())
+    const people = userIds.filter((userId) => inRoom.has(userId))
+    if (people.length === 0) return
+    void baseline
+      .then(() => devicesOf(client, people))
+      .then((devices) => {
+        const fresh = devicesNotReached(reached, devices).filter((key) => !owed.has(key))
+        if (fresh.length === 0) return
+        for (const key of fresh) owed.add(key)
+        later()
+      })
+      .catch(() => {
+        // The list could not be read. The device sees the call once it is
+        // sent again for another reason, or once it joins.
+      })
+  }
+  client.on(CryptoEvent.DevicesUpdated, onDevices)
 
   return {
     check: () => {
@@ -175,6 +239,7 @@ function announcerFor(
     },
     stop: () => {
       stopped = true
+      client.off(CryptoEvent.DevicesUpdated, onDevices)
       if (timer !== null) clearTimeout(timer)
       timer = null
     },
@@ -413,7 +478,7 @@ export function useCall(
         })
         joinedSession.current = session
 
-        const announce = announcerFor(session, room, { userId, deviceId }, joinedAt, announceDelayMs)
+        const announce = announcerFor(client, session, room, { userId, deviceId }, joinedAt, announceDelayMs)
         stopAnnouncing.current = announce.stop
         const follow = (): void => {
           setCallMemberships([...session.memberships])

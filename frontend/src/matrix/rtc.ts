@@ -200,6 +200,35 @@ export function announcementFor(
     .filter((memberId) => !announced.has(memberId))
 }
 
+/**
+ * The devices, among the people in the room, that our membership has not
+ * reached yet. Each is written `userId|deviceId`.
+ *
+ * `announcementFor` covers a device that joins the call. It does not cover a
+ * device that signs in and only looks: until it joins, it is not in the call,
+ * so nobody sends anything for it, and it cannot read the memberships that
+ * are there. To it the call does not exist. It offers *Start call*, and
+ * starting one puts the person into the call that was running all along.
+ * Found on the test instance with a phone that signed in while a laptop sat
+ * in the call.
+ *
+ * So the devices in the room are counted as well. `reached` holds those that
+ * existed at the last sending; `devices` is what the room's members have now.
+ */
+export function devicesNotReached(
+  reached: ReadonlySet<string>,
+  devices: ReadonlyMap<string, Iterable<string>>,
+): string[] {
+  const fresh: string[] = []
+  for (const [userId, deviceIds] of devices) {
+    for (const deviceId of deviceIds) {
+      const key = `${userId}|${deviceId}`
+      if (!reached.has(key)) fresh.push(key)
+    }
+  }
+  return fresh
+}
+
 /** What the media server can tell us about one person in the call. */
 export interface MediaPresence {
   /** They are sending no audio, either muted or not yet publishing. */

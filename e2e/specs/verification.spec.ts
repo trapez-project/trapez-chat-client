@@ -103,6 +103,10 @@ test.describe('Verifying one device from another', () => {
         // prompt goes, with no key typed.
         await expect(deviceB.getByRole('button', { name: 'Recovery is set up' }))
           .toBeVisible({ timeout: 60_000 })
+        // Trusted now, so there is nothing left on it to verify — and never
+        // was on the first device, which held the keys from the start.
+        await expect(deviceB.getByRole('button', { name: 'Verify this device' })).toHaveCount(0)
+        await expect(deviceA.getByRole('button', { name: 'Verify this device' })).toHaveCount(0)
 
         // And what this device says from now on reaches the backup.
         const channel = `vouched-${Date.now().toString(36)}`
