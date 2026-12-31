@@ -120,6 +120,13 @@ describe('toHtml — escaping hostile input', () => {
 })
 
 describe('toHtml — rendering the things people actually type', () => {
+  it('links an address typed with www. to https, and leaves a bare domain as text', () => {
+    expect(toHtml('see www.ebay.de')).toContain('<a href="https://www.ebay.de"')
+    expect(toHtml('see www.ebay.de')).toContain('>www.ebay.de</a>')
+    expect(toHtml('see https://www.ebay.de')).toContain('<a href="https://www.ebay.de"')
+    expect(toHtml('see ebay.de')).not.toContain('<a')
+  })
+
   it('renders emphasis', () => {
     expect(toHtml('**bold**')).toContain('<strong>bold</strong>')
     expect(toHtml('*italic*')).toContain('<em>italic</em>')
