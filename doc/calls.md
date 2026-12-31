@@ -459,8 +459,8 @@ carry on without comment.
   page comes back into view; WebKit may refuse that, since it is not a tap,
   and the line is there for when it does.
 - **The notification needs permission.** The browser is asked the first time
-  you start or answer a call on it, and when you choose notifications from the
-  bell at the top of the channel list — never at any other moment, and the first call
+  you start or answer a call on it, and when you choose notifications in the
+  profile dialog — never at any other moment, and the first call
   asks only once, whatever the answer
   (see [search-and-notifications.md](search-and-notifications.md#permission-is-asked-for-when-you-ask-for-notifications)).
   Found on the test instance: the iPhone rang the laptop, and the laptop showed

@@ -6,8 +6,21 @@ import Dialog from '../a11y/Dialog'
 import { localpartOf } from '@trapez-project/matrix-core'
 import { displayNameFor, initialsOf } from '../utils/names'
 import { plainError } from '../utils/plainError'
+import NotificationSettings from './NotificationSettings'
 
-export default function ProfileModal({ onClose }: { onClose: () => void }) {
+/**
+ * The person's own settings: their picture and name, which others see, and
+ * the desktop notifications for the whole account.
+ *
+ * The picture and the name are saved together by *Save*. The notifications
+ * take effect the moment a button is pressed, as they did in the panel they
+ * came from — the browser's permission prompt cannot wait for a save.
+ */
+export default function ProfileModal({ onClose, section }: {
+  onClose: () => void
+  /** Opened from quick access for the notifications: the focus goes there. */
+  section?: 'notifications'
+}) {
   const { displayName, avatarUrl, updateProfile, currentUserId } = useMatrix()
   const { t } = useLingui()
 
@@ -57,7 +70,10 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
     <Dialog
       onClose={onClose}
       labelledBy="profile-title"
-      panelClassName="flex w-96 max-w-full flex-col rounded-xl bg-gray-800 shadow-2xl ring-1 ring-gray-700"
+      // `max-h-full` and a body that scrolls: with the notifications in it,
+      // the dialog is taller than a phone held sideways, and the backdrop
+      // centres it, so its top would be cut off with no way to reach it.
+      panelClassName="flex max-h-full w-96 max-w-full flex-col rounded-xl bg-gray-800 shadow-2xl ring-1 ring-gray-700"
     >
       {/* Header */}
       <div className="flex items-center justify-between border-b border-gray-700 px-4 py-3">
@@ -76,7 +92,7 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
       </div>
 
       {/* Body */}
-      <div className="space-y-5 p-6">
+      <div className="min-h-0 space-y-5 overflow-y-auto p-6">
         {/* Avatar picker */}
         <div className="flex flex-col items-center gap-2">
           {/*
@@ -136,7 +152,7 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
           </label>
           <input
             id="profile-display-name"
-            autoFocus
+            autoFocus={section === undefined}
             value={name}
             onChange={(e) => { setName(e.target.value); setError('') }}
             placeholder={t`Your name`}
@@ -159,6 +175,10 @@ export default function ProfileModal({ onClose }: { onClose: () => void }) {
         </div>
 
         {error && <p className="text-xs text-red-400">{error}</p>}
+
+        <div className="border-t border-gray-700 pt-5">
+          <NotificationSettings autoFocus={section === 'notifications'} />
+        </div>
       </div>
 
       {/* Footer */}

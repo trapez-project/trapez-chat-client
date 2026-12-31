@@ -850,9 +850,13 @@ msgstr "Delete this message for everyone?"
 msgid "Delete: {body}"
 msgstr "Delete: {body}"
 
-#: src/components/NotificationMenu.tsx
+#: src/components/NotificationSettings.tsx
 msgid "Desktop notifications"
 msgstr "Desktop notifications"
+
+#: src/components/ChannelSidebar.tsx
+msgid "desktop sound browser alert"
+msgstr "desktop sound browser alert"
 
 #: src/components/DeviceVerification.tsx
 msgid "Device verification"
@@ -1491,22 +1495,20 @@ msgstr "More room in and around every button and field."
 msgid "Mute"
 msgstr "Mute"
 
-#: src/components/NotificationMenu.tsx
-msgid "Mute {roomName}"
-msgstr "Mute {roomName}"
+#: src/components/ChannelBell.tsx
+msgid "Mute this channel"
+msgstr "Mute this channel"
 
-#: src/components/ChannelToolbar.tsx
-msgid "mute sound desktop"
-msgstr "mute sound desktop"
+#: src/components/ChannelBell.tsx
+msgid "Mute this conversation"
+msgstr "Mute this conversation"
 
+#. After a conversation's name in the channel list: it does not notify
 #. Read after a name in a call: their microphone is off
 #: src/components/call/CallBar.tsx
+#: src/components/sidebar/MutedMark.tsx
 msgid "muted"
 msgstr "muted"
-
-#: src/components/NotificationMenu.tsx
-msgid "Muting is kept in your account, so it holds on every device you sign in from."
-msgstr "Muting is kept in your account, so it holds on every device you sign in from."
 
 #. After /dm in the list of commands: who to write to
 #. After /invite in the list of commands: who to invite
@@ -1636,23 +1638,15 @@ msgstr "Nothing matched."
 msgid "Nothing older could be loaded just now. Try again."
 msgstr "Nothing older could be loaded just now. Try again."
 
-#: src/components/ChannelToolbar.tsx
+#: src/components/ChannelSidebar.tsx
 msgid "Notification settings"
 msgstr "Notification settings"
 
-#: src/components/NotificationMenu.tsx
-msgid "Notifications"
-msgstr "Notifications"
+#: src/components/ChannelBell.tsx
+msgid "notifications bell quiet silence"
+msgstr "notifications bell quiet silence"
 
-#: src/components/ChannelToolbar.tsx
-msgid "Notifications, off"
-msgstr "Notifications, off"
-
-#: src/components/ChannelToolbar.tsx
-msgid "Notifications, on"
-msgstr "Notifications, on"
-
-#: src/components/NotificationMenu.tsx
+#: src/components/NotificationSettings.tsx
 msgid "Notify me about every message"
 msgstr "Notify me about every message"
 
@@ -1699,7 +1693,7 @@ msgstr "Only voices installed on this device are offered. Voices that would send
 msgid "Only what is said once they are in"
 msgstr "Only what is said once they are in"
 
-#: src/components/NotificationMenu.tsx
+#: src/components/NotificationSettings.tsx
 msgid "Only when I am mentioned"
 msgstr "Only when I am mentioned"
 
@@ -2213,10 +2207,6 @@ msgstr "Signing in did not work. Try again."
 msgid "Skip to the conversation"
 msgstr "Skip to the conversation"
 
-#: src/components/ChannelToolbar.tsx
-msgid "Some channels are muted"
-msgstr "Some channels are muted"
-
 #: src/components/call/CallBar.tsx
 msgid "Somebody in this call sends unencrypted media, which the media server can hear and see. They are marked in the list."
 msgstr "Somebody in this call sends unencrypted media, which the media server can hear and see. They are marked in the list."
@@ -2363,7 +2353,7 @@ msgstr "The account could not be created. Try again."
 msgid "The background could not be blurred on this device, so the blur is off now. A camera that was off stayed off, and nothing went out unblurred; one that was on carries on as it was."
 msgstr "The background could not be blurred on this device, so the blur is off now. A camera that was off stayed off, and nothing went out unblurred; one that was on carries on as it was."
 
-#: src/components/NotificationMenu.tsx
+#: src/components/NotificationSettings.tsx
 msgid "The browser is blocking notifications for this site. Allow them in the address bar, then try again."
 msgstr "The browser is blocking notifications for this site. Allow them in the address bar, then try again."
 
@@ -2618,7 +2608,7 @@ msgstr "This account has been deactivated."
 msgid "This browser cannot read your encrypted messages yet. Your recovery key opens them."
 msgstr "This browser cannot read your encrypted messages yet. Your recovery key opens them."
 
-#: src/components/NotificationMenu.tsx
+#: src/components/NotificationSettings.tsx
 msgid "This browser cannot show desktop notifications."
 msgstr "This browser cannot show desktop notifications."
 
@@ -2808,6 +2798,10 @@ msgstr "To keep it, cancel and choose “Set up recovery” at the top of a conv
 msgid "To keep it, cancel and choose “Unlock this device” at the top of a conversation."
 msgstr "To keep it, cancel and choose “Unlock this device” at the top of a conversation."
 
+#: src/components/NotificationSettings.tsx
+msgid "To mute a single channel or conversation, use the bell beside its name at the top of the conversation. Muting is kept in your account, so it holds on every device you sign in from."
+msgstr "To mute a single channel or conversation, use the bell beside its name at the top of the conversation. Muting is kept in your account, so it holds on every device you sign in from."
+
 #: src/hooks/useSlashCommands.ts
 msgid "To start a poll, use /poll in the channel rather than in a thread."
 msgstr "To start a poll, use /poll in the channel rather than in a thread."
@@ -2853,7 +2847,7 @@ msgstr "Trapez hands over the keys to this channel's past. Those only reach some
 msgid "Trapez keeps your sign-in out of the page, and browsers only allow that over https. Open Trapez over https, or over localhost while developing."
 msgstr "Trapez keeps your sign-in out of the page, and browsers only allow that over https. Open Trapez over https, or over localhost while developing."
 
-#: src/components/NotificationMenu.tsx
+#: src/components/NotificationSettings.tsx
 msgid "Trapez will ask the browser for permission when you choose one of these. Nothing is sent anywhere: the notification comes from this tab."
 msgstr "Trapez will ask the browser for permission when you choose one of these. Nothing is sent anywhere: the notification comes from this tab."
 
@@ -2878,7 +2872,7 @@ msgstr "Turn camera off"
 msgid "Turn camera on"
 msgstr "Turn camera on"
 
-#: src/components/NotificationMenu.tsx
+#: src/components/NotificationSettings.tsx
 msgid "Turn notifications off"
 msgstr "Turn notifications off"
 
@@ -2894,6 +2888,14 @@ msgstr "Unlock this device"
 #: src/components/call/CallBar.tsx
 msgid "Unmute"
 msgstr "Unmute"
+
+#: src/components/ChannelBell.tsx
+msgid "Unmute this channel"
+msgstr "Unmute this channel"
+
+#: src/components/ChannelBell.tsx
+msgid "Unmute this conversation"
+msgstr "Unmute this conversation"
 
 #: src/components/MessageInput.tsx
 msgid "Unordered list"
@@ -3117,11 +3119,11 @@ msgstr "You are not allowed to send messages here."
 msgid "You are not signed in anywhere else. Sign in on the other device first, then come back here."
 msgstr "You are not signed in anywhere else. Sign in on the other device first, then come back here."
 
-#: src/components/NotificationMenu.tsx
+#: src/components/NotificationSettings.tsx
 msgid "You are notified about every message."
 msgstr "You are notified about every message."
 
-#: src/components/NotificationMenu.tsx
+#: src/components/NotificationSettings.tsx
 msgid "You are notified only when somebody mentions you."
 msgstr "You are notified only when somebody mentions you."
 

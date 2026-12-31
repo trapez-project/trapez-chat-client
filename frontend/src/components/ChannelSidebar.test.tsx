@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import ChannelSidebar from './ChannelSidebar'
-import { renderWithMatrix } from '../test/matrix'
+import CommandPalette from './CommandPalette'
+import PaletteProvider from '../palette/PaletteProvider'
+import { Ctx } from '../context/matrixContextValue'
+import { WithI18n, fakeMatrix, renderWithMatrix } from '../test/matrix'
 
 describe('ChannelSidebar', () => {
   it('says whose server an invitation comes from, without the Matrix punctuation', () => {
@@ -35,11 +39,62 @@ describe('ChannelSidebar', () => {
       expect(onRoomSelect).toHaveBeenCalled()
     })
 
-    it('has search and the bell beside it, inside the navigation', () => {
+    it('has search beside it, inside the navigation, and no bell', () => {
       renderWithMatrix(<ChannelSidebar />)
       const nav = screen.getByRole('navigation', { name: 'Channels and conversations' })
       expect(nav).toContainElement(screen.getByRole('button', { name: 'Search messages' }))
-      expect(nav).toContainElement(screen.getByRole('button', { name: /^Notifications, / }))
+      // The notifications are in the profile dialog, and muting is the bell
+      // beside a conversation's name.
+      expect(screen.queryByRole('button', { name: /^Notifications/ })).toBeNull()
+    })
+  })
+
+  describe('muted conversations', () => {
+    const general = { roomId: '!general:example.org', name: 'general', isSpace: false, memberCount: 3 }
+    const release = { roomId: '!release:example.org', name: 'release', isSpace: false, memberCount: 3 }
+    const bob = { roomId: '!bob:example.org', name: 'Bob', isSpace: false, memberCount: 2, dmPeerUserId: '@bob:example.org' }
+
+    it('says which are muted, in words as well as with the struck-through bell', () => {
+      renderWithMatrix(<ChannelSidebar />, {
+        rooms: [general, release],
+        dmRooms: [bob],
+        mutedRoomIds: [general.roomId, bob.roomId],
+        unreadCountFor: vi.fn((roomId: string) => (roomId === general.roomId ? 3 : 0)),
+      })
+
+      expect(screen.getByRole('button', { name: 'general, muted, 3 unread messages' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Bob, Offline, muted' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'release' })).toBeInTheDocument()
+      // The picture is beside the name, and only beside the muted one.
+      expect(screen.getByRole('button', { name: /^general/ }).querySelector('svg')).not.toBeNull()
+      expect(screen.getByRole('button', { name: 'release' }).querySelector('svg')).toBeNull()
+    })
+  })
+
+  describe('the notification settings', () => {
+    it('are found in quick access by their old name, and open in the profile dialog', async () => {
+      const matrix = fakeMatrix()
+      render(
+        <Ctx.Provider value={matrix}>
+          <PaletteProvider>
+            <ChannelSidebar />
+            <CommandPalette />
+          </PaletteProvider>
+        </Ctx.Provider>,
+        { wrapper: WithI18n },
+      )
+      const user = userEvent.setup()
+
+      await user.keyboard('{Control>}k{/Control}')
+      await user.keyboard('notification')
+      await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: /Notification settings/ }))
+
+      const dialog = await screen.findByRole('dialog', { name: 'Profile Settings' })
+      expect(within(dialog).getByRole('heading', { name: 'Desktop notifications' })).toBeInTheDocument()
+      // Straight to them, rather than to the name field at the top.
+      await waitFor(() =>
+        expect(within(dialog).getByRole('button', { name: 'Notify me about every message' })).toHaveFocus(),
+      )
     })
   })
 

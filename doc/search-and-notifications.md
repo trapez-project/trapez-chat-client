@@ -70,14 +70,20 @@ answer, because it is the thing encryption exists to prevent.
 
 ### Permission is asked for when you ask for notifications
 
-Open the bell beside the name at the top of the channel list and choose **Notify me about every message** or
-**Only when I am mentioned**. The browser's permission prompt appears at that moment.
+Open **Profile Settings** — the gear beside your name at the foot of the channel list,
+or *Profile Settings* in the menu behind your picture — and, under **Desktop
+notifications**, choose **Notify me about every message** or **Only when I am
+mentioned**. The browser's permission prompt appears at that moment. The choice takes
+effect at once; it does not wait for the dialog's *Save*, which is for your name and
+picture. In [quick access](keyboard.md#quick-access), *Notification settings* opens the
+dialog with the focus on them.
 
 The one other moment is the first call. Starting or answering a call on a browser
 that has never been asked asks once, so that the next call can be heard in a tab
 nobody is looking at ([calls.md](calls.md#ringing)). It asks only for the browser's
-permission: message notifications stay off until they are chosen here. And it asks
-once per browser, whatever the answer — closing the question counts as an answer.
+permission: message notifications stay off until they are chosen in the profile
+dialog. And it asks once per browser, whatever the answer — closing the question
+counts as an answer.
 
 This is deliberate. A site that asks on page load, before the visitor has expressed
 any interest, gets "block" — permanently, from most people — and both Chrome and
@@ -85,6 +91,12 @@ Firefox now penalise sites that do it. Trapez therefore never calls
 `Notification.requestPermission()` outside a control somebody operated, and the call
 asks during the click itself, before it does anything else: Firefox and Safari take
 the question only then.
+
+The notification settings used to sit behind a bell at the top of the channel list, in
+a panel whose last line muted whichever channel was open. Nobody found that switch in
+testing, so the two were taken apart: the notifications are about your account and
+moved to the profile dialog, and muting moved to the conversation it mutes (see
+[Muting a channel](#muting-a-channel)).
 
 ### Nothing is sent anywhere
 
@@ -131,10 +143,18 @@ Notifications are written in the language the interface is in.
 
 ### Muting a channel
 
-The bell panel carries a **Mute** switch for the channel you are looking at. Muting
-writes a room-scoped push rule on your account — a rule with an empty action list,
-which is Matrix's way of saying "do nothing about this room". Because it lives on the
-homeserver and not in this browser, it holds on every device you sign in from.
+The bell beside the name at the top of a channel or conversation mutes it. Its name
+and tooltip say what pressing it will do — **Mute this channel**, or **Unmute this
+channel** once it is muted (*conversation* in a direct message) — and a muted one shows
+the bell struck through. The struck-through bell also appears beside its name in the
+channel list, and a screen reader hears *muted* after the name. Quick access offers the
+same action for the open conversation.
+
+Muting writes a room-scoped push rule on your account — a rule with an empty action
+list, which is Matrix's way of saying "do nothing about this room". Because it lives
+on the homeserver and not in this browser, it holds on every device you sign in from.
+A muted channel still rings when a call starts in it, silently
+([calls.md](calls.md#ringing)).
 
 ---
 
@@ -193,7 +213,7 @@ and the moment a message is sent, Trapez says the person has stopped.
 | Whether to announce an event, and what the announcement says | `notifications` in the same library |
 | Finding and completing a mention, and recognising one | the same module |
 | Muting: the push rule, reading it back, writing it | the same module |
-| The search panel, the bell, the mention list | `frontend/src/components/` |
+| The search panel, the notification settings, the bell that mutes a conversation, the mention list | `frontend/src/components/` (`SearchPanel`, `NotificationSettings`, `ChannelBell`, `MessageInput`) |
 | The live connection — typing, listening, asking permission | `frontend/src/hooks/` |
 
 See [testing.md](testing.md) for how each layer is tested, and

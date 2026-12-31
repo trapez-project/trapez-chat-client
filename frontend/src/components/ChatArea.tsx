@@ -16,6 +16,7 @@ import MessageInput from './MessageInput'
 import PinnedMessages from './PinnedMessages'
 import ChannelFiles from './ChannelFiles'
 import CallButton from './call/CallButton'
+import ChannelBell from './ChannelBell'
 import PrivacySettings from './PrivacySettings'
 import RecoverySettings from './RecoverySettings'
 import { CloseButton } from './ui/PanelHeader'
@@ -38,6 +39,7 @@ import DisplaySettings from './DisplaySettings'
 import ExportHistory from './ExportHistory'
 import { CALL_ENTRY, firstUnreadIndex, unreadCount } from '../matrix/timeline'
 import CallEntry from './CallEntry'
+import { useHeaderBottom } from './ui/headerPanel'
 import { anchoredScrollTop, isAtBottom, isNearTop } from '../utils/scroll'
 import { handleOf } from '../utils/names'
 import { jumpToMessage } from '../utils/jumpToMessage'
@@ -303,6 +305,9 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
   const scrollRef = useRef<HTMLDivElement>(null)
   const dividerRef = useRef<HTMLDivElement>(null)
   const memberPanelRef = useRef<HTMLDivElement>(null)
+  // The panels opened from the header take the room left below it.
+  const headerRef = useRef<HTMLDivElement>(null)
+  useHeaderBottom(headerRef)
   const [showMembers, setShowMembers] = useState(false)
   // `/invite anna` opens the same dialog as the button, with the name filled
   // in, so the question of how much of the past to hand over is still asked.
@@ -544,7 +549,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
           with large text, there is more in it than fits on one line, and a
           button pushed past the edge of the screen is a button that is gone.
           `min-h-12` keeps the single-line header the height it always was. */}
-      <div className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-gray-200 px-3 py-1.5 sm:px-4">
+      <div ref={headerRef} className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-gray-200 px-3 py-1.5 sm:px-4">
         {/* Back button — mobile only */}
         {onMobileBack && (
           <button
@@ -576,6 +581,12 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
                   people find their way around a page, and the channel on
                   screen was not in it. */}
               <h2 className="min-w-0 truncate font-semibold text-gray-900">{room.name}</h2>
+              {/* Muting this conversation, beside the name it is about. In
+                  this group rather than among the buttons further along,
+                  which on a phone start a line of their own and are crowded
+                  there already: here it takes its room from the name, which
+                  is shortened anyway, so the header gains no line. */}
+              <ChannelBell roomId={room.roomId} />
             </div>
             {/* On a phone, everything else starts on the next line: an item a
                 whole line wide is how a wrapping row is told to break. */}

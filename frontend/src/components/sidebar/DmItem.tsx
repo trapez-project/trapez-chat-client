@@ -1,6 +1,7 @@
 import { useLingui } from '@lingui/react/macro'
 import type { MatrixRoom, PresenceStatus } from '../../types/matrix'
 import UnreadBadge from './UnreadBadge'
+import MutedMark from './MutedMark'
 
 /**
  * One conversation in the sidebar.
@@ -9,11 +10,13 @@ import UnreadBadge from './UnreadBadge'
  * a `#` or a padlock — which is also how the browser tests tell the two lists
  * apart. A group conversation shows a people icon and gains two more controls.
  */
-export default function DmItem({ room, selected, unread = 0, presenceStatus, onAddUser, onConvert, onLeave, onClick }: {
+export default function DmItem({ room, selected, unread = 0, muted = false, presenceStatus, onAddUser, onConvert, onLeave, onClick }: {
   room: MatrixRoom
   selected: boolean
   /** Messages not yet read here; 0 shows nothing. */
   unread?: number
+  /** Muted with the bell in its header. */
+  muted?: boolean
   presenceStatus: PresenceStatus | undefined
   onAddUser?: () => void
   onConvert?: () => void
@@ -58,6 +61,7 @@ export default function DmItem({ room, selected, unread = 0, presenceStatus, onA
         {/* After a comma: without it the name and the word ran together,
             "BobOffline", which is how a screen reader then said it. */}
         {!room.isGroupDm && <span className="sr-only">{`, ${dotTitle}`}</span>}
+        <MutedMark muted={muted} selected={selected} />
         <UnreadBadge count={unread} />
       </button>
       {/* `focus-within` as well as `hover`: these three were invisible to
