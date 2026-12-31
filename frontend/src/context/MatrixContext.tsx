@@ -157,6 +157,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         dismissVerification: verification.dismissVerification,
         login: session.login,
         register: session.register,
+        keepKeys: session.keepKeys,
         logout: session.logout,
         getRoomMembers: session.getRoomMembers,
         mxcToHttp: session.mxcToHttp,
