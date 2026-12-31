@@ -359,6 +359,60 @@ test.describe('Calls', () => {
     await expect.poll(asked).toContain('camera')
   })
 
+  test('the next call starts on the microphone chosen in the last one, with the camera still off', async ({ page }) => {
+    // A microphone chosen behind "Microphone and camera" used to be forgotten
+    // as the call ended, and a laptop with a headset started every call on the
+    // built-in one again. Chromium's fake devices are three microphones, so
+    // there is a choice to make. Every microphone the page asks for is written
+    // down, to see that the next call opens the chosen one first, rather than
+    // the default and then the chosen one.
+    await page.addInitScript(() => {
+      const asked: string[] = []
+      ;(window as unknown as { askedFor: string[] }).askedFor = asked
+      const media = navigator.mediaDevices
+      const getUserMedia = media.getUserMedia.bind(media)
+      media.getUserMedia = (constraints?: MediaStreamConstraints) => {
+        const audio = constraints?.audio
+        if (audio) asked.push(JSON.stringify(typeof audio === 'object' ? (audio.deviceId ?? null) : null))
+        return getUserMedia(constraints)
+      }
+    })
+    const askedFor = () => page.evaluate(() => (window as unknown as { askedFor: string[] }).askedFor)
+    const devices = callBar(page).getByRole('button', { name: 'Microphone and camera' })
+    const microphone = page.locator('#call-microphone')
+
+    const alice = await registerUser('devices')
+    await signIn(page, alice)
+    await createChannel(page, `devices-${Date.now().toString(36)}`, { isPublic: true })
+    await page.getByRole('button', { name: 'Start call' }).click()
+    await expect(callBar(page).getByRole('status')).toHaveText('Connected', { timeout: 30_000 })
+
+    await devices.click()
+    const chosen = await microphone.locator('option', { hasText: 'Fake Audio Input 2' }).getAttribute('value')
+    expect(chosen, 'Chromium offers its second fake microphone').toBeTruthy()
+    await microphone.selectOption(chosen!)
+    await expect(microphone).toHaveValue(chosen!)
+    // Switched to while the call runs, so the browser was asked for it exactly.
+    const exactly = JSON.stringify({ exact: chosen })
+    await expect.poll(askedFor).toContain(exactly)
+
+    await callBar(page).getByRole('button', { name: 'Leave', exact: true }).click()
+    await expect(callBar(page)).toBeHidden()
+
+    const before = (await askedFor()).length
+    await page.getByRole('button', { name: /^(Start call|Join call)/ }).first().click()
+    await expect(callBar(page).getByRole('status')).toHaveText('Connected', { timeout: 30_000 })
+
+    // The new call opened the chosen microphone, and only that one.
+    await expect.poll(async () => (await askedFor()).slice(before)).toContain(exactly)
+    expect((await askedFor()).slice(before).every((deviceId) => deviceId === exactly)).toBe(true)
+    // The picker says so.
+    await devices.click()
+    await expect(microphone).toHaveValue(chosen!)
+    // And remembering a device turned nothing on: a call starts with the camera off.
+    await expect(callBar(page).getByRole('button', { name: 'Turn camera on' })).toBeVisible()
+  })
+
   test('a call in an encrypted conversation is end-to-end encrypted: the two in it see each other, and the media server sees nothing', async ({
     browser,
   }) => {

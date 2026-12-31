@@ -51,7 +51,9 @@ The buttons carry the pictures every call uses — a microphone, a camera, a
 screen, a red receiver to leave — rather than words, because the words were
 what made the band too wide. Each keeps its words as its name: a screen reader
 reads them, and they show as a tooltip. Choosing a microphone or a camera, when
-the machine has more than one, sits behind one button, *Microphone and camera*.
+the machine has more than one, sits behind one button, *Microphone and camera*,
+and this device keeps the choice for the next call
+([below](#choosing-a-microphone-and-a-camera)).
 
 A control drawn past the edge of the screen cannot be reached at all, because
 the page never scrolls sideways; on an iPhone that used to be *Mute* and
@@ -96,6 +98,48 @@ again* takes, gets a pass for a room that has just gone, and the media server
 answers *requested room does not exist*. The client then asks for a fresh
 pass, which opens the room again, and joins with that. It does so once: a
 second refusal is a real one, and is said.
+
+### Choosing a microphone and a camera
+
+What is chosen behind *Microphone and camera* is remembered on this device,
+and the next call starts on it. A laptop with a headset and a camera on the
+monitor used to start every call on the built-in pair, and whoever sat at it
+chose the same two again in every call. A phone hardly needs this, since it
+starts on its front camera by itself.
+
+- **Only where it is plugged in.** A remembered device that is not there
+  leaves the call on the browser's default, exactly as before anything was
+  remembered, and nothing is said about it. The choice is kept for the day the
+  device is back. Choosing *Default microphone* or *Default camera* forgets it.
+- **The microphone is set before it is opened**, so the remembered one is the
+  only microphone the call opens. A browser that hands out its devices only
+  once one has been allowed, as Safari does on every visit, cannot be matched
+  before that. There the call starts on the default and moves to the
+  remembered microphone a moment later, once the browser has said which
+  devices it has.
+- **The camera stays off.** Remembering a camera does not turn it on: a call
+  still starts with the camera off ([Cameras](#cameras)). The camera is picked
+  when **Turn camera on** is pressed, from what is plugged in then: the
+  remembered one if it is there, the default if it is not.
+- **A choice in the call comes first.** A device chosen during a call is used
+  at once, and is what the next call remembers. A microphone in use is not
+  changed behind anybody's back: plugging the remembered one in during a call
+  does not move the call to it.
+- **Asked for exactly.** A device asked for less firmly is only a suggestion,
+  and Chromium was seen to open its own default instead; the picker would
+  then name a device that is not the one in use. *Default* is the exception,
+  and is asked for as the browser's choice. Asking for it exactly, as the
+  client used to, asked for a device without an id, which the browser
+  refuses, so choosing *Default* in a call failed.
+- **Per account, in this browser.** In `localStorage` as
+  `trapez.call.devices.v1:<user id>`, holding the browser's ids for the two
+  devices and not their names, and deleted when the account signs out here
+  ([what the browser keeps](security.md#where-things-are-kept)). Never in the
+  account on the server: a browser's id for a device names nothing on any
+  other machine, and what the server can read stays neutral.
+
+There is no choice of speaker in a call, so there is none to remember: the
+sound plays wherever the system sends it.
 
 ## Cameras
 

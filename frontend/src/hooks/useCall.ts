@@ -47,6 +47,12 @@ import {
   type CallMediaState,
   type VideoSource,
 } from '../matrix/callMedia'
+import {
+  NOTHING_REMEMBERED,
+  readRememberedDevices,
+  rememberDevice,
+  type RememberedDevices,
+} from '../utils/callDevices'
 
 /**
  * Being in a call: joining one, leaving it, and who else is there.
@@ -74,7 +80,7 @@ const ANNOUNCE_DELAY_MS = 1_000
 export interface UseCallOptions {
   /** The media connection. Defaults to a real one; tests pass a fake. */
   media?: CallMedia
-  /** Where the blur choice is kept. Defaults to this browser's `localStorage`. */
+  /** Where the blur and device choices are kept. Defaults to this browser's `localStorage`. */
   storage?: Storage
   /** How long to wait before sending our membership again for a latecomer. Tests pass 0. */
   announceDelayMs?: number
@@ -266,6 +272,13 @@ export function useCall(
     if (choice === 'slow') media.forbidBlur()
     else if (choice === 'on') void media.setBlur(true).catch(() => {})
   }, [media, storage])
+
+  // The microphone and the camera this account chose on this device last
+  // time, for the next call. Kept under the account, so that whoever signs in
+  // next starts on the browser's default; see `utils/callDevices.ts`.
+  useEffect(() => {
+    media.preferDevices(currentUserId === null ? NOTHING_REMEMBERED : readRememberedDevices(currentUserId, storage))
+  }, [media, storage, currentUserId])
 
   const mediaState: CallMediaState = useSyncExternalStore(
     useCallback((listener) => media.subscribe(listener), [media]),
@@ -556,15 +569,26 @@ export function useCall(
     }
   }, [media])
 
+  /** A device chosen in the call, once it is in use: the next call starts on it. */
+  const rememberChoice = useCallback(
+    (kind: keyof RememberedDevices, deviceId: string): void => {
+      if (currentUserId === null) return
+      media.preferDevices(rememberDevice(currentUserId, kind, deviceId, storage))
+    },
+    [media, storage, currentUserId],
+  )
+
   const selectMicrophone = useCallback(
     async (deviceId: string): Promise<void> => {
       try {
         await media.selectMicrophone(deviceId)
       } catch {
         setCallProblem('no-microphone')
+        return
       }
+      rememberChoice('microphoneId', deviceId)
     },
-    [media],
+    [media, rememberChoice],
   )
 
   const toggleCamera = useCallback(async (): Promise<void> => {
@@ -584,9 +608,11 @@ export function useCall(
         await media.selectCamera(deviceId)
       } catch {
         setCallProblem('no-camera')
+        return
       }
+      rememberChoice('cameraId', deviceId)
     },
-    [media],
+    [media, rememberChoice],
   )
 
   /** The verdict "too slow" taken back on this device, to try again. */

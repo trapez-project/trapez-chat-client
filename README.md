@@ -107,10 +107,12 @@ run in containers, so nothing is installed on the developer's machine.
 - **Voice and video calls, and sharing a screen** — one call per channel, started
   from the channel header. Starting one rings everybody else in the channel,
   wherever they are looking, with Answer and Decline, and the ring stays in the
-  channel afterwards as a line: a missed call, one you declined, one you took. Mute, a microphone and camera picker, and who is speaking,
-  muted or listening. The camera is off until you turn it on, and only cameras that
-  are on get a picture, so a call in sound alone looks exactly as it did before video
-  existed. The background can be blurred, on the device and with nothing loaded from
+  channel afterwards as a line: a missed call, one you declined, one you took.
+  Mute, a microphone and camera picker whose choice this device keeps for the
+  next call, and who is speaking, muted or listening. The camera is off until
+  you turn it on, and only cameras that are on get a picture, so a call in sound
+  alone looks exactly as it did before video existed. The background can be
+  blurred, on the device and with nothing loaded from
   anybody else's server ([how](doc/calls.md#blurring-the-background)). A shared screen
   takes the stage; everybody is the same size until there are more than six cameras on.
   A call in an encrypted conversation or channel is end-to-end encrypted:

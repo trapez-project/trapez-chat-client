@@ -33,6 +33,7 @@ import {
 import { forgetStoredData, openSyncStore, syncStoreFor } from '../matrix/stores'
 import { mediaUrl, type ThumbnailMethod } from '../matrix/media'
 import { forgetCopies } from '../matrix/scheduledCopies'
+import { forgetRememberedDevices } from '../utils/callDevices'
 import {
   PLACEHOLDER_TOKEN,
   sessionWorkerMessage,
@@ -408,6 +409,7 @@ export function useSession(
           clearIdentity(browserStore)
           void forgetStoredData(identity.userId)
           forgetCopies(identity.userId, localStorage)
+          forgetRememberedDevices(identity.userId, localStorage)
           setLoginState('logged_out')
         })
     })()
@@ -524,6 +526,9 @@ export function useSession(
     // The text of messages still waiting to be sent, kept for encrypted rooms.
     // The server sends them all the same; this browser forgets what they said.
     if (who) forgetCopies(who, localStorage)
+    // The microphone and camera chosen for calls. Not secret, but they are
+    // this account's, and the next person here starts on the default.
+    if (who) forgetRememberedDevices(who, localStorage)
 
     endLocally()
   }, [clientRef, currentUserId, endLocally])

@@ -16,6 +16,7 @@ import {
   type Participant,
 } from 'livekit-client'
 import { blurProcessor, canBlur } from '../utils/backgroundBlur'
+import { NOTHING_REMEMBERED, switchToRemembered, type RememberedDevices } from '../utils/callDevices'
 import { CallError, type CallKeySource, type CallProblem, type MediaPresence } from './rtc'
 
 /**
@@ -158,6 +159,15 @@ export interface CallMedia {
   setScreenShareEnabled(on: boolean): Promise<boolean>
   selectCamera(deviceId: string): Promise<void>
   /**
+   * The microphone and the camera chosen on this device last time, used again
+   * where they are plugged in. Only a preference: one that is missing leaves
+   * the browser's default, and nothing is turned on for it. A device chosen
+   * in the call outranks it.
+   *
+   * May be called outside a call; it is kept for the next one.
+   */
+  preferDevices(devices: RememberedDevices): void
+  /**
    * Blurs the background of our camera, or stops.
    *
    * With the camera off this records the wish, and the camera then starts
@@ -280,6 +290,23 @@ export function choicesFrom(
 }
 
 /**
+ * Asks LiveKit for a device; `''` is the picker's *Default*.
+ *
+ * A device is insisted on, as LiveKit does by default. Asked for less firmly,
+ * Chromium treats it as a suggestion and may open its own default instead,
+ * and the picker would then name a device that is not the one in use.
+ *
+ * The default cannot be asked for that way: an empty id insisted on matches no
+ * device, and the browser refuses it outright, so choosing *Default* used to
+ * fail. It is asked for as LiveKit asks for it when nobody has chosen: by the
+ * name Chromium gives its default, not insisted on, which the other browsers
+ * take as no wish at all.
+ */
+function switchTo(room: LivekitRoom, kind: 'audioinput' | 'videoinput', deviceId: string): Promise<boolean> {
+  return deviceId === '' ? room.switchActiveDevice(kind, 'default', false) : room.switchActiveDevice(kind, deviceId)
+}
+
+/**
  * Whether the person closed the browser's picker instead of choosing.
  *
  * Browsers disagree about which of the two names they use, and neither is
@@ -347,6 +374,8 @@ export class LivekitCallMedia implements CallMedia {
   private blurCheck: Promise<boolean> = Promise.resolve(false)
   /** Found too slow to blur; for good, as far as this object is concerned. */
   private blurTooSlow = false
+  /** The devices chosen on this device before. See `preferDevices`. */
+  private preferred: RememberedDevices = NOTHING_REMEMBERED
 
   getState(): CallMediaState {
     return this.state
@@ -477,6 +506,12 @@ export class LivekitCallMedia implements CallMedia {
       if (this.room === room && !this.blurTooSlow) this.update({ blurAvailable: available })
     })
 
+    // The microphone and the camera chosen here last time, where they are
+    // plugged in. Set before the microphone is opened, so that it is the only
+    // one opened; the camera's is only noted, for when it is turned on.
+    await this.useRemembered(room, 'microphoneId', await listDevices('audioinput', 'Microphone'))
+    await this.useRemembered(room, 'cameraId', await listDevices('videoinput', 'Camera'))
+
     try {
       await room.localParticipant.setMicrophoneEnabled(true)
     } catch (cause) {
@@ -489,7 +524,60 @@ export class LivekitCallMedia implements CallMedia {
       this.update({ audioBlocked: !room.canPlaybackAudio })
       this.refreshPeople()
       await this.refreshDevices()
+      // A browser that hands out its devices only once one is allowed, as
+      // Safari does on every visit, could not be matched above. Now it can,
+      // and the microphone moves if it has to.
+      await this.useRemembered(room, 'microphoneId', this.state.microphones)
+      await this.useRemembered(room, 'cameraId', this.state.cameras)
     }
+  }
+
+  preferDevices(devices: RememberedDevices): void {
+    this.preferred = devices
+  }
+
+  /**
+   * Moves to the device chosen on this device before, where nothing else is
+   * in use yet and it is in the list just read (see `switchToRemembered`).
+   *
+   * Without a track yet, LiveKit only notes the device for the track to come:
+   * nothing is opened here. A switch that fails leaves the browser's default,
+   * which is what a call had before anything was remembered.
+   */
+  private async useRemembered(
+    room: LivekitRoom,
+    key: 'microphoneId' | 'cameraId',
+    present: readonly DeviceChoice[],
+  ): Promise<void> {
+    const deviceId = switchToRemembered(this.preferred[key], this.state[key], present)
+    if (deviceId === null) return
+    try {
+      const switched = await switchTo(room, key === 'microphoneId' ? 'audioinput' : 'videoinput', deviceId)
+      if (!switched || this.room !== room) return
+      this.update(key === 'microphoneId' ? { microphoneId: deviceId } : { cameraId: deviceId })
+    } catch {
+      // The browser's default, as before.
+    }
+  }
+
+  /**
+   * The camera about to be opened, from what is plugged in now.
+   *
+   * The camera noted for it, at the start of the call or in the picker while
+   * it was off, is opened as exactly that camera. Unplugged since, it would
+   * fail, and the call would say there is no camera while there is one. So a
+   * camera that is no longer there gives way to the browser's default, as
+   * before anything was remembered, and a remembered one plugged in since is
+   * taken up.
+   */
+  private async pickCamera(room: LivekitRoom): Promise<void> {
+    const cameras = await listDevices('videoinput', 'Camera')
+    const cameraId = this.state.cameraId
+    if (cameraId !== null && !cameras.some((camera) => camera.deviceId === cameraId)) {
+      await switchTo(room, 'videoinput', '')
+      this.update({ cameraId: null })
+    }
+    await this.useRemembered(room, 'cameraId', cameras)
   }
 
   async disconnect(): Promise<void> {
@@ -526,7 +614,7 @@ export class LivekitCallMedia implements CallMedia {
     const room = this.room
     if (room === null) return
     try {
-      await room.switchActiveDevice('audioinput', deviceId)
+      await switchTo(room, 'audioinput', deviceId)
       this.update({ microphoneId: deviceId })
     } catch (cause) {
       throw new CallError('no-microphone', { cause })
@@ -537,6 +625,9 @@ export class LivekitCallMedia implements CallMedia {
     const room = this.room
     if (room === null) return
     try {
+      // A camera about to be opened, rather than one turned back on, is
+      // picked from what is plugged in now.
+      if (on && cameraTrack(room) === null) await this.pickCamera(room)
       if (on && this.blurWanted && cameraTrack(room) === null) {
         // A wish kept from before, on a machine that cannot blur (any more):
         // the camera stays off this once, and the wish goes, so the next
@@ -591,9 +682,11 @@ export class LivekitCallMedia implements CallMedia {
    * that matters — the track is not sent anywhere until the processor is on it.
    */
   private async startBlurredCamera(room: LivekitRoom): Promise<void> {
+    // Insisted on, as LiveKit insists on the camera it opens unblurred (see
+    // `switchTo`); `pickCamera` has just made sure it is plugged in.
     const cameraId = this.state.cameraId
     const tracks: LocalTrack[] = await room.localParticipant.createTracks({
-      video: cameraId === null ? true : { deviceId: cameraId },
+      video: cameraId === null || cameraId === '' ? true : { deviceId: { exact: cameraId } },
     })
     const track = tracks.find((candidate) => candidate.kind === Track.Kind.Video) as LocalVideoTrack | undefined
     if (track === undefined) throw new CallError('no-camera')
@@ -697,7 +790,7 @@ export class LivekitCallMedia implements CallMedia {
     const room = this.room
     if (room === null) return
     try {
-      await room.switchActiveDevice('videoinput', deviceId)
+      await switchTo(room, 'videoinput', deviceId)
       this.update({ cameraId: deviceId })
     } catch (cause) {
       throw new CallError('no-camera', { cause })
