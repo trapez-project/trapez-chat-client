@@ -602,9 +602,14 @@ describe('what is said when recovery fails', () => {
     await activateLanguage('en')
   })
 
-  it('has its own words for every cause, so nobody hunts for a typo in a key that was right', () => {
+  it('has its own words for every cause but one pair, so nobody hunts for a typo in a key that was right', () => {
     const said = RECOVERY_PROBLEMS.map(explainRecoveryProblem)
-    expect(new Set(said).size).toBe(RECOVERY_PROBLEMS.length)
+    // A typo and another account's key share their words: telling them apart
+    // confirmed that what was typed is a real key. Every other cause asks
+    // for something different and says so.
+    expect(new Set(said).size).toBe(RECOVERY_PROBLEMS.length - 1)
+    expect(explainRecoveryProblem('not-a-key')).toBe(explainRecoveryProblem('wrong-key'))
+    expect(explainRecoveryProblem('wrong-key')).not.toMatch(/another account|not the one/)
   })
 
   it('is said in the language the page is in when it is shown', async () => {

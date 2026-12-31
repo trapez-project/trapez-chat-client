@@ -18,6 +18,7 @@ import ChannelFiles from './ChannelFiles'
 import CallButton from './call/CallButton'
 import PrivacySettings from './PrivacySettings'
 import RecoverySettings from './RecoverySettings'
+import { CloseButton } from './ui/PanelHeader'
 import Welcome from './Welcome'
 import DeviceVerification from './DeviceVerification'
 import RoomModeBadge from './RoomModeBadge'
@@ -638,10 +639,25 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
 
               {/* Popover for short lists (≤ 8 members) */}
               {showMembers && isShortList && (
-                <div className="absolute right-0 top-full z-30 mt-1 w-52 rounded-xl bg-gray-800 shadow-2xl ring-1 ring-gray-700">
-                  <p className="border-b border-gray-700 px-3 pb-1.5 pt-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
-                    <Trans>Members — {memberCount}</Trans>
-                  </p>
+                <div
+                  role="region"
+                  aria-labelledby="member-popover-title"
+                  className="absolute right-0 top-full z-30 mt-1 w-52 rounded-xl bg-gray-800 shadow-2xl ring-1 ring-gray-700"
+                >
+                  {/* The cross every panel from the top bars has (see
+                      `ui/PanelHeader`); this one had none, and closed only
+                      with Escape or a click beside it. */}
+                  <div className="flex items-center justify-between gap-2 border-b border-gray-700 px-3 pb-1.5 pt-2">
+                    <h2 id="member-popover-title" className="text-xs font-semibold uppercase tracking-wider text-gray-400">
+                      <Trans>Members — {memberCount}</Trans>
+                    </h2>
+                    <CloseButton
+                      onClose={() => {
+                        setShowMembers(false)
+                        memberPanelRef.current?.querySelector('button')?.focus()
+                      }}
+                    />
+                  </div>
                   <div className="py-1">
                     {sortedMembers.map((m) => (
                       <MemberRow
