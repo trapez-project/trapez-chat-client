@@ -108,7 +108,7 @@ function currentPermission(): NotificationPermissionState {
  *
  * A call that rings in a tab nobody is looking at is only heard if the
  * browser lets Trapez raise a notification, and until now it was asked only
- * from the notification menu, which is about messages. Found on the test
+ * from the notification settings, which are about messages. Found on the test
  * instance: the iPhone rang the laptop, and nothing appeared in the system
  * until the browser's settings were changed by hand. Starting or answering a
  * call is the moment the question makes sense to the person being asked.

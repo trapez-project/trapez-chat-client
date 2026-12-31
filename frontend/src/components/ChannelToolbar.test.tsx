@@ -6,16 +6,12 @@ import ChannelToolbar from './ChannelToolbar'
 import { renderWithMatrix } from '../test/matrix'
 
 describe('ChannelToolbar', () => {
-  it('gives the focus back to the notifications button when Escape closes the menu', async () => {
-    const { user } = renderWithMatrix(<ChannelToolbar />)
-    await user.click(screen.getByRole('button', { name: /^Notifications, / }))
-    const menu = screen.getByRole('dialog', { name: 'Notifications' })
-    // Into the menu, by a button that does not close it.
-    await user.click(within(menu).getAllByRole('button').find((b) => b.getAttribute('aria-label') !== 'Close')!)
-
-    await user.keyboard('{Escape}')
-    expect(screen.queryByRole('dialog', { name: 'Notifications' })).toBeNull()
-    expect(screen.getByRole('button', { name: /^Notifications, / })).toHaveFocus()
+  it('carries search alone: the bell went to the conversation and the profile dialog', () => {
+    // Muting is the bell beside a conversation's name, and the desktop
+    // notifications are in the profile dialog. A bell left here would offer
+    // what the two of them do from a place that is about neither.
+    renderWithMatrix(<ChannelToolbar />)
+    expect(screen.getAllByRole('button')).toEqual([screen.getByRole('button', { name: 'Search messages' })])
   })
 
   it('gives the focus back to the search button when search closes', async () => {
@@ -53,14 +49,5 @@ describe('ChannelToolbar — search as a magnifier', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('dialog', { name: 'Message search' })).toBeNull()
     expect(button).toHaveFocus()
-  })
-
-  it('closes the notification menu with its cross', async () => {
-    const { user } = renderWithMatrix(<ChannelToolbar />)
-    await user.click(screen.getByRole('button', { name: /^Notifications, / }))
-    const menu = screen.getByRole('dialog', { name: 'Notifications' })
-    await user.click(within(menu).getByRole('button', { name: 'Close' }))
-    expect(screen.queryByRole('dialog', { name: 'Notifications' })).toBeNull()
-    expect(screen.getByRole('button', { name: /^Notifications, / })).toHaveFocus()
   })
 })

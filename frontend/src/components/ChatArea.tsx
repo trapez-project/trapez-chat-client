@@ -16,6 +16,7 @@ import MessageInput from './MessageInput'
 import PinnedMessages from './PinnedMessages'
 import ChannelFiles from './ChannelFiles'
 import CallButton from './call/CallButton'
+import ChannelBell from './ChannelBell'
 import PrivacySettings from './PrivacySettings'
 import RecoverySettings from './RecoverySettings'
 import Welcome from './Welcome'
@@ -575,6 +576,12 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
                   people find their way around a page, and the channel on
                   screen was not in it. */}
               <h2 className="min-w-0 truncate font-semibold text-gray-900">{room.name}</h2>
+              {/* Muting this conversation, beside the name it is about. In
+                  this group rather than among the buttons further along,
+                  which on a phone start a line of their own and are crowded
+                  there already: here it takes its room from the name, which
+                  is shortened anyway, so the header gains no line. */}
+              <ChannelBell roomId={room.roomId} />
             </div>
             {/* On a phone, everything else starts on the next line: an item a
                 whole line wide is how a wrapping row is told to break. */}

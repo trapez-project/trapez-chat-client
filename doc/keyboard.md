@@ -23,9 +23,10 @@ arrow keys and Enter:
   name is optional, and accents don't matter, so `mul` finds *Müller*.
 - **An action in the open conversation:** inviting someone, the members, the pinned
   messages, the files, starting a poll, starting or joining the call, exporting the
-  history.
+  history, muting or unmuting it.
 - **An action anywhere:** creating or finding a channel, a new direct message, the
-  profile, notifications, and the Display, Read aloud, Privacy and Recovery panels.
+  profile, notifications (which opens the profile dialog at them), and the Display,
+  Read aloud, Privacy and Recovery panels.
   Some are found by other words too: *contrast* finds the Display settings.
 - **A search:** whatever was typed is always offered as *Search messages for "…"*. When
   nothing else fits, it is the only entry, so **Ctrl+K**, a word and **Enter** searches
@@ -127,7 +128,7 @@ through it and then on into the conversation, and **Escape** closes it and puts 
 focus back on its button. *Recovery* opens below its button and leaves the focus there,
 and the next Tab goes into it.
 
-Every panel opened from the bars at the top — search, the bell, *Display*, *Read
+Every panel opened from the bars at the top — search, *Display*, *Read
 aloud*, *Privacy*, *Recovery* and *Device verification* — has its title on the left and
 a cross on the right that closes it, as a mouse's way to do what **Escape** does. Device
 verification is the exception to Escape: it opens by itself when another device asks,

@@ -174,6 +174,35 @@ describe('ChatArea — what the channel has pinned', () => {
   })
 })
 
+describe('ChatArea — the bell beside the name', () => {
+  it('mutes the channel on screen, and sits with its name', async () => {
+    // It was a switch at the bottom of a panel at the top of the channel
+    // list, about whichever channel was open; nobody found it there. Beside
+    // the heading it can only be about this one.
+    const { matrix, user } = renderWithMatrix(<ChatArea />, inGeneral)
+
+    const heading = screen.getByRole('heading', { name: 'general' })
+    const bell = screen.getByRole('button', { name: 'Mute this channel' })
+    expect(heading.parentElement).toContainElement(bell)
+
+    await user.click(bell)
+    expect(matrix.setRoomMuted).toHaveBeenCalledWith(room.roomId, true)
+  })
+
+  it('is there in a direct message too', () => {
+    const bob = aRoom({ name: 'Bob', dmPeerUserId: '@bob:example.org' })
+    renderWithMatrix(<ChatArea />, { dmRooms: [bob], currentRoomId: bob.roomId, messages: three })
+
+    expect(screen.getByRole('button', { name: 'Mute this conversation' })).toBeInTheDocument()
+  })
+
+  it('is not there while no conversation is open', () => {
+    renderWithMatrix(<ChatArea />)
+
+    expect(screen.queryByRole('button', { name: /^(Mute|Unmute) this/ })).toBeNull()
+  })
+})
+
 describe('ChatArea — the member list', () => {
   it('closes when another room is opened, and is still closed on coming back', async () => {
     const other = aRoom({ name: 'random' })

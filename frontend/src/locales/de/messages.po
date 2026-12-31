@@ -845,9 +845,13 @@ msgstr "Diese Nachricht für alle löschen?"
 msgid "Delete: {body}"
 msgstr "Löschen: {body}"
 
-#: src/components/NotificationMenu.tsx
+#: src/components/NotificationSettings.tsx
 msgid "Desktop notifications"
 msgstr "Desktop-Benachrichtigungen"
+
+#: src/components/ChannelSidebar.tsx
+msgid "desktop sound browser alert"
+msgstr "Desktop Ton Browser Hinweis Benachrichtigungen"
 
 #: src/components/DeviceVerification.tsx
 msgid "Device verification"
@@ -1482,22 +1486,20 @@ msgstr "Mehr Platz in und um jede Schaltfläche und jedes Feld."
 msgid "Mute"
 msgstr "Stummschalten"
 
-#: src/components/NotificationMenu.tsx
-msgid "Mute {roomName}"
-msgstr "{roomName} stummschalten"
+#: src/components/ChannelBell.tsx
+msgid "Mute this channel"
+msgstr "Diesen Kanal stummschalten"
 
-#: src/components/ChannelToolbar.tsx
-msgid "mute sound desktop"
-msgstr "stumm Ton Desktop Benachrichtigung"
+#: src/components/ChannelBell.tsx
+msgid "Mute this conversation"
+msgstr "Diese Unterhaltung stummschalten"
 
+#. After a conversation's name in the channel list: it does not notify
 #. Read after a name in a call: their microphone is off
 #: src/components/call/CallBar.tsx
+#: src/components/sidebar/MutedMark.tsx
 msgid "muted"
 msgstr "stummgeschaltet"
-
-#: src/components/NotificationMenu.tsx
-msgid "Muting is kept in your account, so it holds on every device you sign in from."
-msgstr "Die Stummschaltung wird in Ihrem Konto gespeichert und gilt auf jedem Gerät, auf dem Sie sich anmelden."
 
 #. After /dm in the list of commands: who to write to
 #. After /invite in the list of commands: who to invite
@@ -1627,23 +1629,15 @@ msgstr "Nichts gefunden."
 msgid "Nothing older could be loaded just now. Try again."
 msgstr "Gerade ließ sich nichts Älteres laden. Versuchen Sie es noch einmal."
 
-#: src/components/ChannelToolbar.tsx
+#: src/components/ChannelSidebar.tsx
 msgid "Notification settings"
 msgstr "Benachrichtigungseinstellungen"
 
-#: src/components/NotificationMenu.tsx
-msgid "Notifications"
-msgstr "Benachrichtigungen"
+#: src/components/ChannelBell.tsx
+msgid "notifications bell quiet silence"
+msgstr "Benachrichtigungen Glocke leise Ruhe stumm"
 
-#: src/components/ChannelToolbar.tsx
-msgid "Notifications, off"
-msgstr "Benachrichtigungen, aus"
-
-#: src/components/ChannelToolbar.tsx
-msgid "Notifications, on"
-msgstr "Benachrichtigungen, an"
-
-#: src/components/NotificationMenu.tsx
+#: src/components/NotificationSettings.tsx
 msgid "Notify me about every message"
 msgstr "Bei jeder Nachricht benachrichtigen"
 
@@ -1690,7 +1684,7 @@ msgstr "Angeboten werden nur Stimmen, die auf diesem Gerät installiert sind. St
 msgid "Only what is said once they are in"
 msgstr "Nur, was nach dem Beitritt gesagt wird"
 
-#: src/components/NotificationMenu.tsx
+#: src/components/NotificationSettings.tsx
 msgid "Only when I am mentioned"
 msgstr "Nur wenn ich erwähnt werde"
 
@@ -2196,10 +2190,6 @@ msgstr "Die Anmeldung ist fehlgeschlagen. Bitte versuchen Sie es erneut."
 msgid "Skip to the conversation"
 msgstr "Zur Unterhaltung springen"
 
-#: src/components/ChannelToolbar.tsx
-msgid "Some channels are muted"
-msgstr "Einige Kanäle sind stummgeschaltet"
-
 #: src/components/call/CallBar.tsx
 msgid "Somebody in this call sends unencrypted media, which the media server can hear and see. They are marked in the list."
 msgstr "Jemand in diesem Anruf sendet unverschlüsselt. Der Medienserver kann diese Person hören und sehen. Sie ist in der Liste markiert."
@@ -2350,7 +2340,7 @@ msgstr "Das Konto konnte nicht erstellt werden. Bitte versuchen Sie es erneut."
 msgid "The background could not be blurred on this device, so the blur is off now. A camera that was off stayed off, and nothing went out unblurred; one that was on carries on as it was."
 msgstr "Der Hintergrund ließ sich auf diesem Gerät nicht weichzeichnen, daher ist der Weichzeichner jetzt aus. Eine ausgeschaltete Kamera ist aus geblieben, und es wurde nichts ohne Weichzeichner übertragen; eine eingeschaltete läuft unverändert weiter."
 
-#: src/components/NotificationMenu.tsx
+#: src/components/NotificationSettings.tsx
 msgid "The browser is blocking notifications for this site. Allow them in the address bar, then try again."
 msgstr "Der Browser blockiert Benachrichtigungen für diese Seite. Bitte erlauben Sie sie in der Adressleiste und versuchen Sie es dann erneut."
 
@@ -2605,7 +2595,7 @@ msgstr "Dieses Konto wurde deaktiviert."
 msgid "This browser cannot read your encrypted messages yet. Your recovery key opens them."
 msgstr "Dieser Browser kann Ihre verschlüsselten Nachrichten noch nicht lesen. Ihr Wiederherstellungsschlüssel öffnet sie."
 
-#: src/components/NotificationMenu.tsx
+#: src/components/NotificationSettings.tsx
 msgid "This browser cannot show desktop notifications."
 msgstr "Dieser Browser kann keine Desktop-Benachrichtigungen anzeigen."
 
@@ -2779,6 +2769,10 @@ msgstr "Offen:"
 msgid "To invite somebody, use /invite in the channel, where you can choose how much of the past they see."
 msgstr "Um jemanden einzuladen, verwenden Sie /invite im Kanal. Dort können Sie wählen, wie viel vom Verlauf die Person sieht."
 
+#: src/components/NotificationSettings.tsx
+msgid "To mute a single channel or conversation, use the bell beside its name at the top of the conversation. Muting is kept in your account, so it holds on every device you sign in from."
+msgstr "Um einen einzelnen Kanal oder eine Unterhaltung stummzuschalten, verwenden Sie die Glocke neben dem Namen oben in der Unterhaltung. Die Stummschaltung wird in Ihrem Konto gespeichert und gilt auf jedem Gerät, auf dem Sie sich anmelden."
+
 #: src/hooks/useSlashCommands.ts
 msgid "To start a poll, use /poll in the channel rather than in a thread."
 msgstr "Um eine Umfrage zu starten, verwenden Sie /poll im Kanal statt in einem Thread."
@@ -2824,7 +2818,7 @@ msgstr "Trapez gibt die Schlüssel zum bisherigen Verlauf dieses Kanals weiter. 
 msgid "Trapez keeps your sign-in out of the page, and browsers only allow that over https. Open Trapez over https, or over localhost while developing."
 msgstr "Trapez hält Ihre Anmeldung aus der Seite heraus, und Browser erlauben das nur über https. Bitte öffnen Sie Trapez über https, bei der Entwicklung über localhost."
 
-#: src/components/NotificationMenu.tsx
+#: src/components/NotificationSettings.tsx
 msgid "Trapez will ask the browser for permission when you choose one of these. Nothing is sent anywhere: the notification comes from this tab."
 msgstr "Trapez fragt den Browser um Erlaubnis, sobald Sie eine der beiden Möglichkeiten wählen. Es wird nichts verschickt: Die Benachrichtigung kommt aus diesem Tab."
 
@@ -2848,7 +2842,7 @@ msgstr "Kamera ausschalten"
 msgid "Turn camera on"
 msgstr "Kamera einschalten"
 
-#: src/components/NotificationMenu.tsx
+#: src/components/NotificationSettings.tsx
 msgid "Turn notifications off"
 msgstr "Benachrichtigungen ausschalten"
 
@@ -2864,6 +2858,14 @@ msgstr "Dieses Gerät freischalten"
 #: src/components/call/CallBar.tsx
 msgid "Unmute"
 msgstr "Stummschaltung aufheben"
+
+#: src/components/ChannelBell.tsx
+msgid "Unmute this channel"
+msgstr "Stummschaltung dieses Kanals aufheben"
+
+#: src/components/ChannelBell.tsx
+msgid "Unmute this conversation"
+msgstr "Stummschaltung dieser Unterhaltung aufheben"
 
 #: src/components/MessageInput.tsx
 msgid "Unordered list"
@@ -3087,11 +3089,11 @@ msgstr "Sie dürfen hier keine Nachrichten senden."
 msgid "You are not signed in anywhere else. Sign in on the other device first, then come back here."
 msgstr "Sie sind nirgendwo sonst angemeldet. Melden Sie sich zuerst auf dem anderen Gerät an und kommen Sie dann hierher zurück."
 
-#: src/components/NotificationMenu.tsx
+#: src/components/NotificationSettings.tsx
 msgid "You are notified about every message."
 msgstr "Sie werden bei jeder Nachricht benachrichtigt."
 
-#: src/components/NotificationMenu.tsx
+#: src/components/NotificationSettings.tsx
 msgid "You are notified only when somebody mentions you."
 msgstr "Sie werden nur benachrichtigt, wenn jemand Sie erwähnt."
 

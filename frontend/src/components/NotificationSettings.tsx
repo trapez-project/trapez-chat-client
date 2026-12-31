@@ -1,72 +1,77 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../hooks/useMatrix'
-import Toggle from './ui/Toggle'
-import PanelHeader from './ui/PanelHeader'
 
 /**
- * Switching desktop notifications on, and quietening a channel.
+ * Desktop notifications for the whole account: every message, only mentions,
+ * or none. A section of the profile dialog.
+ *
+ * It used to be a panel behind a bell at the top of the channel list, which
+ * also carried a switch muting whichever channel was open. That switch was
+ * not found in testing, and the link to the open channel surprised the person
+ * who did find it, so the two were taken apart: muting is the bell beside a
+ * conversation's name (`ChannelBell`), and what is left here is about the
+ * account rather than any one conversation.
  *
  * **Why the browser is only asked here.** A permission prompt that appears on
  * page load, before anybody has said they want notifications, is the reason
  * browsers now bury the feature: the answer to a question nobody asked is
- * "block", and it is permanent. So the request is made from this panel, after
- * somebody has opened it and pressed a button that says what it will do.
+ * "block", and it is permanent. So the request is made from this section,
+ * after somebody has pressed a button that says what it will do.
  *
  * Nothing registers a push gateway. The notification is raised by this tab
  * from the sync it is already running — `doc/admin-configuration.md` promises
  * that Trapez contacts no external service, and that promise is not worth
  * spending on a convenience.
  */
-export default function NotificationMenu({ onClose }: { onClose: () => void }) {
+export default function NotificationSettings({ autoFocus = false }: {
+  /** Put the focus on the first button, for quick access arriving here. */
+  autoFocus?: boolean
+}) {
   const {
     notificationPermission,
     notificationMode,
     enableNotifications,
     disableNotifications,
-    mutedRoomIds,
-    setRoomMuted,
-    currentRoomId,
-    rooms,
-    dmRooms,
   } = useMatrix()
   const { t } = useLingui()
+  const titleId = useId()
 
   const [refused, setRefused] = useState(false)
-
-  useEffect(() => {
-    function onKey(e: globalThis.KeyboardEvent) {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-
-  const room =
-    rooms.find((r) => r.roomId === currentRoomId) ??
-    dmRooms.find((r) => r.roomId === currentRoomId)
-  const roomName = room?.name ?? ''
-  const isMuted = currentRoomId ? mutedRoomIds.includes(currentRoomId) : false
   const on = notificationMode !== 'none'
 
+  // Each choice swaps the buttons for the ones that fit the new state, and
+  // the one that was pressed goes with them. Left alone, the focus would fall
+  // to the page behind the dialog; it goes to the first of the new buttons.
+  const sectionRef = useRef<HTMLElement>(null)
+  const chose = useRef(false)
+  useEffect(() => {
+    if (!chose.current) return
+    chose.current = false
+    const section = sectionRef.current
+    if (section && !section.contains(document.activeElement)) {
+      section.querySelector('button')?.focus()
+    }
+  }, [notificationMode])
+
   async function turnOn(mode: 'all' | 'mentions') {
+    chose.current = true
     const answer = await enableNotifications(mode)
     setRefused(answer !== 'granted')
+    // Refused, nothing changed and the buttons stayed where they were.
+    if (answer !== 'granted') chose.current = false
+  }
+
+  function turnOff() {
+    chose.current = true
+    disableNotifications()
   }
 
   return (
-    <div
-      role="dialog"
-      aria-label={t`Notifications`}
-      // As wide as the channel list it opens over, less a margin. It hangs
-      // from the list's header rather than from the bell: hung from the bell
-      // at its old width it was wider than the list, and the list, which
-      // scrolls, cut its left side off.
-      className="absolute inset-x-2 top-full z-40 mt-1 rounded-xl bg-gray-800 p-3 shadow-2xl ring-1 ring-gray-700"
-    >
-      <div className="mb-2">
-        <PanelHeader title={<Trans>Desktop notifications</Trans>} onClose={onClose} />
-      </div>
+    <section ref={sectionRef} aria-labelledby={titleId}>
+      <h3 id={titleId} className="mb-2 text-sm font-semibold text-white">
+        <Trans>Desktop notifications</Trans>
+      </h3>
 
       {notificationPermission === 'unsupported' ? (
         <p className="text-xs text-gray-200">
@@ -85,6 +90,7 @@ export default function NotificationMenu({ onClose }: { onClose: () => void }) {
               </p>
               <button
                 type="button"
+                autoFocus={autoFocus}
                 onClick={() => turnOn('all')}
                 className="w-full rounded-md bg-purple-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-purple-500"
               >
@@ -109,6 +115,7 @@ export default function NotificationMenu({ onClose }: { onClose: () => void }) {
               </p>
               <button
                 type="button"
+                autoFocus={autoFocus}
                 onClick={() => turnOn(notificationMode === 'all' ? 'mentions' : 'all')}
                 className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm font-medium text-gray-100 transition-colors hover:bg-gray-600"
               >
@@ -118,7 +125,7 @@ export default function NotificationMenu({ onClose }: { onClose: () => void }) {
               </button>
               <button
                 type="button"
-                onClick={disableNotifications}
+                onClick={turnOff}
                 className="w-full rounded-md bg-gray-700 px-3 py-2 text-sm font-medium text-gray-100 transition-colors hover:bg-gray-600"
               >
                 <Trans>Turn notifications off</Trans>
@@ -137,24 +144,15 @@ export default function NotificationMenu({ onClose }: { onClose: () => void }) {
         </>
       )}
 
-      {room && currentRoomId && (
-        <div className="mt-3 border-t border-gray-700 pt-3">
-          <div className="flex items-center justify-between gap-3">
-            <span className="truncate text-sm text-gray-100"><Trans>Mute {roomName}</Trans></span>
-            <Toggle
-              on={isMuted}
-              onChange={() => setRoomMuted(currentRoomId, !isMuted)}
-              label={t`Mute ${roomName}`}
-            />
-          </div>
-          <p className="mt-1 text-xs text-gray-300">
-            <Trans>
-              Muting is kept in your account, so it holds on every device you sign
-              in from.
-            </Trans>
-          </p>
-        </div>
-      )}
-    </div>
+      {/* Where the switch that used to be here went. Muting was looked for
+          among the notifications, so this is where the way to it is told. */}
+      <p className="mt-3 text-xs text-gray-300">
+        <Trans>
+          To mute a single channel or conversation, use the bell beside its name at
+          the top of the conversation. Muting is kept in your account, so it holds
+          on every device you sign in from.
+        </Trans>
+      </p>
+    </section>
   )
 }
