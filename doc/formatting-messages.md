@@ -78,7 +78,12 @@ Renders as a list with interactive-looking checkboxes. Checked items use `[x]` (
 [Link with title](https://example.com "Hover title")
 ```
 
-Plain `https://` URLs are also detected automatically. Under each one is a button that fetches a link preview card with title, description, and thumbnail, or the card itself when the link's domain is on a list; see [Every link asks first](admin-configuration.md#every-link-asks-first).
+Plain `https://` URLs are also detected automatically, and so is an address that starts
+with `www.` (`www.example.com`), which opens over `https://`. A bare domain such as
+`example.com` stays text, as on GitHub: too much ordinary writing looks like one
+(`node.js`, `bericht.pdf`). The message box offers a preview for both kinds before the
+message goes (see [Adding a preview to a message](admin-configuration.md#adding-a-preview-to-a-message)).
+Under each one is a button that fetches a link preview card with title, description, and thumbnail, or the card itself when the link's domain is on a list; see [Every link asks first](admin-configuration.md#every-link-asks-first).
 
 ---
 

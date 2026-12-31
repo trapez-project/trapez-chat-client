@@ -641,7 +641,8 @@ Everything Trapez serves or loads is hosted on your own infrastructure:
 There are no calls to external CDNs, Google Fonts, analytics services, or telemetry endpoints.
 
 **Desktop notifications do not change this.** Trapez registers no pusher and no push
-gateway. A notification is raised by the browser tab that is already open, from the
+gateway, and the production proxy refuses one from any other app unless `TRAPEZ_PUSH=on`
+(see [configuration.md](operations/configuration.md)). A notification is raised by the browser tab that is already open, from the
 `/sync` stream it is already running, so no message text, room name or user identifier
 reaches a third party. The cost is stated rather than hidden: notifications arrive only
 while a Trapez tab is open. A phone that buzzes with the application closed would need a
