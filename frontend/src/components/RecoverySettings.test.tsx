@@ -128,7 +128,7 @@ describe('the recovery key panel', () => {
     await user.type(screen.getByLabelText(/recovery key/i), 'wrong')
     await user.click(screen.getByRole('button', { name: 'Unlock' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/not right/i)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/does not open this account's recovery/i)
   })
 
   it('offers nothing to press once it is set up', async () => {

@@ -2319,10 +2319,6 @@ msgstr ""
 msgid "Text size"
 msgstr ""
 
-#: src/matrix/recovery.ts
-msgid "That is a recovery key, but not the one for this account. It may belong to another account, or recovery was set up again after it was written down: then only the newer key opens it."
-msgstr ""
-
 #: src/components/ChannelFiles.tsx
 msgid "That is every file you can see here, back to the start."
 msgstr "Das sind alle Dateien, die du hier sehen kannst, bis zum Anfang."
@@ -2352,8 +2348,8 @@ msgid "That picture is larger than this server accepts. Try a smaller one."
 msgstr "Das Bild ist größer, als dieser Server annimmt. Versuch es mit einem kleineren."
 
 #: src/matrix/recovery.ts
-msgid "That recovery key is not right. Check for a missing or swapped character — the key is checked as a whole, so one wrong letter fails all of it."
-msgstr "Dieser Wiederherstellungsschlüssel stimmt nicht. Prüf, ob ein Zeichen fehlt oder vertauscht ist – der Schlüssel wird als Ganzes geprüft, ein falscher Buchstabe macht ihn ungültig."
+msgid "That recovery key does not open this account's recovery. Check that no character is missing or swapped, and that it is the newest key for this account: if recovery was set up again, only the newer key works."
+msgstr "Dieser Wiederherstellungsschlüssel öffnet die Wiederherstellung dieses Kontos nicht. Prüf, ob ein Zeichen fehlt oder vertauscht ist und ob es der neueste Schlüssel dieses Kontos ist: Wurde die Wiederherstellung neu eingerichtet, gilt nur der neuere."
 
 #: src/utils/plainError.ts
 msgid "That username is taken. Try another one."

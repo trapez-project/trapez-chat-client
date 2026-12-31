@@ -108,15 +108,22 @@ somebody who ignores it, except what the key itself is for.
 
 ### When a typed key does not unlock
 
-A key that does not work has four causes, and each asks for something
-different, so each gets its own message:
+A key that does not work has four causes. The first two get one message
+together, the others one each:
 
 | What happened | What the person is told |
 |---|---|
-| What was typed is not a recovery key at all | check for a missing or swapped character. The key carries its own check digits, so a typo is caught before anything is sent |
-| It is a recovery key, but not this account's | it may belong to another account, or recovery was set up again since it was written down, and then only the newer key works |
+| What was typed is not a recovery key at all | the key does not open this account's recovery: check for a missing or swapped character, and that it is the newest key, since a recovery set up again only opens with the newer one |
+| It is a recovery key, but not this account's | the same words |
 | The server holds no recovery for this account | there is nothing a key could open; set recovery up again from a device that can still read the messages |
 | The key is right, but fetching what it opens failed | try again, and tell whoever runs the server if it keeps failing |
+
+The first two are told apart in the code (a typo is caught by the key's own
+check digits before anything is sent) but not on the screen. Saying "a
+recovery key, but not this account's" would confirm that what was typed is a
+real key, and Peter decided that a wrong key is refused in the same words
+whatever it is. The check digits are public, so this keeps nothing from
+somebody who computes them; the screen simply says no more than it has to.
 
 The second and third are found out before the engine is handed the key: the
 account keeps a check value next to its key store, and the typed key is
