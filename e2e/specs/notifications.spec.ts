@@ -6,6 +6,10 @@ import { createChannel, openChannel, sendMessage, signIn } from '../fixtures/app
 /**
  * Desktop notifications, and muting a channel.
  *
+ * The notifications are a section of the profile dialog; muting is the bell
+ * beside the name in a conversation's header. Both used to share one panel
+ * behind a bell at the top of the channel list.
+ *
  * The browser's own notification API is replaced before the page loads. Two
  * reasons, both deliberate:
  *
@@ -58,6 +62,13 @@ const asks = (page: Page) =>
 const shown = (page: Page) =>
   page.evaluate(() => (window as unknown as NotificationProbe).__notificationsShown)
 
+/** The desktop notifications, in the profile dialog. */
+async function openNotificationSettings(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Profile Settings' }).click()
+  await expect(page.getByRole('dialog', { name: 'Profile Settings' })
+    .getByRole('heading', { name: 'Desktop notifications' })).toBeVisible()
+}
+
 test.describe('Desktop notifications', () => {
   test('the browser is asked only when somebody asks for notifications', async ({ page }) => {
     const user = await registerUser('notify')
@@ -69,7 +80,7 @@ test.describe('Desktop notifications', () => {
     // this feature, and the answer to a question nobody asked is "block".
     expect(await asks(page)).toBe(0)
 
-    await page.getByRole('button', { name: 'Notifications, off' }).click()
+    await openNotificationSettings(page)
     expect(await asks(page)).toBe(0)
 
     await page.getByRole('button', { name: 'Notify me about every message' }).click()
@@ -94,7 +105,7 @@ test.describe('Desktop notifications', () => {
 
       // Bob is reading something else entirely.
       await createChannel(bobPage, elsewhere)
-      await bobPage.getByRole('button', { name: 'Notifications, off' }).click()
+      await openNotificationSettings(bobPage)
       await bobPage.getByRole('button', { name: 'Notify me about every message' }).click()
       await expect(bobPage.getByText('You are notified about every message.')).toBeVisible()
       await bobPage.keyboard.press('Escape')
@@ -143,7 +154,7 @@ test.describe('Desktop notifications', () => {
       await stubTheNotificationApi(bobPage)
       await signIn(bobPage, bob)
       await createChannel(bobPage, elsewhere)
-      await bobPage.getByRole('button', { name: 'Notifications, off' }).click()
+      await openNotificationSettings(bobPage)
       await bobPage.getByRole('button', { name: 'Notify me about every message' }).click()
       await expect(bobPage.getByText('You are notified about every message.')).toBeVisible()
       await bobPage.keyboard.press('Escape')
@@ -182,19 +193,20 @@ test.describe('Desktop notifications', () => {
     await signIn(page, user)
     await createChannel(page, channel)
 
-    await page.getByRole('button', { name: 'Notifications, off' }).click()
-    const toggle = page.getByRole('switch', { name: `Mute ${channel}` })
-    await expect(toggle).toHaveAttribute('aria-checked', 'false')
-    await toggle.click()
-    await expect(toggle).toHaveAttribute('aria-checked', 'true')
+    // The bell beside the channel's name, which can only be about this one.
+    await page.getByRole('button', { name: 'Mute this channel' }).click()
+    await expect(page.getByRole('button', { name: 'Unmute this channel' })).toBeVisible()
+    // The channel list says so too, in words as well as with the bell.
+    // Chromium puts a space before the comma: the word is in a span of its
+    // own, positioned off screen, and it counts as a separate block.
+    await expect(page.getByRole('button', { name: new RegExp(`${channel}\\s*, muted`) })).toBeVisible()
 
     // Muting is a push rule on the account, not a note in this browser, so it
     // has to survive a reload — and would hold on another device too.
     await page.reload()
     await openChannel(page, channel)
-    await page.getByRole('button', { name: 'Notifications, off' }).click()
 
-    await expect(page.getByRole('switch', { name: `Mute ${channel}` }))
-      .toHaveAttribute('aria-checked', 'true', { timeout: 20_000 })
+    await expect(page.getByRole('button', { name: 'Unmute this channel' }))
+      .toBeVisible({ timeout: 20_000 })
   })
 })

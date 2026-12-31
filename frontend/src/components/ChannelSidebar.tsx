@@ -28,12 +28,15 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
     displayName,
     getRoomMembers,
     unreadCountFor,
+    mutedRoomIds,
   } = useMatrix()
   const { t } = useLingui()
 
   const [showDmForm, setShowDmForm] = useState(false)
   const [showJoinOrCreate, setShowJoinOrCreate] = useState(false)
   const [showProfile, setShowProfile] = useState(false)
+  // Which part of the profile dialog quick access asked for, if any.
+  const [profileSection, setProfileSection] = useState<'notifications' | undefined>(undefined)
   const [addUserRoom, setAddUserRoom] = useState<MatrixRoom | null>(null)
   const [convertRoom, setConvertRoom] = useState<MatrixRoom | null>(null)
   const [roomToLeave, setRoomToLeave] = useState<MatrixRoom | null>(null)
@@ -57,7 +60,17 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
     label: t`Profile Settings`,
     keywords: t`name picture avatar`,
     scope: 'workspace',
-    run: () => setShowProfile(true),
+    run: () => { setProfileSection(undefined); setShowProfile(true) },
+  })
+  // The desktop notifications are a section of the profile dialog now. They
+  // used to be a panel of their own, and quick access found them by this
+  // name; it still does, and opens the dialog with the focus on them.
+  usePaletteAction({
+    id: 'notifications',
+    label: t`Notification settings`,
+    keywords: t`desktop sound browser alert`,
+    scope: 'workspace',
+    run: () => { setProfileSection('notifications'); setShowProfile(true) },
   })
 
   const workspaceName =
@@ -156,6 +169,7 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
                 // The open conversation is being read: its count belongs to
                 // the line inside it, not to the list.
                 unread={room.roomId === currentRoomId ? 0 : unreadCountFor(room.roomId)}
+                muted={mutedRoomIds.includes(room.roomId)}
                 onLeave={() => setRoomToLeave(room)}
                 onClick={() => { selectRoom(room.roomId); onRoomSelect?.() }}
               />
@@ -182,6 +196,7 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
               room={room}
               selected={room.roomId === currentRoomId}
               unread={room.roomId === currentRoomId ? 0 : unreadCountFor(room.roomId)}
+              muted={mutedRoomIds.includes(room.roomId)}
               presenceStatus={room.dmPeerUserId ? presence[room.dmPeerUserId] : undefined}
               onAddUser={room.isGroupDm ? () => setAddUserRoom(room) : undefined}
               onConvert={room.isGroupDm ? () => setConvertRoom(room) : undefined}
@@ -195,7 +210,7 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
             <span aria-hidden="true" className="inline-block h-2 w-2 shrink-0 rounded-full bg-green-500" title={t`Online`} />
             <span className="min-w-0 flex-1 truncate text-sm text-gray-300">{userDisplayName}</span>
             <button
-              onClick={() => setShowProfile(true)}
+              onClick={() => { setProfileSection(undefined); setShowProfile(true) }}
               title={t`Profile Settings`}
               aria-label={t`Profile Settings`}
               className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-gray-700 hover:text-gray-200"
@@ -221,7 +236,7 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
         />
       )}
 
-      {showProfile && <ProfileModal onClose={() => setShowProfile(false)} />}
+      {showProfile && <ProfileModal section={profileSection} onClose={() => setShowProfile(false)} />}
 
       {roomToLeave && (
         <LeaveRoomModal

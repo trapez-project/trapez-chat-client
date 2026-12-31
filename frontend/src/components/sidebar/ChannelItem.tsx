@@ -1,15 +1,18 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import type { MatrixRoom } from '../../types/matrix'
 import UnreadBadge from './UnreadBadge'
+import MutedMark from './MutedMark'
 
 /**
  * One channel in the sidebar, with the control that leaves it.
  */
-export default function ChannelItem({ room, selected, unread = 0, onLeave, onClick }: {
+export default function ChannelItem({ room, selected, unread = 0, muted = false, onLeave, onClick }: {
   room: MatrixRoom
   selected: boolean
   /** Messages not yet read here; 0 shows nothing. */
   unread?: number
+  /** Muted with the bell in its header. */
+  muted?: boolean
   onLeave?: () => void
   onClick: () => void
 }) {
@@ -41,6 +44,7 @@ export default function ChannelItem({ room, selected, unread = 0, onLeave, onCli
             reader needs is the word, and only when the channel is private. */}
         {room.isPrivate && <span className="sr-only"><Trans>Private channel</Trans></span>}
         <span className="truncate">{room.name}</span>
+        <MutedMark muted={muted} selected={selected} />
         <UnreadBadge count={unread} />
       </button>
       <button

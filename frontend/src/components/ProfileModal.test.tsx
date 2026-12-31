@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import ProfileModal from './ProfileModal'
@@ -94,5 +94,28 @@ describe('ProfileModal', () => {
         document.activeElement as HTMLElement,
       )
     }
+  })
+
+  it('carries the desktop notifications, under a heading of their own', async () => {
+    // They were a panel behind a bell at the top of the channel list. They
+    // are about the account, not a conversation, so they live here now.
+    const { matrix, user } = renderWithMatrix(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'Profile Settings' }))
+    const dialog = screen.getByRole('dialog', { name: 'Profile Settings' })
+
+    expect(within(dialog).getByRole('heading', { name: 'Desktop notifications', level: 3 })).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Notify me about every message' }))
+    expect(matrix.enableNotifications).toHaveBeenCalledWith('all')
+    // At once, as before: the browser's question cannot wait for Save.
+    expect(matrix.updateProfile).not.toHaveBeenCalled()
+  })
+
+  it('starts at the notifications when it is opened for them', async () => {
+    renderWithMatrix(<ProfileModal section="notifications" onClose={() => {}} />)
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Notify me about every message' })).toHaveFocus(),
+    )
+    expect(screen.getByLabelText('Display name')).not.toHaveFocus()
   })
 })
