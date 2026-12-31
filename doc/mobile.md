@@ -6,6 +6,21 @@
 > What Trapez does today is in [calls.md](calls.md) and
 > [search-and-notifications.md](search-and-notifications.md).
 
+## Where this stands
+
+Not a current task. Peter's view (31 December 2026): voice and video calls are only worth
+offering if a call reaches somebody whose phone is in their pocket, and a browser cannot
+ring reliably. So it will have to be something between a web app on the Home Screen and a
+native app, which is the shape proposed below. Two conditions come with it, and both are
+part of the plan, not afterthoughts:
+
+- **What Apple, Google and anybody else learns is written down exactly**, before anything
+  ships. See [Who learns what](#who-learns-what).
+- **An operator can forbid the app** for their installation, for customers who cannot
+  accept those parties. See [What an operator can switch off](#what-an-operator-can-switch-off).
+
+Nothing is built until the implications on this page are decided.
+
 ## What it is for
 
 A page that is not running cannot ring. Today a call reaches a phone only while Trapez
@@ -130,6 +145,12 @@ which is which. The fuller format does, but gives the gateway more: the sender, 
 and in a room that is not encrypted the text. What the gateway passes on to Apple or
 Google should be the room and event id only.
 
+Synapse confirms this: in the format that carries only an event id it drops the push
+rule's tweaks on purpose, and the priority it sends is always high for an encrypted event
+(read from its source, 2026-12-31). The fuller format adds the event type, the sender,
+their display name and the room's name, and the event's content unless the operator sets
+`push.include_content: false`. In an encrypted room the content is ciphertext anyway.
+
 [Sygnal](https://github.com/element-hq/sygnal) does not make that distinction as it is:
 for Apple, the kind of push is a fixed setting per app id, not a decision per event (read
 from its source, 2026-12-31). It does load its senders as modules, so a small module of
@@ -141,15 +162,76 @@ a commercial licence, unlike Trapez, so such a module belongs in a repository of
 
 | | Today | With push |
 |---|---|---|
-| The homeserver | That something encrypted was sent in a room | Also that it was a call, who started it and when |
-| The push gateway | Does not exist | Which device got a push and when, plus what the fuller format carries |
-| Apple or Google | Nothing | That a device got a push from Trapez, when, and what the gateway passes on |
+| The operator's homeserver | That something encrypted was sent in a room | Also every ring: that a room was called, by whom and when, including calls nobody answered |
+| The operator's media server | Who was in a call, from when to when ([calls.md](calls.md#what-the-media-server-still-knows)) | Unchanged |
+| The push gateway | Does not exist | The device's push token, and for each push the room, the event id and when. The fuller format adds what is listed under [The push gateway](#the-push-gateway) |
+| Apple or Google | Nothing | That a device got a push from the Trapez app, when, and whatever the gateway passes on, which should be the room and event id only |
+| The app store | Nothing | Which store account installed the app and when it updates, as for any app |
+
+The homeserver row is smaller than it looks. The operator already learns from the media
+server who took part in a call; what is new is the ring itself, before anybody answers or
+when nobody does.
 
 This changes a promise. [search-and-notifications.md](search-and-notifications.md#nothing-is-sent-anywhere)
 and [admin-configuration.md](admin-configuration.md) say that nothing is handed to a
 third party. Push should therefore be off until an operator turns it on, the app should
 say what it means, and both pages change in the same pull request. The threat model goes
 into [security.md](security.md) first.
+
+### Written down exactly, before anything ships
+
+The table above is a plan. Before the first build reaches anybody, it is replaced by a
+list of every field each party receives, taken from what is actually sent: captured at
+the gateway and on a device, not read from intentions. The stores' privacy forms (Apple's
+privacy details, Google Play's data safety section) are filled in from that list, and
+whatever changes what is sent changes the list in the same pull request.
+
+Three rules keep the list short:
+
+- **No analytics, crash reporting or advertising SDK**, on either platform. On Android,
+  Google's push library is part of Firebase; what it sends to Google beyond the push
+  itself has to be checked and listed as well.
+- **What the gateway passes to Apple or Google is the room and event id**, nothing more.
+- **Push stays off** until an operator turns it on.
+
+### What a shared gateway means for a customer
+
+If the published app is used, its pushes go through the publisher's gateway. That makes
+the publisher a processor of the customer's personal data, with a contract under Art. 28
+GDPR, and, for a customer under DORA, an ICT third-party service in their register of
+information. Apple and Google are the next link, outside the EU. A customer who cannot
+accept that has three ways out: a build of their own under their own developer accounts
+and with their own gateway, push switched off, or the app forbidden.
+
+## What an operator can switch off
+
+Customers will differ: some want the phone to ring, some cannot let Apple, Google or a
+publisher learn anything at all. Privacy is offered, and the operator decides. Two
+switches, and how far each one reaches:
+
+| Switch | What it does | How far it reaches |
+|---|---|---|
+| **Push**, off by default | No device registers for push. The app still works, and rings only while it is in front, like the browser | Enforced by the server. Trapez's proxy refuses `/_matrix/client/*/pushers/set`, and no client gets round that. Allowing only the operator's own gateway is harder: the gateway's address is in the request body, which the proxy does not read out of the box |
+| **App allowed**, on by default | When it is off, the app reads that before signing in and refuses with one plain sentence that points to the browser | A promise of our app, not of the server. A homeserver cannot tell which program signs in, and a modified app or another Matrix client ignores it. On company phones the customer's device management enforces it, by blocking the app or never installing it. If sign-in moves to OpenID Connect, the app's client registration can also be turned off at the server |
+
+The app carries its own copy of the client, so it cannot read these from `config.json`;
+they belong in the server's `.well-known/matrix/client`, under the `chat.trapez.` prefix.
+The app shows what the operator set, for example that push is off for this server, so
+that nobody wonders why a locked phone stays silent.
+
+Synapse's own `push.enabled: false` is not the push switch: it also stops the unread
+counts the client shows.
+
+The push switch is worth having before there is any app of ours. Today nothing stops
+somebody from signing in to a Trapez homeserver with another Matrix app on their phone,
+and that app registers a pusher with its own publisher's gateway, which hands the push to
+Apple or Google. *Trapez registers no pusher* is true of our client; refusing
+`pushers/set` would make it true of the server.
+
+With push off and the app allowed, nothing reaches a third party beyond what the store
+knows about any installed app. That is why the app can be allowed by default and push
+cannot. Both switches are described in
+[admin-configuration.md](admin-configuration.md) once they exist, not before.
 
 ## Message notifications
 
@@ -161,6 +243,10 @@ One problem comes earlier: in an encrypted room the homeserver cannot tell a mes
 from a reaction or a call membership, nor see who is mentioned. It may ask for a push for
 each of them. *Mentions only* cannot be honoured by the server there, and a phone that
 buzzes for reactions will be muted. This needs an answer before the first version.
+
+A first version could push calls only. Messages would then notify as they do today, while
+Trapez is open. That avoids the noise problem, and it keeps the list of what is sent at
+its shortest.
 
 ## What the stores ask for
 
@@ -184,11 +270,13 @@ push library, so a build for it would need another way, such as
    joins, the native SDK connects, and a browser is at the other end of an encrypted
    call. They talk for ten minutes while a third person joins and leaves, so the keys
    change. Measure the time from Answer to the first sound.
-2. **Decide.** If the web client survives behind the lock screen, the shape above stands.
+2. **Decide.** Cost the native path before the prototype, so that a no means a known
+   price, not a stop. If the web client survives behind the lock screen, the shape above stands.
    If it does not, joining and key exchange have to be native too. The candidate is
    [matrix-rust-sdk](https://github.com/matrix-org/matrix-rust-sdk); whether it covers
    sticky memberships and call keys has to be checked before choosing it.
-3. **Threat model**, then the signal event and the gateway.
+3. **Threat model and the exact list of who learns what**, then the signal event, the
+   gateway and the two switches.
 4. **Make the session and the call media replaceable** in the client.
 5. **Reporting and blocking**, which the browser client gains from as well.
 6. **Android, then iPhone.** Android needs no Mac and is the easier place to find out
@@ -196,7 +284,11 @@ push library, so a build for it would need another way, such as
 
 ## Open decisions
 
-- Is a store app wanted at all, or is Web Push enough for now?
+- Is a store app wanted at all, or is Web Push enough for now? Peter's view: ringing
+  is what makes calls worth offering, so something more than Web Push.
+- Calls only in the first version, or messages too?
+- Which customers need the app forbidden, and is switching push off enough for most of
+  them?
 - Who publishes it, and who runs the gateway, for how many installations?
 - Is it acceptable that the homeserver learns of calls in encrypted rooms, if the
   operator chose it?
