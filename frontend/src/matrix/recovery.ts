@@ -332,10 +332,15 @@ export function explainRecoveryProblem(problem: RecoveryProblem): string {
       return t`Encryption is not running on this device, so there is nothing to set up yet. Open Trapez over https, or over the address localhost on this machine.`
     case 'wrong-password':
       return t`That is not your password. Setting up recovery asks for it because it changes who your account trusts.`
+    // One sentence for both on purpose, though the code tells them apart.
+    // Saying "a recovery key, but not this account's" confirms that what
+    // somebody typed is a real key; Peter wants a wrong key refused the same
+    // way whatever it is (test instance, 31 Dec 2026). The check digits that
+    // tell the two apart are public, so this hides nothing from anybody who
+    // can compute them; it is about not saying more than needed.
     case 'not-a-key':
-      return t`That recovery key is not right. Check for a missing or swapped character — the key is checked as a whole, so one wrong letter fails all of it.`
     case 'wrong-key':
-      return t`That is a recovery key, but not the one for this account. It may belong to another account, or recovery was set up again after it was written down: then only the newer key opens it.`
+      return t`That recovery key does not open this account's recovery. Check that no character is missing or swapped, and that it is the newest key for this account: if recovery was set up again, only the newer key works.`
     case 'no-recovery':
       return t`The server holds no recovery for this account, so there is nothing a key could open. Set recovery up again from a device that can still read your messages.`
     case 'unlock-failed':

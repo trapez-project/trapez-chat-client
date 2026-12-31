@@ -207,6 +207,16 @@ describe('ChatArea — the member list and the keyboard', () => {
     // Not dropped on the page as the list goes.
     expect(screen.getByTitle('Show members')).toHaveFocus()
   })
+
+  it('has a cross that closes a short list, like every other panel from the top bar', async () => {
+    const { user } = renderWithMatrix(<ChatArea />, inGeneral)
+    await user.click(screen.getByTitle('Show members'))
+    const list = screen.getByRole('region', { name: /^Members —/ })
+
+    await user.click(within(list).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByText(/^Members —/)).not.toBeInTheDocument()
+    expect(screen.getByTitle('Show members')).toHaveFocus()
+  })
 })
 
 describe('ChatArea — for people who do not see the screen', () => {
