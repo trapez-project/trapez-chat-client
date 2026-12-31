@@ -18,3 +18,12 @@
 - **A muted channel or conversation is marked in the channel list** with the same
   struck-through bell, and a screen reader hears *muted* after its name. Before, nothing
   in the list said that a channel would stay silent.
+
+### Fixed
+
+- **A settings panel from the channel header is no longer cut off at the bottom with large
+  text.** *Display*, *Read aloud*, *Privacy*, *Recovery* and *Device verification* assumed
+  the header was never taller than a few lines; at 200% text on a laptop, a channel with a
+  topic (or one more button, such as the new bell) made it taller, and the lower part of
+  the panel ran off the window. The panel now takes the room that is actually left below
+  the header and scrolls inside itself when that is not enough.

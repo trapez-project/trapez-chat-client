@@ -197,7 +197,9 @@ test.describe('Desktop notifications', () => {
     await page.getByRole('button', { name: 'Mute this channel' }).click()
     await expect(page.getByRole('button', { name: 'Unmute this channel' })).toBeVisible()
     // The channel list says so too, in words as well as with the bell.
-    await expect(page.getByRole('button', { name: new RegExp(`${channel}, muted`) })).toBeVisible()
+    // Chromium puts a space before the comma: the word is in a span of its
+    // own, positioned off screen, and it counts as a separate block.
+    await expect(page.getByRole('button', { name: new RegExp(`${channel}\\s*, muted`) })).toBeVisible()
 
     // Muting is a push rule on the account, not a note in this browser, so it
     // has to survive a reload — and would hold on another device too.
