@@ -266,10 +266,26 @@ cat > data/client-config.json <<'JSON'
     "default": "https://matrix.example.org"
   },
   "urlPreview": {
-    "enabled": true
+    "enabled": true,
+    "openRooms": "ask",
+    "domains": []
+  },
+  "readReceipts": {
+    "mode": "user",
+    "userDefault": false
+  },
+  "presence": {
+    "mode": "user",
+    "userDefault": true
   },
   "session": {
     "keepSignedIn": false
+  },
+  "readAloud": {
+    "enabled": true
+  },
+  "language": {
+    "default": "device"
   }
 }
 JSON
@@ -278,8 +294,13 @@ JSON
 Use your own `TRAPEZ_MATRIX_DOMAIN`. This is what the **Server** field is
 filled in with on the sign-in screen, so that nobody has to know the address.
 It is served uncached: edit the file, reload the page, done — no rebuild and no
-restart. The full list of settings is in
-[doc/admin-configuration.md](../admin-configuration.md).
+restart.
+
+These are all the settings there are, and apart from the address each stands at
+its default, so nothing changes until you change it. Look at `readReceipts` and
+`presence` before people sign in: whether colleagues see who has read what, and
+who is at their desk, is often something to agree with a works council first.
+[doc/admin-configuration.md](../admin-configuration.md) says what each one does.
 
 ### Two things about `session.keepSignedIn`
 

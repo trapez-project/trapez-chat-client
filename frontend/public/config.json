@@ -7,8 +7,19 @@
     "openRooms": "ask",
     "domains": []
   },
+  "readReceipts": {
+    "mode": "user",
+    "userDefault": false
+  },
+  "presence": {
+    "mode": "user",
+    "userDefault": true
+  },
   "session": {
     "keepSignedIn": false
+  },
+  "readAloud": {
+    "enabled": true
   },
   "language": {
     "default": "device"
