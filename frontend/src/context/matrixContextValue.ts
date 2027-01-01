@@ -343,7 +343,17 @@ export interface MatrixContextValue {
   dismissVerification: () => void
   /** A call ringing on this device, waiting to be answered. */
   incomingCall: IncomingCall | undefined
+  /**
+   * Starts or joins the call there. In a call somewhere else already, it asks
+   * first: `switchCallTo` is then set, and nothing else has happened yet.
+   */
   joinCall: (roomId: string) => Promise<void>
+  /** The room whose call is wanted while in another one, until answered. */
+  switchCallTo: string | null
+  /** Leaves the call this device is in, and joins the one wanted. */
+  confirmSwitchCall: () => Promise<void>
+  /** Stays in the call this device is in. */
+  cancelSwitchCall: () => void
   /** Joins the call that is ringing, and stops the ringing. */
   answerCall: () => Promise<void>
   /** Says no to the call that is ringing, so the caller knows. */

@@ -659,6 +659,40 @@ test.describe('Calls', () => {
     await expect(page.getByRole('button', { name: 'Leave call' })).toBeVisible()
   })
 
+  test('/call in another channel asks before it ends the call you are in', async ({ page }) => {
+    test.setTimeout(120_000)
+
+    const alice = await registerUser('callswitch')
+    const first = `first-${Date.now().toString(36)}`
+    const second = `second-${Date.now().toString(36)}`
+
+    await signIn(page, alice)
+    await createChannel(page, first)
+    await createChannel(page, second)
+    await openChannel(page, first)
+    await page.getByRole('button', { name: 'Start call' }).click()
+    await expect(callBar(page).getByRole('status')).toHaveText('Connected', { timeout: 30_000 })
+
+    await openChannel(page, second)
+    const box = page.getByPlaceholder(`Message #${second}`)
+    const question = page.getByRole('dialog', { name: 'You are already in a call' })
+
+    await box.fill('/call')
+    await box.press('Enter')
+    await expect(question).toContainText(first)
+    await question.getByRole('button', { name: 'Stay in this call' }).click()
+    await expect(question).toBeHidden()
+    await expect(callBar(page).getByRole('button', { name: first })).toBeVisible()
+    await expect(callBar(page).getByRole('status')).toHaveText('Connected')
+
+    await box.fill('/call')
+    await box.press('Enter')
+    await question.getByRole('button', { name: 'Leave and switch' }).click()
+    await expect(page.getByRole('button', { name: 'Leave call' })).toBeVisible({ timeout: 30_000 })
+    await expect(callBar(page).getByRole('status')).toHaveText('Connected', { timeout: 30_000 })
+    await expect(callBar(page).getByRole('button', { name: first })).toHaveCount(0)
+  })
+
   test('a camera switched on is seen as a moving picture on the other side', async ({
     browser,
   }) => {

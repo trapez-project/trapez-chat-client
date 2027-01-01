@@ -11,6 +11,7 @@ import { useReadState } from '../hooks/useReadState'
 import { useTimeline } from '../hooks/useTimeline'
 import { useTyping } from '../hooks/useTyping'
 import { useCall } from '../hooks/useCall'
+import { useSwitchCall } from '../hooks/useSwitchCall'
 import { useVerification } from '../hooks/useVerification'
 import { useDisplaySettings } from '../hooks/useDisplaySettings'
 import { useLanguage } from '../hooks/useLanguage'
@@ -120,13 +121,14 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
   // is looking at. Before the call's own work, which awaits; the browser only
   // takes the question during the click. See `askOnFirstCall`.
   const { joinCall: joinCallOnly, answerCall: answerCallOnly } = call
-  const joinCall = useCallback(
+  const joinCallNow = useCallback(
     (roomId: string) => {
       askForCallNotifications()
       return joinCallOnly(roomId)
     },
     [askForCallNotifications, joinCallOnly],
   )
+  const switchCall = useSwitchCall(call.callRoomId, joinCallNow)
   const answerCall = useCallback(() => {
     askForCallNotifications()
     return answerCallOnly()
@@ -221,7 +223,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         setTyping: typing.setTyping,
 
         ...call,
-        joinCall,
+        ...switchCall,
         answerCall,
 
         ...notifications,
