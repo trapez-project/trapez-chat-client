@@ -86,10 +86,47 @@ describe('ChatArea — older messages', () => {
       'disabled',
       true,
     )
-    expect(screen.getByRole('button', { name: 'Go to the beginning' })).toHaveProperty(
-      'disabled',
-      true,
-    )
+  })
+
+  it('takes a press on the beginning while a page is on its way, once', async () => {
+    // Reaching for the button scrolls to the top, and that sends for a page.
+    let arrive = (_fetched: boolean) => {}
+    const loadToStart = vi.fn(() => new Promise<boolean>((resolve) => { arrive = resolve }))
+    const { user } = renderWithMatrix(<ChatArea />, {
+      ...inGeneral,
+      canLoadOlder: true,
+      loadingOlder: true,
+      loadToStart,
+    })
+    const beginning = screen.getByRole('button', { name: 'Go to the beginning' })
+    expect(beginning).toHaveProperty('disabled', false)
+
+    await user.click(beginning)
+    expect(beginning).toHaveProperty('disabled', true)
+    await user.click(beginning)
+    expect(loadToStart).toHaveBeenCalledTimes(1)
+
+    // And the view goes there, rather than holding the place it was left at.
+    const log = screen.getByRole('log')
+    log.scrollTop = 300
+    await act(async () => arrive(true))
+    expect(log.scrollTop).toBe(0)
+    expect(beginning).toHaveProperty('disabled', false)
+  })
+
+  it('stays where it is when the beginning could not be fetched', async () => {
+    const { user } = renderWithMatrix(<ChatArea />, {
+      ...inGeneral,
+      canLoadOlder: true,
+      loadToStart: vi.fn().mockResolvedValue(false),
+    })
+    const log = screen.getByRole('log')
+    log.scrollTop = 300
+
+    await user.click(screen.getByRole('button', { name: 'Go to the beginning' }))
+
+    expect(log.scrollTop).toBe(300)
+    expect(screen.getByRole('button', { name: 'Go to the beginning' })).toHaveProperty('disabled', false)
   })
 })
 

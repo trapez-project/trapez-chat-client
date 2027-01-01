@@ -113,12 +113,43 @@ test.describe('Older messages', () => {
 
     await page.getByRole('button', { name: 'Go to the beginning' }).click()
 
-    await expect(timeline(page).getByText('line 001')).toBeVisible({ timeout: 20_000 })
+    await expect(timeline(page).getByText('line 001')).toBeInViewport({ timeout: 20_000 })
     // And the client says so, rather than leaving a button that fetches nothing.
     await expect(
       timeline(page).getByText('This is the beginning of the conversation.'),
     ).toBeVisible()
     await expect(page.getByRole('button', { name: 'Load earlier messages' })).toHaveCount(0)
+  })
+
+  test('pressed while scrolling has a page on its way, the button still takes you to the beginning', async ({ page, context }) => {
+    test.setTimeout(90_000)
+    const alice = await registerUser('hist')
+    const channel = uniqueName('pressed')
+    const roomId = await createPublicRoom(alice, channel)
+    for (const line of lines(120)) await postMessage(alice, roomId, line)
+
+    // Through the service worker, so on the context rather than on the page.
+    let release = () => {}
+    const held = new Promise<void>((resolve) => { release = resolve })
+    await context.route(/\/rooms\/[^/]+\/messages\?/, async (route) => {
+      await held
+      await route.continue()
+    })
+
+    await signIn(page, alice)
+    await openChannel(page, channel)
+    await expect(timeline(page).getByText('line 120')).toBeVisible({ timeout: 20_000 })
+
+    // What reaching for the button does: it scrolls up, and that fetches.
+    const beginning = page.getByRole('button', { name: 'Go to the beginning' })
+    await beginning.scrollIntoViewIfNeeded()
+    await expect(page.getByText('Loading earlier messages…')).toBeVisible()
+    await expect(beginning).toBeEnabled()
+    await beginning.click()
+    release()
+
+    // On the screen, not merely loaded somewhere above it.
+    await expect(timeline(page).getByText('line 001')).toBeInViewport({ timeout: 20_000 })
   })
 })
 
