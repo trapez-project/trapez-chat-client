@@ -23,7 +23,7 @@ const HOUR_MS = 60 * 60 * 1000
  * time is shown with its time zone, as every time in Trapez is.
  *
  * No latest time is set here. The server decides that (`max_event_delay_duration`,
- * a week as delivered), and when a time is too far off its answer says how
+ * 31 days as delivered), and when a time is too far off its answer says how
  * far it will go, which is said here in words.
  */
 export default function SchedulePicker({

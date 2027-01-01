@@ -75,5 +75,5 @@ experimental_features:
 
 # MatrixRTC leaves the call with a delayed event, so the membership goes away
 # when a browser is closed rather than lingering until it expires. "Send
-# later" schedules a message with one, up to a week ahead.
-max_event_delay_duration: 7d
+# later" schedules a message with one, up to a month ahead.
+max_event_delay_duration: 31d
