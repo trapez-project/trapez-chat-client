@@ -46,7 +46,7 @@ run in containers, so nothing is installed on the developer's machine.
   the poll runs or only at its end, ended by whoever started it. Every poll says that
   a vote is not anonymous ([how](doc/message-actions.md#polls))
 - **Send later**: the homeserver sends the message at the time chosen, tomorrow or Monday
-  morning or any time up to a week ahead, with no browser open; waiting messages can be
+  morning or any time up to a month ahead, with no browser open; waiting messages can be
   sent now, edited or deleted ([how](doc/message-actions.md#sending-later))
 - **Quick access** on Ctrl+K — go to a conversation or open a panel by a few letters of its
   name, or search for what was typed ([keys](doc/keyboard.md))

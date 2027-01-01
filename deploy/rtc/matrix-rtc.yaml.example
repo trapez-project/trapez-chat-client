@@ -59,8 +59,12 @@ experimental_features:
 # scheduled for later, so a browser that vanishes without saying goodbye does
 # not sit in the member list of a call that ended hours ago; that takes
 # seconds. And "Send later" in the message box hands the message to this
-# server to send at the chosen time, which is why the limit is a week: a
-# message written on Friday can go on Monday morning, after a holiday too.
-# Raise it to let people schedule further ahead; Trapez offers whatever this
-# allows and names the limit when a time is beyond it.
-max_event_delay_duration: 7d
+# server to send at the chosen time, which is why the limit is a month: "in
+# four weeks" and "on the first" both fit. Trapez offers whatever this allows
+# and names the limit when a time is beyond it.
+#
+# Two things grow with it. In an encrypted conversation a message is encrypted
+# when it is scheduled, so somebody who joins while it waits cannot read it.
+# And a message this server cannot send when its time comes, because its
+# author has left the conversation for instance, is dropped without a word.
+max_event_delay_duration: 31d
