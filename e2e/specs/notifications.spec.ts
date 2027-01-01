@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { registerUser, uniqueName } from '../fixtures/synapse'
+import { publicRoom, registerUser, uniqueName } from '../fixtures/synapse'
 import { createChannel, openChannel, sendMessage, signIn } from '../fixtures/app'
 
 /**
@@ -209,4 +209,43 @@ test.describe('Desktop notifications', () => {
     await expect(page.getByRole('button', { name: 'Unmute this channel' }))
       .toBeVisible({ timeout: 20_000 })
   })
+
+  for (const device of [
+    { name: 'a phone', width: 390, height: 844 },
+    { name: 'a laptop', width: 1280, height: 800 },
+  ]) {
+    test(`a mute the server refuses is taken back and said, on ${device.name}`, async ({ page, context }) => {
+      await page.setViewportSize({ width: device.width, height: device.height })
+      const user = await registerUser('mutefail')
+      const channel = uniqueName('refused')
+      await publicRoom(user, channel)
+
+      // On the context, because the request leaves through the service worker.
+      let refused = 0
+      await context.route(/\/pushrules\/global\/room\//, async (route) => {
+        if (route.request().method() !== 'PUT') return route.fallback()
+        refused += 1
+        await route.fulfill({ status: 500, json: { errcode: 'M_UNKNOWN', error: 'refused' } })
+      })
+
+      await signIn(page, user)
+      await openChannel(page, channel)
+      await page.getByRole('button', { name: 'Mute this channel' }).click()
+
+      const message = page.getByRole('alert').filter({ hasText: 'Could not mute.' })
+      await expect(message).toBeVisible({ timeout: 20_000 })
+      await expect(page.getByRole('button', { name: 'Mute this channel' })).toBeVisible()
+      expect(refused).toBeGreaterThan(0)
+
+      // All of it on screen, and nothing drawn over any corner of it.
+      const covered = await message.evaluate((element) => {
+        const box = element.getBoundingClientRect()
+        return [
+          [box.left + 8, box.top + 4], [box.right - 8, box.top + 4],
+          [box.left + 8, box.bottom - 4], [box.right - 8, box.bottom - 4],
+        ].filter(([x, y]) => document.elementFromPoint(x, y) !== element)
+      })
+      expect(covered).toEqual([])
+    })
+  }
 })

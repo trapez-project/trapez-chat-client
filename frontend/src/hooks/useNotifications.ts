@@ -2,13 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { MatrixEventEvent, RoomEvent } from 'matrix-js-sdk'
 import type { MatrixClient, MatrixEvent, Room } from 'matrix-js-sdk'
-import {
-  mutedRoomIds as readMutedRoomIds,
-  setRoomMuted as writeRoomMuted,
-  shouldNotify,
-} from '@trapez-project/matrix-core'
+import { shouldNotify } from '@trapez-project/matrix-core'
 import type { NotificationMode, SessionStore } from '@trapez-project/matrix-core'
 import { arrivedEncrypted } from '../matrix/crypto'
+import { useMutedRooms } from './useMutedRooms'
 import { browserStore } from '../utils/browserStore'
 import { notificationText, readableContent } from '../utils/notificationText'
 
@@ -159,7 +156,7 @@ export function useNotifications(
 ) {
   const [permission, setPermission] = useState<NotificationPermissionState>(currentPermission)
   const [mode, setMode] = useState<NotificationMode>(readMode)
-  const [mutedRoomIds, setMutedRoomIds] = useState<string[]>([])
+  const { mutedRoomIds, setRoomMuted } = useMutedRooms(clientRef, options.currentUserId)
 
   // The timeline handler is registered once per session and outlives every
   // render, so everything it reads has to come through a ref.
@@ -180,27 +177,6 @@ export function useNotifications(
       window.removeEventListener('blur', onBlur)
     }
   }, [])
-
-  /** Which rooms the account has muted, as push rules on the homeserver. */
-  const refreshMuted = useCallback(async () => {
-    const client = clientRef.current
-    if (!client) {
-      setMutedRoomIds([])
-      return
-    }
-    try {
-      setMutedRoomIds(readMutedRoomIds(await client.getPushRules()))
-    } catch {
-      // An account whose push rules cannot be read is not a muted account,
-      // and nothing here is worth interrupting the person for.
-      setMutedRoomIds([])
-    }
-  }, [clientRef])
-
-  // Signing in reads the account's push rules; signing out clears them.
-  useEffect(() => {
-    refreshMuted()
-  }, [options.currentUserId, refreshMuted])
 
   // Listening to what arrives. Registered on sign-in, taken down on sign-out.
   useEffect(() => {
@@ -346,21 +322,6 @@ export function useNotifications(
     setMode('none')
     browserStore.set(PREFERENCE_KEY, 'none')
   }, [])
-
-  const setRoomMuted = useCallback(
-    async (roomId: string, muted: boolean) => {
-      const client = clientRef.current
-      if (!client) return
-      // Shown immediately, then confirmed: a mute that waits for a round trip
-      // feels broken, and the room is already quiet locally either way.
-      setMutedRoomIds((current) =>
-        muted ? [...new Set([...current, roomId])] : current.filter((id) => id !== roomId),
-      )
-      await writeRoomMuted(client, roomId, muted)
-      await refreshMuted()
-    },
-    [clientRef, refreshMuted],
-  )
 
   return {
     notificationPermission: permission,

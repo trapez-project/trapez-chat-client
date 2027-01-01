@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom/vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import ChannelBell from './ChannelBell'
 import CommandPalette from './CommandPalette'
 import PaletteProvider from '../palette/PaletteProvider'
@@ -43,6 +43,19 @@ describe('ChannelBell', () => {
     await user.click(screen.getByRole('button', { name: 'Unmute this channel' }))
 
     expect(matrix.setRoomMuted).toHaveBeenCalledWith(general.roomId, false)
+  })
+
+  it('says so when the server did not take it, until it is tried again', async () => {
+    const { matrix, user } = renderWithMatrix(<ChannelBell roomId={general.roomId} />, {
+      rooms: [general],
+    })
+    vi.mocked(matrix.setRoomMuted).mockRejectedValueOnce(new Error('offline'))
+
+    await user.click(screen.getByRole('button', { name: 'Mute this channel' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not mute.')
+
+    await user.click(screen.getByRole('button', { name: 'Mute this channel' }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('says the state in its words alone, with no pressed state on top', () => {

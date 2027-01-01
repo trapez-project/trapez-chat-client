@@ -568,7 +568,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
                 On a phone the group takes what is left beside the back button
                 and the name is shortened, instead of the name dropping to a
                 line of its own and leaving the "#" behind. */}
-            <div className="flex min-w-0 grow basis-0 items-center gap-2 sm:grow-0 sm:basis-auto">
+            <div className="relative flex min-w-0 grow basis-0 items-center gap-2 sm:grow-0 sm:basis-auto">
               {room.isPrivate ? (
                 <svg role="img" aria-label={t`Private channel`} className="h-4 w-4 shrink-0 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
@@ -586,7 +586,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
                   which on a phone start a line of their own and are crowded
                   there already: here it takes its room from the name, which
                   is shortened anyway, so the header gains no line. */}
-              <ChannelBell roomId={room.roomId} />
+              <ChannelBell key={room.roomId} roomId={room.roomId} />
             </div>
             {/* On a phone, everything else starts on the next line: an item a
                 whole line wide is how a wrapping row is told to break. */}
