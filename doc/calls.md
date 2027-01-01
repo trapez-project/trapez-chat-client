@@ -987,8 +987,8 @@ checklist somebody walks through, not a claim.
 
 A dash means that nobody has written down a result, not that the browser was
 never used. Trapez has been tested on our test instance with Chrome on Linux,
-Chrome and Safari on a Mac, and Chrome on an iPhone, without going through this
-table row by row. Firefox and Safari on iOS are still to come.
+and with Chrome and Safari on both a Mac and an iPhone, without going through
+this table row by row. Firefox is still to come.
 
 | Browser | Voice call | Camera | Blur | Screen | Device pickers | Encrypted call | Notes |
 |---|---|---|---|---|---|---|---|
