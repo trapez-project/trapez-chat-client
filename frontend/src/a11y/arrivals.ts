@@ -1,7 +1,9 @@
 import { plural, t } from '@lingui/core/macro'
 import { CALL_ENTRY } from '../matrix/timeline'
 import { POLL_ENTRY } from '../matrix/polls'
+import { reminderText } from '../matrix/reminders'
 import { attachmentSentence, unreadableSentence } from './speech'
+
 /**
  * What a screen reader is told when messages arrive in the open conversation.
  *
@@ -24,6 +26,8 @@ export interface Arrival {
   timestamp: number
   fileName?: string
   unreadable?: 'no-key'
+  /** Set on a reminder, which comes in the person's own name. */
+  reminder?: object
 }
 
 /** Longer than this, a message is cut short; the rest is in the timeline. */
@@ -49,7 +53,8 @@ const SETTLING_MS = 1500
  * one have in common. That rules out what should not be announced: older
  * history fetched by scrolling up lands *before* it, and a list replaced
  * wholesale — another room — has nothing in common with the last one. Your
- * own messages are left out; you know what you just said.
+ * own messages are left out; you know what you just said. A reminder is yours
+ * too, and is not left out: it was set long before it arrives.
  *
  * An empty previous list has nothing in common with anything, and means one
  * of two things: a room whose history is still loading, or a room nobody had
@@ -68,7 +73,8 @@ export function arrivedSince(
   // A ring is left in the channel as a line of its own (CALL_ENTRY), with no
   // body. It is not a message to announce: the panel that rings says who is
   // calling, and "Anna:" followed by nothing would be all this could add.
-  const fromOthers = (message: Arrival) => message.sender !== me && message.msgtype !== CALL_ENTRY
+  const fromOthers = (message: Arrival) =>
+    (message.sender !== me || message.reminder !== undefined) && message.msgtype !== CALL_ENTRY
 
   if (previous.length === 0) {
     if (now - openedAt < SETTLING_MS) return []
@@ -104,6 +110,7 @@ function shortened(text: string): string {
 function announceOne(message: Arrival): string {
   const name = spokenName(message)
   if (message.unreadable) return unreadableSentence(name)
+  if (message.reminder) return shortened(reminderText(message.body))
   const attachment = attachmentSentence(name, message.msgtype, message.fileName)
   if (attachment) return attachment
   if (message.msgtype === 'm.emote') return `${name} ${shortened(message.body)}`

@@ -48,6 +48,22 @@ describe('notificationText', () => {
     expect(text.body).toBe('New message from Anna')
   })
 
+  it('gives a reminder’s words without its address', () => {
+    const event = fakeEvent({
+      type: 'm.room.message',
+      sender: '@me:example.org',
+      content: {
+        msgtype: 'm.text',
+        body: 'Reminder: message from Anna in general\nthe lift is stuck\nhttps://chat.example.org/#/room/a/b',
+        'chat.trapez.reminder': { room_id: '!a:b', event_id: '$c' },
+      },
+    })
+    expect(notificationText({ event, roomName: 'Empty room', senderName: 'Me' })).toEqual({
+      title: 'Note to self',
+      body: 'Reminder: message from Anna in general\nthe lift is stuck',
+    })
+  })
+
   it('says what kind of attachment came, with its name', () => {
     const say = (msgtype: string, body: string) =>
       notificationText({ event: attachment(msgtype, body), roomName: 'general', senderName: 'Anna' }).body

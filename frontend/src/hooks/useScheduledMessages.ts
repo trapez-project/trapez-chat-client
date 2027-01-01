@@ -6,12 +6,21 @@ import {
   cancelScheduled as cancelOnServer,
   listScheduled,
   rateLimitWait,
-  scheduleText,
+  scheduleContent as scheduleOnServer,
   sendScheduledNow as sendNowOnServer,
 } from '../matrix/scheduled'
 import type { ScheduledMessage } from '../matrix/scheduled'
 import { readCopies, withCopies, writeCopies } from '../matrix/scheduledCopies'
+import { textContent } from '../matrix/messages'
 import type { OutgoingPreview } from '../matrix/messages'
+import { reminderOf } from '../matrix/reminders'
+
+/** Hands a message whose content is already made to the server, for later. */
+export type ScheduleContent = (
+  roomId: string,
+  content: Record<string, unknown> & { body: string },
+  sendAt: number,
+) => Promise<void>
 
 export interface ScheduledControl {
   /** Whether this homeserver can hold a message and send it later. */
@@ -20,6 +29,7 @@ export interface ScheduledControl {
   scheduled: ScheduledMessage[]
   /** Rejects with the server's error; `delayLimit` reads a time too far off. */
   scheduleMessage: (roomId: string, body: string, sendAt: number, preview?: OutgoingPreview) => Promise<void>
+  scheduleContent: ScheduleContent
   cancelScheduled: (delayId: string) => Promise<void>
   sendScheduledNow: (delayId: string) => Promise<void>
 }
@@ -105,22 +115,34 @@ export function useScheduledMessages(
     }
   }, [supported, scheduled, refresh])
 
-  const scheduleMessage = useCallback(
-    async (roomId: string, body: string, sendAt: number, preview?: OutgoingPreview) => {
+  const scheduleContent = useCallback<ScheduleContent>(
+    async (roomId, content, sendAt) => {
       const client = clientRef.current
       if (!client || !userId) throw new Error('Not signed in')
       generation.current++
-      const delayId = await scheduleText(client, roomId, body, sendAt, preview ? { preview } : {})
+      const delayId = await scheduleOnServer(client, roomId, content, sendAt)
+      const { body } = content
+      const reminder = reminderOf(content) ? { reminder: true } : {}
       const copies = readCopies(userId, localStorage)
-      copies[delayId] = { roomId, body, sendAt, savedAt: Date.now() }
+      copies[delayId] = { roomId, body, sendAt, savedAt: Date.now(), ...reminder }
       writeCopies(userId, copies, localStorage)
       // Shown at once, before the server's list confirms it.
       setScheduled((list) =>
-        [...list, { delayId, roomId, sendAt, body, encrypted: false }].sort((a, b) => a.sendAt - b.sendAt),
+        [...list, { delayId, roomId, sendAt, body, encrypted: false, ...reminder }].sort((a, b) => a.sendAt - b.sendAt),
       )
       void refresh()
     },
     [clientRef, userId, refresh],
+  )
+
+  const scheduleMessage = useCallback(
+    async (roomId: string, body: string, sendAt: number, preview?: OutgoingPreview) => {
+      const client = clientRef.current
+      if (!client) throw new Error('Not signed in')
+      const content = await textContent(client, roomId, body, preview ? { preview } : {})
+      await scheduleContent(roomId, { ...content, body }, sendAt)
+    },
+    [clientRef, scheduleContent],
   )
 
   /** Takes it out of the list and this browser's copies, then asks again. */
@@ -159,5 +181,5 @@ export function useScheduledMessages(
     [clientRef, settle],
   )
 
-  return { canSchedule: supported, scheduled, scheduleMessage, cancelScheduled, sendScheduledNow }
+  return { canSchedule: supported, scheduled, scheduleMessage, scheduleContent, cancelScheduled, sendScheduledNow }
 }

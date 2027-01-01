@@ -81,6 +81,12 @@ describe('withCopies', () => {
     expect(withCopies([], { stale: { roomId: ROOM, body: 'x', sendAt: 9e9, savedAt: now - 10 * 60_000 } }, now).keep).toEqual({})
   })
 
+  it('drops a new copy once its time has come and the server no longer lists it: it was sent', () => {
+    const now = 1_000_000
+    const sent = { roomId: ROOM, body: 'in a minute', sendAt: now - 2_000, savedAt: now - 62_000 }
+    expect(withCopies([], { sent }, now)).toEqual({ list: [], keep: {} })
+  })
+
   it('lists the soonest first', () => {
     const { list } = withCopies(
       [waiting({ delayId: 'late', sendAt: 300, body: 'b', encrypted: false }), waiting({ delayId: 'soon', sendAt: 100, body: 'a', encrypted: false })],

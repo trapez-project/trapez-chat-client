@@ -44,6 +44,18 @@ describe('ScheduledMessages', () => {
     expect(onEdit).toHaveBeenCalledWith('Good morning, all')
   })
 
+  it('shows a reminder without its address, and offers no editing of it', () => {
+    renderWithMatrix(<ScheduledMessages onEdit={vi.fn()} />, {
+      currentRoomId: HERE,
+      scheduled: [waiting({ reminder: true, body: 'Reminder: your note\nbuy milk\nhttps://chat.example.org/#/room/a/b' })],
+    })
+    const list = screen.getByRole('region', { name: 'Scheduled messages' })
+    expect(list).toHaveTextContent('Reminder: your note buy milk')
+    expect(list).not.toHaveTextContent('https://')
+    expect(screen.queryByRole('button', { name: /^Edit/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /^Delete/ })).toBeInTheDocument()
+  })
+
   it('asks before deleting one, and can keep it', async () => {
     const { matrix, user } = renderWithMatrix(<ScheduledMessages onEdit={vi.fn()} />, { currentRoomId: HERE, scheduled: [waiting()] })
     await user.click(screen.getByRole('button', { name: 'Delete: Good morning, all' }))

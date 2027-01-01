@@ -16,6 +16,7 @@ import {
   tallyPoll,
   textOf,
 } from './polls'
+import { reminderOf } from './reminders'
 
 /**
  * Turning a room's timeline into messages.
@@ -107,6 +108,7 @@ function toMessage(
     | undefined
   const encrypted = encryptedFileOf(content)
   const linkPreviews = bundledPreviewsOf(content)
+  const reminder = reminderOf(content)
 
   return {
     eventId: event.getId() ?? '',
@@ -132,6 +134,7 @@ function toMessage(
     fileUrl: (content.url as string | undefined) ?? encrypted?.url,
     ...(encrypted ? { fileEncryption: encrypted } : {}),
     ...(linkPreviews ? { linkPreviews } : {}),
+    ...(reminder ? { reminder } : {}),
     fileName:
       (content.filename as string | undefined) ??
       (content.body as string | undefined),
@@ -634,7 +637,8 @@ export interface ReadMarker {
  * The marker is one. The other is the person's own message: nobody writes
  * into a conversation without having seen what is above it, and a client that
  * ignores this shows "12 new messages" to somebody who has just answered all
- * twelve.
+ * twelve. A reminder is no such sign: it is sent in the person's name by the
+ * server, at a time they may not be looking.
  */
 export function lastReadIndex(
   messages: MatrixMessage[],
@@ -655,7 +659,7 @@ export function lastReadIndex(
   let fromOurselves = -1
   if (currentUserId) {
     for (let i = 0; i < messages.length; i++) {
-      if (messages[i].sender === currentUserId) fromOurselves = i
+      if (messages[i].sender === currentUserId && !messages[i].reminder) fromOurselves = i
     }
   }
 

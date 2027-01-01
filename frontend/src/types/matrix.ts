@@ -66,13 +66,24 @@ export interface PollRecord {
   canEnd: boolean
 }
 
+/** The message a reminder is about. */
+export interface ReminderTarget {
+  roomId: string
+  eventId: string
+}
+
 /**
  * A message as the interface draws it: the library's, and for a call's ring,
  * what became of it, and for a poll, how the voting stands. The client's own
  * addition, because the library's messages are what people wrote, and a
  * ring is not.
  */
-export type MatrixMessage = LibraryMessage & { call?: CallRecord; poll?: PollRecord }
+export type MatrixMessage = LibraryMessage & {
+  call?: CallRecord
+  poll?: PollRecord
+  /** Set on a reminder: the message it is about. See `matrix/reminders.ts`. */
+  reminder?: ReminderTarget
+}
 
 /** Where the interface is: still looking, signed out, or signed in. */
 export type LoginState = 'loading' | 'logged_out' | 'logged_in'

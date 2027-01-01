@@ -516,6 +516,10 @@ msgstr "As this device reads it, decrypted"
 msgid "Asked for because this changes which devices your account trusts."
 msgstr "Asked for because this changes which devices your account trusts."
 
+#: src/components/SchedulePicker.tsx
+msgid "At the time you choose, a link to this message arrives in your Note to self."
+msgstr "At the time you choose, a link to this message arrives in your Note to self."
+
 #: src/components/MessageInput.tsx
 msgid "Attach file"
 msgstr "Attach file"
@@ -1099,6 +1103,10 @@ msgstr "Go to message"
 msgid "Go to the beginning"
 msgstr "Go to the beginning"
 
+#: src/matrix/reminders.ts
+msgid "Go to the message"
+msgstr "Go to the message"
+
 #: src/components/MessageBubble.tsx
 msgid "Go to the message from {repliedSender} that this replies to"
 msgstr "Go to the message from {repliedSender} that this replies to"
@@ -1194,6 +1202,10 @@ msgstr "in #{roomName}"
 #: src/components/PreviewDomainsSettings.tsx
 msgid "In an encrypted conversation a link shows a button first, and its preview is fetched only when somebody presses it. In conversations that are not encrypted, every link shows its preview without asking. Your administrator has set it so."
 msgstr "In an encrypted conversation a link shows a button first, and its preview is fetched only when somebody presses it. In conversations that are not encrypted, every link shows its preview without asking. Your administrator has set it so."
+
+#: src/components/SchedulePicker.tsx
+msgid "In an hour"
+msgstr "In an hour"
 
 #: src/components/call/CallBar.tsx
 msgid "In this call"
@@ -1657,6 +1669,7 @@ msgstr "Not now"
 #: src/components/ChannelSidebar.tsx
 #: src/components/sidebar/SelfItem.tsx
 #: src/context/MatrixContext.tsx
+#: src/utils/notificationText.ts
 msgid "Note to self"
 msgstr "Note to self"
 
@@ -2005,6 +2018,34 @@ msgstr "Reloading ends your call."
 msgid "Reloading signs you out, because this version changes how Trapez holds your sign-in."
 msgstr "Reloading signs you out, because this version changes how Trapez holds your sign-in."
 
+#: src/components/SchedulePicker.tsx
+msgid "Remind me"
+msgstr "Remind me"
+
+#: src/components/MessageBubble.tsx
+msgid "Remind me about this message"
+msgstr "Remind me about this message"
+
+#: src/components/MessageBubble.tsx
+msgid "Reminder set for {reminderTime}. Until then it is listed in your Note to self."
+msgstr "Reminder set for {reminderTime}. Until then it is listed in your Note to self."
+
+#: src/matrix/reminders.ts
+msgid "Reminder: message from {sender}"
+msgstr "Reminder: message from {sender}"
+
+#: src/matrix/reminders.ts
+msgid "Reminder: message from {sender} in {roomName}"
+msgstr "Reminder: message from {sender} in {roomName}"
+
+#: src/matrix/reminders.ts
+msgid "Reminder: your message in {roomName}"
+msgstr "Reminder: your message in {roomName}"
+
+#: src/matrix/reminders.ts
+msgid "Reminder: your note"
+msgstr "Reminder: your note"
+
 #: src/components/PreviewDomainsSettings.tsx
 msgid "Remove"
 msgstr "Remove"
@@ -2183,6 +2224,10 @@ msgstr "Set by your administrator, for everybody here"
 msgid "Set by your administrator. You cannot change this here."
 msgstr "Set by your administrator. You cannot change this here."
 
+#: src/components/SchedulePicker.tsx
+msgid "Set reminder"
+msgstr "Set reminder"
+
 #: src/components/RecoverySettings.tsx
 #: src/components/Welcome.tsx
 msgid "Set up recovery"
@@ -2191,6 +2236,10 @@ msgstr "Set up recovery"
 #: src/components/RecoverySettings.tsx
 msgid "Setting up…"
 msgstr "Setting up…"
+
+#: src/components/SchedulePicker.tsx
+msgid "Setting…"
+msgstr "Setting…"
 
 #: src/components/MessageInput.tsx
 msgid "Several people are typing…"
@@ -2541,6 +2590,10 @@ msgstr "The poll has ended. Top answer: {result}"
 #: src/components/MessageBubble.tsx
 msgid "The recording could not be loaded."
 msgstr "The recording could not be loaded."
+
+#: src/components/SchedulePicker.tsx
+msgid "The reminder could not be set. Try again."
+msgstr "The reminder could not be set. Try again."
 
 #: src/matrix/verification.ts
 msgid "The request could not be sent. Try again, and if it keeps failing, tell whoever runs the server."
@@ -2982,6 +3035,10 @@ msgstr "Unpin this message"
 msgid "unread latest arrived"
 msgstr "unread latest arrived"
 
+#: src/components/SchedulePicker.tsx
+msgid "Until then the text is kept in this browser, so you can see it there. Signing out deletes that copy, not the reminder."
+msgstr "Until then the text is kept in this browser, so you can see it there. Signing out deletes that copy, not the reminder."
+
 #: src/components/MessageInput.tsx
 msgid "Uploading…"
 msgstr "Uploading…"
@@ -3262,6 +3319,10 @@ msgstr "Your name"
 #: src/components/ChannelSidebar.tsx
 msgid "Your note could not be opened. Try again."
 msgstr "Your note could not be opened. Try again."
+
+#: src/matrix/reminders.ts
+msgid "Your note to self is not ready yet. Try again in a moment."
+msgstr "Your note to self is not ready yet. Try again in a moment."
 
 #: src/components/RecoverySettings.tsx
 msgid "Your password"

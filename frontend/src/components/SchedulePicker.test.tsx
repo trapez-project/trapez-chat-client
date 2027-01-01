@@ -27,6 +27,18 @@ describe('SchedulePicker', () => {
     expect(screen.getByRole('radio', { name: /Monday morning/ }).closest('label')).toHaveTextContent(/Monday, January 4.*08:00/)
   })
 
+  it('offers an hour from now for a reminder, and not for a message', async () => {
+    const message = renderPicker()
+    expect(screen.queryByRole('radio', { name: /In an hour/ })).toBeNull()
+    message.unmount()
+
+    const { user, onSchedule } = renderPicker({ reminder: true })
+    expect(screen.getByRole('dialog', { name: 'Remind me' })).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: /In an hour/ }))
+    await user.click(screen.getByRole('button', { name: 'Set reminder' }))
+    expect(onSchedule).toHaveBeenCalledWith(new Date(2026, 11, 30, 22, 30).getTime())
+  })
+
   it('does not warn of people who join where nobody does', () => {
     renderPicker({ encrypted: true, onlyMe: true })
     expect(screen.queryByText(/Somebody who joins/)).toBeNull()

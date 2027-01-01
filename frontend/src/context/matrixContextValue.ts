@@ -233,6 +233,8 @@ export interface MatrixContextValue {
   canSchedule: boolean
   scheduled: ScheduledMessage[]
   scheduleMessage: (roomId: string, body: string, sendAt: number, preview?: OutgoingPreview) => Promise<void>
+  /** Sends a reminder of a message to the note to self, later. See `matrix/reminders.ts`. */
+  scheduleReminder: (message: MatrixMessage, sendAt: number) => Promise<void>
   cancelScheduled: (delayId: string) => Promise<void>
   sendScheduledNow: (delayId: string) => Promise<void>
   /** Finds messages, through the homeserver. */

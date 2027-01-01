@@ -63,6 +63,20 @@ describe('useScheduledMessages', () => {
     expect(result.current.scheduled).toEqual([])
   })
 
+  it('remembers that what waits is a reminder, which an encrypted room’s server cannot say', async () => {
+    const { client, ref } = aClient()
+    const { result } = renderHook(() => useScheduledMessages(ref, ME, true))
+    await waitFor(() => expect(result.current.canSchedule).toBe(true))
+    const content = { body: 'Reminder', 'chat.trapez.reminder': { room_id: ROOM, event_id: '$e' } }
+    client._unstable_getDelayedEvents.mockResolvedValue({
+      scheduled: [{ delay_id: 'new', room_id: ROOM, type: 'm.room.encrypted', content: {}, delay: 10, running_since: 0 }],
+    })
+
+    await act(() => result.current.scheduleContent(ROOM, content, Date.now() + 60 * 60_000))
+    await waitFor(() => expect(client._unstable_getDelayedEvents).toHaveBeenCalledTimes(2))
+    expect(result.current.scheduled).toMatchObject([{ delayId: 'new', reminder: true }])
+  })
+
   it('asks again when the server says it was asked too often', async () => {
     const { client, ref } = aClient([
       { delay_id: 'open', room_id: ROOM, type: 'm.room.message', content: { body: 'hello' }, delay: 10, running_since: 0 },

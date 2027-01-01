@@ -99,6 +99,15 @@ describe('ChannelSidebar', () => {
       expect(matrix.openSelfRoom).not.toHaveBeenCalled()
     })
 
+    it('counts the reminders that have come, and not while it is open', () => {
+      const unreadCountFor = (roomId: string) => (roomId === self.roomId ? 2 : 0)
+      const closed = renderWithMatrix(<ChannelSidebar />, { dmRooms: [self], unreadCountFor })
+      expect(screen.getByRole('button', { name: 'Note to self, 2 unread messages' })).toBeInTheDocument()
+      closed.unmount()
+      renderWithMatrix(<ChannelSidebar />, { dmRooms: [self], currentRoomId: self.roomId, unreadCountFor })
+      expect(screen.getByRole('button', { name: 'Note to self' })).toBeInTheDocument()
+    })
+
     it('waits for the first sync, before which an existing one is not known', () => {
       renderWithMatrix(<ChannelSidebar />, { synced: false })
       expect(screen.queryByRole('button', { name: 'Note to self' })).toBeNull()

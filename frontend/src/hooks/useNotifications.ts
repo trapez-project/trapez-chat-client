@@ -8,6 +8,7 @@ import { arrivedEncrypted } from '../matrix/crypto'
 import { useMutedRooms } from './useMutedRooms'
 import { browserStore } from '../utils/browserStore'
 import { notificationText, readableContent } from '../utils/notificationText'
+import { reminderOf } from '../matrix/reminders'
 
 /**
  * Desktop notifications, raised by this browser and nobody else.
@@ -138,6 +139,23 @@ function readMode(): NotificationMode {
   return stored === 'all' || stored === 'mentions' ? stored : 'none'
 }
 
+/**
+ * Whether a message is announced: the library's rules, and one exception.
+ *
+ * Nobody is notified of what they wrote themselves. A reminder comes in the
+ * person's own name too, but it is there to be noticed, so it is announced
+ * under "mentions only" as well, unless its conversation is on screen.
+ */
+export function isAnnounced(
+  event: Parameters<typeof shouldNotify>[0],
+  context: Parameters<typeof shouldNotify>[1],
+): boolean {
+  if (event.sender === context.me.userId && reminderOf(event.content)) {
+    return context.mode !== 'none' && !(context.openRoomId === event.roomId && context.focused !== false)
+  }
+  return shouldNotify(event, context)
+}
+
 export interface NotificationOptions {
   /** Who is signed in. Also what says the client is ready to listen. */
   currentUserId: string | null
@@ -206,7 +224,7 @@ export function useNotifications(
       // would mean a burst of notifications about yesterday on every reload.
       if (event.getTs() < startedAt) return
 
-      const decision = shouldNotify(
+      const decision = isAnnounced(
         {
           type: event.getType(),
           roomId: room.roomId,
@@ -236,8 +254,9 @@ export function useNotifications(
         const notification = new Notification(title, {
           body,
           // One per room: a conversation that is going quickly should replace
-          // its own notification rather than stack twenty of them.
-          tag: room.roomId,
+          // its own notification rather than stack twenty of them. Except
+          // reminders: two set for Monday at eight are two things to do.
+          tag: reminderOf(readableContent(event)) ? (eventId ?? room.roomId) : room.roomId,
         })
         notification.onclick = () => {
           window.focus()

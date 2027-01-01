@@ -7,7 +7,7 @@ import { delayLimit } from '../matrix/scheduled'
 import { plainError } from '../utils/plainError'
 import { SOONEST_MS, fromLocalInput, nextWeekdayAt, toLocalInput, tomorrowAt } from '../utils/scheduleTimes'
 
-type Choice = 'tomorrow' | 'monday' | 'other'
+type Choice = 'hour' | 'tomorrow' | 'monday' | 'other'
 
 const MORNING = 8
 const MONDAY = 1
@@ -22,6 +22,9 @@ const HOUR_MS = 60 * 60 * 1000
  * in the evening or at the weekend, read when the working day starts. Every
  * time is shown with its time zone, as every time in Trapez is.
  *
+ * Also where a reminder's time is chosen (`reminder`), which adds an hour
+ * from now: a message to others is rarely meant for that, a reminder often.
+ *
  * No latest time is set here. The server decides that (`max_event_delay_duration`,
  * 31 days as delivered), and when a time is too far off its answer says how
  * far it will go, which is said here in words.
@@ -31,6 +34,7 @@ export default function SchedulePicker({
   onSchedule,
   encrypted,
   onlyMe = false,
+  reminder = false,
   now = () => new Date(),
 }: {
   onClose: () => void
@@ -40,10 +44,13 @@ export default function SchedulePicker({
   encrypted: boolean
   /** Whether nobody else is in it, so nobody can join too late to read it. */
   onlyMe?: boolean
+  /** Whether what is sent is a reminder to oneself rather than a message. */
+  reminder?: boolean
   now?: () => Date
 }) {
   const { t, i18n } = useLingui()
   const [start] = useState(now)
+  const hour = new Date(start.getTime() + HOUR_MS)
   const tomorrow = tomorrowAt(start, MORNING)
   const monday = nextWeekdayAt(start, MONDAY, MORNING)
   // On a Sunday, tomorrow is Monday: one choice, not the same one twice.
@@ -65,6 +72,7 @@ export default function SchedulePicker({
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
   function chosen(): Date | null {
+    if (choice === 'hour') return hour
     if (choice === 'tomorrow') return tomorrow
     if (choice === 'monday') return monday
     return fromLocalInput(other)
@@ -87,9 +95,11 @@ export default function SchedulePicker({
       setBusy(false)
       const limit = delayLimit(err)
       if (limit === null) {
-        setProblem(plainError(err, t`The message could not be scheduled. Try again.`, {
-          words: { M_FORBIDDEN: t`You are not allowed to send messages here.` },
-        }))
+        setProblem(reminder
+          ? plainError(err, t`The reminder could not be set. Try again.`)
+          : plainError(err, t`The message could not be scheduled. Try again.`, {
+              words: { M_FORBIDDEN: t`You are not allowed to send messages here.` },
+            }))
       } else if (limit >= DAY_MS) {
         const days = Math.floor(limit / DAY_MS)
         setProblem(
@@ -114,26 +124,40 @@ export default function SchedulePicker({
     }
   }
 
+  const title = reminder ? t`Remind me` : t`Send later`
   const option = 'flex items-start gap-3 rounded-lg px-3 py-2 ring-1 ring-gray-700 has-[:checked]:ring-purple-400'
 
   return (
     <Dialog
       onClose={onClose}
-      label={t`Send later`}
+      label={title}
       panelClassName="w-[28rem] max-w-[92vw] max-h-[90dvh] overflow-y-auto rounded-xl bg-gray-800 p-5 shadow-2xl ring-1 ring-gray-700"
     >
       {/* `noValidate`: a time already past is explained below, in Trapez's
           words and language, rather than in the browser's bubble. `min`
           still keeps the browser's date picker from offering one. */}
       <form onSubmit={handleSubmit} noValidate className="text-sm text-gray-100">
-        <PanelHeader title={<Trans>Send later</Trans>} onClose={onClose} />
+        <PanelHeader title={title} onClose={onClose} />
         <p className="mt-1 text-xs text-gray-300">
-          <Trans>The server sends it at the time you choose, even if none of your devices is
-          online then.</Trans>
+          {reminder ? (
+            <Trans>At the time you choose, a link to this message arrives in your Note to self.</Trans>
+          ) : (
+            <Trans>The server sends it at the time you choose, even if none of your devices is
+            online then.</Trans>
+          )}
         </p>
 
         <fieldset className="mt-3 space-y-2">
           <legend className="sr-only"><Trans>When</Trans></legend>
+          {reminder && (
+            <label className={option}>
+              <input type="radio" name="when" className="mt-1" checked={choice === 'hour'} onChange={() => setChoice('hour')} />
+              <span>
+                <span className="block font-medium"><Trans>In an hour</Trans></span>
+                <span className="block text-xs text-gray-300">{when(hour)}</span>
+              </span>
+            </label>
+          )}
           <label className={option}>
             <input type="radio" name="when" className="mt-1" checked={choice === 'tomorrow'} onChange={() => setChoice('tomorrow')} />
             <span>
@@ -174,7 +198,10 @@ export default function SchedulePicker({
 
         {encrypted && (
           <p className="mt-3 text-xs text-gray-300">
-            {onlyMe ? (
+            {reminder ? (
+              <Trans>Until then the text is kept in this browser, so you can see it there. Signing
+              out deletes that copy, not the reminder.</Trans>
+            ) : onlyMe ? (
               <Trans>It is encrypted now. Until it is sent the text is kept in this browser, so
               you can see and change it; signing out deletes that copy.</Trans>
             ) : (
@@ -195,7 +222,9 @@ export default function SchedulePicker({
             disabled={busy}
             className="rounded-md bg-purple-600 px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-purple-500 disabled:opacity-40"
           >
-            {busy ? t`Scheduling…` : t`Schedule`}
+            {busy
+              ? (reminder ? t`Setting…` : t`Scheduling…`)
+              : (reminder ? t`Set reminder` : t`Schedule`)}
           </button>
         </div>
       </form>

@@ -516,6 +516,10 @@ msgstr "Wie dieses Gerät sie liest, entschlüsselt"
 msgid "Asked for because this changes which devices your account trusts."
 msgstr "Wird abgefragt, weil sich dadurch ändert, welchen Geräten Ihr Konto vertraut."
 
+#: src/components/SchedulePicker.tsx
+msgid "At the time you choose, a link to this message arrives in your Note to self."
+msgstr "Zur gewählten Zeit kommt ein Link zu dieser Nachricht in Ihre Notiz an mich."
+
 #: src/components/MessageInput.tsx
 msgid "Attach file"
 msgstr "Datei anhängen"
@@ -1099,6 +1103,10 @@ msgstr "Zur Nachricht"
 msgid "Go to the beginning"
 msgstr "Zum Anfang"
 
+#: src/matrix/reminders.ts
+msgid "Go to the message"
+msgstr "Zur Nachricht"
+
 #: src/components/MessageBubble.tsx
 msgid "Go to the message from {repliedSender} that this replies to"
 msgstr "Zur Nachricht von {repliedSender}, auf die hier geantwortet wird"
@@ -1194,6 +1202,10 @@ msgstr "in #{roomName}"
 #: src/components/PreviewDomainsSettings.tsx
 msgid "In an encrypted conversation a link shows a button first, and its preview is fetched only when somebody presses it. In conversations that are not encrypted, every link shows its preview without asking. Your administrator has set it so."
 msgstr "In einer verschlüsselten Unterhaltung erscheint unter einem Link zuerst eine Schaltfläche, und seine Vorschau wird erst geladen, wenn jemand sie drückt. In Unterhaltungen, die nicht verschlüsselt sind, zeigt jeder Link seine Vorschau ohne Rückfrage. So hat es Ihre Administration eingestellt."
+
+#: src/components/SchedulePicker.tsx
+msgid "In an hour"
+msgstr "In einer Stunde"
 
 #: src/components/call/CallBar.tsx
 msgid "In this call"
@@ -1657,6 +1669,7 @@ msgstr "Jetzt nicht"
 #: src/components/ChannelSidebar.tsx
 #: src/components/sidebar/SelfItem.tsx
 #: src/context/MatrixContext.tsx
+#: src/utils/notificationText.ts
 msgid "Note to self"
 msgstr "Notiz an mich"
 
@@ -2005,6 +2018,34 @@ msgstr "Neu laden beendet Ihren Anruf."
 msgid "Reloading signs you out, because this version changes how Trapez holds your sign-in."
 msgstr "Neu laden meldet Sie ab, weil diese Version ändert, wie Trapez Ihre Anmeldung aufbewahrt."
 
+#: src/components/SchedulePicker.tsx
+msgid "Remind me"
+msgstr "Erinnerung"
+
+#: src/components/MessageBubble.tsx
+msgid "Remind me about this message"
+msgstr "An diese Nachricht erinnern"
+
+#: src/components/MessageBubble.tsx
+msgid "Reminder set for {reminderTime}. Until then it is listed in your Note to self."
+msgstr "Erinnerung gesetzt für {reminderTime}. Bis dahin steht sie in Ihrer Notiz an mich."
+
+#: src/matrix/reminders.ts
+msgid "Reminder: message from {sender}"
+msgstr "Erinnerung: Nachricht von {sender}"
+
+#: src/matrix/reminders.ts
+msgid "Reminder: message from {sender} in {roomName}"
+msgstr "Erinnerung: Nachricht von {sender} in {roomName}"
+
+#: src/matrix/reminders.ts
+msgid "Reminder: your message in {roomName}"
+msgstr "Erinnerung: Ihre Nachricht in {roomName}"
+
+#: src/matrix/reminders.ts
+msgid "Reminder: your note"
+msgstr "Erinnerung: Ihre Notiz"
+
 #: src/components/PreviewDomainsSettings.tsx
 msgid "Remove"
 msgstr "Entfernen"
@@ -2183,6 +2224,10 @@ msgstr "Von Ihrer Administration festgelegt, für alle hier"
 msgid "Set by your administrator. You cannot change this here."
 msgstr "Von Ihrer Administration festgelegt. Sie können das hier nicht ändern."
 
+#: src/components/SchedulePicker.tsx
+msgid "Set reminder"
+msgstr "Erinnerung setzen"
+
 #: src/components/RecoverySettings.tsx
 #: src/components/Welcome.tsx
 msgid "Set up recovery"
@@ -2191,6 +2236,10 @@ msgstr "Wiederherstellung einrichten"
 #: src/components/RecoverySettings.tsx
 msgid "Setting up…"
 msgstr "Wird eingerichtet…"
+
+#: src/components/SchedulePicker.tsx
+msgid "Setting…"
+msgstr "Wird gesetzt…"
 
 #: src/components/MessageInput.tsx
 msgid "Several people are typing…"
@@ -2541,6 +2590,10 @@ msgstr "Die Umfrage ist beendet. Meiste Stimmen: {result}"
 #: src/components/MessageBubble.tsx
 msgid "The recording could not be loaded."
 msgstr "Die Aufnahme konnte nicht geladen werden."
+
+#: src/components/SchedulePicker.tsx
+msgid "The reminder could not be set. Try again."
+msgstr "Die Erinnerung konnte nicht gesetzt werden. Versuchen Sie es noch einmal."
 
 #: src/matrix/verification.ts
 msgid "The request could not be sent. Try again, and if it keeps failing, tell whoever runs the server."
@@ -2982,6 +3035,10 @@ msgstr "Diese Nachricht nicht mehr anheften"
 msgid "unread latest arrived"
 msgstr "ungelesen neu neueste eingetroffen"
 
+#: src/components/SchedulePicker.tsx
+msgid "Until then the text is kept in this browser, so you can see it there. Signing out deletes that copy, not the reminder."
+msgstr "Bis dahin bleibt der Text in diesem Browser, damit Sie ihn dort sehen können. Beim Abmelden wird diese Kopie gelöscht, nicht die Erinnerung."
+
 #: src/components/MessageInput.tsx
 msgid "Uploading…"
 msgstr "Wird hochgeladen…"
@@ -3262,6 +3319,10 @@ msgstr "Ihr Name"
 #: src/components/ChannelSidebar.tsx
 msgid "Your note could not be opened. Try again."
 msgstr "Ihre Notiz konnte nicht geöffnet werden. Versuchen Sie es noch einmal."
+
+#: src/matrix/reminders.ts
+msgid "Your note to self is not ready yet. Try again in a moment."
+msgstr "Ihre Notiz an mich ist noch nicht bereit. Versuchen Sie es gleich noch einmal."
 
 #: src/components/RecoverySettings.tsx
 msgid "Your password"

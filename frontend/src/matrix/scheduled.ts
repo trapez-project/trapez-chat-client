@@ -1,6 +1,5 @@
 import type { MatrixClient } from 'matrix-js-sdk'
-import { textContent } from './messages'
-import type { TextOptions } from './messages'
+import { reminderOf } from './reminders'
 
 /**
  * Messages sent later, by the homeserver (MSC4140, "delayed events").
@@ -30,6 +29,8 @@ export interface ScheduledMessage {
   /** Null for an encrypted one this device holds no copy of. */
   body: string | null
   encrypted: boolean
+  /** A reminder, whose text Trapez wrote: see `reminders.ts`. */
+  reminder?: boolean
 }
 
 /** One waiting message as the server describes it, in either of its formats. */
@@ -63,21 +64,19 @@ export async function canSchedule(client: MatrixClient): Promise<boolean> {
 }
 
 /**
- * Hands a text message to the server to send at `sendAt`.
+ * Hands a message to the server to send at `sendAt`.
  *
- * The content is built exactly as for a message sent now, so what arrives
- * on Monday is what would have arrived on Sunday. Returns the id the server
- * knows it by, to cancel it or send it at once.
+ * The content is made exactly as for a message sent now (`textContent`), so
+ * what arrives on Monday is what would have arrived on Sunday. Returns the id
+ * the server knows it by, to cancel it or send it at once.
  */
-export async function scheduleText(
+export async function scheduleContent(
   client: MatrixClient,
   roomId: string,
-  body: string,
+  content: Record<string, unknown>,
   sendAt: number,
-  options: TextOptions = {},
   now: number = Date.now(),
 ): Promise<string> {
-  const content = await textContent(client, roomId, body, options)
   const delay = Math.max(0, Math.round(sendAt - now))
   // No thread id: the content carries its own relation, as `sendText` does.
   const { delay_id } = await client._unstable_sendDelayedEvent(
@@ -126,6 +125,7 @@ export async function listScheduled(client: MatrixClient): Promise<ScheduledMess
         sendAt: dueAt(item),
         body: !encrypted && typeof body === 'string' ? body : null,
         encrypted,
+        ...(reminderOf(item.content) ? { reminder: true } : {}),
       }
     })
 }

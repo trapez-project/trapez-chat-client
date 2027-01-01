@@ -178,6 +178,7 @@ export function fakeMatrix(overrides: Partial<MatrixContextValue> = {}): MatrixC
     canSchedule: false,
     scheduled: [],
     scheduleMessage: vi.fn(async () => {}),
+    scheduleReminder: vi.fn(async () => {}),
     cancelScheduled: vi.fn(async () => {}),
     sendScheduledNow: vi.fn(async () => {}),
     exportHistory: vi.fn().mockResolvedValue({
