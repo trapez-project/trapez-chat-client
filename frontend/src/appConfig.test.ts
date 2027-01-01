@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAppConfig, resetAppConfigForTests } from './appConfig'
+import shipped from '../public/config.json'
 
 /**
  * These tests exist because of the production image. An administrator edits
@@ -254,5 +255,15 @@ describe('getAppConfig — reading aloud', () => {
   it('stays on for anything that is not false', async () => {
     respondWith({ readAloud: { enabled: 'no' } })
     expect((await getAppConfig()).readAloud.enabled).toBe(true)
+  })
+})
+
+describe('the config.json that ships', () => {
+  it('spells out every setting, at its default', async () => {
+    // JSON has no comments, so a setting left out of the file is one an
+    // administrator never hears about. `scripts/check-docs.py` holds the
+    // guides to this file.
+    respondWith(null, false)
+    expect(shipped).toEqual(await getAppConfig())
   })
 })

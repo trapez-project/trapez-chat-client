@@ -20,6 +20,7 @@ error annotations as well as plain output.
 """
 
 import argparse
+import json
 import pathlib
 import re
 import sys
@@ -288,6 +289,57 @@ def check_pinned_image(root: pathlib.Path) -> list[str]:
     return problems
 
 
+SETTING_READ = re.compile(r"\$\{([A-Z][A-Z0-9_]*)|\{\$([A-Z][A-Z0-9_]*)")
+SETTING_OFFERED = re.compile(r"^#? ?([A-Z][A-Z0-9_]*)=", re.MULTILINE)
+JSON_BLOCK = re.compile(r"^\{\n.*?^\}$", re.MULTILINE | re.DOTALL)
+
+
+def check_templates(root: pathlib.Path) -> list[str]:
+    """Catch a setting that the templates an administrator copies leave out.
+
+    A setting that is read but not offered is one nobody knows about, and
+    nobody notices either when setting it has no effect. So `.env.example`
+    must name every variable the production stack reads, commented out with its
+    default where it is rarely changed. JSON has no comments, so the
+    `config.json` in the guides spells out every setting at its default.
+
+    That `frontend/public/config.json` is itself complete is checked against
+    the code, in `frontend/src/appConfig.test.ts`.
+    """
+    problems = []
+    example = root / ".env.example"
+    offered = set(SETTING_OFFERED.findall(example.read_text(encoding="utf-8")))
+    for name in ("docker-compose.prod.yml", "deploy/Caddyfile"):
+        text = (root / name).read_text(encoding="utf-8")
+        read = {a or b for a, b in SETTING_READ.findall(text)}
+        if not read:
+            problems.append(f"{root / name}: no settings found, so nothing was checked.")
+        for setting in sorted(read - offered):
+            problems.append(f"{example}: {setting} is read by {name} and missing here.")
+
+    shipped = json.loads((root / "frontend/public/config.json").read_text(encoding="utf-8"))
+    del shipped["homeserver"]
+    for name in ("doc/admin-configuration.md", "doc/operations/installation.md"):
+        found = False
+        for block in JSON_BLOCK.findall((root / name).read_text(encoding="utf-8")):
+            try:
+                given = json.loads(block)
+            except json.JSONDecodeError:
+                continue
+            # The one that sets the address is the whole file; the others on
+            # the page show a single setting.
+            if "homeserver" not in given:
+                continue
+            found = True
+            del given["homeserver"]
+            if given != shipped:
+                problems.append(f"{root / name}: the config.json shown differs from "
+                                f"frontend/public/config.json in its settings.")
+        if not found:
+            problems.append(f"{root / name}: no complete config.json found in it.")
+    return problems
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--github", action="store_true",
@@ -310,7 +362,7 @@ def main() -> int:
         return 1
 
     problems = (check_links(docs) + check_claims(root) + check_roadmap(root)
-                + check_pinned_image(root))
+                + check_pinned_image(root) + check_templates(root))
 
     for problem in problems:
         if args.github:
@@ -322,7 +374,8 @@ def main() -> int:
 
     print(f"Checked {len(docs)} documents: every internal link resolves, "
           f"nothing unbuilt is described as present, and the roadmap and the "
-          f"pinned client image agree with package.json.")
+          f"pinned client image agree with package.json. The templates offer "
+          f"every setting.")
     return 0
 
 
