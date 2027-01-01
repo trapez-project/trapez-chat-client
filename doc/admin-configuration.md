@@ -54,6 +54,10 @@ If the file is missing or malformed, every setting falls back to its default.
 A file that sets only some of them keeps the defaults for the rest, so you can
 write just the one line you care about.
 
+So a setting that is missing from a file is not a fault: it stands at its
+default. The difference shows after an update. A setting that is written down
+keeps its value; one that is left out follows Trapez if the default changes.
+
 ### `homeserver.default`
 
 What the **Server** field on the sign-in screen is filled in with. Set it, and
