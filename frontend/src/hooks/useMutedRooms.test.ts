@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook, waitFor } from '@testing-library/react'
-import type { MatrixClient } from 'matrix-js-sdk'
+import type { MatrixClient, MatrixEvent } from 'matrix-js-sdk'
+import { fakeEvent } from '@trapez-project/matrix-core/test'
 import { describe, expect, it, vi } from 'vitest'
 import { useMutedRooms } from './useMutedRooms'
 
@@ -14,8 +15,20 @@ const B = '!b:example.org'
 
 function server(...muted: string[]) {
   const rules = new Set(muted)
+  const listeners = new Set<(event: MatrixEvent) => void>()
   return {
     rules,
+    listeners,
+    on: vi.fn((_name: string, listener: (event: MatrixEvent) => void) => listeners.add(listener)),
+    off: vi.fn((_name: string, listener: (event: MatrixEvent) => void) => listeners.delete(listener)),
+    /** The sync brings the rules as another device left them. */
+    syncs(...ids: string[]) {
+      const event = fakeEvent({
+        type: 'm.push_rules',
+        content: { global: { room: ids.map((id) => ({ rule_id: id, actions: [] })) } },
+      })
+      listeners.forEach((listener) => listener(event))
+    },
     getPushRules: vi.fn(() =>
       Promise.resolve({ global: { room: [...rules].map((id) => ({ rule_id: id, actions: [] })) } }),
     ),
@@ -110,6 +123,42 @@ describe('useMutedRooms', () => {
     await act(() => result.current.setRoomMuted(A, true))
 
     expect(result.current.mutedRoomIds).toEqual([B, A])
+  })
+
+  it('follows a mute made on another device', async () => {
+    const fake = server(A)
+    const { result } = await signedIn(fake)
+    act(() => fake.syncs(A, B))
+    expect(result.current.mutedRoomIds).toEqual([A, B])
+    act(() => fake.syncs(B))
+    expect(result.current.mutedRoomIds).toEqual([B])
+  })
+
+  it('is not thrown back by an older sync while its own change is on the way', async () => {
+    const fake = server()
+    const { result } = await signedIn(fake)
+    let answer = () => {}
+    fake.addPushRule.mockImplementationOnce((_s, _k, id) => new Promise((resolve) => {
+      answer = () => { fake.rules.add(id); resolve({}) }
+    }))
+
+    let done = Promise.resolve()
+    act(() => { done = result.current.setRoomMuted(A, true) })
+    act(() => fake.syncs(B))
+    expect(result.current.mutedRoomIds).toEqual([A])
+
+    fake.rules.add(B)
+    await act(async () => { answer(); await done })
+    expect(result.current.mutedRoomIds).toEqual([B, A])
+  })
+
+  it('stops listening on signing out', async () => {
+    const fake = server(A)
+    const { rerender, clientRef } = await signedIn(fake)
+    expect(fake.listeners.size).toBe(1)
+    clientRef.current = null
+    rerender({ userId: null })
+    expect(fake.listeners.size).toBe(0)
   })
 
   it('forgets them on signing out', async () => {

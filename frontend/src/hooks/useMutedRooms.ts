@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
-import type { MatrixClient } from 'matrix-js-sdk'
+import { ClientEvent } from 'matrix-js-sdk'
+import type { MatrixClient, MatrixEvent } from 'matrix-js-sdk'
 import {
   mutedRoomIds as readMutedRoomIds,
   setRoomMuted as writeRoomMuted,
@@ -27,24 +28,43 @@ function withRoom(ids: string[], roomId: string, muted: boolean): string[] {
  * broken, and taken back if the homeserver did not accept it: a bell struck
  * through over a channel that still notifies every other device is worse than
  * one that did not react.
+ *
+ * A mute made on another device arrives with the sync, and is followed.
  */
 export function useMutedRooms(
   clientRef: RefObject<MatrixClient | null>,
   currentUserId: string | null,
 ) {
   const [mutedRoomIds, setMutedRoomIds] = useState<string[]>([])
+  /** Changes of our own that are still on their way. */
+  const writing = useRef(0)
 
   // Signing in reads the account's push rules; signing out clears them.
   useEffect(() => {
     const client = clientRef.current
+    if (!client || !currentUserId) {
+      setMutedRoomIds([])
+      return
+    }
+
     let current = true
-    void (async () => {
-      const ids = client && currentUserId ? await readMuted(client) : []
-      // An account whose push rules cannot be read is not a muted account, and
-      // nothing here is worth interrupting the person for.
-      if (current) setMutedRoomIds(ids ?? [])
-    })()
-    return () => { current = false }
+    void readMuted(client).then((ids) => {
+      // Rules that cannot be read are not worth interrupting anybody for.
+      if (current && ids) setMutedRoomIds(ids)
+    })
+
+    const onAccountData = (event: MatrixEvent) => {
+      if (event.getType() !== 'm.push_rules') return
+      // A sync from before our own change would undo it on screen for a
+      // moment. The rules are read back once the change is through.
+      if (writing.current > 0) return
+      setMutedRoomIds(readMutedRoomIds(event.getContent()))
+    }
+    client.on(ClientEvent.AccountData, onAccountData)
+    return () => {
+      current = false
+      client.off(ClientEvent.AccountData, onAccountData)
+    }
   }, [clientRef, currentUserId])
 
   /** Rejects if the homeserver did not take the change, which is undone. */
@@ -55,10 +75,13 @@ export function useMutedRooms(
       setMutedRoomIds((ids) => withRoom(ids, roomId, muted))
 
       let written = true
+      writing.current += 1
       try {
         await writeRoomMuted(client, roomId, muted)
       } catch {
         written = false
+      } finally {
+        writing.current -= 1
       }
 
       // Read back rather than believed: removing a rule reports no failure,
