@@ -590,6 +590,20 @@ voice the browser reports as installed locally, and on a device that has
 none, the function does not appear. So reading aloud sends nothing anywhere,
 including messages from end-to-end encrypted rooms.
 
+**Chrome on Linux** is the case to know about: it may report no installed voice
+even where the system can speak (`spd-say hello` is heard), and reading aloud is
+then missing. Seen on a Linux laptop on 1 January 2027, and solved there by
+starting Chrome with a switch that connects it to the system's speech service:
+
+```bash
+google-chrome --enable-speech-dispatcher
+```
+
+Close every Chrome window first, or the switch is ignored. On managed machines
+it belongs in the launcher. To see what a browser reports, run
+`speechSynthesis.getVoices().filter(v => v.localService).length` in its
+console: `0` means there is nothing Trapez may use.
+
 What it does do is make a message audible to anyone near the speaker. Set
 `false` where that matters more than the function, for instance on shared
 machines in an open office; the button on each message and the panel in the
