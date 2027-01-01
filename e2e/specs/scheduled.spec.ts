@@ -13,7 +13,7 @@ import { createChannel, openChannel, signIn, timeline } from '../fixtures/app'
  * it back, in the format it actually answers with; that in an encrypted
  * room it holds ciphertext only, and the text shown comes from this
  * browser's copy; that "Send now" delivers it to the others; and that a time
- * past the server's limit (a week, `e2e/synapse-test.yaml`) is refused in
+ * past the server's limit (31 days, `e2e/synapse-test.yaml`) is refused in
  * words that name the limit.
  */
 
@@ -137,18 +137,19 @@ test.describe('Send later', () => {
     await openChannel(page, channel)
     const box = page.getByPlaceholder(`Message #${channel}`)
 
-    // Eight days ahead, where the server allows seven.
+    // 33 days ahead, where the server allows 31: a day to spare, so the hour
+    // the clocks change cannot bring it back inside.
     await box.fill('Far too early to say')
     await page.getByRole('button', { name: 'Send later' }).click()
     const dialog = page.getByRole('dialog', { name: 'Send later' })
     await dialog.getByRole('radio', { name: 'Another time' }).check()
-    const far = new Date(Date.now() + 8 * 24 * 60 * 60 * 1000)
+    const far = new Date(Date.now() + 33 * 24 * 60 * 60 * 1000)
     await dialog.getByLabel(/Date and time/).fill(
       `${String(far.getFullYear())}-${two(far.getMonth() + 1)}-${two(far.getDate())}T08:00`,
     )
     await dialog.getByRole('button', { name: 'Schedule' }).click()
     await expect(dialog.getByRole('alert')).toHaveText(
-      'This server holds a message for at most 7 days. Choose an earlier time.',
+      'This server holds a message for at most 31 days. Choose an earlier time.',
     )
     await page.keyboard.press('Escape')
     await expect(box).toHaveValue('Far too early to say')

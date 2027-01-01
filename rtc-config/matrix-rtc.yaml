@@ -56,4 +56,4 @@ experimental_features:
 # withdrawal scheduled for later, so a browser that vanishes without saying
 # goodbye does not sit in the member list of a call that ended hours ago. And
 # "Send later" schedules a message with them, up to this far ahead.
-max_event_delay_duration: 7d
+max_event_delay_duration: 31d

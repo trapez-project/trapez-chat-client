@@ -331,9 +331,13 @@ A command such as `/topic` cannot be sent later; it does its work now or not at 
 
 As far as the homeserver allows. It is set by `max_event_delay_duration` in
 `data/synapse/matrix-rtc.yaml` (see [configuration](operations/configuration.md#what-you-might-want-to-change)), and
-Trapez delivers it set to a **week**: enough for Friday to Monday, and for a
-holiday in between. A time further ahead is refused, and Trapez names the limit the
-server gave. Trapez sets no limit of its own.
+Trapez delivers it set to **31 days**: "in four weeks" and "on the first" both fit. A
+time further ahead is refused, and Trapez names the limit the server gave. Trapez sets
+no limit of its own.
+
+If the server cannot send the message when its time comes, for instance because you have
+left the conversation, it drops it and tells nobody. The further ahead a message is, the
+likelier that is, so what must not be missed belongs in a calendar too.
 
 ### In an encrypted conversation
 
