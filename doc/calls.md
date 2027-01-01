@@ -17,6 +17,13 @@ pressing it will do:
 | **Join call · 2** | Two people are already in one |
 | **Leave call** | You are in it |
 
+You are in one call at a time. Starting or joining one while you are in a call
+somewhere else asks first, naming both: *Leave and switch* hangs up there and
+goes to the new one, *Stay in this call* changes nothing. That holds for the
+button, for quick access and for `/call`. Answering a call that rings switches
+without asking, because *Answer* was pressed for that call and the caller is
+waiting.
+
 A call is still a place in the channel that people walk into, the way Slack's
 huddles work: the button is always there, and joining one that is already
 running needs no invitation. Ringing is what the first person into a call adds
