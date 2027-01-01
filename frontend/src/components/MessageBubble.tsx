@@ -25,6 +25,7 @@ import AuthImg from './AuthImg'
 import EmojiPicker from './EmojiPicker'
 import UrlPreview from './UrlPreview'
 import EventSourceDialog from './EventSourceDialog'
+import SchedulePicker from './SchedulePicker'
 import { useCodeCopyButtons } from '../hooks/useCodeCopyButtons'
 import { initialsOf } from '../utils/names'
 
@@ -350,6 +351,7 @@ const ICON = {
   pin: 'M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z',
   speak: 'M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14',
   stop: 'M6 6h12v12H6z',
+  remind: 'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9',
   source: 'M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4',
   link: 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1',
   delete:
@@ -505,9 +507,11 @@ export default function MessageBubble({ message, isThread = false }: Props) {
     togglePinned,
     canDeleteMessage,
     canPinMessages,
+    canSchedule,
+    scheduleReminder,
     currentUserId,
   } = useMatrix()
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const readAloud = useReadAloud()
   const readingThis = readAloud.speaking === message.eventId
   // Named, so that a translator sees `{sender}` rather than `{0}`.
@@ -524,6 +528,17 @@ export default function MessageBubble({ message, isThread = false }: Props) {
   }
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [viewingSource, setViewingSource] = useState(false)
+  const [reminding, setReminding] = useState(false)
+  /** When the reminder just set will come, said for a while. */
+  const [remindedAt, setRemindedAt] = useState<number | null>(null)
+  useEffect(() => {
+    if (remindedAt === null) return
+    const timer = window.setTimeout(() => setRemindedAt(null), 10_000)
+    return () => window.clearTimeout(timer)
+  }, [remindedAt])
+  const reminderTime = remindedAt === null ? '' : i18n.date(new Date(remindedAt), {
+    weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZoneName: 'short',
+  })
   const [linkCopied, setLinkCopied] = useState<'yes' | 'no' | null>(null)
   useEffect(() => {
     if (linkCopied === null) return
@@ -770,6 +785,12 @@ export default function MessageBubble({ message, isThread = false }: Props) {
           />
         )}
 
+        {remindedAt !== null && (
+          <p role="status" className="mt-1 text-xs text-gray-600">
+            <Trans>Reminder set for {reminderTime}. Until then it is listed in your Note to self.</Trans>
+          </p>
+        )}
+
         {/* Deleting this message */}
         {confirmingDelete && (
           <div className="mt-1 flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-2 py-1.5">
@@ -825,7 +846,7 @@ export default function MessageBubble({ message, isThread = false }: Props) {
         focus. The colours are chosen to pass contrast in their own right,
         because the accessibility gate scans them either way.
       */}
-      <div className="absolute right-2 -top-3 z-10 flex items-center gap-1 rounded-md border border-gray-200 bg-white p-0.5 opacity-0 shadow-sm transition-opacity focus-within:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100">
+      <div className="absolute right-2 -top-3 z-10 flex max-w-[calc(100%-1rem)] flex-wrap items-center justify-end gap-1 rounded-md border border-gray-200 bg-white p-0.5 opacity-0 shadow-sm transition-opacity focus-within:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100">
         <div className="relative">
           <ActionButton
             ref={reactButtonRef}
@@ -887,6 +908,13 @@ export default function MessageBubble({ message, isThread = false }: Props) {
           <Icon d={ICON.link} />
         </ActionButton>
 
+        {/* Not for a message still on its way, which has no address yet. */}
+        {canSchedule && !message.eventId.startsWith('~') && (
+          <ActionButton label={t`Remind me about this message`} onClick={() => setReminding(true)}>
+            <Icon d={ICON.remind} />
+          </ActionButton>
+        )}
+
         {mayEdit && (
           <ActionButton label={t`Edit this message`} onClick={() => setEditing((open) => !open)}>
             <Icon d={ICON.edit} />
@@ -916,6 +944,18 @@ export default function MessageBubble({ message, isThread = false }: Props) {
           <Icon d={ICON.source} />
         </ActionButton>
       </div>
+
+      {reminding && (
+        <SchedulePicker
+          reminder
+          encrypted
+          onSchedule={async (sendAt) => {
+            await scheduleReminder(message, sendAt)
+            setRemindedAt(sendAt)
+          }}
+          onClose={() => setReminding(false)}
+        />
+      )}
 
       {viewingSource && (
         <EventSourceDialog

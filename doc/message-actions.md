@@ -366,7 +366,8 @@ ciphertext. Everything works there that works on a message elsewhere: files, edi
 threads, task lists, *Send later*.
 
 What needs somebody else is left out: calls, invitations, polls, the member list, and
-the bell, since nobody is notified of what they wrote themselves. `/call`, `/invite` and
+the bell, since nobody is notified of what they wrote themselves. (A
+[reminder](#reminders) is the exception: it is announced because you asked for it.) `/call`, `/invite` and
 `/poll` are not offered, and say why when typed.
 
 It is the same conversation on every device of yours. On a new one, your
@@ -381,6 +382,38 @@ one.
 
 It is not a place to store files for good: what the server keeps, and for how long, is
 decided by whoever runs it.
+
+## Reminders
+
+The bell in a message's toolbar, **Remind me about this message**, sends you a reminder:
+*In an hour*, *Tomorrow morning*, *Monday morning* (8:00 where you are) or any other time,
+as far ahead as [the server allows](#how-far-ahead), 31 days as delivered. Nobody else
+learns of it; nothing is added to the conversation the message is in.
+
+The reminder is a message to your [note to self](#note-to-self), which is made if you have
+none yet. It says whose message it was and where, quotes up to 300 characters of it and
+links to it. The homeserver sends it, so none of your devices has to be online then, and
+every device shows it. Until then it is listed in your note to self, in the browser you set
+it in, with *Send now* and *Delete*. To change its time, delete it and set it again.
+
+When it arrives it counts as unread on **Note to self** in the list, also if Trapez was
+closed at the time, and raises a desktop notification if you have switched those on, under
+"mentions only" too. With Trapez closed there is no notification: the unread mark is what
+tells you when you next open it.
+
+What is kept, and where:
+
+- On the server, ciphertext, as with every message to your note to self. It sees that you
+  have something scheduled there and for when, not that it is a reminder or of what.
+- The quote is a copy. If the message is edited or deleted later, the quote still says what
+  it said when you set the reminder.
+- Until it is sent, this browser keeps the text, as for
+  [any encrypted message sent later](#in-an-encrypted-conversation).
+- If another Matrix app made your note to self without encryption, the words of an encrypted
+  message are left out of the reminder, because the server would read them there. The link
+  remains.
+
+The action is not offered where the homeserver does not support delayed events.
 
 ## Keyboard and screen readers
 

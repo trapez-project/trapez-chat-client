@@ -18,6 +18,8 @@ export interface ScheduledCopy {
   roomId: string
   body: string
   sendAt: number
+  /** A reminder rather than a message the person wrote. */
+  reminder?: boolean
   /** When it was written, so that a list read just before is no reason to drop it. */
   savedAt?: number
 }
@@ -82,7 +84,7 @@ export function forgetCopies(userId: string, storage: Storage): void {
  *
  * An encrypted message without a copy is left out (see `scheduled.ts`). A
  * copy is kept only while the server still lists its message, or for a
- * moment after it was written (`GRACE_MS`).
+ * moment after it was written (`GRACE_MS`) if its time has not come.
  */
 export function withCopies(
   waiting: ScheduledMessage[],
@@ -91,7 +93,8 @@ export function withCopies(
 ): { list: ScheduledMessage[]; keep: ScheduledCopies } {
   const keep: ScheduledCopies = {}
   for (const [delayId, copy] of Object.entries(copies)) {
-    if (copy.savedAt !== undefined && now - copy.savedAt < GRACE_MS) keep[delayId] = copy
+    // Past its time and not listed, it was sent, however new the copy is.
+    if (copy.savedAt !== undefined && now - copy.savedAt < GRACE_MS && copy.sendAt > now) keep[delayId] = copy
   }
   const list: ScheduledMessage[] = []
   for (const message of waiting) {
@@ -99,13 +102,20 @@ export function withCopies(
     if (copy) keep[message.delayId] = copy
     const body = copy?.body ?? message.body
     if (body === null) continue
-    list.push({ ...message, body })
+    list.push({ ...message, body, ...(copy?.reminder ? { reminder: true } : {}) })
   }
   // Written a moment ago and not listed yet: shown, as it is waiting.
   const listed = new Set(waiting.map((message) => message.delayId))
   for (const [delayId, copy] of Object.entries(keep)) {
     if (listed.has(delayId)) continue
-    list.push({ delayId, roomId: copy.roomId, sendAt: copy.sendAt, body: copy.body, encrypted: false })
+    list.push({
+      delayId,
+      roomId: copy.roomId,
+      sendAt: copy.sendAt,
+      body: copy.body,
+      encrypted: false,
+      ...(copy.reminder ? { reminder: true } : {}),
+    })
   }
   list.sort((a, b) => a.sendAt - b.sendAt)
   return { list, keep }

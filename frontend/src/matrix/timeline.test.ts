@@ -494,6 +494,16 @@ describe('lastReadIndex', () => {
     expect(lastReadIndex(fromOthers, marker('$b', 2_000), '@alice:example.org')).toBe(1)
   })
 
+  it('does not take a reminder for something the person has just written', () => {
+    // It comes in their name, sent by the server while they may be asleep.
+    const reminded = [
+      ...fromOthers,
+      message({ eventId: '$r', timestamp: 5_000, sender: '@alice:example.org', reminder: { roomId: '!x:y', eventId: '$a' } }),
+    ]
+    expect(lastReadIndex(reminded, marker('$d', 4_000), '@alice:example.org')).toBe(3)
+    expect(unreadCount(reminded, marker('$d', 4_000), '@alice:example.org')).toBe(1)
+  })
+
   it('falls back to the time when the marked event is no longer in the list', () => {
     // A marker can outlive the event it names — redacted, or simply older
     // than the window that is loaded. Reading that as "nothing has been read"

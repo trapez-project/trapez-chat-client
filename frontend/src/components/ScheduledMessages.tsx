@@ -3,6 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { useMatrix } from '../hooks/useMatrix'
 import { plainError } from '../utils/plainError'
 import type { ScheduledMessage } from '../matrix/scheduled'
+import { reminderText } from '../matrix/reminders'
 
 /**
  * The messages waiting to be sent in the open conversation, above the box
@@ -51,7 +52,7 @@ function Row({ message, onEdit }: { message: ScheduledMessage; onEdit: (text: st
     minute: '2-digit',
     timeZoneName: 'short',
   })
-  const body = message.body ?? ''
+  const body = message.reminder ? reminderText(message.body ?? '') : (message.body ?? '')
 
   async function act(action: () => Promise<void>, failed: string) {
     setBusy(true)
@@ -102,7 +103,9 @@ function Row({ message, onEdit }: { message: ScheduledMessage; onEdit: (text: st
             >
               <Trans>Send now</Trans>
             </button>
-            <button
+            {/* A reminder's text is Trapez's, and in the box it would become a
+                note like any other. Deleted and set again, it is changed. */}
+            {!message.reminder && <button
               type="button"
               disabled={busy}
               onClick={() =>
@@ -115,7 +118,7 @@ function Row({ message, onEdit }: { message: ScheduledMessage; onEdit: (text: st
               className={button}
             >
               <Trans>Edit</Trans>
-            </button>
+            </button>}
             <button
               type="button"
               disabled={busy}

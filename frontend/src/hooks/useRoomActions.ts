@@ -63,21 +63,26 @@ export function useRoomActions(
   const openingSelf = useRef<Promise<string> | null>(null)
   const madeSelf = useRef<{ userId: string; roomId: string } | null>(null)
 
-  const openSelfRoom = useCallback(async () => {
+  /** The note to self, made if there is none yet, without opening it. */
+  const selfRoomId = useCallback(async (): Promise<string | null> => {
     const client = clientRef.current
-    if (!client || !currentUserId) return
+    if (!client || !currentUserId) return null
     if (!canEncrypt) throw new Error(noEngineForConversation())
     const made = madeSelf.current
     if (made?.userId === currentUserId && !client.getRoom(made.roomId)) {
-      openRoom(made.roomId)
-      return
+      return made.roomId
     }
     openingSelf.current ??= openOrCreateSelfRoom(client, currentUserId)
       .finally(() => { openingSelf.current = null })
     const roomId = await openingSelf.current
     madeSelf.current = { userId: currentUserId, roomId }
-    openRoom(roomId)
-  }, [canEncrypt, clientRef, currentUserId, openRoom])
+    return roomId
+  }, [canEncrypt, clientRef, currentUserId])
+
+  const openSelfRoom = useCallback(async () => {
+    const roomId = await selfRoomId()
+    if (roomId) openRoom(roomId)
+  }, [openRoom, selfRoomId])
 
   const createGroupDm = useCallback(async (userInputs: string[]) => {
     if (!clientRef.current || !currentUserId) return
@@ -190,6 +195,7 @@ export function useRoomActions(
   return {
     createDm,
     openSelfRoom,
+    selfRoomId,
     createGroupDm,
     addUserToGroupDm,
     convertGroupDmToChannel,

@@ -219,6 +219,7 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
           {synced && (
             <SelfItem
               selected={selfRoom !== undefined && selfRoom.roomId === currentRoomId}
+              unread={selfRoom && selfRoom.roomId !== currentRoomId ? unreadCountFor(selfRoom.roomId) : 0}
               problem={selfProblem}
               onClick={() => void openSelf()}
             />

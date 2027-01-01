@@ -370,7 +370,8 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
   const roomName = room ? room.name : null
   const memberCount = members.length
   // The note to oneself: nobody to call, invite, ask or list, and nothing to
-  // mute, since nobody is notified of what they wrote themselves.
+  // mute: nobody is notified of what they wrote themselves, and a reminder is
+  // there because they asked for it.
   const onlyMe = room?.isSelf === true
 
   // "3 new messages from Bob" says that they came, not where they start:

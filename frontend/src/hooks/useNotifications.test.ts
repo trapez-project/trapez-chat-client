@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fakeEvent, fakeMessage } from '@trapez-project/matrix-core/test'
-import { ASKED_ON_CALL_KEY, askOnFirstCall, whenReadable } from './useNotifications'
+import { ASKED_ON_CALL_KEY, askOnFirstCall, isAnnounced, whenReadable } from './useNotifications'
 
 /**
  * The first call asks whether Trapez may raise notifications.
@@ -22,6 +22,32 @@ function store(entries: Record<string, string> = {}) {
 function browser(permission: NotificationPermission, answer: NotificationPermission = 'granted') {
   return { permission, requestPermission: vi.fn(() => Promise.resolve(answer)) }
 }
+
+describe('isAnnounced', () => {
+  const me = { userId: '@alice:example.org' }
+  const note = { type: 'm.room.message', roomId: '!note:example.org', sender: me.userId, content: { body: 'milk' } }
+  const reminder = {
+    ...note,
+    content: { body: 'Reminder', 'chat.trapez.reminder': { room_id: '!r:example.org', event_id: '$e' } },
+  }
+
+  it('announces a reminder, though it comes in one’s own name', () => {
+    expect(isAnnounced(note, { me, openRoomId: null, mode: 'all' })).toBe(false)
+    expect(isAnnounced(reminder, { me, openRoomId: null, mode: 'all' })).toBe(true)
+    expect(isAnnounced(reminder, { me, openRoomId: null, mode: 'mentions' })).toBe(true)
+  })
+
+  it('does not where notifications are off, or it is already being looked at', () => {
+    expect(isAnnounced(reminder, { me, openRoomId: null, mode: 'none' })).toBe(false)
+    expect(isAnnounced(reminder, { me, openRoomId: note.roomId, focused: true, mode: 'all' })).toBe(false)
+    expect(isAnnounced(reminder, { me, openRoomId: note.roomId, focused: false, mode: 'all' })).toBe(true)
+  })
+
+  it('gives nobody else’s message the exception', () => {
+    const theirs = { ...reminder, sender: '@bob:example.org' }
+    expect(isAnnounced(theirs, { me, openRoomId: null, mode: 'mentions' })).toBe(false)
+  })
+})
 
 describe('askOnFirstCall', () => {
   it('asks the first time, and hands back the answer', async () => {

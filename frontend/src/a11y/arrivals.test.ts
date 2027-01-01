@@ -27,6 +27,16 @@ describe('arrivedSince', () => {
     expect(arrivedSince([a], [a, b, c], '@me:test', OPENED, LATER)).toEqual([b, c])
   })
 
+  it('announces a reminder, which is one’s own and was set long before, without its address', async () => {
+    await activateLanguage('en')
+    const a = msg()
+    const note = msg({ sender: '@me:test' })
+    const reminder = msg({ sender: '@me:test', reminder: {}, body: 'Reminder: your note\nbuy milk\nhttps://chat.test/#/room/a/b' })
+    const arrived = arrivedSince([a], [a, note, reminder], '@me:test', OPENED, LATER)
+    expect(arrived).toEqual([reminder])
+    expect(summarise(arrived)).toBe('Reminder: your note\nbuy milk')
+  })
+
   it('leaves out a ring, which the ringing panel announces and which has no words', () => {
     const a = msg()
     const ring = msg({ msgtype: 'trapez.call', body: '' })

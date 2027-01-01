@@ -51,6 +51,9 @@ run in containers, so nothing is installed on the developer's machine.
 - **Note to self** — an encrypted conversation with nobody but yourself, at the top of
   the direct messages and the same on every device
   ([how](doc/message-actions.md#note-to-self))
+- **Reminders** — "Remind me about this message", in an hour, tomorrow or up to a month
+  ahead; it arrives in your note to self with a link to the message
+  ([how](doc/message-actions.md#reminders))
 - **Quick access** on Ctrl+K — go to a conversation or open a panel by a few letters of its
   name, or search for what was typed ([keys](doc/keyboard.md))
 - **Threads** (`m.thread`), with the option to also post a reply to the channel

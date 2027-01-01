@@ -19,6 +19,7 @@ import { useLanguage } from '../hooks/useLanguage'
 import { usePreviewDomains } from '../hooks/usePreviewDomains'
 import { useHistoryExport } from '../hooks/useHistoryExport'
 import { useScheduledMessages } from '../hooks/useScheduledMessages'
+import { useReminders } from '../hooks/useReminders'
 import { useConnection } from '../hooks/useConnection'
 import { withSelfFirst } from '../utils/selfRoom'
 
@@ -65,7 +66,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
   const language = useLanguage(clientRef, session.loginState === 'logged_in')
   const previewDomains = usePreviewDomains(clientRef, session.loginState === 'logged_in')
   const exportHistory = useHistoryExport(clientRef)
-  const scheduledMessages = useScheduledMessages(clientRef, session.currentUserId, session.loginState === 'logged_in')
+  const { scheduleContent, ...scheduledMessages } = useScheduledMessages(clientRef, session.currentUserId, session.loginState === 'logged_in')
   const connectionLost = useConnection(clientRef, session.loginState === 'logged_in')
 
   /** Shows a room, whichever way the user got to it. */
@@ -80,7 +81,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
     timeline.selectRoom(null)
   }, [roomList, timeline])
 
-  const actions = useRoomActions(
+  const { selfRoomId, ...actions } = useRoomActions(
     clientRef,
     session.currentUserId,
     openRoom,
@@ -93,6 +94,8 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
     // running decides what may be created, not only what may be read.
     session.cryptoProblem === null,
   )
+
+  const scheduleReminder = useReminders(clientRef, selfRoomId, scheduleContent)
 
   /** A new display name has to reach the messages already on screen. */
   const updateProfile = useCallback(
@@ -219,6 +222,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         searchMessages: search.searchMessages,
         ...previewDomains,
         ...scheduledMessages,
+        scheduleReminder,
 
         ...display,
         ...language,

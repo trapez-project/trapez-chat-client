@@ -1,6 +1,7 @@
 import { t } from '@lingui/core/macro'
 import type { MatrixEvent } from 'matrix-js-sdk'
 import { arrivedEncrypted } from '../matrix/crypto'
+import { reminderOf, reminderText } from '../matrix/reminders'
 
 /** A notification's body is cut here; the full message is one click away. */
 const MAX_BODY = 160
@@ -26,11 +27,17 @@ export function notificationText({
   senderName: string
   isDirect?: boolean
 }): { title: string; body: string } {
-  const title = roomName || senderName
   const content = readableContent(event)
   const text = typeof content.body === 'string' ? content.body.trim() : ''
+  // The server has no name for a room with one person in it.
+  if (reminderOf(content)) return { title: t`Note to self`, body: cut(reminderText(text)) }
+  const title = roomName || senderName
   const line = text ? withText(senderName, text, content.msgtype, isDirect) : t`New message from ${senderName}`
-  return { title, body: line.length > MAX_BODY ? `${line.slice(0, MAX_BODY - 1)}…` : line }
+  return { title, body: cut(line) }
+}
+
+function cut(line: string): string {
+  return line.length > MAX_BODY ? `${line.slice(0, MAX_BODY - 1)}…` : line
 }
 
 /**

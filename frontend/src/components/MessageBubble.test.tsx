@@ -799,3 +799,36 @@ describe('recordings and videos', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('The recording could not be loaded.')
   })
 })
+
+describe('reminders', () => {
+  it('sets one at the time chosen, and says when it will come', async () => {
+    const message = theirs()
+    const { matrix, user } = renderWithMatrix(<MessageBubble message={message} />, { canSchedule: true })
+    await user.click(screen.getByRole('button', { name: 'Remind me about this message' }))
+    await user.click(screen.getByRole('button', { name: 'Set reminder' }))
+
+    expect(matrix.scheduleReminder).toHaveBeenCalledWith(message, expect.any(Number))
+    expect(await screen.findByRole('status')).toHaveTextContent(/Reminder set for .*08:00.*Note to self/)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('says so when it could not be set', async () => {
+    const { user } = renderWithMatrix(<MessageBubble message={theirs()} />, {
+      canSchedule: true,
+      scheduleReminder: vi.fn().mockRejectedValue({}),
+    })
+    await user.click(screen.getByRole('button', { name: 'Remind me about this message' }))
+    await user.click(screen.getByRole('button', { name: 'Set reminder' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('The reminder could not be set. Try again.')
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('is not offered where the server cannot hold one, nor for a message still being sent', () => {
+    const remind = { name: 'Remind me about this message' }
+    const first = renderWithMatrix(<MessageBubble message={theirs()} />, { canSchedule: false })
+    expect(screen.queryByRole('button', remind)).toBeNull()
+    first.unmount()
+    renderWithMatrix(<MessageBubble message={mine({ eventId: '~local' })} />, { canSchedule: true })
+    expect(screen.queryByRole('button', remind)).toBeNull()
+  })
+})

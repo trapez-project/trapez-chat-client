@@ -2,6 +2,7 @@ import type { MatrixClient, Room } from 'matrix-js-sdk'
 import type { MatrixMessage } from '../types/matrix'
 import { sanitizeHtml } from '../utils/markdown'
 import { buildMessages, buildThreadMessages, hasOlderMessages } from './timeline'
+import { escapeHtml } from '../utils/escapeHtml'
 
 /**
  * A conversation's history as a file: a page to read, or data for another
@@ -141,15 +142,6 @@ export function exportToJson(data: HistoryExport): string {
   return JSON.stringify(data, null, 2)
 }
 
-function escape(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
-
 function sizeOf(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
@@ -174,19 +166,19 @@ function bodyHtml(message: ExportedMessage): string {
     const { poll } = message
     const votes = (n: number) => `${n} ${n === 1 ? 'vote' : 'votes'}`
     const answers = poll.answers
-      .map((answer) => `<li>${escape(answer.text)}${answer.votes !== undefined ? `: ${votes(answer.votes)}` : ''}</li>`)
+      .map((answer) => `<li>${escapeHtml(answer.text)}${answer.votes !== undefined ? `: ${votes(answer.votes)}` : ''}</li>`)
       .join('')
     const state = poll.ended
       ? `Ended. ${votes(poll.voters)}.`
       : `Still open when this export was made. ${votes(poll.voters)} so far.`
-    return `<p class="file">Poll: ${escape(poll.question)}</p><ul>${answers}</ul><p class="file">${state}</p>`
+    return `<p class="file">Poll: ${escapeHtml(poll.question)}</p><ul>${answers}</ul><p class="file">${state}</p>`
   }
   if (message.file && FILE_KINDS[message.type]) {
     const size = message.file.size !== undefined ? `, ${sizeOf(message.file.size)}` : ''
-    return `<p class="file">${FILE_KINDS[message.type]}: ${escape(message.file.name)}${size}</p>`
+    return `<p class="file">${FILE_KINDS[message.type]}: ${escapeHtml(message.file.name)}${size}</p>`
   }
-  const content = message.html ?? `<p>${escape(message.text).replace(/\n/g, '<br>')}</p>`
-  return message.type === 'm.emote' ? `<div class="emote">${escape(message.senderName)} ${content}</div>` : content
+  const content = message.html ?? `<p>${escapeHtml(message.text).replace(/\n/g, '<br>')}</p>`
+  return message.type === 'm.emote' ? `<div class="emote">${escapeHtml(message.senderName)} ${content}</div>` : content
 }
 
 /** How dates and times are written. Fixed in tests; the device's own otherwise. */
@@ -204,9 +196,9 @@ function messageHtml(message: ExportedMessage, clock: Clock): string {
         .join('')}</section>`
     : ''
   return (
-    `<article id="${escape(message.id)}">` +
-    `<p class="meta"><strong>${escape(message.senderName)}</strong> <span class="who">${escape(message.sender)}</span> ` +
-    `<time datetime="${escape(message.sentAt)}">${escape(time)}</time></p>` +
+    `<article id="${escapeHtml(message.id)}">` +
+    `<p class="meta"><strong>${escapeHtml(message.senderName)}</strong> <span class="who">${escapeHtml(message.sender)}</span> ` +
+    `<time datetime="${escapeHtml(message.sentAt)}">${escapeHtml(time)}</time></p>` +
     `<div class="body">${bodyHtml(message)}</div>${replies}</article>`
   )
 }
@@ -251,7 +243,7 @@ export function exportToHtml(data: HistoryExport, clock: Clock = {}): string {
   const body = data.messages
     .map((message) => {
       const thisDay = day.format(new Date(message.sentAt))
-      const heading = thisDay !== lastDay ? `<h2>${escape(thisDay)}</h2>` : ''
+      const heading = thisDay !== lastDay ? `<h2>${escapeHtml(thisDay)}</h2>` : ''
       lastDay = thisDay
       return heading + messageHtml(message, clock)
     })
@@ -271,19 +263,19 @@ export function exportToHtml(data: HistoryExport, clock: Clock = {}): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<title>${escape(data.room.name)}: exported from Trapez</title>
+<title>${escapeHtml(data.room.name)}: exported from Trapez</title>
 <style>${STYLE}</style>
 </head>
 <body>
 <header>
-<h1>${escape(data.room.name)}</h1>
-${data.room.topic ? `<p>${escape(data.room.topic)}</p>` : ''}
+<h1>${escapeHtml(data.room.name)}</h1>
+${data.room.topic ? `<p>${escapeHtml(data.room.topic)}</p>` : ''}
 <dl>
-<dt>Exported by</dt><dd>${escape(data.exportedBy)}</dd>
-<dt>Exported on</dt><dd><time datetime="${escape(data.exportedAt)}">${escape(when.format(new Date(data.exportedAt)))}</time></dd>
+<dt>Exported by</dt><dd>${escapeHtml(data.exportedBy)}</dd>
+<dt>Exported on</dt><dd><time datetime="${escapeHtml(data.exportedAt)}">${escapeHtml(when.format(new Date(data.exportedAt)))}</time></dd>
 <dt>Messages</dt><dd>${count}</dd>
 </dl>
-<p>This is a copy of what ${escape(data.exportedBy)} could read in this conversation. ${completeness} Pictures and files are listed by name and are not part of this file.</p>
+<p>This is a copy of what ${escapeHtml(data.exportedBy)} could read in this conversation. ${completeness} Pictures and files are listed by name and are not part of this file.</p>
 ${encrypted}
 </header>
 <main>

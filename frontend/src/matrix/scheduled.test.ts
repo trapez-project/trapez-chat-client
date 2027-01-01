@@ -9,9 +9,10 @@ import {
   delayLimit,
   listScheduled,
   rateLimitWait,
-  scheduleText,
+  scheduleContent,
   sendScheduledNow,
 } from './scheduled'
+import { textContent } from './messages'
 
 const ROOM = '!room:example.org'
 
@@ -40,12 +41,12 @@ describe('canSchedule', () => {
   })
 })
 
-describe('scheduleText', () => {
+describe('scheduleContent', () => {
   it('hands the server the same message as sending it now, and the wait until its time', async () => {
     const client = aClient()
     const now = Date.UTC(2026, 11, 27, 18, 0)
     const sendAt = Date.UTC(2026, 11, 28, 7, 0)
-    const id = await scheduleText(client, ROOM, 'a **bold** plan', sendAt, {}, now)
+    const id = await scheduleContent(client, ROOM, await textContent(client, ROOM, 'a **bold** plan'), sendAt, now)
 
     expect(id).toBe('syd_1')
     const [roomId, delay, threadId, type, content] = vi.mocked(client._unstable_sendDelayedEvent).mock.calls[0]
@@ -59,7 +60,7 @@ describe('scheduleText', () => {
 
   it('never asks for a wait below zero', async () => {
     const client = aClient()
-    await scheduleText(client, ROOM, 'late', 1_000, {}, 5_000)
+    await scheduleContent(client, ROOM, { body: 'late' }, 1_000, 5_000)
     expect(vi.mocked(client._unstable_sendDelayedEvent).mock.calls[0][1]).toBe(0)
   })
 })
