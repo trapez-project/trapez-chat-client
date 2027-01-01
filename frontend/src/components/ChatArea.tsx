@@ -80,11 +80,13 @@ function EmptyState() {
 function HistoryControls({
   canLoadOlder,
   loading,
+  goingToStart,
   onLoadOlder,
   onLoadToStart,
 }: {
   canLoadOlder: boolean
   loading: boolean
+  goingToStart: boolean
   onLoadOlder: () => void
   onLoadToStart: () => void
 }) {
@@ -101,8 +103,12 @@ function HistoryControls({
     replaced by the status line. Scrolling fetches on its own, so a fetch can
     begin at the moment somebody is reaching for "Go to the beginning" — and
     a control that disappears from under the pointer is how a click lands on
-    whatever slid into its place. It is also what made the browser test for
-    this flake.
+    whatever slid into its place.
+
+    "Go to the beginning" is not even disabled by that page. Reaching for it
+    is what scrolls to the top and sends for the page, so the press fell into
+    those few milliseconds and was lost, now and then, without a word. It is
+    taken, and waits for the page; only a second press has nothing to add.
 
     The status line has a row of its own, with its height kept when it is
     empty. In the same centred row as the buttons, its text appearing pushed
@@ -123,14 +129,14 @@ function HistoryControls({
         <button
           type="button"
           onClick={onLoadToStart}
-          disabled={loading}
+          disabled={goingToStart}
           className="rounded-md px-2 py-1 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100 disabled:opacity-50"
         >
           <Trans>Go to the beginning</Trans>
         </button>
       </div>
       <span role="status" className="min-h-4 text-xs text-gray-600">
-        {loading ? <Trans>Loading earlier messages…</Trans> : ''}
+        {loading || goingToStart ? <Trans>Loading earlier messages…</Trans> : ''}
       </span>
     </div>
   )
@@ -489,23 +495,45 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
   }, [jumpRequest, messages])
 
   const fetchOlder = useCallback(
-    async (toTheStart: boolean) => {
+    async () => {
       const el = scrollRef.current
       if (!el || loadingOlder) return
       anchor.current = { scrollTop: el.scrollTop, scrollHeight: el.scrollHeight }
-      const fetched = toTheStart ? await loadToStart() : await loadOlder()
+      const fetched = await loadOlder()
       // Nothing arrived — drop the measurement rather than letting it apply
       // to some later, unrelated change of the list.
       if (!fetched) anchor.current = null
     },
-    [loadingOlder, loadOlder, loadToStart],
+    [loadingOlder, loadOlder],
   )
+
+  /** The room whose beginning was asked for and is being fetched. */
+  const [goingToStart, setGoingToStart] = useState<string | null>(null)
+  /** A new object each time the beginning has arrived and is to be shown. */
+  const [startArrived, setStartArrived] = useState<object | null>(null)
+
+  const goToStart = useCallback(async () => {
+    setGoingToStart(currentRoomId)
+    const fetched = await loadToStart()
+    setGoingToStart((roomId) => (roomId === currentRoomId ? null : roomId))
+    if (fetched) setStartArrived({})
+  }, [currentRoomId, loadToStart])
+
+  // Going there is the one fetch that does not hold the reader's place: they
+  // asked to be somewhere else. After the effect above, which would.
+  useLayoutEffect(() => {
+    const el = scrollRef.current
+    if (!startArrived || !el) return
+    stickToBottom.current = false
+    anchor.current = null
+    el.scrollTop = 0
+  }, [startArrived])
 
   const handleScroll = useCallback(() => {
     const el = scrollRef.current
     if (!el) return
     stickToBottom.current = isAtBottom(el, BOTTOM_SLACK)
-    if (canLoadOlder && !loadingOlder && isNearTop(el, LOAD_OLDER_AT)) void fetchOlder(false)
+    if (canLoadOlder && !loadingOlder && isNearTop(el, LOAD_OLDER_AT)) void fetchOlder()
   }, [canLoadOlder, loadingOlder, fetchOlder])
 
   const unreadIndex = firstUnreadIndex(messages, visitMarker, currentUserId)
@@ -753,8 +781,9 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
             <HistoryControls
               canLoadOlder={canLoadOlder}
               loading={loadingOlder}
-              onLoadOlder={() => void fetchOlder(false)}
-              onLoadToStart={() => void fetchOlder(true)}
+              goingToStart={goingToStart !== null && goingToStart === currentRoomId}
+              onLoadOlder={() => void fetchOlder()}
+              onLoadToStart={() => void goToStart()}
             />
             {renderedMessages}
           </>

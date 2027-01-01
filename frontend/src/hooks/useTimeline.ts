@@ -190,16 +190,33 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
     [clientRef, readRelations],
   )
 
+  /** Waits for a fetch that is already out, for as long as ten seconds. */
+  const fetchSettled = useCallback(async () => {
+    for (let waited = 0; loadingOlderRef.current && waited < 100; waited++) {
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    }
+  }, [])
+
   /** One page of older messages. */
   const loadOlder = useCallback(
     () => fetchOlder((client, room) => loadOlderMessages(client, room)),
     [fetchOlder],
   )
 
-  /** Back to the first message anybody ever sent in this room. */
+  /**
+   * Back to the first message anybody ever sent in this room.
+   *
+   * It waits its turn rather than being dropped: reaching for the button
+   * scrolls to the top, and that alone sends for a page.
+   */
   const loadToStart = useCallback(
-    () => fetchOlder((client, room) => loadHistoryToStart(client, room)),
-    [fetchOlder],
+    async () => {
+      const roomId = currentRoomIdRef.current
+      await fetchSettled()
+      if (currentRoomIdRef.current !== roomId) return false
+      return fetchOlder((client, room) => loadHistoryToStart(client, room))
+    },
+    [fetchOlder, fetchSettled],
   )
 
   /** The files among the open conversation's messages, and in their threads. */
@@ -399,9 +416,7 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
         // A page somebody scrolled for may be on its way; it may even bring
         // the message. Two fetches into one list at once would each set it to
         // what they alone saw.
-        for (let waited = 0; loadingOlderRef.current && waited < 100; waited++) {
-          await new Promise((resolve) => setTimeout(resolve, 100))
-        }
+        await fetchSettled()
         if (loadingOlderRef.current) return 'far'
         // The server has the message and lets this person read it, so if all
         // of the history up to the start does not hold it, nothing will; if
@@ -435,7 +450,7 @@ export function useTimeline(clientRef: RefObject<MatrixClient | null>) {
       setJumpRequest({ eventId })
       return 'channel'
     },
-    [clientRef, openThread, readRelations],
+    [clientRef, fetchSettled, openThread, readRelations],
   )
 
   /** Whether this person may delete a message that person wrote. */
