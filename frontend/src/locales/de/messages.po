@@ -456,6 +456,10 @@ msgstr "Vorschauen von {domain} immer anzeigen"
 msgid "An attachment"
 msgstr "Ein Anhang"
 
+#: src/components/call/SwitchCallDialog.tsx
+msgid "another channel"
+msgstr "einem anderen Kanal"
+
 #: src/matrix/verification.ts
 msgid "Another of your devices wants to be verified."
 msgstr "Ein anderes Ihrer Geräte möchte verifiziert werden."
@@ -1322,6 +1326,10 @@ msgstr "Später"
 #: src/components/modals/LeaveRoomModal.tsx
 msgid "Leave"
 msgstr "Verlassen"
+
+#: src/components/call/SwitchCallDialog.tsx
+msgid "Leave and switch"
+msgstr "Verlassen und wechseln"
 
 #: src/components/call/CallButton.tsx
 msgid "Leave call"
@@ -2280,6 +2288,10 @@ msgstr "Antworten Sie unten, um die Diskussion zu beginnen."
 msgid "Starting…"
 msgstr "Wird gestartet…"
 
+#: src/components/call/SwitchCallDialog.tsx
+msgid "Stay in this call"
+msgstr "In diesem Anruf bleiben"
+
 #. Stops a device verification that is under way
 #: src/components/DeviceVerification.tsx
 msgid "Stop"
@@ -2617,6 +2629,7 @@ msgid "This browser would not start the part of Trapez that holds your sign-in. 
 msgstr "Dieser Browser hat den Teil von Trapez nicht gestartet, der Ihre Anmeldung verwahrt. Bitte laden Sie die Seite neu. Erscheint diese Meldung wieder, ist eine Anmeldung in diesem Browser nicht möglich."
 
 #: src/components/call/CallBar.tsx
+#: src/components/call/SwitchCallDialog.tsx
 msgid "this channel"
 msgstr "dieser Kanal"
 
@@ -3090,9 +3103,17 @@ msgstr "Gestern"
 msgid "you"
 msgstr "Sie"
 
+#: src/components/call/SwitchCallDialog.tsx
+msgid "You are already in a call"
+msgstr "Sie sind schon in einem Anruf"
+
 #: src/hooks/useSlashCommands.ts
 msgid "You are already in the call here."
 msgstr "Sie sind hier bereits im Anruf."
+
+#: src/components/call/SwitchCallDialog.tsx
+msgid "You are in the call in “{current}”. If you go to the call in “{next}”, you leave it."
+msgstr "Sie sind im Anruf in „{current}“. Wenn Sie zum Anruf in „{next}“ wechseln, verlassen Sie ihn."
 
 #: src/components/modals/AddUserToGroupDmModal.tsx
 msgid "You are not allowed to add people to this conversation."

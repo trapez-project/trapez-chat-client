@@ -456,6 +456,10 @@ msgstr "Always show previews from {domain}"
 msgid "An attachment"
 msgstr "An attachment"
 
+#: src/components/call/SwitchCallDialog.tsx
+msgid "another channel"
+msgstr "another channel"
+
 #: src/matrix/verification.ts
 msgid "Another of your devices wants to be verified."
 msgstr "Another of your devices wants to be verified."
@@ -1322,6 +1326,10 @@ msgstr "Later"
 #: src/components/modals/LeaveRoomModal.tsx
 msgid "Leave"
 msgstr "Leave"
+
+#: src/components/call/SwitchCallDialog.tsx
+msgid "Leave and switch"
+msgstr "Leave and switch"
 
 #: src/components/call/CallButton.tsx
 msgid "Leave call"
@@ -2280,6 +2288,10 @@ msgstr "Start the discussion below"
 msgid "Starting…"
 msgstr "Starting…"
 
+#: src/components/call/SwitchCallDialog.tsx
+msgid "Stay in this call"
+msgstr "Stay in this call"
+
 #. Stops a device verification that is under way
 #: src/components/DeviceVerification.tsx
 msgid "Stop"
@@ -2617,6 +2629,7 @@ msgid "This browser would not start the part of Trapez that holds your sign-in. 
 msgstr "This browser would not start the part of Trapez that holds your sign-in. Reload the page; if this message comes back, signing in is not possible in this browser."
 
 #: src/components/call/CallBar.tsx
+#: src/components/call/SwitchCallDialog.tsx
 msgid "this channel"
 msgstr "this channel"
 
@@ -3090,9 +3103,17 @@ msgstr "Yesterday"
 msgid "you"
 msgstr "you"
 
+#: src/components/call/SwitchCallDialog.tsx
+msgid "You are already in a call"
+msgstr "You are already in a call"
+
 #: src/hooks/useSlashCommands.ts
 msgid "You are already in the call here."
 msgstr "You are already in the call here."
+
+#: src/components/call/SwitchCallDialog.tsx
+msgid "You are in the call in “{current}”. If you go to the call in “{next}”, you leave it."
+msgstr "You are in the call in “{current}”. If you go to the call in “{next}”, you leave it."
 
 #: src/components/modals/AddUserToGroupDmModal.tsx
 msgid "You are not allowed to add people to this conversation."

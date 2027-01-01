@@ -11,6 +11,7 @@ import NewVersionNotice from '../components/NewVersionNotice'
 import ConnectionNotice from '../components/ConnectionNotice'
 import PermalinkOpener from '../components/PermalinkOpener'
 import CallInvite from '../components/call/CallInvite'
+import SwitchCallDialog from '../components/call/SwitchCallDialog'
 import ReadAloudProvider from '../a11y/ReadAloudProvider'
 import PaletteProvider from '../palette/PaletteProvider'
 import CommandPalette from '../components/CommandPalette'
@@ -80,6 +81,7 @@ export default function MainView() {
           running would land on them before the way out of the sidebars.
         */}
         <CallInvite />
+        <SwitchCallDialog />
         <div className="contents" inert={callCovers}>
           <ConnectionNotice />
           <NewVersionNotice />
