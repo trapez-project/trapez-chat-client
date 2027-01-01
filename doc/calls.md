@@ -985,6 +985,11 @@ Calls touch the parts of a browser where the differences are real:
 `getUserMedia`, autoplay policy, device enumeration, WebRTC. So this is a
 checklist somebody walks through, not a claim.
 
+A dash means that nobody has written down a result, not that the browser was
+never used. Trapez has been tested on our test instance with Chrome on Linux,
+and with Chrome and Safari on both a Mac and an iPhone, without going through
+this table row by row. Firefox is still to come.
+
 | Browser | Voice call | Camera | Blur | Screen | Device pickers | Encrypted call | Notes |
 |---|---|---|---|---|---|---|---|
 | Chrome / Chromium | — | — | — | — | — | — | |
