@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { publicRoom, registerUser, uniqueName } from '../fixtures/synapse'
+import { matrixApi, publicRoom, registerUser, uniqueName } from '../fixtures/synapse'
 import { createChannel, openChannel, sendMessage, signIn } from '../fixtures/app'
 
 /**
@@ -208,6 +208,22 @@ test.describe('Desktop notifications', () => {
 
     await expect(page.getByRole('button', { name: 'Unmute this channel' }))
       .toBeVisible({ timeout: 20_000 })
+  })
+
+  test('a channel muted on another device goes quiet here without a reload', async ({ page }) => {
+    const user = await registerUser('muteelse')
+    const channel = uniqueName('elsewhere')
+    const roomId = await publicRoom(user, channel)
+    await signIn(page, user)
+    await openChannel(page, channel)
+    await expect(page.getByRole('button', { name: 'Mute this channel' })).toBeVisible()
+
+    const rule = `/pushrules/global/room/${encodeURIComponent(roomId)}`
+    await matrixApi(user, 'PUT', rule, { actions: [] })
+    await expect(page.getByRole('button', { name: 'Unmute this channel' })).toBeVisible({ timeout: 20_000 })
+
+    await matrixApi(user, 'DELETE', rule)
+    await expect(page.getByRole('button', { name: 'Mute this channel' })).toBeVisible({ timeout: 20_000 })
   })
 
   for (const device of [
