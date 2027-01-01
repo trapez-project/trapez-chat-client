@@ -783,6 +783,14 @@ msgstr ""
 msgid "Could not copy the link"
 msgstr ""
 
+#: src/components/ChannelBell.tsx
+msgid "Could not mute. Check your connection and try again."
+msgstr "Stummschalten nicht möglich. Prüfe deine Verbindung und versuche es noch einmal."
+
+#: src/components/ChannelBell.tsx
+msgid "Could not unmute. Check your connection and try again."
+msgstr "Die Stummschaltung ließ sich nicht aufheben. Prüfe deine Verbindung und versuche es noch einmal."
+
 #: src/components/RecoverySettings.tsx
 msgid "Create a recovery key"
 msgstr ""

@@ -250,6 +250,7 @@ export interface MatrixContextValue {
   disableNotifications: () => void
   /** Rooms this account has muted, as push rules on the homeserver. */
   mutedRoomIds: string[]
+  /** Rejects if the homeserver did not take the change, which is undone. */
   setRoomMuted: (roomId: string, muted: boolean) => Promise<void>
 
   /** The room whose call this device is in — not the room on screen. */
