@@ -8,6 +8,7 @@ import { usePaletteAction } from '../palette/paletteContext'
 import SectionHeader from './sidebar/SectionHeader'
 import ChannelItem from './sidebar/ChannelItem'
 import DmItem from './sidebar/DmItem'
+import SelfItem from './sidebar/SelfItem'
 import BuildLine from './sidebar/BuildLine'
 import NewDmForm from './sidebar/NewDmForm'
 import LeaveRoomModal from './modals/LeaveRoomModal'
@@ -15,13 +16,14 @@ import JoinOrCreateModal from './modals/JoinOrCreateModal'
 import AddUserToGroupDmModal from './modals/AddUserToGroupDmModal'
 import ConvertGroupDmModal from './modals/ConvertGroupDmModal'
 import { displayNameFor, handleOf } from '../utils/names'
+import { plainError } from '../utils/plainError'
 
 export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRoomSelect?: () => void; onOpenWorkspace?: () => void }) {
   const {
     rooms, dmRooms, spaces,
     currentRoomId, selectedSpaceId,
     currentUserId,
-    selectRoom, createDm, createGroupDm, addUserToGroupDm, convertGroupDmToChannel,
+    selectRoom, createDm, openSelfRoom, createGroupDm, addUserToGroupDm, convertGroupDmToChannel,
     createChannel, listChannel, listOrClose, fetchPublicRooms, joinChannel,
     presence, federatedInvites, acceptInvite, declineInvite,
     leaveRoom,
@@ -29,10 +31,14 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
     getRoomMembers,
     unreadCountFor,
     mutedRoomIds,
+    synced,
   } = useMatrix()
   const { t } = useLingui()
+  // The one Trapez opens. Any more that other apps made are listed below it.
+  const selfRoom = dmRooms.find((room) => room.isSelf)
 
   const [showDmForm, setShowDmForm] = useState(false)
+  const [selfProblem, setSelfProblem] = useState('')
   const [showJoinOrCreate, setShowJoinOrCreate] = useState(false)
   const [showProfile, setShowProfile] = useState(false)
   // Which part of the profile dialog quick access asked for, if any.
@@ -55,6 +61,25 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
     scope: 'workspace',
     run: () => setShowDmForm(true),
   })
+  async function openSelf() {
+    setSelfProblem('')
+    try {
+      if (selfRoom) selectRoom(selfRoom.roomId)
+      else await openSelfRoom()
+      setShowDmForm(false)
+      onRoomSelect?.()
+    } catch (error) {
+      setSelfProblem(plainError(error, t`Your note could not be opened. Try again.`))
+    }
+  }
+  // Once it exists, quick access lists it among the conversations.
+  usePaletteAction(synced && !selfRoom ? {
+    id: 'note-to-self',
+    label: t`Note to self`,
+    keywords: t`myself memo remember`,
+    scope: 'workspace',
+    run: () => void openSelf(),
+  } : null)
   usePaletteAction({
     id: 'profile',
     label: t`Profile Settings`,
@@ -190,7 +215,16 @@ export default function ChannelSidebar({ onRoomSelect, onOpenWorkspace }: { onRo
             />
           )}
 
-          {dmRooms.map((room) => (
+          {/* Not before the first sync: until then one that exists is not known. */}
+          {synced && (
+            <SelfItem
+              selected={selfRoom !== undefined && selfRoom.roomId === currentRoomId}
+              problem={selfProblem}
+              onClick={() => void openSelf()}
+            />
+          )}
+
+          {dmRooms.filter((room) => room !== selfRoom).map((room) => (
             <DmItem
               key={room.roomId}
               room={room}

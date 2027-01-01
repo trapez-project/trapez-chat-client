@@ -35,6 +35,17 @@ describe('describeRoomMode', () => {
     expect(text).toContain('Link previews are not fetched')
   })
 
+  it('speaks of one person where there is only one', () => {
+    const words = describeRoomMode({ encrypted: true, isPrivate: true, isSelf: true })
+    expect(words.sentence).toBe('Only you can read this. The server holds what it cannot open.')
+    const text = words.consequences.join(' ')
+    expect(text).toContain('recovery key')
+    expect(text).not.toContain('joins')
+    // One another app made without encryption: nobody else is in it, and
+    // that is not the same as nobody else being able to read it.
+    expect(describeRoomMode({ encrypted: false, isPrivate: true, isSelf: true }).sentence).toContain('the server can read')
+  })
+
   it('never claims a room is recorded or not recorded', () => {
     // There is no recording in Trapez. A badge that says "not recorded"
     // describes a feature by its absence, which is how documentation starts

@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useRef } from 'react'
 import { t } from '@lingui/core/macro'
 import type { RefObject } from 'react'
 import type { MatrixClient } from 'matrix-js-sdk'
@@ -14,6 +14,7 @@ import {
   nameGroupDm,
   openOrCreateDm,
   openOrCreateGroupDm,
+  openOrCreateSelfRoom,
   serverOf,
 } from '@trapez-project/matrix-core'
 import type { CreatedChannel, DirectoryListing, HistoryChoice, ListedOrClosed, HistoryOptions, PublicRoom } from '../types/matrix'
@@ -53,6 +54,29 @@ export function useRoomActions(
     if (!clientRef.current || !currentUserId) return
     if (!canEncrypt) throw new Error(noEngineForConversation())
     openRoom(await openOrCreateDm(clientRef.current, currentUserId, userInput))
+  }, [canEncrypt, clientRef, currentUserId, openRoom])
+
+  // A room just made is unknown to `getRoom` until a sync brings it, and
+  // looking for it in that moment finds nothing. So a second press waits for
+  // the first, and one that comes before the sync goes to the room just made,
+  // instead of making another.
+  const openingSelf = useRef<Promise<string> | null>(null)
+  const madeSelf = useRef<{ userId: string; roomId: string } | null>(null)
+
+  const openSelfRoom = useCallback(async () => {
+    const client = clientRef.current
+    if (!client || !currentUserId) return
+    if (!canEncrypt) throw new Error(noEngineForConversation())
+    const made = madeSelf.current
+    if (made?.userId === currentUserId && !client.getRoom(made.roomId)) {
+      openRoom(made.roomId)
+      return
+    }
+    openingSelf.current ??= openOrCreateSelfRoom(client, currentUserId)
+      .finally(() => { openingSelf.current = null })
+    const roomId = await openingSelf.current
+    madeSelf.current = { userId: currentUserId, roomId }
+    openRoom(roomId)
   }, [canEncrypt, clientRef, currentUserId, openRoom])
 
   const createGroupDm = useCallback(async (userInputs: string[]) => {
@@ -165,6 +189,7 @@ export function useRoomActions(
 
   return {
     createDm,
+    openSelfRoom,
     createGroupDm,
     addUserToGroupDm,
     convertGroupDmToChannel,

@@ -39,7 +39,7 @@ function setUp(canEncrypt: boolean, listing: () => Promise<void> = async () => {
   const { result } = renderHook(() =>
     useRoomActions({ current: client }, ME, openRoom, vi.fn(), vi.fn(), canEncrypt),
   )
-  return { actions: result.current, created, openRoom, stateSent }
+  return { actions: result.current, client, created, openRoom, stateSent }
 }
 
 describe('starting a conversation', () => {
@@ -66,6 +66,49 @@ describe('starting a conversation', () => {
     const { actions, created } = setUp(false)
 
     await expect(actions.createGroupDm(['bob', 'carol'])).rejects.toThrow(/Encryption did not start/)
+    expect(created).toEqual([])
+  })
+})
+
+describe('the note to oneself', () => {
+  it('is encrypted, with nobody invited, and opened', async () => {
+    const { actions, created, openRoom } = setUp(true)
+
+    await actions.openSelfRoom()
+
+    expect(created[0]).not.toHaveProperty('invite')
+    expect(created[0].initial_state).toContainEqual(
+      expect.objectContaining({ type: 'm.room.encryption' }),
+    )
+    expect(openRoom).toHaveBeenCalledWith('!new:example.org')
+  })
+
+  it('is made once, however often it is asked for before it arrives', async () => {
+    // Until the sync hands the new room back, the client does not know it,
+    // and looking for it finds nothing. A second press made a second one.
+    const { actions, created, openRoom } = setUp(true)
+
+    await Promise.all([actions.openSelfRoom(), actions.openSelfRoom()])
+    await actions.openSelfRoom()
+
+    expect(created).toHaveLength(1)
+    expect(openRoom).toHaveBeenCalledTimes(3)
+  })
+
+  it('can be asked for again after it failed', async () => {
+    const { actions, client, openRoom } = setUp(true)
+    vi.mocked(client.createRoom).mockRejectedValueOnce(new Error('offline'))
+
+    await expect(actions.openSelfRoom()).rejects.toThrow('offline')
+    await actions.openSelfRoom()
+
+    expect(openRoom).toHaveBeenCalledWith('!new:example.org')
+  })
+
+  it('is not made readable when the engine never started', async () => {
+    const { actions, created } = setUp(false)
+
+    await expect(actions.openSelfRoom()).rejects.toThrow(/Encryption did not start/)
     expect(created).toEqual([])
   })
 })

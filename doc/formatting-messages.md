@@ -203,6 +203,9 @@ When a command cannot do what it was asked, a line under the box says why, and w
 typed stays in the box so you can fix it. A name the box does not know is not sent as a
 message by mistake; it says there is no such command instead.
 
+In your [note to self](message-actions.md#note-to-self), `/invite`, `/call` and `/poll` are
+not offered: there is nobody else there.
+
 To send a message that starts with a slash, type two: `//me` sends `/me`. Text where the
 slash is not followed by a single word, like `/etc/hosts`, is sent as it is.
 

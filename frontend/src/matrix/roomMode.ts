@@ -25,11 +25,32 @@ export interface RoomModeWords {
   consequences: string[]
 }
 
-export function describeRoomMode(room: Pick<MatrixRoom, 'isPrivate' | 'encrypted'>): RoomModeWords {
+export function describeRoomMode(room: Pick<MatrixRoom, 'isPrivate' | 'encrypted' | 'isSelf'>): RoomModeWords {
   const mode = roomMode(room)
   // Built on every call, not once when the file loads: a sentence made at
   // load time is made before anybody has chosen a language, and stays English.
   const serverSideWorks = t`Search, link previews and notifications all work here.`
+
+  if (room.isSelf) {
+    return mode === 'confidential'
+      ? {
+          mode,
+          label: t`Encrypted`,
+          sentence: t`Only you can read this. The server holds what it cannot open.`,
+          consequences: [
+            t`Searching does not reach these messages — the server has nothing to look through. A search that skipped this conversation says so.`,
+            t`Link previews are not fetched here unless you ask, or the domain is on your list or your administrator's: fetching one hands the link to the server.`,
+            t`On a new device you need your recovery key to read what you wrote before.`,
+          ],
+        }
+      : {
+          mode,
+          label: t`Not encrypted`,
+          // Trapez makes this room encrypted. Another app may not have.
+          sentence: t`Nobody else is in here — but the server can read what you write.`,
+          consequences: [serverSideWorks],
+        }
+  }
 
   if (mode === 'confidential') {
     return {

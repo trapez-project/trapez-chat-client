@@ -87,6 +87,8 @@ export interface MatrixContextValue {
   openThread: (eventId: string) => void
   closeThread: () => void
   createDm: (userInput: string) => Promise<void>
+  /** Opens the conversation with nobody but oneself, making it the first time. */
+  openSelfRoom: () => Promise<void>
   createChannel: (
     name: string,
     topic: string | undefined,

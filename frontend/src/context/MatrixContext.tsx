@@ -1,4 +1,5 @@
-import React, { useCallback, useRef } from 'react'
+import React, { useCallback, useMemo, useRef } from 'react'
+import { useLingui } from '@lingui/react/macro'
 import type { MatrixClient } from 'matrix-js-sdk'
 import { Ctx } from './matrixContextValue'
 import { useInvites } from '../hooks/useInvites'
@@ -19,6 +20,7 @@ import { usePreviewDomains } from '../hooks/usePreviewDomains'
 import { useHistoryExport } from '../hooks/useHistoryExport'
 import { useScheduledMessages } from '../hooks/useScheduledMessages'
 import { useConnection } from '../hooks/useConnection'
+import { withSelfFirst } from '../utils/selfRoom'
 
 /**
  * Holds the five hooks the client is made of and hands their values down.
@@ -32,7 +34,10 @@ import { useConnection } from '../hooks/useConnection'
 export function MatrixProvider({ children }: { children: React.ReactNode }) {
   const clientRef = useRef<MatrixClient | null>(null)
 
+  const { t } = useLingui()
+
   const roomList = useRoomList(clientRef)
+  const dmRooms = useMemo(() => withSelfFirst(roomList.dmRooms, t`Note to self`), [roomList.dmRooms, t])
   const timeline = useTimeline(clientRef)
   const invites = useInvites(clientRef, roomList.refreshRooms)
   // Reads the room that is open so it can freeze the "new messages" line
@@ -167,7 +172,7 @@ export function MatrixProvider({ children }: { children: React.ReactNode }) {
         updateProfile,
 
         rooms: roomList.rooms,
-        dmRooms: roomList.dmRooms,
+        dmRooms,
         spaces: roomList.spaces,
         selectedSpaceId: roomList.selectedSpaceId,
         selectSpace,

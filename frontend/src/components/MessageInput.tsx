@@ -45,6 +45,8 @@ interface Props {
   onSchedule?: (body: string, sendAt: number, preview?: OutgoingPreview) => Promise<void>
   /** Whether the conversation is encrypted, for what "Send later" says. */
   encrypted?: boolean
+  /** Whether nobody else is here: no commands that need somebody, no word of others. */
+  onlyMe?: boolean
   /**
    * Text to put in the box, such as a scheduled message taken back to be
    * changed. A new `id` puts it in again, even when the text is the same.
@@ -90,6 +92,7 @@ export default function MessageInput({
   onPoll,
   onSchedule,
   encrypted = false,
+  onlyMe = false,
   draft,
 }: Props) {
   const { t, i18n } = useLingui()
@@ -129,7 +132,7 @@ export default function MessageInput({
     ? mentionCandidates(members, mention.query, { exclude: myUserId ?? undefined })
     : []
   const showMentions = candidates.length > 0
-  const commands = onCommand && !commandsClosed && !showMentions ? commandsMatching(text) : []
+  const commands = onCommand && !commandsClosed && !showMentions ? commandsMatching(text, { onlyMe }) : []
   const showCommands = commands.length > 0
   // The list shrinks as letters are typed, so the highlight can point past
   // its end; it is read through this, never through `highlighted` itself.
@@ -611,6 +614,7 @@ export default function MessageInput({
       {scheduling && (
         <SchedulePicker
           encrypted={encrypted}
+          onlyMe={onlyMe}
           onSchedule={schedule}
           onClose={() => {
             setScheduling(false)
