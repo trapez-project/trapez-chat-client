@@ -138,12 +138,14 @@ function Palette({ onClose, onChoose }: { onClose: () => void; onChoose: (act: (
     }
     const { room } = entry
     const unread = unreadCountFor(room.roomId)
-    const kind = room.dmPeerUserId
+    const kind = room.isSelf
+      ? t`Only you`
+      : room.dmPeerUserId
       ? t`Direct message`
       : room.isGroupDm
         ? t`Group conversation`
         : t`Channel`
-    const isChannel = !room.dmPeerUserId && !room.isGroupDm
+    const isChannel = !room.dmPeerUserId && !room.isGroupDm && !room.isSelf
     return {
       label: isChannel ? `#${room.name}` : room.name,
       detail: unread > 0 ? (

@@ -3,6 +3,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { plural } from '@lingui/core/macro'
 import { usePaletteAction } from '../palette/paletteContext'
 import { jumpToMessage } from '../utils/jumpToMessage'
+import { useCurrentRoom } from '../hooks/useCurrentRoom'
 import { useMatrix } from '../hooks/useMatrix'
 import LiveAnnouncement from '../a11y/LiveAnnouncement'
 import { useArrivalAnnouncer } from '../a11y/useArrivalAnnouncer'
@@ -52,6 +53,7 @@ export default function ThreadSidebar() {
     openPoll: setPollQuestion,
   })
 
+  const onlyMe = useCurrentRoom()?.isSelf === true
   const room = rooms.find((r) => r.roomId === currentRoomId)
   const roomName = room?.name
   const parentMessage = messages.find((m) => m.eventId === threadEventId)
@@ -139,7 +141,8 @@ export default function ThreadSidebar() {
           previews
           onFile={(file) => sendFile(file, threadEventId ?? undefined, alsoInChannel)}
           onCommand={runCommand}
-          onPoll={() => setPollQuestion('')}
+          onPoll={onlyMe ? undefined : () => setPollQuestion('')}
+          onlyMe={onlyMe}
         />
         <label className="flex min-h-6 cursor-pointer items-center gap-2 px-3 pb-2.5 pt-0">
           <input

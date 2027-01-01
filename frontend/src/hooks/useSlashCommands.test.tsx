@@ -3,7 +3,7 @@ import { renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import { Ctx, type MatrixContextValue } from '../context/matrixContextValue'
-import { fakeMatrix, WithI18n } from '../test/matrix'
+import { aRoom, fakeMatrix, WithI18n } from '../test/matrix'
 import { activateLanguage } from '../i18n/activate'
 import { channelAddress, useSlashCommands } from './useSlashCommands'
 
@@ -50,6 +50,21 @@ describe('useSlashCommands', () => {
     const { run, matrix } = setup({}, { threadRootId: '$root', alsoInChannel: false })
     expect(await run('me', 'waves')).toEqual({ ok: true, say: null })
     expect(matrix.sendEmote).toHaveBeenCalledWith('waves', '$root', false)
+  })
+
+  it('does not call, invite or ask anybody in the note to oneself', async () => {
+    const openInvite = vi.fn()
+    const openPoll = vi.fn()
+    const { run, matrix } = setup(
+      { dmRooms: [aRoom({ roomId: ROOM, name: 'Note to self', isSelf: true })] },
+      { openInvite, openPoll },
+    )
+    for (const [name, args] of [['call', ''], ['invite', 'bob'], ['poll', 'Lunch?']] as const) {
+      expect(await run(name, args)).toEqual({ ok: false, say: 'This works in a conversation with others. Here there is only you.' })
+    }
+    expect(matrix.joinCall).not.toHaveBeenCalled()
+    expect(openInvite).not.toHaveBeenCalled()
+    expect(openPoll).not.toHaveBeenCalled()
   })
 
   it('sends /shrug as a message with the shrug at the end', async () => {

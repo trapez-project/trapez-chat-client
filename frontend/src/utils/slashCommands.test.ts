@@ -62,6 +62,11 @@ describe('commandsMatching', () => {
     expect(commandsMatching('/to').map((c) => c.name)).toEqual(['topic'])
   })
 
+  it('leaves out what needs somebody else where there is nobody', () => {
+    const names = commandsMatching('/', { onlyMe: true }).map((c) => c.name)
+    expect(names).toEqual(['me', 'shrug', 'topic', 'join', 'dm'])
+  })
+
   it('offers nothing once the name is finished, or for ordinary text', () => {
     expect(commandsMatching('/me ')).toEqual([])
     expect(commandsMatching('hello')).toEqual([])

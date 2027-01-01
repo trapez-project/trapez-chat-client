@@ -353,6 +353,31 @@ at that moment, and the server holds only ciphertext. Two things follow:
 In a conversation that is not encrypted, the server holds the text, and every
 device of yours lists it.
 
+## Note to self
+
+**Note to self**, at the top of the direct messages, is a conversation with nobody but
+you: for a link to read later, a draft, a list. It is made the first time you open it,
+not before, and it is encrypted like every direct message, so the server holds only
+ciphertext. Everything works there that works on a message elsewhere: files, editing,
+threads, task lists, *Send later*.
+
+What needs somebody else is left out: calls, invitations, polls, the member list, and
+the bell, since nobody is notified of what they wrote themselves. `/call`, `/invite` and
+`/poll` are not offered, and say why when typed.
+
+It is the same conversation on every device of yours. On a new one, your
+[recovery key](encryption.md#the-recovery-key) opens what you wrote before. A direct
+message to your own name leads to it too.
+
+Trapez records it where Matrix records direct messages (`m.direct`, under your own ID),
+which other Matrix apps read as well. If somebody else is invited into the room with
+another app, Trapez stops calling it a note to self and shows an ordinary conversation,
+because what is written there is no longer only for you. **Note to self** then opens a new
+one.
+
+It is not a place to store files for good: what the server keeps, and for how long, is
+decided by whoever runs it.
+
 ## Keyboard and screen readers
 
 Every control added here carries an accessible name, because an icon button

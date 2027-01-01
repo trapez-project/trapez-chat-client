@@ -27,6 +27,12 @@ describe('SchedulePicker', () => {
     expect(screen.getByRole('radio', { name: /Monday morning/ }).closest('label')).toHaveTextContent(/Monday, January 4.*08:00/)
   })
 
+  it('does not warn of people who join where nobody does', () => {
+    renderPicker({ encrypted: true, onlyMe: true })
+    expect(screen.queryByText(/Somebody who joins/)).toBeNull()
+    expect(screen.getByText(/signing out deletes that copy/)).toBeInTheDocument()
+  })
+
   it('offers Monday once on a Sunday, as tomorrow', () => {
     renderPicker({ now: sunday })
     expect(screen.getByRole('radio', { name: /Tomorrow morning/ }).closest('label')).toHaveTextContent(/Monday/)

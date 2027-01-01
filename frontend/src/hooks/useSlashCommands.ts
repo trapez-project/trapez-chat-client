@@ -1,9 +1,10 @@
 import { useCallback } from 'react'
 import { t } from '@lingui/core/macro'
 import { serverOf } from '@trapez-project/matrix-core'
+import { useCurrentRoom } from './useCurrentRoom'
 import { useMatrix } from './useMatrix'
 import { plainError } from '../utils/plainError'
-import { shrugged, type CommandName } from '../utils/slashCommands'
+import { NEEDS_OTHERS, shrugged, type CommandName } from '../utils/slashCommands'
 
 /** What came of a command: whether it worked, and what to say about it. */
 export interface CommandOutcome {
@@ -61,9 +62,13 @@ export function useSlashCommands({ threadRootId, alsoInChannel, openInvite, open
     callRoomId,
     callJoining,
   } = useMatrix()
+  const onlyMe = useCurrentRoom()?.isSelf === true
 
   return useCallback(
     async (name: CommandName, args: string): Promise<CommandOutcome> => {
+      if (onlyMe && NEEDS_OTHERS.has(name)) {
+        return { ok: false, say: t`This works in a conversation with others. Here there is only you.` }
+      }
       const address = name === 'join' ? channelAddress(args, currentUserId) : ''
       try {
         switch (name) {
@@ -136,6 +141,7 @@ export function useSlashCommands({ threadRootId, alsoInChannel, openInvite, open
       }
     },
     [
+      onlyMe,
       threadRootId,
       alsoInChannel,
       openInvite,

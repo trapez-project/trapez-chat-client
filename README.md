@@ -48,6 +48,9 @@ run in containers, so nothing is installed on the developer's machine.
 - **Send later**: the homeserver sends the message at the time chosen, tomorrow or Monday
   morning or any time up to a week ahead, with no browser open; waiting messages can be
   sent now, edited or deleted ([how](doc/message-actions.md#sending-later))
+- **Note to self** — an encrypted conversation with nobody but yourself, at the top of
+  the direct messages and the same on every device
+  ([how](doc/message-actions.md#note-to-self))
 - **Quick access** on Ctrl+K — go to a conversation or open a panel by a few letters of its
   name, or search for what was typed ([keys](doc/keyboard.md))
 - **Threads** (`m.thread`), with the option to also post a reply to the channel

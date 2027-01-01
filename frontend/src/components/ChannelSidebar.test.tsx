@@ -71,6 +71,48 @@ describe('ChannelSidebar', () => {
     })
   })
 
+  describe('the note to oneself', () => {
+    const self = { roomId: '!me:example.org', name: 'Note to self', isSpace: false, memberCount: 1, isSelf: true, dmPeerUserId: '@alice:example.org' }
+    const bob = { roomId: '!bob:example.org', name: 'Bob', isSpace: false, memberCount: 2, dmPeerUserId: '@bob:example.org' }
+
+    it('is offered before it exists, above the people, and made when opened', async () => {
+      const { matrix, user } = renderWithMatrix(<ChannelSidebar />, { dmRooms: [bob] })
+      const entry = screen.getByRole('button', { name: 'Note to self' })
+      expect(entry.compareDocumentPosition(screen.getByRole('button', { name: /^Bob/ }))
+        & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+      await user.click(entry)
+      expect(matrix.openSelfRoom).toHaveBeenCalledOnce()
+    })
+
+    it('is one entry once it exists, with no presence of oneself and nothing to hide it with', async () => {
+      const { matrix, user } = renderWithMatrix(<ChannelSidebar />, {
+        dmRooms: [self, bob], currentRoomId: self.roomId,
+      })
+      // Exactly this name: not "Note to self, Online".
+      const entry = screen.getByRole('button', { name: 'Note to self' })
+      expect(entry).toHaveAttribute('aria-current', 'true')
+      expect(screen.queryByRole('button', { name: /Hide conversation Note to self/ })).toBeNull()
+
+      await user.click(entry)
+      expect(matrix.selectRoom).toHaveBeenCalledWith(self.roomId)
+      expect(matrix.openSelfRoom).not.toHaveBeenCalled()
+    })
+
+    it('waits for the first sync, before which an existing one is not known', () => {
+      renderWithMatrix(<ChannelSidebar />, { synced: false })
+      expect(screen.queryByRole('button', { name: 'Note to self' })).toBeNull()
+    })
+
+    it('says so when it could not be opened', async () => {
+      const { user } = renderWithMatrix(<ChannelSidebar />, {
+        openSelfRoom: vi.fn().mockRejectedValue(new Error('Encryption did not start in this browser.')),
+      })
+      await user.click(screen.getByRole('button', { name: 'Note to self' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Encryption did not start')
+    })
+  })
+
   describe('the notification settings', () => {
     it('are found in quick access by their old name, and open in the profile dialog', async () => {
       const matrix = fakeMatrix()

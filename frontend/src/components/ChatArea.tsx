@@ -16,6 +16,7 @@ import MessageInput from './MessageInput'
 import PinnedMessages from './PinnedMessages'
 import ChannelFiles from './ChannelFiles'
 import CallButton from './call/CallButton'
+import NoteIcon from './NoteIcon'
 import ChannelBell from './ChannelBell'
 import PrivacySettings from './PrivacySettings'
 import RecoverySettings from './RecoverySettings'
@@ -59,12 +60,14 @@ const BOTTOM_SLACK = 80
  */
 const LOAD_OLDER_AT = 200
 
-function EmptyState() {
+function EmptyState({ onlyMe }: { onlyMe: boolean }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center text-center text-gray-500">
-      <span className="mb-2 text-4xl">💬</span>
-      <p className="text-sm font-medium"><Trans>No messages yet</Trans></p>
-      <p className="mt-1 text-xs"><Trans>Be the first to say something!</Trans></p>
+      <span className="mb-2 text-4xl">{onlyMe ? '📝' : '💬'}</span>
+      <p className="text-sm font-medium">{onlyMe ? <Trans>No notes yet</Trans> : <Trans>No messages yet</Trans>}</p>
+      <p className="mt-1 text-xs">
+        {onlyMe ? <Trans>Only you can see what you write here.</Trans> : <Trans>Be the first to say something!</Trans>}
+      </p>
     </div>
   )
 }
@@ -366,6 +369,9 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
   // Named for the translator, who sees `{roomName}` rather than `{0}`.
   const roomName = room ? room.name : null
   const memberCount = members.length
+  // The note to oneself: nobody to call, invite, ask or list, and nothing to
+  // mute, since nobody is notified of what they wrote themselves.
+  const onlyMe = room?.isSelf === true
 
   // "3 new messages from Bob" says that they came, not where they start:
   // Ctrl+K and Enter goes to the first of them, with the focus on it.
@@ -384,20 +390,20 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
     run: () => { jumpToMessage(burst.firstEventId, 'smooth', { focus: true }) },
   } : null)
 
-  usePaletteAction(room ? {
+  usePaletteAction(room && !onlyMe ? {
     id: 'invite',
     label: t`Invite someone to this channel`,
     scope: 'conversation',
     run: () => { setInviteName(''); setShowInvite(true) },
   } : null)
-  usePaletteAction(room ? {
+  usePaletteAction(room && !onlyMe ? {
     id: 'poll',
     label: t`Start a poll`,
     keywords: t`vote survey question`,
     scope: 'conversation',
     run: () => { setPollQuestion(''); setShowPoll(true) },
   } : null)
-  usePaletteAction(room ? {
+  usePaletteAction(room && !onlyMe ? {
     id: 'members',
     label: t`Show members`,
     keywords: t`people who`,
@@ -597,7 +603,9 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
                 and the name is shortened, instead of the name dropping to a
                 line of its own and leaving the "#" behind. */}
             <div className="relative flex min-w-0 grow basis-0 items-center gap-2 sm:grow-0 sm:basis-auto">
-              {room.isPrivate ? (
+              {onlyMe ? (
+                <NoteIcon className="h-4 w-4 shrink-0 text-gray-500" />
+              ) : room.isPrivate ? (
                 <svg role="img" aria-label={t`Private channel`} className="h-4 w-4 shrink-0 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                 </svg>
@@ -614,7 +622,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
                   which on a phone start a line of their own and are crowded
                   there already: here it takes its room from the name, which
                   is shortened anyway, so the header gains no line. */}
-              <ChannelBell key={room.roomId} roomId={room.roomId} />
+              {!onlyMe && <ChannelBell key={room.roomId} roomId={room.roomId} />}
             </div>
             {/* On a phone, everything else starts on the next line: an item a
                 whole line wide is how a wrapping row is told to break. */}
@@ -641,7 +649,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
             </div>
 
             {/* Starting, joining or leaving the call in this channel. */}
-            {currentRoomId && <CallButton roomId={currentRoomId} />}
+            {currentRoomId && !onlyMe && <CallButton roomId={currentRoomId} />}
 
             {/* Every file shared here, in one list. */}
             <ChannelFiles room={room} />
@@ -649,6 +657,8 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
             {/* Saving the conversation as a file. */}
             <ExportHistory room={room} />
 
+            {!onlyMe && (
+            <>
             {/* Invite user button */}
             <button
               onClick={() => { setInviteName(''); setShowInvite(true) }}
@@ -710,6 +720,8 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
                 </div>
               )}
             </div>
+            </>
+            )}
           </>
         ) : (
           <span className="text-sm text-gray-500">Trapez</span>
@@ -775,7 +787,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
         aria-label={t`Messages`}
       >
         {messages.length === 0 ? (
-          <EmptyState />
+          <EmptyState onlyMe={onlyMe} />
         ) : (
           <>
             <HistoryControls
@@ -800,7 +812,7 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
       {currentRoomId && (
         <div className="shrink-0 border-t border-gray-200">
           <MessageInput
-            placeholder={roomName !== null ? t`Message #${roomName}` : t`Send a message…`}
+            placeholder={onlyMe ? t`Write yourself a note…` : roomName !== null ? t`Message #${roomName}` : t`Send a message…`}
             onSend={(body, preview) => preview ? sendMessage(body, undefined, undefined, preview) : sendMessage(body)}
             previews
             onFile={(file) => sendFile(file)}
@@ -809,7 +821,8 @@ export default function ChatArea({ onMobileBack }: { onMobileBack?: () => void }
             onTyping={setTyping}
             typingNames={typingNames}
             onCommand={runCommand}
-            onPoll={() => { setPollQuestion(''); setShowPoll(true) }}
+            onPoll={onlyMe ? undefined : () => { setPollQuestion(''); setShowPoll(true) }}
+            onlyMe={onlyMe}
             onSchedule={canSchedule ? (body, sendAt, preview) => scheduleMessage(currentRoomId, body, sendAt, preview) : undefined}
             encrypted={room ? describeRoomMode(room).mode === 'confidential' : false}
             draft={draft}

@@ -1257,6 +1257,10 @@ msgstr "Sie konnte nicht zum Bearbeiten zurückgeholt werden. Versuchen Sie es n
 msgid "It is encrypted now, for the people in this conversation now. Somebody who joins before it is sent cannot read it. Until then the text is kept in this browser, so you can see and change it; signing out deletes that copy."
 msgstr "Sie wird jetzt verschlüsselt, für die Personen, die jetzt in dieser Unterhaltung sind. Wer vor dem Senden hinzukommt, kann sie nicht lesen. Bis dahin bleibt der Text in diesem Browser, damit Sie ihn sehen und ändern können; beim Abmelden wird diese Kopie gelöscht."
 
+#: src/components/SchedulePicker.tsx
+msgid "It is encrypted now. Until it is sent the text is kept in this browser, so you can see and change it; signing out deletes that copy."
+msgstr "Sie wird jetzt verschlüsselt. Bis zum Senden bleibt der Text in diesem Browser, damit Sie ihn sehen und ändern können; beim Abmelden wird diese Kopie gelöscht."
+
 #: src/components/MessageInput.tsx
 msgid "Italic (Ctrl+I)"
 msgstr "Kursiv (Strg+I)"
@@ -1526,6 +1530,10 @@ msgstr "Diese Unterhaltung stummschalten"
 msgid "muted"
 msgstr "stummgeschaltet"
 
+#: src/components/ChannelSidebar.tsx
+msgid "myself memo remember"
+msgstr "selbst notiz merken"
+
 #. After /dm in the list of commands: who to write to
 #. After /invite in the list of commands: who to invite
 #: src/utils/slashCommands.ts
@@ -1585,6 +1593,10 @@ msgstr "Noch keine Nachrichten"
 msgid "No microphone was available. Check that the browser is allowed to use one, and that nothing else has it."
 msgstr "Es war kein Mikrofon verfügbar. Prüfen Sie, ob der Browser eines verwenden darf und ob kein anderes Programm es belegt."
 
+#: src/components/ChatArea.tsx
+msgid "No notes yet"
+msgstr "Noch keine Notizen"
+
 #: src/components/modals/JoinOrCreateModal.tsx
 msgid "No public channels found."
 msgstr "Keine öffentlichen Kanäle gefunden."
@@ -1596,6 +1608,10 @@ msgstr "Noch keine Antworten"
 #: src/matrix/roomMode.ts
 msgid "Nobody can switch this off. A conversation is encrypted from the moment it is made, or never."
 msgstr "Niemand kann das ausschalten. Eine Unterhaltung ist vom ersten Moment an verschlüsselt – oder nie."
+
+#: src/matrix/roomMode.ts
+msgid "Nobody else is in here — but the server can read what you write."
+msgstr "Hier ist sonst niemand – aber der Server kann lesen, was Sie schreiben."
 
 #: src/components/ChannelFiles.tsx
 msgid "Nobody has shared a file here."
@@ -1638,6 +1654,12 @@ msgstr "Nicht für alle Ende-zu-Ende-verschlüsselt"
 msgid "Not now"
 msgstr "Jetzt nicht"
 
+#: src/components/ChannelSidebar.tsx
+#: src/components/sidebar/SelfItem.tsx
+#: src/context/MatrixContext.tsx
+msgid "Note to self"
+msgstr "Notiz an mich"
+
 #: src/components/CommandPalette.tsx
 msgid "Nothing fits “{typed}”."
 msgstr "Zu „{typed}“ passt nichts."
@@ -1679,6 +1701,10 @@ msgstr "Offline"
 msgid "On"
 msgstr "An"
 
+#: src/matrix/roomMode.ts
+msgid "On a new device you need your recovery key to read what you wrote before."
+msgstr "Auf einem neuen Gerät brauchen Sie Ihren Wiederherstellungsschlüssel, um Ihre früheren Notizen zu lesen."
+
 #: src/components/Welcome.tsx
 msgid "One key, shown once, that brings your encrypted messages to your next device. Until then they live only in this browser, and signing out takes them along."
 msgstr "Ein Schlüssel, nur einmal angezeigt, der Ihre verschlüsselten Nachrichten auf Ihr nächstes Gerät bringt. Bis dahin liegen sie nur in diesem Browser, und mit dem Abmelden sind sie fort."
@@ -1712,6 +1738,18 @@ msgstr "Nur, was nach dem Beitritt gesagt wird"
 #: src/components/NotificationSettings.tsx
 msgid "Only when I am mentioned"
 msgstr "Nur wenn ich erwähnt werde"
+
+#: src/components/CommandPalette.tsx
+msgid "Only you"
+msgstr "Nur Sie"
+
+#: src/matrix/roomMode.ts
+msgid "Only you can read this. The server holds what it cannot open."
+msgstr "Nur Sie können das lesen. Der Server verwahrt, was er nicht öffnen kann."
+
+#: src/components/ChatArea.tsx
+msgid "Only you can see what you write here."
+msgstr "Nur Sie sehen, was Sie hier schreiben."
 
 #: src/components/ChannelFiles.tsx
 #: src/components/MessageBubble.tsx
@@ -2790,6 +2828,10 @@ msgstr "Dieser Server verlangt ein stärkeres Passwort. Bitte wählen Sie ein l�
 msgid "This verification stopped. Nothing was changed; you can start again."
 msgstr "Diese Verifizierung wurde beendet. Es wurde nichts geändert; Sie können neu beginnen."
 
+#: src/hooks/useSlashCommands.ts
+msgid "This works in a conversation with others. Here there is only you."
+msgstr "Das geht in einer Unterhaltung mit anderen. Hier sind nur Sie."
+
 #: src/components/ThreadSidebar.tsx
 msgid "Thread"
 msgstr "Thread"
@@ -3102,6 +3144,10 @@ msgid "Write who you want to write to after /dm, as in “/dm @anna:example.org�
 msgstr "Schreiben Sie hinter /dm, wem Sie schreiben möchten, etwa „/dm @anna:example.org“."
 
 #: src/components/ChatArea.tsx
+msgid "Write yourself a note…"
+msgstr "Notiz an sich selbst schreiben …"
+
+#: src/components/ChatArea.tsx
 msgid "Yesterday"
 msgstr "Gestern"
 
@@ -3212,6 +3258,10 @@ msgstr "Ihre Liste ist leer. Fügen Sie hier eine Domain hinzu, oder drücken Si
 #: src/components/ProfileModal.tsx
 msgid "Your name"
 msgstr "Ihr Name"
+
+#: src/components/ChannelSidebar.tsx
+msgid "Your note could not be opened. Try again."
+msgstr "Ihre Notiz konnte nicht geöffnet werden. Versuchen Sie es noch einmal."
 
 #: src/components/RecoverySettings.tsx
 msgid "Your password"

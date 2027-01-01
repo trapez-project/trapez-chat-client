@@ -82,6 +82,9 @@ export const COMMANDS: readonly CommandSpec[] = [
   },
 ]
 
+/** What makes no sense in a conversation with nobody but oneself. */
+export const NEEDS_OTHERS: ReadonlySet<CommandName> = new Set(['invite', 'call', 'poll'])
+
 export type ParsedCommand =
   /** Not a command: send it as it is. */
   | { kind: 'text'; body: string }
@@ -108,13 +111,14 @@ export function parseCommand(text: string): ParsedCommand {
 
 /**
  * The commands to offer while a name is being typed: the box holds a slash
- * and letters, nothing else yet.
+ * and letters, nothing else yet. `onlyMe` leaves out those that need
+ * somebody else.
  */
-export function commandsMatching(text: string): CommandSpec[] {
+export function commandsMatching(text: string, { onlyMe = false } = {}): CommandSpec[] {
   const match = /^\/([A-Za-z]*)$/.exec(text)
   if (!match) return []
   const typed = match[1].toLowerCase()
-  return COMMANDS.filter((command) => command.name.startsWith(typed))
+  return COMMANDS.filter((command) => command.name.startsWith(typed) && !(onlyMe && NEEDS_OTHERS.has(command.name)))
 }
 
 /**

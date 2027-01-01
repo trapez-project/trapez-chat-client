@@ -30,6 +30,7 @@ export default function SchedulePicker({
   onClose,
   onSchedule,
   encrypted,
+  onlyMe = false,
   now = () => new Date(),
 }: {
   onClose: () => void
@@ -37,6 +38,8 @@ export default function SchedulePicker({
   onSchedule: (sendAt: number) => Promise<void>
   /** Whether the conversation is encrypted, which changes who can read it. */
   encrypted: boolean
+  /** Whether nobody else is in it, so nobody can join too late to read it. */
+  onlyMe?: boolean
   now?: () => Date
 }) {
   const { t, i18n } = useLingui()
@@ -171,9 +174,14 @@ export default function SchedulePicker({
 
         {encrypted && (
           <p className="mt-3 text-xs text-gray-300">
-            <Trans>It is encrypted now, for the people in this conversation now. Somebody who joins
-            before it is sent cannot read it. Until then the text is kept in this browser, so
-            you can see and change it; signing out deletes that copy.</Trans>
+            {onlyMe ? (
+              <Trans>It is encrypted now. Until it is sent the text is kept in this browser, so
+              you can see and change it; signing out deletes that copy.</Trans>
+            ) : (
+              <Trans>It is encrypted now, for the people in this conversation now. Somebody who joins
+              before it is sent cannot read it. Until then the text is kept in this browser, so
+              you can see and change it; signing out deletes that copy.</Trans>
+            )}
           </p>
         )}
 

@@ -240,6 +240,45 @@ describe('ChatArea — the bell beside the name', () => {
   })
 })
 
+describe('ChatArea — the note to oneself', () => {
+  const self = aRoom({ name: 'Note to self', isPrivate: true, encrypted: true, isSelf: true, memberCount: 1 })
+  const open = { dmRooms: [self], currentRoomId: self.roomId }
+
+  it('offers nothing that needs somebody else', () => {
+    renderWithMatrix(<ChatArea />, open)
+    expect(screen.getByRole('heading', { name: 'Note to self' })).toBeInTheDocument()
+    for (const name of ['Start call', 'Invite user to channel', /^Mute/, 'Start a poll']) {
+      expect(screen.queryByRole('button', { name })).toBeNull()
+    }
+    expect(screen.queryByTitle('Show members')).toBeNull()
+  })
+
+  it('offers none of it in quick access either', async () => {
+    const user = userEvent.setup()
+    render(
+      <Ctx.Provider value={fakeMatrix(open)}>
+        <PaletteProvider>
+          <ChatArea />
+          <CommandPalette />
+        </PaletteProvider>
+      </Ctx.Provider>,
+      { wrapper: WithI18n },
+    )
+    await user.keyboard('{Control>}k{/Control}')
+    const list = await screen.findByRole('listbox')
+    for (const name of [/call/i, /Invite/, /poll/, /members/, /Mute/]) {
+      expect(within(list).queryByRole('option', { name })).toBeNull()
+    }
+  })
+
+  it('speaks to one person in the box and while it is empty', () => {
+    renderWithMatrix(<ChatArea />, open)
+    expect(screen.getByPlaceholderText('Write yourself a note…')).toBeInTheDocument()
+    expect(screen.getByText('Only you can see what you write here.')).toBeInTheDocument()
+    expect(screen.queryByText('Be the first to say something!')).toBeNull()
+  })
+})
+
 describe('ChatArea — the member list', () => {
   it('closes when another room is opened, and is still closed on coming back', async () => {
     const other = aRoom({ name: 'random' })

@@ -116,6 +116,7 @@ export function fakeMatrix(overrides: Partial<MatrixContextValue> = {}): MatrixC
     openThread: vi.fn(),
     closeThread: vi.fn(),
     createDm: vi.fn().mockResolvedValue(undefined),
+    openSelfRoom: vi.fn().mockResolvedValue(undefined),
     createGroupDm: vi.fn().mockResolvedValue(undefined),
     addUserToGroupDm: vi.fn().mockResolvedValue(undefined),
     convertGroupDmToChannel: vi.fn().mockResolvedValue(undefined),
