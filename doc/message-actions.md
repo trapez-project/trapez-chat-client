@@ -342,7 +342,7 @@ likelier that is, so what must not be missed belongs in a calendar too.
 ### In an encrypted conversation
 
 The message is encrypted when you schedule it, for the people in the conversation
-at that moment, and the server holds only ciphertext. Two things follow:
+at that moment, and the server holds only ciphertext. Three things follow:
 
 - **Somebody who joins before it is sent cannot read it.** The keys went to the
   people who were there when it was written. "Send later" says so before you
@@ -353,6 +353,11 @@ at that moment, and the server holds only ciphertext. Two things follow:
   On another device, or after signing out, an encrypted message waiting to be sent
   is not listed, because there is nothing to read. It is still sent at its time
   (see [security.md](security.md#where-things-are-kept)).
+- **The key has to last as long as the wait.** It is handed out when you schedule, up to
+  a month before the message appears. Whoever signs in on a new device in between, you
+  included, needs their [recovery key](encryption.md#the-recovery-key) to read it there;
+  without recovery set up, the message arrives and stays unreadable on that device. The
+  further ahead a message is, the longer a key has to go missing.
 
 In a conversation that is not encrypted, the server holds the text, and every
 device of yours lists it.
